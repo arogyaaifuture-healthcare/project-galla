@@ -14,6 +14,8 @@ public class SubscriptionController {
   public SubscriptionController(SubscriptionService service) { this.service = service; }
   @GetMapping SubscriptionView view() { return service.view(CurrentUser.get().tenantId()); }
   @GetMapping("/invoices") java.util.List<InvoiceDetail> invoices() { return service.invoices(CurrentUser.get().tenantId()); }
+  @GetMapping("/plans") java.util.List<PlanOption> plans() { return service.plans(CurrentUser.get().tenantId()); }
+  @PostMapping("/plan") @PreAuthorize("hasRole('OWNER')") void changePlan(@jakarta.validation.Valid @RequestBody ChangePlanRequest r) { var c = CurrentUser.get(); service.changePlan(c.tenantId(), c.userId(), r.planId()); }
   @PostMapping("/cancel") @PreAuthorize("hasRole('OWNER')") void cancel() { var c = CurrentUser.get(); service.cancel(c.tenantId(), c.userId()); }
   @PostMapping("/resume") @PreAuthorize("hasRole('OWNER')") void resume() { var c = CurrentUser.get(); service.resume(c.tenantId(), c.userId()); }
   @PostMapping("/invoices") @PreAuthorize("hasRole('OWNER')") InvoiceView invoice(@Valid @RequestBody InvoiceRequest r) { var c = CurrentUser.get(); return service.requestInvoice(c.tenantId(), c.userId(), r.cycle()); }

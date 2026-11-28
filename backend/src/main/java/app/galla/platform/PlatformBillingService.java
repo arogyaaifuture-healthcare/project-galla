@@ -42,6 +42,7 @@ public class PlatformBillingService {
     boolean reanchor = s.anchor() == null || !inv.cycle().equals(s.cycle()) || s.periodEnd() == null || inv.periodStart().isAfter(s.periodEnd());
     invoices.recordPayment(inv.tenantId(), inv.id(), inv.total(), c.utr(), adminId);
     invoices.markPaid(inv.id());
+    subs.applyPendingPlan(s.id());
     subs.activate(s.id(), inv.cycle(), inv.amountBeforeTax(), reanchor ? inv.periodStart() : s.anchor(), reanchor ? 0 : s.periodNumber() + 1, inv.periodStart(), inv.periodEnd());
     claims.review(claimId, "CONFIRMED", adminId, null);
     notifications.emailOwners(inv.tenantId(), "PAYMENT_CONFIRMED", Map.of("amount", inv.total().toPlainString(), "invoice", inv.number(), "date", DAY.format(inv.periodEnd())), "paid:" + claimId);
@@ -83,6 +84,14 @@ public class PlatformBillingService {
 
   // ---- plans and restaurants
   public List<Plan> plans() { return plans.allPlans(); }
+  @Transactional public Plan createPlan(UUID adminId, String code, String name, String monthly, String yearly, int trial, int users, int outlets, Map<String, Integer> roleLimits) {
+    BigDecimal m = new BigDecimal(monthly), y = new BigDecimal(yearly);
+    if (m.signum() <= 0 || y.signum() <= 0) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_FAILED", "Prices must be above zero");
+    if (plans.allPlans().stream().anyMatch(p -> p.code().equalsIgnoreCase(code))) throw ApiException.conflict("PLAN_CODE_TAKEN", "A plan with this code already exists");
+    var p = plans.create(code.toUpperCase(), name.trim(), m, y, trial, users, outlets, roleLimits == null ? Map.of() : roleLimits);
+    audit.record(AuditEvent.platformUser(null, adminId, "PLAN_CREATED", "plan", p.id(), Map.of("code", p.code()), null));
+    return p;
+  }
   @Transactional public Plan updatePlan(UUID adminId, UUID id, String name, String monthly, String yearly, Integer trial, Integer users, Integer outlets, Boolean active) {
     BigDecimal m = monthly == null ? null : new BigDecimal(monthly), y = yearly == null ? null : new BigDecimal(yearly);
     var p = plans.update(id, name, m, y, trial, users, outlets, active).orElseThrow(() -> ApiException.notFound("Plan"));

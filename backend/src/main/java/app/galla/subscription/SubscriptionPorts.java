@@ -15,6 +15,8 @@ public final class SubscriptionPorts {
     Optional<Plan> findDefaultActive();
     Optional<Plan> findById(UUID id);
     List<Plan> allPlans();
+    List<Plan> activePlans();
+    Plan create(String code, String name, BigDecimal monthly, BigDecimal yearly, int trialDays, int maxUsers, int maxOutlets, java.util.Map<String, Integer> roleLimits);
     Optional<Plan> update(UUID id, String name, BigDecimal monthly, BigDecimal yearly, Integer trialDays, Integer maxUsers, Integer maxOutlets, Boolean active);
   }
   public interface SubscriptionRepository {
@@ -25,6 +27,10 @@ public final class SubscriptionPorts {
     List<Map<String, Object>> overviewPage(int limit, int offset);
     /** Moves the end of a (still TRIALING) trial; returns false when the subscription is not in trial. */
     boolean setTrialEnd(UUID id, Instant newEnd);
+    /** The plan the restaurant asked to move to; used from the next invoice on. Null clears it. */
+    void setPendingPlan(UUID id, UUID planIdOrNull);
+    void applyPendingPlan(UUID id);
+    int outletCount(UUID tenantId);
     void setCancelAtPeriodEnd(UUID id, boolean cancel);
     /** Platform switch for a whole restaurant: ACTIVE or SUSPENDED. */
     boolean setTenantStatus(UUID tenantId, String status);

@@ -36,6 +36,9 @@ class JdbcPlatformUserRepository implements PlatformUserRepository {
   @Override public boolean useRecoveryCode(UUID id, String hash) {
     return db.sql("UPDATE platform_recovery_codes SET used_at=now() WHERE platform_user_id=:id AND code_hash=:h AND used_at IS NULL").param("id", id).param("h", hash).update() == 1;
   }
+  @Override public java.util.List<PUser> list() { return db.sql("SELECT " + COLS + " FROM platform_users ORDER BY created_at").query(PUSER).list(); }
+  @Override public boolean setStatus(UUID id, String status) { return db.sql("UPDATE platform_users SET status=:s, version=version+1, updated_at=now() WHERE id=:id").param("s", status).param("id", id).update() == 1; }
+  @Override public int countActiveSuperAdmins() { return db.sql("SELECT count(*) FROM platform_users WHERE role='SUPER_ADMIN' AND status='ACTIVE'").query(Integer.class).single(); }
   @Override public boolean anyExist() { return db.sql("SELECT count(*) FROM platform_users").query(Integer.class).single() > 0; }
   @Override public UUID create(String email, String name, String hash, String role) {
     return db.sql("INSERT INTO platform_users(email,full_name,password_hash,role) VALUES (:e,:n,:p,:r) RETURNING id").param("e", email).param("n", name).param("p", hash).param("r", role).query(UUID.class).single();

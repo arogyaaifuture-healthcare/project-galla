@@ -10,6 +10,9 @@ public interface SubscriptionService {
   InvoiceView requestInvoice(UUID tenantId, UUID userId, String cycle);
   java.util.List<InvoiceDetail> invoices(UUID tenantId);
   /** Stops renewal at the end of the paid period (access continues until then). */
+  java.util.List<PlanOption> plans(UUID tenantId);
+  /** Chooses the plan for the next invoice onwards. Choosing the current plan again undoes an earlier choice. */
+  void changePlan(UUID tenantId, UUID userId, UUID planId);
   void cancel(UUID tenantId, UUID userId);
   void resume(UUID tenantId, UUID userId);
   ClaimView submitClaim(UUID tenantId, UUID userId, UUID invoiceId, String utr);

@@ -6,6 +6,7 @@ import jakarta.validation.constraints.*;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,6 +17,11 @@ public class PlatformController {
   public record RejectRequest(@NotBlank @Size(min = 3, max = 300) String reason) {}
   public record PlanPatch(@Size(min = 1, max = 80) String name, @Pattern(regexp = "^\\d{1,8}(\\.\\d{1,2})?$") String priceMonthly, @Pattern(regexp = "^\\d{1,8}(\\.\\d{1,2})?$") String priceYearly,
       @Min(0) @Max(365) Integer trialDays, @Min(1) @Max(1000) Integer maxUsers, @Min(1) @Max(1000) Integer maxOutlets, Boolean active) {}
+  public record PlanCreate(@NotBlank @Pattern(regexp = "^[A-Za-z0-9_]{2,30}$") String code, @NotBlank @Size(max = 80) String name,
+      @NotBlank @Pattern(regexp = "^\\d{1,8}(\\.\\d{1,2})?$") String priceMonthly, @NotBlank @Pattern(regexp = "^\\d{1,8}(\\.\\d{1,2})?$") String priceYearly,
+      @Min(0) @Max(365) int trialDays, @Min(1) @Max(1000) int maxUsers, @Min(1) @Max(1000) int maxOutlets, Map<String, @Min(0) @Max(1000) Integer> roleLimits) {}
+  public record NewStaff(@NotBlank @jakarta.validation.constraints.Email String email, @NotBlank @Size(max = 120) String name, @NotBlank @Pattern(regexp = "^(SUPPORT|SUPER_ADMIN)$") String role, @NotBlank @Size(min = 12, max = 128) String password) {}
+  public record ActiveRequest(boolean active) {}
   public record DaysRequest(@Min(1) @Max(90) int days, @NotBlank @Size(min = 3, max = 300) String reason) {}
   public record ReasonRequest(@NotBlank @Size(min = 3, max = 300) String reason) {}
   public record SecondFactorRequest(@NotBlank String challenge, @NotBlank String code) {}
@@ -25,8 +31,8 @@ public class PlatformController {
 
   private static final String ADMIN = "hasRole('SUPER_ADMIN')";
   private final PlatformAuthService auth; private final PlatformBillingService billing;
-  private final PlatformTwoFactorService twoFactor;
-  public PlatformController(PlatformAuthService auth, PlatformBillingService billing, PlatformTwoFactorService twoFactor) { this.auth = auth; this.billing = billing; this.twoFactor = twoFactor; }
+  private final PlatformTwoFactorService twoFactor; private final PlatformStaffService staff;
+  public PlatformController(PlatformAuthService auth, PlatformBillingService billing, PlatformTwoFactorService twoFactor, PlatformStaffService staff) { this.auth = auth; this.billing = billing; this.twoFactor = twoFactor; this.staff = staff; }
 
   @PostMapping("/auth/login") PlatformAuthService.Login login(@Valid @RequestBody LoginRequest r) { return auth.login(r.email(), r.password()); }
   @PostMapping("/auth/2fa") PlatformAuthService.Login secondFactor(@Valid @RequestBody SecondFactorRequest r) { return auth.verifySecondFactor(r.challenge(), r.code()); }
@@ -52,4 +58,14 @@ public class PlatformController {
   @PostMapping("/tenants/{id}/extend-trial") @PreAuthorize(ADMIN) Map<String, Object> extend(@PathVariable UUID id, @Valid @RequestBody DaysRequest r) { return Map.of("trialEndsAt", billing.extendTrial(CurrentUser.Platform.get().userId(), id, r.days(), r.reason()).toString()); }
   @PostMapping("/tenants/{id}/suspend") @PreAuthorize(ADMIN) void suspend(@PathVariable UUID id, @Valid @RequestBody ReasonRequest r) { billing.suspendRestaurant(CurrentUser.Platform.get().userId(), id, r.reason()); }
   @PostMapping("/tenants/{id}/reactivate") @PreAuthorize(ADMIN) void reactivate(@PathVariable UUID id, @Valid @RequestBody ReasonRequest r) { billing.reactivateRestaurant(CurrentUser.Platform.get().userId(), id, r.reason()); }
+
+  @PostMapping("/plans") @PreAuthorize(ADMIN) @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.CREATED)
+  Plan createPlan(@Valid @RequestBody PlanCreate p) { return billing.createPlan(CurrentUser.Platform.get().userId(), p.code(), p.name(), p.priceMonthly(), p.priceYearly(), p.trialDays(), p.maxUsers(), p.maxOutlets(), p.roleLimits()); }
+
+  @GetMapping("/users") @PreAuthorize(ADMIN) List<Map<String, Object>> staff() {
+    return staff.list().stream().map(u -> Map.<String, Object>of("id", u.id(), "email", u.email(), "name", u.name(), "role", u.role(), "status", u.status(), "twoFactor", u.totpEnabled())).toList();
+  }
+  @PostMapping("/users") @PreAuthorize(ADMIN) @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.CREATED)
+  Map<String, Object> createStaff(@Valid @RequestBody NewStaff s) { return Map.of("id", staff.create(CurrentUser.Platform.get().userId(), s.email(), s.name(), s.role(), s.password())); }
+  @PatchMapping("/users/{id}") @PreAuthorize(ADMIN) void setStaffActive(@PathVariable UUID id, @Valid @RequestBody ActiveRequest r) { staff.setActive(CurrentUser.Platform.get().userId(), id, r.active()); }
 }

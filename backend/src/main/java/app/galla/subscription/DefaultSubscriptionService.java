@@ -21,8 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class DefaultSubscriptionService implements SubscriptionService {
   private final PlanRepository plans; private final SubscriptionRepository subs; private final InvoiceRepository invoices; private final ClaimRepository claims;
-  private final PlatformSettings settings; private final AuditLog audit; private final Clock clock;
-  DefaultSubscriptionService(PlanRepository plans, SubscriptionRepository subs, InvoiceRepository invoices, ClaimRepository claims, PlatformSettings settings, AuditLog audit, Clock clock) {
+  private final PlatformSettings settings; private final AuditLog audit; private final Clock clock; private final PlanLimits limits;
+  DefaultSubscriptionService(PlanRepository plans, SubscriptionRepository subs, InvoiceRepository invoices, ClaimRepository claims, PlatformSettings settings, AuditLog audit, Clock clock, PlanLimits limits) {
+    this.limits = limits;
     this.plans = plans; this.subs = subs; this.invoices = invoices; this.claims = claims; this.settings = settings; this.audit = audit; this.clock = clock;
   }
   private int intSetting(String key, int fallback) { try { return Integer.parseInt(settings.get(key, String.valueOf(fallback))); } catch (NumberFormatException e) { return fallback; } }
@@ -43,19 +44,51 @@ class DefaultSubscriptionService implements SubscriptionService {
   }
 
   @Override @Transactional(readOnly = true) public SubscriptionView view(UUID tenantId) {
-    Sub s = sub(tenantId, false); Plan p = plans.findById(s.planId()).orElseThrow(() -> ApiException.notFound("Plan"));
+    Sub s = sub(tenantId, false); Plan current = plans.findById(s.planId()).orElseThrow(() -> ApiException.notFound("Plan"));
+    Plan p = billedPlan(s, current);
     Effective e = effective(s); Instant now = clock.instant();
     Instant end = "TRIALING".equals(s.status()) ? s.trialEndsAt() : s.periodEnd();
     long days = end != null && now.isBefore(end) ? (Duration.between(now, end).toHours() + 23) / 24 : 0;
     var open = invoices.findOpen(tenantId);
     ClaimView pending = open.flatMap(i -> claims.findPending(i.id())).map(c -> new ClaimView(c.id(), c.utr(), c.status(), c.createdAt(), c.reviewNote())).orElse(null);
-    return new SubscriptionView(e.name(), p.name(), s.cycle(), s.trialEndsAt(), s.periodEnd(), days, p.priceMonthly().signum() > 0 && p.priceYearly().signum() > 0,
+    return new SubscriptionView(e.name(), current.name(), s.cycle(), s.trialEndsAt(), s.periodEnd(), days, p.priceMonthly().signum() > 0 && p.priceYearly().signum() > 0,
         p.priceMonthly().toPlainString(), p.priceYearly().toPlainString(), p.currency(), settings.get("expired_access_mode", "LOCKED"),
-        !settings.get("upi_vpa", "").isBlank(), open.map(this::invoiceView).orElse(null), pending, s.cancelAtPeriodEnd());
+        !settings.get("upi_vpa", "").isBlank(), open.map(this::invoiceView).orElse(null), pending, s.cancelAtPeriodEnd(), p.id().equals(current.id()) ? null : p.name());
+  }
+
+  /** The plan the next invoice is priced on: the one the restaurant chose to move to, if it is still on offer. */
+  private Plan billedPlan(Sub s, Plan current) {
+    return s.pendingPlanId() == null ? current : plans.findById(s.pendingPlanId()).filter(Plan::active).orElse(current);
+  }
+
+  @Override @Transactional(readOnly = true) public java.util.List<PlanOption> plans(UUID tenantId) {
+    Sub s = sub(tenantId, false);
+    return plans.activePlans().stream().map(p -> new PlanOption(p.id(), p.name(), p.priceMonthly().toPlainString(), p.priceYearly().toPlainString(), p.maxUsers(), p.maxOutlets(),
+        p.id().equals(s.planId()), p.id().equals(s.pendingPlanId()))).toList();
+  }
+
+  @Override @Transactional public void changePlan(UUID tenantId, UUID userId, UUID planId) {
+    Sub s = sub(tenantId, true);
+    if (effective(s) == Effective.CANCELLED) throw ApiException.conflict("SUBSCRIPTION_CANCELLED", "This subscription was cancelled. Contact support to restart it.");
+    Plan target = plans.findById(planId).filter(Plan::active).orElseThrow(() -> ApiException.notFound("Plan"));
+    if (target.id().equals(s.planId())) {
+      if (s.pendingPlanId() != null) { subs.setPendingPlan(s.id(), null); audit.record(AuditEvent.tenantUser(tenantId, userId, "PLAN_CHANGE_UNDONE", "subscription", s.id(), Map.of())); }
+      return;
+    }
+    if (target.id().equals(s.pendingPlanId())) return;
+    if (target.priceMonthly().signum() <= 0 || target.priceYearly().signum() <= 0) throw ApiException.conflict("PRICING_NOT_SET", "That plan has no price yet. Please contact support.");
+    limits.checkCanSwitchTo(tenantId, target);
+    var open = invoices.findOpen(tenantId);
+    if (open.isPresent()) {
+      if (claims.findPending(open.get().id()).isPresent()) throw ApiException.conflict("CLAIM_PENDING", "Your payment is waiting for confirmation. You can change the plan after it is confirmed or rejected.");
+      invoices.voidInvoice(open.get().id(), "Plan changed");
+    }
+    subs.setPendingPlan(s.id(), target.id());
+    audit.record(AuditEvent.tenantUser(tenantId, userId, "PLAN_CHANGE_REQUESTED", "subscription", s.id(), Map.of("plan", target.name())));
   }
 
   @Override @Transactional public InvoiceView requestInvoice(UUID tenantId, UUID userId, String cycle) {
-    Sub s = sub(tenantId, true); Plan p = plans.findById(s.planId()).orElseThrow(() -> ApiException.notFound("Plan"));
+    Sub s = sub(tenantId, true); Plan p = billedPlan(s, plans.findById(s.planId()).orElseThrow(() -> ApiException.notFound("Plan")));
     Instant now = clock.instant(); Effective e = effective(s);
     if (e == Effective.CANCELLED) throw ApiException.conflict("SUBSCRIPTION_CANCELLED", "This subscription was cancelled. Contact support to restart it.");
     BigDecimal price = p.price(cycle);

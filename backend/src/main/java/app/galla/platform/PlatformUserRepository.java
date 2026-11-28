@@ -8,6 +8,9 @@ public interface PlatformUserRepository {
   Optional<PUser> findByEmail(String email);
   Optional<PUser> findById(UUID id);
   boolean anyExist();
+  java.util.List<PUser> list();
+  boolean setStatus(UUID id, String status);
+  int countActiveSuperAdmins();
   TwoFactor twoFactor(UUID id);
   /** Stores a new (not yet confirmed) seed and forgets any earlier recovery codes. */
   void saveSecret(UUID id, String encrypted);

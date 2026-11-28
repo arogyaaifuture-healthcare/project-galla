@@ -25,7 +25,7 @@ class JdbcSubscriptionStore implements PlanRepository, SubscriptionRepository, I
       r.getBigDecimal("price_monthly"), r.getBigDecimal("price_yearly"), r.getInt("trial_days"), r.getInt("max_outlets"), r.getInt("max_users"), roleLimits(r.getString("role_limits")), r.getBoolean("active"));
   private static final RowMapper<Sub> SUB = (r, i) -> new Sub(r.getObject("id", UUID.class), r.getObject("tenant_id", UUID.class), r.getObject("plan_id", UUID.class), r.getString("billing_cycle"),
       r.getString("status"), r.getBigDecimal("price_snapshot"), r.getString("currency_code").trim(), ts(r, "trial_ends_at"), ts(r, "billing_anchor_at"), r.getInt("period_number"),
-      ts(r, "current_period_start"), ts(r, "current_period_end"), r.getInt("grace_days"), r.getBoolean("cancel_at_period_end"));
+      ts(r, "current_period_start"), ts(r, "current_period_end"), r.getInt("grace_days"), r.getBoolean("cancel_at_period_end"), r.getObject("pending_plan_id", UUID.class));
   private static final RowMapper<Invoice> INV = (r, i) -> new Invoice(r.getObject("id", UUID.class), r.getObject("tenant_id", UUID.class), r.getObject("subscription_id", UUID.class),
       r.getString("invoice_number"), r.getString("plan_name"), r.getString("billing_cycle"), ts(r, "period_start"), ts(r, "period_end"), r.getBigDecimal("amount_before_tax"),
       r.getString("tax_label"), r.getBigDecimal("tax_percent"), r.getBigDecimal("tax_amount"), r.getBigDecimal("total_amount"), r.getString("currency_code").trim(), r.getString("status"), ts(r, "due_at"));
@@ -42,6 +42,14 @@ class JdbcSubscriptionStore implements PlanRepository, SubscriptionRepository, I
   @Override public Optional<Plan> findDefaultActive() { return db.sql("SELECT * FROM plans WHERE active ORDER BY sort_order, created_at LIMIT 1").query(PLAN).optional(); }
   @Override public Optional<Plan> findById(UUID id) { return db.sql("SELECT * FROM plans WHERE id=:id").param("id", id).query(PLAN).optional(); }
   @Override public List<Plan> allPlans() { return db.sql("SELECT * FROM plans ORDER BY sort_order, code").query(PLAN).list(); }
+  @Override public List<Plan> activePlans() { return db.sql("SELECT * FROM plans WHERE active ORDER BY sort_order, code").query(PLAN).list(); }
+  @Override public Plan create(String code, String name, BigDecimal m, BigDecimal y, int trial, int users, int outlets, java.util.Map<String, Integer> roleLimits) {
+    String rl; try { rl = JSON.writeValueAsString(roleLimits); } catch (com.fasterxml.jackson.core.JsonProcessingException e) { throw new IllegalStateException(e); }
+    return db.sql("""
+      INSERT INTO plans(code,name,currency_code,price_monthly,price_yearly,trial_days,max_outlets,max_users,role_limits,sort_order)
+      VALUES (:c,:n,'INR',:m,:y,:t,:o,:u,CAST(:r AS jsonb),(SELECT coalesce(max(sort_order),0)+10 FROM plans)) RETURNING *""")
+      .param("c", code).param("n", name).param("m", m).param("y", y).param("t", trial).param("o", outlets).param("u", users).param("r", rl).query(PLAN).single();
+  }
   @Override public Optional<Plan> update(UUID id, String name, BigDecimal m, BigDecimal y, Integer trial, Integer users, Integer outlets, Boolean active) {
     return db.sql("""
       UPDATE plans SET name=coalesce(:n,name), price_monthly=coalesce(:m,price_monthly), price_yearly=coalesce(:y,price_yearly), trial_days=coalesce(:t,trial_days),
@@ -76,6 +84,10 @@ class JdbcSubscriptionStore implements PlanRepository, SubscriptionRepository, I
   }
   @Override public void setCancelAtPeriodEnd(UUID id, boolean c) { db.sql("UPDATE subscriptions SET cancel_at_period_end=:c, version=version+1, updated_at=now() WHERE id=:id").param("c", c).param("id", id).update(); }
   @Override public boolean setTenantStatus(UUID t, String status) { return db.sql("UPDATE tenants SET status=:s, updated_at=now() WHERE id=:id").param("s", status).param("id", t).update() == 1; }
+
+  @Override public void setPendingPlan(UUID id, UUID planId) { db.sql("UPDATE subscriptions SET pending_plan_id=:p, version=version+1, updated_at=now() WHERE id=:id").param("p", planId).param("id", id).update(); }
+  @Override public void applyPendingPlan(UUID id) { db.sql("UPDATE subscriptions SET plan_id=pending_plan_id, pending_plan_id=NULL, version=version+1, updated_at=now() WHERE id=:id AND pending_plan_id IS NOT NULL").param("id", id).update(); }
+  @Override public int outletCount(UUID t) { return db.sql("SELECT count(*) FROM outlets WHERE tenant_id=:t AND status='ACTIVE'").param("t", t).query(Integer.class).single(); }
 
   // ---- invoices
   @Override public List<Invoice> listByTenant(UUID t) { return db.sql("SELECT * FROM subscription_invoices WHERE tenant_id=:t ORDER BY issued_at DESC LIMIT 100").param("t", t).query(INV).list(); }

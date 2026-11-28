@@ -11,7 +11,7 @@ public final class SubscriptionModels {
     public BigDecimal price(String cycle) { return "YEARLY".equals(cycle) ? priceYearly : priceMonthly; }
   }
   public record Sub(UUID id, UUID tenantId, UUID planId, String cycle, String status, BigDecimal priceSnapshot, String currency, Instant trialEndsAt, Instant anchor,
-      int periodNumber, Instant periodStart, Instant periodEnd, int graceDays, boolean cancelAtPeriodEnd) {}
+      int periodNumber, Instant periodStart, Instant periodEnd, int graceDays, boolean cancelAtPeriodEnd, UUID pendingPlanId) {}
   public record Invoice(UUID id, UUID tenantId, UUID subscriptionId, String number, String planName, String cycle, Instant periodStart, Instant periodEnd,
       BigDecimal amountBeforeTax, String taxLabel, BigDecimal taxPercent, BigDecimal taxAmount, BigDecimal total, String currency, String status, Instant dueAt) {}
   public record Claim(UUID id, UUID tenantId, UUID invoiceId, String utr, String status, Instant createdAt, String reviewNote) {}

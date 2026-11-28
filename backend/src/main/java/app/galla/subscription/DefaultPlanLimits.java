@@ -15,6 +15,16 @@ class DefaultPlanLimits implements PlanLimits {
     if (total >= plan.maxUsers()) throw ApiException.conflict("PLAN_LIMIT_USERS", "Your plan allows " + plan.maxUsers() + " active users (you have " + total + "). Disable a user or ask for a bigger plan.");
     checkRoleCap(tenantId, role);
   }
+  @Override public void checkCanSwitchTo(UUID tenantId, Plan target) {
+    int total = users.countActive(tenantId);
+    if (total > target.maxUsers()) throw ApiException.conflict("PLAN_TOO_SMALL", target.name() + " allows " + target.maxUsers() + " active users and you have " + total + ". Disable " + (total - target.maxUsers()) + " first.");
+    for (var cap : target.roleLimits().entrySet()) {
+      int n = users.countActiveWithRole(tenantId, cap.getKey());
+      if (n > cap.getValue()) throw ApiException.conflict("PLAN_TOO_SMALL", target.name() + " allows " + cap.getValue() + " active " + cap.getKey().toLowerCase() + " users and you have " + n + ".");
+    }
+    int outlets = subs.outletCount(tenantId);
+    if (outlets > target.maxOutlets()) throw ApiException.conflict("PLAN_TOO_SMALL", target.name() + " allows " + target.maxOutlets() + " outlets and you have " + outlets + ".");
+  }
   @Override public void checkRoleCap(UUID tenantId, String role) {
     Integer cap = plan(tenantId).roleLimits().get(role);
     if (cap == null) return;

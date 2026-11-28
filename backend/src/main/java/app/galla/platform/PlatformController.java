@@ -18,13 +18,22 @@ public class PlatformController {
       @Min(0) @Max(365) Integer trialDays, @Min(1) @Max(1000) Integer maxUsers, @Min(1) @Max(1000) Integer maxOutlets, Boolean active) {}
   public record DaysRequest(@Min(1) @Max(90) int days, @NotBlank @Size(min = 3, max = 300) String reason) {}
   public record ReasonRequest(@NotBlank @Size(min = 3, max = 300) String reason) {}
+  public record SecondFactorRequest(@NotBlank String challenge, @NotBlank String code) {}
+  public record CodeRequest(@NotBlank @Size(max = 20) String code) {}
+  public record DisableRequest(@NotBlank String password, @NotBlank @Size(max = 20) String code) {}
   public record Me(UUID id, String role) {}
 
   private static final String ADMIN = "hasRole('SUPER_ADMIN')";
   private final PlatformAuthService auth; private final PlatformBillingService billing;
-  public PlatformController(PlatformAuthService auth, PlatformBillingService billing) { this.auth = auth; this.billing = billing; }
+  private final PlatformTwoFactorService twoFactor;
+  public PlatformController(PlatformAuthService auth, PlatformBillingService billing, PlatformTwoFactorService twoFactor) { this.auth = auth; this.billing = billing; this.twoFactor = twoFactor; }
 
   @PostMapping("/auth/login") PlatformAuthService.Login login(@Valid @RequestBody LoginRequest r) { return auth.login(r.email(), r.password()); }
+  @PostMapping("/auth/2fa") PlatformAuthService.Login secondFactor(@Valid @RequestBody SecondFactorRequest r) { return auth.verifySecondFactor(r.challenge(), r.code()); }
+  @GetMapping("/2fa") PlatformTwoFactorService.Status twoFactorStatus() { return twoFactor.status(CurrentUser.Platform.get().userId()); }
+  @PostMapping("/2fa/setup") PlatformTwoFactorService.Setup twoFactorSetup() { return twoFactor.setup(CurrentUser.Platform.get().userId()); }
+  @PostMapping("/2fa/enable") Map<String, List<String>> twoFactorEnable(@Valid @RequestBody CodeRequest r) { return Map.of("recoveryCodes", twoFactor.enable(CurrentUser.Platform.get().userId(), r.code())); }
+  @PostMapping("/2fa/disable") void twoFactorDisable(@Valid @RequestBody DisableRequest r) { twoFactor.disable(CurrentUser.Platform.get().userId(), r.password(), r.code()); }
   @GetMapping("/me") Me me() { var p = CurrentUser.Platform.get(); return new Me(p.userId(), p.role()); }
 
   @GetMapping("/claims") @PreAuthorize(ADMIN) List<Map<String, Object>> claims(@RequestParam(required = false) String status) { return billing.claims(status); }

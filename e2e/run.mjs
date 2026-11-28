@@ -114,7 +114,7 @@ await owner.getByRole('button', { name: 'Switch to Pro' }).click(); await expect
 await owner.getByRole('button', { name: /Stay on/ }).click(); await owner.getByRole('button', { name: 'Switch to Pro' }).waitFor(); step('owner chooses a plan and can undo it')
 await owner.getByRole('button', { name: 'Settings' }).click(); await owner.getByRole('button', { name: 'Allow support access' }).click(); await expectText(owner, 'Support can view until')
 await admin.getByRole('button', { name: 'Support' }).click(); await admin.getByRole('button', { name: 'View' }).first().click()
-await admin.getByRole('article', { name: /Support view of/ }).waitFor(); step('support sees the restaurant only after the owner allows it')
+await admin.getByRole('article', { name: /Support view of/ }).waitFor({ timeout: 8000 }).catch(async (e) => { console.log('ADMIN SCREEN:', (await admin.locator('main').innerText()).slice(0, 800)); throw e }); step('support sees the restaurant only after the owner allows it')
 await owner.getByRole('button', { name: 'Stop now' }).click(); await owner.getByRole('button', { name: 'Stop now' }).waitFor({ state: 'detached' }); step('owner stops support access')
 await admin.getByRole('button', { name: 'Team' }).click()
 await admin.getByLabel('Name', { exact: true }).fill('Sam Support'); await admin.getByLabel('Email').fill(`support${stamp}@galla.test`)

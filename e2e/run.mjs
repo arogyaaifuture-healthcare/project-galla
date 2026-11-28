@@ -113,7 +113,7 @@ await owner.reload(); await owner.getByRole('button', { name: 'Subscription' }).
 await owner.getByRole('button', { name: 'Switch to Pro' }).click(); await expectText(owner, 'You will move to Pro from your next invoice')
 await owner.getByRole('button', { name: /Stay on/ }).click(); await owner.getByRole('button', { name: 'Switch to Pro' }).waitFor(); step('owner chooses a plan and can undo it')
 await owner.getByRole('button', { name: 'Settings' }).click(); await owner.getByRole('button', { name: 'Allow support access' }).click(); await expectText(owner, 'Support can view until')
-await admin.getByRole('button', { name: 'Support' }).click(); await admin.getByRole('button', { name: 'View' }).first().click()
+await admin.getByRole('button', { name: 'Support' }).click(); await admin.getByRole('button', { name: 'View', exact: true }).first().click()
 await admin.getByRole('article', { name: /Support view of/ }).waitFor({ timeout: 8000 }).catch(async (e) => { console.log('ADMIN SCREEN:', (await admin.locator('main').innerText()).replace(/\n+/g, ' | ').slice(0, 1200), '| ACTIVE TAB:', await admin.locator('nav.tabs button.on').allInnerTexts(), '| URL:', admin.url()); throw e }); step('support sees the restaurant only after the owner allows it')
 await owner.getByRole('button', { name: 'Stop now' }).click(); await owner.getByRole('button', { name: 'Stop now' }).waitFor({ state: 'detached' }); step('owner stops support access')
 await admin.getByRole('button', { name: 'Team' }).click()

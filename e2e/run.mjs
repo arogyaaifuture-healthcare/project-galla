@@ -104,15 +104,6 @@ owner.once('dialog', (d) => d.accept())
 await owner.getByRole('button', { name: 'Cancel plan' }).click(); await owner.getByRole('button', { name: 'Keep my plan' }).click()
 await owner.getByRole('button', { name: 'Cancel plan' }).waitFor(); step('cancel and resume work')
 
-// 8e. platform overview, extend a trial, suspend and reactivate
-await admin.getByRole('button', { name: 'Overview' }).click(); await expectText(admin, 'collected this month'); step('platform overview loads')
-await admin.getByRole('button', { name: 'Restaurants' }).click()
-const row = admin.getByRole('row', { name: /Spice Hub/ }).first()
-const answers = ['testing the suspend flow']; admin.removeAllListeners('dialog'); admin.on('dialog', (d) => d.type() === 'prompt' ? d.accept(answers[0]) : d.accept())
-await row.getByRole('button', { name: 'Suspend' }).click(); await expectText(admin, 'Suspended')
-await owner.reload(); await owner.getByRole('button', { name: 'Sign in', exact: true }).waitFor({ timeout: 15000 }); step('suspended restaurant is signed out and cannot restore')
-await admin.getByRole('row', { name: /Spice Hub/ }).first().getByRole('button', { name: 'Reactivate' }).click(); await admin.getByRole('row', { name: /Spice Hub/ }).first().getByRole('button', { name: 'Suspend' }).waitFor(); step('reactivation works')
-
 // 8e2. plans, support access and platform team
 await admin.getByRole('button', { name: 'Plans' }).click()
 await admin.getByLabel('Code (letters, numbers, _)').fill('PRO'); await admin.getByLabel('Name', { exact: true }).fill('Pro')
@@ -128,6 +119,15 @@ await owner.getByRole('button', { name: 'Stop now' }).click(); await owner.getBy
 await admin.getByRole('button', { name: 'Team' }).click()
 await admin.getByLabel('Name', { exact: true }).fill('Sam Support'); await admin.getByLabel('Email').fill(`support${stamp}@galla.test`)
 await admin.getByLabel(/Temporary password/).fill('support-password-1'); await admin.getByRole('button', { name: 'Add', exact: true }).click(); await expectText(admin, `support${stamp}@galla.test`); step('super admin adds a support teammate')
+
+// 8e. platform overview, extend a trial, suspend and reactivate
+await admin.getByRole('button', { name: 'Overview' }).click(); await expectText(admin, 'collected this month'); step('platform overview loads')
+await admin.getByRole('button', { name: 'Restaurants' }).click()
+const row = admin.getByRole('row', { name: /Spice Hub/ }).first()
+const answers = ['testing the suspend flow']; admin.removeAllListeners('dialog'); admin.on('dialog', (d) => d.type() === 'prompt' ? d.accept(answers[0]) : d.accept())
+await row.getByRole('button', { name: 'Suspend' }).click(); await expectText(admin, 'Suspended')
+await owner.reload(); await owner.getByRole('button', { name: 'Sign in', exact: true }).waitFor({ timeout: 15000 }); step('suspended restaurant is signed out and cannot restore')
+await admin.getByRole('row', { name: /Spice Hub/ }).first().getByRole('button', { name: 'Reactivate' }).click(); await admin.getByRole('row', { name: /Spice Hub/ }).first().getByRole('button', { name: 'Suspend' }).waitFor(); step('reactivation works')
 
 // 8f. platform admin turns on two-factor sign-in and must use the code afterwards
 await admin.getByRole('button', { name: 'Security' }).click()

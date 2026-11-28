@@ -94,6 +94,17 @@ class PlanSupportStaffTest extends IntegrationBase {
     call("/api/v1/subscription/plan", a.auth(), Map.of("planId", jdbc.queryForObject("select id::text from plans where code='STANDARD'", String.class)), 200);
     mvc.perform(get("/api/v1/subscription").header("Authorization", a.auth())).andExpect(jsonPath("$.pendingPlanName").doesNotExist());
   }
+  @Test void undoingTheChoiceAlsoDropsAnInvoiceThatWasPricedOnIt() throws Exception {
+    String pro = newPlan(admin(), "T_PRO", "1500", 20, Map.of(), 201); var a = register();
+    jdbc.update("update subscriptions set trial_ends_at = now() - interval '10 days' where tenant_id=?", a.tenant());
+    call("/api/v1/subscription/plan", a.auth(), Map.of("planId", pro), 200);
+    call("/api/v1/subscription/invoices", a.auth(), Map.of("cycle", "MONTHLY"), 200);
+    mvc.perform(get("/api/v1/subscription").header("Authorization", a.auth())).andExpect(jsonPath("$.openInvoice.amount").value("1500.00"));
+    call("/api/v1/subscription/plan", a.auth(), Map.of("planId", jdbc.queryForObject("select id::text from plans where code='STANDARD'", String.class)), 200);
+    mvc.perform(get("/api/v1/subscription").header("Authorization", a.auth())).andExpect(jsonPath("$.openInvoice").doesNotExist()).andExpect(jsonPath("$.pendingPlanName").doesNotExist());
+    var inv = body(mvc.perform(post("/api/v1/subscription/invoices").header("Authorization", a.auth()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("cycle", "MONTHLY")))).andExpect(status().isOk()).andReturn());
+    Assertions.assertEquals("500.00", inv.get("amount").asText());
+  }
   @Test void aPlanThatIsTooSmallForWhatTheRestaurantHasIsRefused() throws Exception {
     String adm = admin(); String tiny = newPlan(adm, "T_TINY", "100", 1, Map.of(), 201); var a = register();
     call("/api/v1/users", a.auth(), Map.of("name", "C", "email", "c" + N.incrementAndGet() + "@x.io", "role", "CASHIER", "password", PW), 201);   // 2 active users

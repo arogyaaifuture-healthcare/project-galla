@@ -71,18 +71,20 @@ class DefaultSubscriptionService implements SubscriptionService {
     Sub s = sub(tenantId, true);
     if (effective(s) == Effective.CANCELLED) throw ApiException.conflict("SUBSCRIPTION_CANCELLED", "This subscription was cancelled. Contact support to restart it.");
     Plan target = plans.findById(planId).filter(Plan::active).orElseThrow(() -> ApiException.notFound("Plan"));
-    if (target.id().equals(s.planId())) {
-      if (s.pendingPlanId() != null) { subs.setPendingPlan(s.id(), null); audit.record(AuditEvent.tenantUser(tenantId, userId, "PLAN_CHANGE_UNDONE", "subscription", s.id(), Map.of())); }
-      return;
+    boolean undo = target.id().equals(s.planId());
+    if (undo && s.pendingPlanId() == null) return;
+    if (!undo && target.id().equals(s.pendingPlanId())) return;
+    if (!undo) {
+      if (target.priceMonthly().signum() <= 0 || target.priceYearly().signum() <= 0) throw ApiException.conflict("PRICING_NOT_SET", "That plan has no price yet. Please contact support.");
+      limits.checkCanSwitchTo(tenantId, target);
     }
-    if (target.id().equals(s.pendingPlanId())) return;
-    if (target.priceMonthly().signum() <= 0 || target.priceYearly().signum() <= 0) throw ApiException.conflict("PRICING_NOT_SET", "That plan has no price yet. Please contact support.");
-    limits.checkCanSwitchTo(tenantId, target);
+    // an invoice already priced on the old choice must not outlive it
     var open = invoices.findOpen(tenantId);
     if (open.isPresent()) {
       if (claims.findPending(open.get().id()).isPresent()) throw ApiException.conflict("CLAIM_PENDING", "Your payment is waiting for confirmation. You can change the plan after it is confirmed or rejected.");
       invoices.voidInvoice(open.get().id(), "Plan changed");
     }
+    if (undo) { subs.setPendingPlan(s.id(), null); audit.record(AuditEvent.tenantUser(tenantId, userId, "PLAN_CHANGE_UNDONE", "subscription", s.id(), Map.of())); return; }
     subs.setPendingPlan(s.id(), target.id());
     audit.record(AuditEvent.tenantUser(tenantId, userId, "PLAN_CHANGE_REQUESTED", "subscription", s.id(), Map.of("plan", target.name())));
   }

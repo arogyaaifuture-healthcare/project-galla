@@ -5,18 +5,21 @@ import Qr from '../ui/Qr'
 type Claim = { id: string; status: string; utr: string; createdAt: string; restaurant: string; invoiceNumber: string; amount: string; cycle: string }
 type Plan = { id: string; name: string; priceMonthly: string; priceYearly: string; trialDays: number; maxUsers: number; maxOutlets: number; active: boolean }
 type Restaurant = { tenantId: string; tenantStatus?: string; name: string; email: string; plan: string | null; effectiveStatus?: string; trialEndsAt: string | null; periodEnd: string | null }
-type Tab = 'overview' | 'payments' | 'settings' | 'plans' | 'restaurants' | 'security'
+type Tab = 'overview' | 'payments' | 'settings' | 'plans' | 'restaurants' | 'support' | 'team' | 'security'
+const SUPPORT_TABS: Tab[] = ['support', 'security']
 const msg = (e: unknown) => (e instanceof ApiError ? (e.details[0]?.message ?? e.message) : 'Something went wrong.')
 
 export default function PlatformConsole({ onLogout }: { onLogout: () => void }) {
-  const [tab, setTab] = useState<Tab>('payments')
+  const [tab, setTab] = useState<Tab>('payments'); const [role, setRole] = useState<string | null>(null)
+  useEffect(() => { api<{ role?: string }>('/platform/me').then((m) => { setRole(m?.role ?? null); if (m?.role === 'SUPPORT') setTab('support') }).catch(() => undefined) }, [])
+  const tabs = (['overview', 'payments', 'settings', 'plans', 'restaurants', 'support', 'team', 'security'] as Tab[]).filter((t) => role !== 'SUPPORT' || SUPPORT_TABS.includes(t))
   return (
     <main className="app platform">
       <header className="bar"><strong>Galla · Platform <span className="badge">PLATFORM</span></strong><button className="btn" onClick={onLogout}>Sign out</button></header>
       <nav className="tabs" aria-label="Platform sections">
-        {(['overview', 'payments', 'settings', 'plans', 'restaurants', 'security'] as Tab[]).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
+        {tabs.map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
       </nav>
-      {tab === 'overview' && <Overview />}{tab === 'payments' && <Payments />}{tab === 'settings' && <Settings />}{tab === 'plans' && <Plans />}{tab === 'restaurants' && <Restaurants />}{tab === 'security' && <Security />}
+      {tab === 'overview' && <Overview />}{tab === 'payments' && <Payments />}{tab === 'settings' && <Settings />}{tab === 'plans' && <Plans />}{tab === 'restaurants' && <Restaurants />}{tab === 'support' && <Support />}{tab === 'team' && <Team />}{tab === 'security' && <Security />}
     </main>)
 }
 
@@ -71,6 +74,11 @@ function Plans() {
     try { const u = await api<Plan>(`/platform/plans/${p.id}`, { method: 'PATCH', body: JSON.stringify({ priceMonthly: f.get('m'), priceYearly: f.get('y'), trialDays: Number(f.get('t')) }) })
       setPlans((ps) => ps!.map((x) => (x.id === u.id ? u : x))); setNote(`${u.name} saved.`) } catch (err) { setNote(msg(err)) }
   }
+  async function create(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault(); const f = new FormData(e.currentTarget); const form = e.currentTarget
+    try { const u = await api<Plan>('/platform/plans', { method: 'POST', body: JSON.stringify({ code: f.get('code'), name: f.get('name'), priceMonthly: f.get('m'), priceYearly: f.get('y'), trialDays: Number(f.get('t')), maxUsers: Number(f.get('u')), maxOutlets: Number(f.get('o')) }) })
+      setPlans((ps) => [...(ps ?? []), u]); setNote(`${u.name} added.`); form.reset() } catch (err) { setNote(msg(err)) }
+  }
   if (!plans) return note ? <div role="alert" className="alert">{note}</div> : <p role="status">Loading…</p>
   return (
     <section className="panel stack"><h2>Plans</h2>{note && <div role="status" className="ok">{note}</div>}
@@ -80,6 +88,17 @@ function Plans() {
           <label>Yearly ₹<input name="y" defaultValue={p.priceYearly} inputMode="decimal" /></label>
           <label>Trial days<input name="t" defaultValue={p.trialDays} inputMode="numeric" /></label>
           <button className="btn primary">Save</button></form>))}
+      <form className="stack" aria-label="Add a plan" onSubmit={(e) => void create(e)}>
+        <h3>Add a plan</h3>
+        <label>Code (letters, numbers, _)<input name="code" required pattern="[A-Za-z0-9_]{2,30}" /></label>
+        <label>Name<input name="name" required maxLength={80} /></label>
+        <label>Monthly ₹<input name="m" required inputMode="decimal" /></label>
+        <label>Yearly ₹<input name="y" required inputMode="decimal" /></label>
+        <label>Trial days<input name="t" required defaultValue="30" inputMode="numeric" /></label>
+        <label>Max users<input name="u" required defaultValue="10" inputMode="numeric" /></label>
+        <label>Max outlets<input name="o" required defaultValue="1" inputMode="numeric" /></label>
+        <button className="btn primary">Add plan</button>
+      </form>
       <p className="muted">A price of 0 means “not set”: restaurants cannot pay until you set real prices.</p>
     </section>)
 }
@@ -161,5 +180,47 @@ function Security() {
           <label>Current code<input name="code" inputMode="text" autoComplete="one-time-code" required /></label>
           <button className="btn">Turn off two-factor sign-in</button>
         </form>)}
+    </section>)
+}
+
+type Allowing = { tenantId: string; restaurant: string; expiresAt: string }
+type SupportView = { subscription: { status: string; planName: string }; outlets: { name: string }[]; staff: { id: string; name: string; email: string; role: string; status: string }[]; activity: { action: string; createdAt?: string; at?: string }[] }
+function Support() {
+  const [list, setList] = useState<Allowing[] | null>(null); const [view, setView] = useState<{ name: string; data: SupportView } | null>(null); const [error, setError] = useState<string | null>(null)
+  useEffect(() => { api<Allowing[]>('/platform/support/tenants').then(setList).catch((e) => setError(msg(e))) }, [])
+  async function open(a: Allowing) { setError(null); try { setView({ name: a.restaurant, data: await api<SupportView>('/platform/support/tenants/' + a.tenantId) }) } catch (e) { setError(msg(e)) } }
+  if (!list) return error ? <div role="alert" className="alert">{error}</div> : <p role="status">Loading…</p>
+  return (
+    <section className="panel stack"><h2>Support</h2>{error && <div role="alert" className="alert">{error}</div>}
+      <p className="muted">Restaurants that have allowed support access right now. You can only look; every look is recorded in their activity log.</p>
+      {list.length === 0 ? <p>No restaurant has allowed access.</p> : <ul>{list.map((a) => <li key={a.tenantId}><strong>{a.restaurant}</strong> until {when(a.expiresAt)} <button className="btn" onClick={() => void open(a)}>View</button></li>)}</ul>}
+      {view && (<article className="panel stack" aria-label={'Support view of ' + view.name}><h3>{view.name}</h3>
+        <p>Plan: {view.data.subscription.planName} · Status: {view.data.subscription.status} · Outlets: {view.data.outlets.map((o) => o.name).join(', ') || '—'}</p>
+        <table className="tbl"><thead><tr><th>Staff</th><th>Role</th><th>Status</th></tr></thead><tbody>{view.data.staff.map((s) => <tr key={s.id}><td>{s.name}<div className="muted">{s.email}</div></td><td>{s.role}</td><td>{s.status}</td></tr>)}</tbody></table>
+        <h4>Recent activity</h4><ul>{view.data.activity.slice(0, 20).map((a, i) => <li key={i}>{a.action}</li>)}</ul></article>)}
+    </section>)
+}
+
+type Staff = { id: string; email: string; name: string; role: string; status: string; twoFactor: boolean }
+function Team() {
+  const [rows, setRows] = useState<Staff[] | null>(null); const [error, setError] = useState<string | null>(null)
+  const load = useCallback(() => api<Staff[]>('/platform/users').then(setRows).catch((e) => setError(msg(e))), [])
+  useEffect(() => { void load() }, [load])
+  async function add(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault(); const f = new FormData(e.currentTarget); const form = e.currentTarget; setError(null)
+    try { await api('/platform/users', { method: 'POST', body: JSON.stringify({ email: f.get('email'), name: f.get('name'), role: f.get('role'), password: f.get('password') }) }); form.reset(); await load() } catch (err) { setError(msg(err)) }
+  }
+  async function toggle(s: Staff) { setError(null); try { await api('/platform/users/' + s.id, { method: 'PATCH', body: JSON.stringify({ active: s.status !== 'ACTIVE' }) }); await load() } catch (err) { setError(msg(err)) } }
+  if (!rows) return error ? <div role="alert" className="alert">{error}</div> : <p role="status">Loading…</p>
+  return (
+    <section className="panel stack"><h2>Galla team</h2>{error && <div role="alert" className="alert">{error}</div>}
+      <form className="stack" onSubmit={add} aria-label="Add a team member"><h3>Add a team member</h3>
+        <label>Name<input name="name" required /></label><label>Email<input name="email" type="email" required /></label>
+        <label>Role<select name="role" defaultValue="SUPPORT"><option value="SUPPORT">Support (view only)</option><option value="SUPER_ADMIN">Super admin</option></select></label>
+        <label>Temporary password (12+ characters)<input name="password" type="password" required minLength={12} autoComplete="new-password" /></label>
+        <button className="btn primary">Add</button></form>
+      <table className="tbl"><thead><tr><th>Name</th><th>Role</th><th>2FA</th><th>Status</th><th /></tr></thead><tbody>
+        {rows.map((s) => <tr key={s.id}><td>{s.name}<div className="muted">{s.email}</div></td><td>{s.role === 'SUPPORT' ? 'Support' : 'Super admin'}</td><td>{s.twoFactor ? 'On' : 'Off'}</td><td>{s.status === 'ACTIVE' ? 'Active' : 'Disabled'}</td>
+          <td><button className="btn" onClick={() => void toggle(s)}>{s.status === 'ACTIVE' ? 'Disable' : 'Enable'}</button></td></tr>)}</tbody></table>
     </section>)
 }

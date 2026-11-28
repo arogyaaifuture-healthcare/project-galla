@@ -29,3 +29,5 @@ label{display:grid;gap:6px;font-size:.9rem;color:var(--muted)}input,select{backg
   .no-print { display: none !important; }
 }
 .codes { font-family: ui-monospace, monospace; background: rgba(0,0,0,.06); padding: .6rem; border-radius: 8px; user-select: all; }
+.plans { list-style: none; padding: 0; display: grid; gap: .6rem; }
+.plans li { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }

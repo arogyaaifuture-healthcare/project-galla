@@ -5,7 +5,8 @@ import Qr from '../ui/Qr'
 
 export type Invoice = { id: string; number: string; amount: string; currency: string; cycle: string; periodStart: string; periodEnd: string; status: string; upiUri: string | null }
 export type Sub = { status: string; planName: string; cycle: string; trialEndsAt: string | null; periodEnd: string | null; daysLeft: number; pricingSet: boolean; priceMonthly: string; priceYearly: string
-  accessMode: string; upiConfigured: boolean; openInvoice: Invoice | null; pendingClaim: { utr: string; status: string } | null; cancelAtPeriodEnd?: boolean }
+  accessMode: string; upiConfigured: boolean; openInvoice: Invoice | null; pendingClaim: { utr: string; status: string } | null; cancelAtPeriodEnd?: boolean; pendingPlanName?: string | null }
+type PlanOption = { id: string; name: string; priceMonthly: string; priceYearly: string; maxUsers: number; maxOutlets: number; current: boolean; pending: boolean }
 type Detail = { id: string; number: string; planName: string; cycle: string; periodStart: string; periodEnd: string; amountBeforeTax: string; taxLabel: string | null; taxPercent: string; taxAmount: string; total: string; currency: string; status: string }
 const STATUS_TEXT: Record<string, string> = { TRIALING: 'Free trial', ACTIVE: 'Active', PAST_DUE: 'Payment overdue', SUSPENDED: 'Subscription ended', CANCELLED: 'Cancelled' }
 
@@ -17,12 +18,19 @@ export default function SubscriptionPage({ isOwner }: { isOwner: boolean }) {
   const [utr, setUtr] = useState('')
   const [history, setHistory] = useState<Detail[]>([])
   const [shown, setShown] = useState<Detail | null>(null)
+  const [options, setOptions] = useState<PlanOption[]>([])
   const load = useCallback(async () => {
     try { setSub(await api<Sub>('/subscription')); setError(null) }
     catch (e) { setError(e instanceof ApiError ? e.message : 'Could not load the subscription.') }
   }, [])
   useEffect(() => { void load() }, [load])
   useEffect(() => { api<Detail[]>('/subscription/invoices').then((l) => setHistory(Array.isArray(l) ? l : [])).catch(() => setHistory([])) }, [sub?.status, sub?.openInvoice?.id, sub?.periodEnd])
+  const loadOptions = useCallback(() => { api<PlanOption[]>('/subscription/plans').then((l) => setOptions(Array.isArray(l) ? l : [])).catch(() => setOptions([])) }, [])
+  useEffect(() => { loadOptions() }, [loadOptions, sub?.openInvoice?.id])
+  async function choose(id: string) {
+    setBusy(true); setError(null)
+    try { await api('/subscription/plan', { method: 'POST', body: JSON.stringify({ planId: id }) }); await load(); loadOptions() } catch (e) { setError(e instanceof ApiError ? e.message : 'Could not change the plan.') } finally { setBusy(false) }
+  }
   async function plan(action: 'cancel' | 'resume') {
     if (action === 'cancel' && !window.confirm('Cancel your plan? You keep full access until the end of the paid period, then it stops.')) return
     setBusy(true); setError(null)
@@ -82,6 +90,13 @@ export default function SubscriptionPage({ isOwner }: { isOwner: boolean }) {
         <div role="status" className="banner warn">Your plan will end on {day(sub.periodEnd)} and will not renew. <button className="link" disabled={busy} onClick={() => void plan('resume')}>Keep my plan</button></div>)}
       {isOwner && !sub.cancelAtPeriodEnd && (sub.status === 'ACTIVE' || sub.status === 'PAST_DUE') && (
         <p><button className="btn" disabled={busy} onClick={() => void plan('cancel')}>Cancel plan</button></p>)}
+      {isOwner && options.length > 1 && (
+        <div className="stack"><h3>Plan</h3>
+          {sub.pendingPlanName && <div role="status" className="banner info">You will move to {sub.pendingPlanName} from your next invoice.</div>}
+          <ul className="plans">{options.map((o) => (
+            <li key={o.id}><strong>{o.name}</strong> · {rupees(o.priceMonthly)}/month or {rupees(o.priceYearly)}/year · up to {o.maxUsers} users, {o.maxOutlets} outlet{o.maxOutlets === 1 ? '' : 's'}
+              {o.current && !sub.pendingPlanName ? <span className="badge">Current</span>
+                : <button className="btn" disabled={busy || (o.pending)} onClick={() => void choose(o.id)}>{o.current ? 'Stay on ' + o.name : o.pending ? 'Chosen' : 'Switch to ' + o.name}</button>}</li>))}</ul></div>)}
       {history.length > 0 && (
         <div className="stack"><h3>Invoices</h3>
           <table className="tbl"><thead><tr><th>Number</th><th>Period</th><th>Amount</th><th>Status</th><th /></tr></thead>

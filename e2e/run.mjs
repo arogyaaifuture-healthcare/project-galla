@@ -113,6 +113,22 @@ await row.getByRole('button', { name: 'Suspend' }).click(); await expectText(adm
 await owner.reload(); await owner.getByRole('button', { name: 'Sign in', exact: true }).waitFor({ timeout: 15000 }); step('suspended restaurant is signed out and cannot restore')
 await admin.getByRole('row', { name: /Spice Hub/ }).first().getByRole('button', { name: 'Reactivate' }).click(); await admin.getByRole('row', { name: /Spice Hub/ }).first().getByRole('button', { name: 'Suspend' }).waitFor(); step('reactivation works')
 
+// 8e2. plans, support access and platform team
+await admin.getByRole('button', { name: 'Plans' }).click()
+await admin.getByLabel('Code (letters, numbers, _)').fill('PRO'); await admin.getByLabel('Name', { exact: true }).fill('Pro')
+await admin.getByLabel('Monthly ₹').last().fill('1500'); await admin.getByLabel('Yearly ₹').last().fill('15000')
+await admin.getByRole('button', { name: 'Add plan' }).click(); await expectText(admin, 'Pro added.'); step('super admin adds a second plan')
+await owner.reload(); await owner.getByRole('button', { name: 'Subscription' }).click()
+await owner.getByRole('button', { name: 'Switch to Pro' }).click(); await expectText(owner, 'You will move to Pro from your next invoice')
+await owner.getByRole('button', { name: /Stay on/ }).click(); await owner.getByRole('button', { name: 'Switch to Pro' }).waitFor(); step('owner chooses a plan and can undo it')
+await owner.getByRole('button', { name: 'Settings' }).click(); await owner.getByRole('button', { name: 'Allow support access' }).click(); await expectText(owner, 'Support can view until')
+await admin.getByRole('button', { name: 'Support' }).click(); await admin.getByRole('button', { name: 'View' }).first().click()
+await admin.getByRole('article', { name: /Support view of/ }).waitFor(); step('support sees the restaurant only after the owner allows it')
+await owner.getByRole('button', { name: 'Stop now' }).click(); await owner.getByRole('button', { name: 'Stop now' }).waitFor({ state: 'detached' }); step('owner stops support access')
+await admin.getByRole('button', { name: 'Team' }).click()
+await admin.getByLabel('Name', { exact: true }).fill('Sam Support'); await admin.getByLabel('Email').fill(`support${stamp}@galla.test`)
+await admin.getByLabel(/Temporary password/).fill('support-password-1'); await admin.getByRole('button', { name: 'Add', exact: true }).click(); await expectText(admin, `support${stamp}@galla.test`); step('super admin adds a support teammate')
+
 // 8f. platform admin turns on two-factor sign-in and must use the code afterwards
 await admin.getByRole('button', { name: 'Security' }).click()
 await admin.getByRole('button', { name: 'Turn on two-factor sign-in' }).click()

@@ -80,7 +80,8 @@ class PlanSupportStaffTest extends IntegrationBase {
     mvc.perform(get("/api/v1/subscription").header("Authorization", a.auth())).andExpect(jsonPath("$.planName").value("Standard")).andExpect(jsonPath("$.pendingPlanName").value("Plan T_PRO")).andExpect(jsonPath("$.priceMonthly").value("1500.00"));
     jdbc.update("update subscriptions set trial_ends_at = now() - interval '10 days' where tenant_id=?", a.tenant());
     var inv = body(mvc.perform(post("/api/v1/subscription/invoices").header("Authorization", a.auth()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("cycle", "MONTHLY")))).andExpect(status().isOk()).andReturn());
-    Assertions.assertEquals("1500.00", inv.get("amountBeforeTax").asText()); Assertions.assertEquals("Plan T_PRO", inv.get("planName").asText());
+    Assertions.assertEquals("1500.00", inv.get("amount").asText());
+    mvc.perform(get("/api/v1/subscription/invoices").header("Authorization", a.auth())).andExpect(jsonPath("$[0].planName").value("Plan T_PRO"));
     call("/api/v1/subscription/invoices/" + inv.get("id").asText() + "/claim", a.auth(), Map.of("utr", "PLANCHG" + N.incrementAndGet() + "REF"), 201);
     call("/api/v1/subscription/plan", a.auth(), Map.of("planId", jdbc.queryForObject("select id::text from plans where code='STANDARD'", String.class)), 409);   // payment waiting: no change now
     String claim = jdbc.queryForObject("select id::text from payment_claims where invoice_id=?::uuid", String.class, inv.get("id").asText());

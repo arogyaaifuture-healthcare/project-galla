@@ -9,6 +9,7 @@ import SubscriptionPage, { type Sub } from './pages/SubscriptionPage'
 import ActivityPage from './pages/ActivityPage'
 import StaffPage from './pages/StaffPage'
 import OutletPage from './pages/OutletPage'
+import SupportAccessCard from './pages/SupportAccessCard'
 import PlatformConsole from './pages/PlatformConsole'
 const Hero3D = lazy(() => import('./ui/Hero3D'))
 type Page = 'menu' | 'staff' | 'settings' | 'subscription' | 'activity'
@@ -47,7 +48,7 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
         </nav>
         {page === 'menu' && <MenuPage session={session} />}
         {page === 'staff' && boss && <StaffPage myId={session.user.id} isOwner={session.user.role === 'OWNER'} />}
-        {page === 'settings' && <OutletPage canEdit={boss} />}
+        {page === 'settings' && <><OutletPage canEdit={boss} />{session.user.role === 'OWNER' && <SupportAccessCard />}</>}
         {page === 'subscription' && boss && <SubscriptionPage isOwner={session.user.role === 'OWNER'} />}
         {page === 'activity' && boss && <ActivityPage />}
       </>)}

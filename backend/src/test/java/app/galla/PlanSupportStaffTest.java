@@ -28,8 +28,13 @@ class PlanSupportStaffTest extends IntegrationBase {
 
   @BeforeEach void defaults() {
     jdbc.update("update plans set price_monthly=500, price_yearly=5000, active=true where code='STANDARD'");
-    jdbc.update("delete from plans where code like 'T\\_%'");
+    dropTestPlans();
     jdbc.update("insert into platform_settings(key,value) values ('upi_vpa','galla@okbank'),('upi_payee_name','Galla Tech') on conflict (key) do update set value=excluded.value");
+  }
+  @org.junit.jupiter.api.AfterEach void dropTestPlans() {
+    jdbc.update("update subscriptions set pending_plan_id=null where pending_plan_id in (select id from plans where code like 'T\\_%')");
+    jdbc.update("update subscriptions set plan_id=(select id from plans where code='STANDARD') where plan_id in (select id from plans where code like 'T\\_%')");
+    jdbc.update("delete from plans where code like 'T\\_%'");
   }
   Acct register() throws Exception {
     String email = "ps" + N.incrementAndGet() + "@x.io";

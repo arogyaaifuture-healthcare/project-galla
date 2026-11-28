@@ -1,6 +1,7 @@
 // End-to-end check of the real stack: browser -> frontend -> API -> PostgreSQL.
 import { chromium } from 'playwright'
 import { execFileSync } from 'node:child_process'
+import { createHmac } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 const BASE = process.env.E2E_BASE ?? 'http://localhost:4173'
 const stamp = Date.now(); const email = `owner${stamp}@e2e.test`; const PW = 'correct-horse-battery-1'
@@ -12,6 +13,14 @@ const watch = (page, who) => {
   page.on('pageerror', (e) => errors.push(`${who}: ${e}`))
   page.on('console', (m) => { if (m.type() === 'error' && !/status of (401|402|422)/.test(m.text())) errors.push(`${who}: ${m.text()}`) })
 }
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+const totp = (secret, stepNo) => { // RFC 6238, independent of the backend implementation
+  let bits = ''; for (const c of secret) bits += B32.indexOf(c).toString(2).padStart(5, '0')
+  const key = Buffer.from(Array.from({ length: Math.floor(bits.length / 8) }, (_, i) => parseInt(bits.slice(i * 8, i * 8 + 8), 2)))
+  const msg = Buffer.alloc(8); msg.writeBigUInt64BE(BigInt(stepNo)); const h = createHmac('sha1', key).update(msg).digest(); const o = h[19] & 15
+  return String((((h[o] & 0x7f) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3]) % 1000000).padStart(6, '0')
+}
+const nowStep = () => Math.floor(Date.now() / 30000)
 const step = (n) => console.log('✔', n)
 const expectText = async (page, text, t = 15000) => page.getByText(text, { exact: false }).first().waitFor({ timeout: t })
 
@@ -103,6 +112,19 @@ const answers = ['testing the suspend flow']; admin.removeAllListeners('dialog')
 await row.getByRole('button', { name: 'Suspend' }).click(); await expectText(admin, 'Suspended')
 await owner.reload(); await owner.getByRole('button', { name: 'Sign in', exact: true }).waitFor({ timeout: 15000 }); step('suspended restaurant is signed out and cannot restore')
 await admin.getByRole('row', { name: /Spice Hub/ }).first().getByRole('button', { name: 'Reactivate' }).click(); await admin.getByRole('row', { name: /Spice Hub/ }).first().getByRole('button', { name: 'Suspend' }).waitFor(); step('reactivation works')
+
+// 8f. platform admin turns on two-factor sign-in and must use the code afterwards
+await admin.getByRole('button', { name: 'Security' }).click()
+await admin.getByRole('button', { name: 'Turn on two-factor sign-in' }).click()
+const secret = (await admin.locator('code').first().innerText()).trim()
+await admin.getByLabel('6-digit code').fill(totp(secret, nowStep())); await admin.getByRole('button', { name: 'Confirm and turn on' }).click()
+await expectText(admin, 'Save these recovery codes now'); step('two-factor turned on with recovery codes')
+await admin.getByRole('button', { name: 'Sign out' }).click()
+await admin.getByRole('button', { name: /Platform sign-in/ }).click()
+await admin.getByLabel('Email').fill('root@galla.test'); await admin.getByLabel('Password').fill('super-admin-pass-1'); await admin.getByRole('button', { name: 'Sign in', exact: true }).click()
+await admin.getByLabel(/Code from your authenticator app/).fill('000000'); await admin.getByRole('button', { name: 'Verify' }).click(); await expectText(admin, 'That code is not correct')
+await admin.getByLabel(/Code from your authenticator app/).fill(totp(secret, nowStep() + 1)); await admin.getByRole('button', { name: 'Verify' }).click()
+await admin.getByRole('button', { name: 'Overview' }).waitFor(); step('sign-in now asks for the app code')
 
 // 9. phone-size layout has no sideways scroll
 await owner.setViewportSize({ width: 390, height: 800 })

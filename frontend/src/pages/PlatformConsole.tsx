@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../lib/api'
 import { day, rupees, when } from '../lib/format'
+import Qr from '../ui/Qr'
 type Claim = { id: string; status: string; utr: string; createdAt: string; restaurant: string; invoiceNumber: string; amount: string; cycle: string }
 type Plan = { id: string; name: string; priceMonthly: string; priceYearly: string; trialDays: number; maxUsers: number; maxOutlets: number; active: boolean }
 type Restaurant = { tenantId: string; tenantStatus?: string; name: string; email: string; plan: string | null; effectiveStatus?: string; trialEndsAt: string | null; periodEnd: string | null }
-type Tab = 'overview' | 'payments' | 'settings' | 'plans' | 'restaurants'
+type Tab = 'overview' | 'payments' | 'settings' | 'plans' | 'restaurants' | 'security'
 const msg = (e: unknown) => (e instanceof ApiError ? (e.details[0]?.message ?? e.message) : 'Something went wrong.')
 
 export default function PlatformConsole({ onLogout }: { onLogout: () => void }) {
@@ -13,9 +14,9 @@ export default function PlatformConsole({ onLogout }: { onLogout: () => void }) 
     <main className="app platform">
       <header className="bar"><strong>Galla · Platform <span className="badge">PLATFORM</span></strong><button className="btn" onClick={onLogout}>Sign out</button></header>
       <nav className="tabs" aria-label="Platform sections">
-        {(['overview', 'payments', 'settings', 'plans', 'restaurants'] as Tab[]).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
+        {(['overview', 'payments', 'settings', 'plans', 'restaurants', 'security'] as Tab[]).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
       </nav>
-      {tab === 'overview' && <Overview />}{tab === 'payments' && <Payments />}{tab === 'settings' && <Settings />}{tab === 'plans' && <Plans />}{tab === 'restaurants' && <Restaurants />}
+      {tab === 'overview' && <Overview />}{tab === 'payments' && <Payments />}{tab === 'settings' && <Settings />}{tab === 'plans' && <Plans />}{tab === 'restaurants' && <Restaurants />}{tab === 'security' && <Security />}
     </main>)
 }
 
@@ -118,5 +119,47 @@ function Restaurants() {
           <tbody>{rows.map((r) => <tr key={r.tenantId}><td>{r.name}</td><td>{r.email}</td><td>{r.plan ?? '—'}</td><td>{r.tenantStatus === 'SUSPENDED' ? 'Suspended' : r.effectiveStatus ?? '—'}</td><td>{day(r.effectiveStatus === 'TRIALING' ? r.trialEndsAt : r.periodEnd)}</td>
             <td className="actions">{r.effectiveStatus === 'TRIALING' && <button className="btn" onClick={() => void act(r, 'extend-trial')}>Extend trial</button>}
               {r.tenantStatus === 'SUSPENDED' ? <button className="btn" onClick={() => void act(r, 'reactivate')}>Reactivate</button> : <button className="btn" onClick={() => void act(r, 'suspend')}>Suspend</button>}</td></tr>)}</tbody></table>)}
+    </section>)
+}
+
+type TwoFa = { enabled: boolean; available: boolean }
+function Security() {
+  const [st, setSt] = useState<TwoFa | null>(null); const [error, setError] = useState<string | null>(null)
+  const [setup, setSetup] = useState<{ secret: string; otpauthUri: string } | null>(null); const [codes, setCodes] = useState<string[] | null>(null)
+  const load = useCallback(() => api<TwoFa>('/platform/2fa').then(setSt).catch((e) => setError(msg(e))), [])
+  useEffect(() => { void load() }, [load])
+  async function start() { setError(null); try { setSetup(await api('/platform/2fa/setup', { method: 'POST' })) } catch (e) { setError(msg(e)) } }
+  async function enable(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault(); const f = new FormData(e.currentTarget); setError(null)
+    try { const r = await api<{ recoveryCodes: string[] }>('/platform/2fa/enable', { method: 'POST', body: JSON.stringify({ code: f.get('code') }) }); setCodes(r.recoveryCodes); setSetup(null); await load() } catch (err) { setError(msg(err)) }
+  }
+  async function disable(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault(); const f = new FormData(e.currentTarget); setError(null)
+    try { await api('/platform/2fa/disable', { method: 'POST', body: JSON.stringify({ password: f.get('password'), code: f.get('code') }) }); setCodes(null); await load() } catch (err) { setError(msg(err)) }
+  }
+  if (!st) return error ? <div role="alert" className="alert">{error}</div> : <p role="status">Loading…</p>
+  return (
+    <section className="panel stack"><h2>Security</h2>
+      {error && <div role="alert" className="alert">{error}</div>}
+      {codes && (<div role="status" className="banner warn"><strong>Save these recovery codes now.</strong> Each works once if you lose your phone. They are not shown again.
+        <pre className="codes">{codes.join('\n')}</pre></div>)}
+      <p>Two-factor sign-in: <strong>{st.enabled ? 'On' : 'Off'}</strong></p>
+      {!st.available && <p className="alert" role="status">This server has no two-factor key configured (GALLA_TOTP_KEY), so it cannot be turned on yet.</p>}
+      {!st.enabled && st.available && !setup && <button className="btn primary" onClick={() => void start()}>Turn on two-factor sign-in</button>}
+      {setup && (
+        <form className="stack center" onSubmit={enable} aria-label="Confirm two-factor setup">
+          <p>Scan this with Google Authenticator, Authy or 1Password, then type the 6-digit code it shows.</p>
+          <Qr value={setup.otpauthUri} label="Authenticator setup QR code" />
+          <p className="muted">Can’t scan? Enter this key by hand: <code>{setup.secret}</code></p>
+          <label>6-digit code<input name="code" inputMode="numeric" autoComplete="one-time-code" required maxLength={7} /></label>
+          <button className="btn primary">Confirm and turn on</button>
+        </form>)}
+      {st.enabled && (
+        <form className="stack" onSubmit={disable} aria-label="Turn off two-factor">
+          <h3>Turn off</h3>
+          <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
+          <label>Current code<input name="code" inputMode="text" autoComplete="one-time-code" required /></label>
+          <button className="btn">Turn off two-factor sign-in</button>
+        </form>)}
     </section>)
 }

@@ -3,7 +3,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import app.galla.notify.EmailTemplates;
 import app.galla.notify.SmtpEmailSender;
 import com.icegreen.greenmail.junit5.GreenMailExtension;
-import com.icegreen.greenmail.util.GreenMailUtil;
 import com.icegreen.greenmail.util.ServerSetupTest;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -25,7 +24,7 @@ class SmtpEmailSenderTest {
     assertEquals("Payment received — thank you", got[0].getSubject());
     assertEquals("owner@spice.test", got[0].getAllRecipients()[0].toString());
     assertTrue(got[0].getFrom()[0].toString().contains("no-reply@galla.test"));
-    String body = GreenMailUtil.getBody(got[0]);
+    String body = got[0].getContent().toString();   // decoded (the wire form is quoted-printable)
     assertTrue(body.contains("Spice Hub") && body.contains("₹500.00") && body.contains("GL-INV-000001") && body.contains("https://app.galla.test"), body);
   }
   @Test void aLineBreakInARestaurantNameCannotAddMailHeaders() throws Exception {

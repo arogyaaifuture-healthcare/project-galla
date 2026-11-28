@@ -4,6 +4,7 @@ spring:
 management: { endpoints: { web: { exposure: { include: "health,info,prometheus" } } }, endpoint: { health: { probes: { enabled: true } } } }
 server: { shutdown: graceful }
 app: { brand: { name: "${BRAND_NAME:Galla}" } }
+springdoc: { api-docs: { enabled: "${GALLA_API_DOCS:false}" }, swagger-ui: { enabled: false } }
 galla:
   public-url: "${GALLA_PUBLIC_URL:http://localhost:5173}"
   mail: { from: "${GALLA_MAIL_FROM:Galla <no-reply@galla.local>}" }

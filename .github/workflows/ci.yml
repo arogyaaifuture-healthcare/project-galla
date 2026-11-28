@@ -32,8 +32,14 @@ jobs:
         with: { distribution: temurin, java-version: 21, cache: maven }
       - name: Docker API version for Testcontainers (Docker 29 needs >= 1.40)
         run: echo 'api.version=1.44' > ~/.docker-java.properties
-      - run: mvn -B verify
+      - run: mvn -B verify -Dgalla.openapi.write=true
         working-directory: backend
+      - name: Coverage summary
+        if: always()
+        run: python3 -c "import csv;r=list(csv.DictReader(open('backend/target/site/jacoco/jacoco.csv')));c=sum(int(x['LINE_COVERED']) for x in r);m=sum(int(x['LINE_MISSED']) for x in r);print('LINE COVERAGE %.1f%% (%d of %d)'%(100*c/(c+m),c,c+m))"
+      - name: TEMP print openapi
+        if: always()
+        run: echo '=====OPENAPI-BEGIN====='; cat docs/openapi.json; echo '=====OPENAPI-END====='
   e2e:
     runs-on: ubuntu-latest
     services:

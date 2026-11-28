@@ -2,6 +2,7 @@ package app.galla.platform;
 import app.galla.audit.AuditEvent;
 import app.galla.audit.AuditLog;
 import app.galla.common.ApiException;
+import app.galla.notify.NotificationService;
 import app.galla.subscription.SubscriptionModels.*;
 import app.galla.subscription.SubscriptionPolicy;
 import app.galla.subscription.SubscriptionPorts.*;
@@ -22,8 +23,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PlatformBillingService {
   private final ClaimRepository claims; private final InvoiceRepository invoices; private final SubscriptionRepository subs; private final PlanRepository plans;
-  private final PlatformSettings settings; private final AuditLog audit; private final Clock clock;
-  PlatformBillingService(ClaimRepository claims, InvoiceRepository invoices, SubscriptionRepository subs, PlanRepository plans, PlatformSettings settings, AuditLog audit, Clock clock) {
+  private final PlatformSettings settings; private final AuditLog audit; private final Clock clock; private final NotificationService notifications;
+  private static final java.time.format.DateTimeFormatter DAY = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy").withZone(java.time.ZoneId.of("Asia/Kolkata"));
+  PlatformBillingService(ClaimRepository claims, InvoiceRepository invoices, SubscriptionRepository subs, PlanRepository plans, PlatformSettings settings, AuditLog audit, Clock clock, NotificationService notifications) {
+    this.notifications = notifications;
     this.claims = claims; this.invoices = invoices; this.subs = subs; this.plans = plans; this.settings = settings; this.audit = audit; this.clock = clock;
   }
 
@@ -41,6 +44,7 @@ public class PlatformBillingService {
     invoices.markPaid(inv.id());
     subs.activate(s.id(), inv.cycle(), inv.amountBeforeTax(), reanchor ? inv.periodStart() : s.anchor(), reanchor ? 0 : s.periodNumber() + 1, inv.periodStart(), inv.periodEnd());
     claims.review(claimId, "CONFIRMED", adminId, null);
+    notifications.emailOwners(inv.tenantId(), "PAYMENT_CONFIRMED", Map.of("amount", inv.total().toPlainString(), "invoice", inv.number(), "date", DAY.format(inv.periodEnd())), "paid:" + claimId);
     audit.record(AuditEvent.platformUser(inv.tenantId(), adminId, "PAYMENT_CONFIRMED", "payment_claim", claimId, Map.of("invoice", inv.number(), "utr", c.utr(), "periodEnd", inv.periodEnd().toString()), null));
   }
 
@@ -49,6 +53,7 @@ public class PlatformBillingService {
     Claim c = claims.findClaim(claimId, true).orElseThrow(() -> ApiException.notFound("Claim"));
     if (!"PENDING".equals(c.status())) throw ApiException.conflict("CLAIM_NOT_PENDING", "This claim was already reviewed");
     claims.review(claimId, "REJECTED", adminId, note.trim());
+    notifications.emailOwners(c.tenantId(), "PAYMENT_REJECTED", Map.of("utr", c.utr(), "reason", note.trim()), "rejected:" + claimId);
     audit.record(AuditEvent.platformUser(c.tenantId(), adminId, "PAYMENT_REJECTED", "payment_claim", claimId, Map.of("utr", c.utr()), note.trim()));
   }
 
@@ -84,9 +89,15 @@ public class PlatformBillingService {
     audit.record(AuditEvent.platformUser(null, adminId, "PLAN_UPDATED", "plan", id, Map.of("monthly", p.priceMonthly().toPlainString(), "yearly", p.priceYearly().toPlainString()), null));
     return p;
   }
-  public List<Map<String, Object>> restaurants() {
+  public List<Map<String, Object>> restaurants() { return withEffective(subs.overview()); }
+  private List<Map<String, Object>> allRestaurants() {
+    var all = new ArrayList<Map<String, Object>>();
+    for (int offset = 0; ; offset += 200) { var page = subs.overviewPage(200, offset); all.addAll(page); if (page.size() < 200) break; }
+    return withEffective(all);
+  }
+  private List<Map<String, Object>> withEffective(List<Map<String, Object>> rows) {
     var out = new ArrayList<Map<String, Object>>(); var now = clock.instant();
-    for (var r : subs.overview()) {
+    for (var r : rows) {
       var m = new java.util.LinkedHashMap<>(r);
       if (r.get("status") != null) {
         var te = (java.sql.Timestamp) r.get("trialEndsAt"); var pe = (java.sql.Timestamp) r.get("periodEnd");
@@ -122,7 +133,7 @@ public class PlatformBillingService {
   public Map<String, Object> dashboard() {
     var counts = new java.util.TreeMap<String, Integer>();
     int suspendedByAdmin = 0;
-    for (var r : restaurants()) {
+    for (var r : allRestaurants()) {
       if ("SUSPENDED".equals(r.get("tenantStatus"))) { suspendedByAdmin++; continue; }
       counts.merge(String.valueOf(r.getOrDefault("effectiveStatus", "NO_SUBSCRIPTION")), 1, Integer::sum);
     }

@@ -41,6 +41,7 @@ class JdbcUserRepository implements UserRepository {
   @Override public void setPassword(UUID t, UUID id, String hash) {
     db.sql("UPDATE users SET password_hash=:h, failed_login_attempts=0, locked_until=NULL, updated_at=now() WHERE tenant_id=:t AND id=:id").param("h", hash).param("t", t).param("id", id).update();
   }
+  @Override public java.util.List<String> activeOwnerEmails(UUID t) { return db.sql("SELECT email FROM users WHERE tenant_id=:t AND role='OWNER' AND status='ACTIVE' ORDER BY created_at").param("t", t).query(String.class).list(); }
   @Override public int countActive(UUID t) { return db.sql("SELECT count(*) FROM users WHERE tenant_id=:t AND status='ACTIVE'").param("t", t).query(Integer.class).single(); }
   @Override public int countActiveWithRole(UUID t, String role) { return db.sql("SELECT count(*) FROM users WHERE tenant_id=:t AND status='ACTIVE' AND role=:r").param("t", t).param("r", role).query(Integer.class).single(); }
   @Override public boolean isActive(UUID id) { return db.sql("SELECT 1 FROM users u JOIN tenants t ON t.id=u.tenant_id WHERE u.id=:id AND u.status='ACTIVE' AND t.status='ACTIVE'").param("id", id).query().listOfRows().size() == 1; }

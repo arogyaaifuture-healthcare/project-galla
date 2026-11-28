@@ -63,11 +63,12 @@ class JdbcSubscriptionStore implements PlanRepository, SubscriptionRepository, I
         suspended_at=NULL, version=version+1, updated_at=now() WHERE id=:id""")
       .param("c", cycle).param("p", price).param("a", java.sql.Timestamp.from(anchor)).param("pn", pn).param("s", java.sql.Timestamp.from(start)).param("e", java.sql.Timestamp.from(end)).param("id", id).update();
   }
-  @Override public List<Map<String, Object>> overview() {
+  @Override public List<Map<String, Object>> overview() { return overviewPage(500, 0); }
+  @Override public List<Map<String, Object>> overviewPage(int limit, int offset) {
     return db.sql("""
       SELECT t.id AS "tenantId", t.name, t.status AS "tenantStatus", t.contact_email AS email, p.name AS "plan", s.status, s.trial_ends_at AS "trialEndsAt",
              s.current_period_end AS "periodEnd", s.grace_days AS "graceDays", s.cancel_at_period_end AS "cancelAtPeriodEnd", t.created_at AS "createdAt"
-      FROM tenants t LEFT JOIN subscriptions s ON s.tenant_id=t.id LEFT JOIN plans p ON p.id=s.plan_id ORDER BY t.created_at DESC LIMIT 500""").query().listOfRows();
+      FROM tenants t LEFT JOIN subscriptions s ON s.tenant_id=t.id LEFT JOIN plans p ON p.id=s.plan_id ORDER BY t.created_at DESC, t.id LIMIT :l OFFSET :o""").param("l", limit).param("o", offset).query().listOfRows();
   }
 
   @Override public boolean setTrialEnd(UUID id, Instant end) {

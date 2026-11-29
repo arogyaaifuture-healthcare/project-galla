@@ -1,0 +1,35 @@
+/* Design tokens — plan section 12.1. Every text/background pair is AA-checked in tools/reference/contrast.py. */
+:root {
+  --primary:#C2410C; --primary-hover:#9A3412; --primary-accent:#EA580C; --primary-soft:#FFEDD5; --on-primary:#FFFFFF;
+  --bg:#F8F9FA; --surface:#FFFFFF; --surface-2:#F1F3F5; --border:#DEE2E6; --border-strong:#7A828B;
+  --platform:#4338CA; --platform-soft:#E0E7FF; --platform-text:#4338CA;
+  --text:#212529; --text-muted:#5F6672; --text-disabled:#ADB5BD;
+  --success:#2F9E44; --success-text:#1E7A34; --success-soft:#EBFBEE;
+  --warning:#F59F00; --warning-text:#A15C00; --warning-soft:#FFF9DB;
+  --danger:#E03131; --danger-text:#C92A2A; --danger-soft:#FFF5F5;
+  --info:#1C7ED6; --info-text:#1864AB; --info-soft:#E7F5FF;
+  --veg:#2F9E44; --nonveg:#E03131; --egg:#F59F00;
+  --font: Inter, system-ui, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius: 10px; --radius-lg: 16px; --shadow: 0 8px 24px rgba(0,0,0,.12);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:#0B1220; --surface:#111827; --surface-2:#1F2937; --border:#374151; --border-strong:#7B8494;
+    --platform-text:#A5B4FC; --text:#F3F4F6; --text-muted:#9CA3AF;
+    --primary:#F97316; --primary-hover:#FB923C; --on-primary:#111827; --primary-soft:#F9731629;
+    --success-soft:#2F9E4429; --warning-soft:#F59F0029; --danger-soft:#E0313129; --info-soft:#1C7ED629; --platform-soft:#4338CA29;
+    --success-text:#69DB7C; --warning-text:#FFD43B; --danger-text:#FF8787; --info-text:#74C0FC;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg:#0B1220; --surface:#111827; --surface-2:#1F2937; --border:#374151; --border-strong:#7B8494;
+  --platform-text:#A5B4FC; --text:#F3F4F6; --text-muted:#9CA3AF;
+  --primary:#F97316; --primary-hover:#FB923C; --on-primary:#111827; --primary-soft:#F9731629;
+  --success-soft:#2F9E4429; --warning-soft:#F59F0029; --danger-soft:#E0313129; --info-soft:#1C7ED629; --platform-soft:#4338CA29;
+  --success-text:#69DB7C; --warning-text:#FFD43B; --danger-text:#FF8787; --info-text:#74C0FC;
+  color-scheme: dark;
+}
+.num, .tabular { font-variant-numeric: tabular-nums; text-align: right; }
+.mono { font-family: var(--mono); }

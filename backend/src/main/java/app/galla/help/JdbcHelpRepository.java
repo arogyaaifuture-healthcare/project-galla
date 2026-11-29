@@ -57,7 +57,7 @@ class JdbcHelpRepository implements HelpRepository {
   }
   @Override public List<Ticket> inbox(String status, String priority, UUID tenantId, UUID assignee, int limit) {
     return db.sql(TICKET_SQL + """
-        WHERE (CAST(:s AS text) IS NULL OR k.status=:s) AND (CAST(:p AS text) IS NULL OR k.priority=:p) AND (CAST(:t AS uuid) IS NULL OR k.tenant_id=:t)
+         WHERE (CAST(:s AS text) IS NULL OR k.status=:s) AND (CAST(:p AS text) IS NULL OR k.priority=:p) AND (CAST(:t AS uuid) IS NULL OR k.tenant_id=:t)
           AND (CAST(:a AS uuid) IS NULL OR k.assigned_to=:a)
         ORDER BY CASE k.priority WHEN 'URGENT' THEN 0 WHEN 'HIGH' THEN 1 WHEN 'NORMAL' THEN 2 ELSE 3 END, k.updated_at DESC LIMIT :l""")
         .param("s", status).param("p", priority).param("t", tenantId).param("a", assignee).param("l", limit).query(TICKET).list();

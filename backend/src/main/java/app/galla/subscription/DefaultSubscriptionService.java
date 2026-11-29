@@ -112,7 +112,8 @@ class DefaultSubscriptionService implements SubscriptionService {
           throw ApiException.conflict("TOO_EARLY", "You can renew in the last " + intSetting("invoice_lead_days", 7) + " days of your current period.");
         start = s.periodEnd();
       }
-      default -> start = s.periodEnd();
+      // PAST_DUE: the paid period ended (or, for a first payment after a trial that just ended, the trial did); either way the new period starts where coverage stopped
+      default -> start = s.periodEnd() != null ? s.periodEnd() : s.trialEndsAt();
     }
     if (reanchor) { anchor = start; k = 0; } else { anchor = s.anchor(); k = s.periodNumber() + 1; }
     Instant periodStart = reanchor ? start : SubscriptionPolicy.addCycles(anchor, cycle, k);

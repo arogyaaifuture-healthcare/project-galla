@@ -136,7 +136,13 @@ class JdbcSubscriptionStore implements PlanRepository, SubscriptionRepository, I
              i.currency_code AS currency, i.due_at AS "dueAt", i.period_start AS "periodStart", i.period_end AS "periodEnd", i.issued_at AS "createdAt"
       FROM subscription_invoices i JOIN tenants t ON t.id=i.tenant_id
       WHERE (CAST(:s AS text) IS NULL OR i.status=:s) AND (CAST(:t AS uuid) IS NULL OR i.tenant_id=:t) ORDER BY i.issued_at DESC LIMIT :l""")
-      .param("s", status).param("t", tenantId).param("l", limit).query().listOfRows();
+      .param("s", status).param("t", tenantId).param("l", limit).query().listOfRows().stream().map(JdbcSubscriptionStore::instants).toList();
+  }
+  /** Rows leave the store with java.time values, so services never see java.sql types. */
+  private static Map<String, Object> instants(Map<String, Object> row) {
+    var out = new java.util.LinkedHashMap<String, Object>();
+    row.forEach((k, v) -> out.put(k, v instanceof java.sql.Timestamp t ? t.toInstant() : v));
+    return out;
   }
 
   // ---- claims

@@ -106,7 +106,7 @@ class PlatformTenantOpsTest extends IntegrationBase {
     mvc.perform(get("/api/v1/outlets").header("Authorization", mgrAuth)).andExpect(status().isOk());
     mvc.perform(j(post(base + mgr.get("id").asText() + "/disable"), adm, Map.of("reason", "left the company"))).andExpect(status().isOk());
     mvc.perform(get("/api/v1/outlets").header("Authorization", mgrAuth)).andExpect(status().isUnauthorized());                          // live token is dead at once
-    mvc.perform(anon(mgrEmail, "manager-pass-12")).andExpect(status().isUnauthorized());
+    mvc.perform(anon(mgrEmail, "manager-pass-12")).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ACCOUNT_DISABLED"));
     assertEquals(1, jdbc.queryForObject("select count(*) from audit_logs where tenant_id=? and action='USER_DISABLED' and reason='left the company'", Integer.class, o.tenant()));
     mvc.perform(j(post(base + mgr.get("id").asText() + "/enable"), adm, Map.of("reason", "returned"))).andExpect(status().isOk());
     var reset = body(mvc.perform(j(post(base + mgr.get("id").asText() + "/reset-password"), adm, Map.of("reason", "forgot password"))).andExpect(status().isOk()).andReturn());
@@ -149,6 +149,18 @@ class PlatformTenantOpsTest extends IntegrationBase {
   }
 
   // ---------- invoices and manual payments
+  @Test void payingJustAfterTheTrialEndedStillInsideGraceCoversFromTheTrialEnd() throws Exception {
+    String adm = admin(); var o = onboard(adm); String auth = ready(o);
+    jdbc.update("update subscriptions set trial_ends_at = now() - interval '1 day' where tenant_id=?", o.tenant());
+    var trialEnd = jdbc.queryForObject("select trial_ends_at from subscriptions where tenant_id=?", java.sql.Timestamp.class, o.tenant()).toInstant();
+    mvc.perform(get("/api/v1/subscription").header("Authorization", auth)).andExpect(jsonPath("$.status").value("PAST_DUE"));
+    var inv = body(mvc.perform(post("/api/v1/subscription/invoices").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON).content("{\"cycle\":\"MONTHLY\"}")).andExpect(status().isOk()).andReturn());
+    assertEquals(trialEnd, java.time.Instant.parse(inv.get("periodStart").asText()));                                 // no gap and no free days
+    assertEquals(trialEnd.atZone(java.time.ZoneOffset.UTC).plusMonths(1).toInstant(), java.time.Instant.parse(inv.get("periodEnd").asText()));
+    mvc.perform(j(post("/api/v1/platform/invoices/" + inv.get("id").asText() + "/payments"), adm, Map.of("method", "UPI", "amount", inv.get("amount").asText(), "receivedAt", java.time.Instant.now().toString())).header("Idempotency-Key", "pay-grace-after-trial")).andExpect(status().isCreated());
+    mvc.perform(get("/api/v1/subscription").header("Authorization", auth)).andExpect(jsonPath("$.status").value("ACTIVE"));
+    assertEquals(trialEnd.atZone(java.time.ZoneOffset.UTC).plusMonths(1).toInstant(), jdbc.queryForObject("select current_period_end from subscriptions where tenant_id=?", java.sql.Timestamp.class, o.tenant()).toInstant());
+  }
   @Test void manualInvoiceThenRecordedPaymentActivatesTheRestaurantAndIsIdempotent() throws Exception {
     String adm = admin(); var o = onboard(adm);
     jdbc.update("update subscriptions set trial_ends_at = now() - interval '10 days' where tenant_id=?", o.tenant());
@@ -156,12 +168,12 @@ class PlatformTenantOpsTest extends IntegrationBase {
     mvc.perform(get("/api/v1/outlets").header("Authorization", auth)).andExpect(status().isPaymentRequired());                        // locked after trial
     var inv = body(mvc.perform(j(post("/api/v1/platform/tenants/" + o.tenant() + "/invoices"), adm, Map.of("cycle", "MONTHLY"))).andExpect(status().isCreated()).andReturn());
     String id = inv.get("id").asText();
-    var pay = Map.of("method", "BANK_TRANSFER", "amount", inv.get("total").asText(), "reference", "NEFT123", "receivedAt", java.time.Instant.now().minusSeconds(60).toString(), "notes", "cheque cleared");
+    var pay = Map.of("method", "BANK_TRANSFER", "amount", inv.get("amount").asText(), "reference", "NEFT123", "receivedAt", java.time.Instant.now().minusSeconds(60).toString(), "notes", "cheque cleared");
     String url = "/api/v1/platform/invoices/" + id + "/payments";
     mvc.perform(j(post(url), adm, pay)).andExpect(status().isPreconditionRequired()).andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REQUIRED"));
     mvc.perform(j(post(url), adm, Map.of("method", "BANK_TRANSFER", "amount", "1.00", "reference", "x", "receivedAt", java.time.Instant.now().toString())).header("Idempotency-Key", "pay-wrong-amount-1")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("AMOUNT_MISMATCH"));
-    mvc.perform(j(post(url), adm, Map.of("method", "BITCOIN", "amount", inv.get("total").asText(), "receivedAt", java.time.Instant.now().toString())).header("Idempotency-Key", "pay-bad-method-001")).andExpect(status().isUnprocessableEntity());
-    mvc.perform(j(post(url), adm, Map.of("method", "CASH", "amount", inv.get("total").asText(), "receivedAt", java.time.Instant.now().plusSeconds(86400).toString())).header("Idempotency-Key", "pay-future-date-01")).andExpect(status().isUnprocessableEntity());
+    mvc.perform(j(post(url), adm, Map.of("method", "BITCOIN", "amount", inv.get("amount").asText(), "receivedAt", java.time.Instant.now().toString())).header("Idempotency-Key", "pay-bad-method-001")).andExpect(status().isUnprocessableEntity());
+    mvc.perform(j(post(url), adm, Map.of("method", "CASH", "amount", inv.get("amount").asText(), "receivedAt", java.time.Instant.now().plusSeconds(86400).toString())).header("Idempotency-Key", "pay-future-date-01")).andExpect(status().isUnprocessableEntity());
     mvc.perform(j(post(url), adm, pay).header("Idempotency-Key", "pay-ok-idempotent-1")).andExpect(status().isCreated());
     mvc.perform(j(post(url), adm, pay).header("Idempotency-Key", "pay-ok-idempotent-1")).andExpect(status().isCreated()).andExpect(header().string("Idempotent-Replay", "true")); // double click: replayed, not repeated
     assertEquals(1, jdbc.queryForObject("select count(*) from subscription_payments where invoice_id=?::uuid", Integer.class, id));
@@ -180,7 +192,7 @@ class PlatformTenantOpsTest extends IntegrationBase {
     String user = jdbc.queryForObject("select id::text from users where email=?", String.class, o.email());
     jdbc.update("insert into payment_claims(tenant_id,invoice_id,utr,claimed_by,status) values (?,?::uuid,?,?::uuid,'PENDING')", o.tenant(), id, String.format("UTR%012d", System.nanoTime() % 1000000000000L), user);
     mvc.perform(j(post("/api/v1/platform/invoices/" + id + "/void"), adm, Map.of("reason", "wrongly issued"))).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CLAIM_PENDING"));
-    mvc.perform(j(post("/api/v1/platform/invoices/" + id + "/payments"), adm, Map.of("method", "UPI", "amount", inv.get("total").asText(), "receivedAt", java.time.Instant.now().toString())).header("Idempotency-Key", "pay-claim-settle-1")).andExpect(status().isCreated());
+    mvc.perform(j(post("/api/v1/platform/invoices/" + id + "/payments"), adm, Map.of("method", "UPI", "amount", inv.get("amount").asText(), "receivedAt", java.time.Instant.now().toString())).header("Idempotency-Key", "pay-claim-settle-1")).andExpect(status().isCreated());
     assertEquals("CONFIRMED", jdbc.queryForObject("select status from payment_claims where invoice_id=?::uuid", String.class, id));
   }
   @Test void invoicesCanBeListedFilteredAndVoided() throws Exception {

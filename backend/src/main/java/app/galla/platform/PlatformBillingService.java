@@ -205,7 +205,7 @@ public class PlatformBillingService {
     ending.sort(java.util.Comparator.comparing(x -> (Instant) x.get("trialEndsAt")));
     m.put("trialsEnding", ending);
     var overdue = new ArrayList<Map<String, Object>>();
-    for (var inv : invoices.listAll("DUE", null, 200)) if (inv.get("dueAt") instanceof java.sql.Timestamp due && due.toInstant().isBefore(clock.instant())) overdue.add(inv);
+    for (var inv : invoices.listAll("DUE", null, 200)) if (inv.get("dueAt") instanceof Instant due && due.isBefore(clock.instant())) overdue.add(inv);
     m.put("overdueInvoices", overdue);
     m.put("estimatedMrr", subs.mrrByCurrency(clock.instant()));
     m.put("openTickets", help.openTickets());

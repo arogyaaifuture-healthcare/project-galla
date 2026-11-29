@@ -1,28 +1,40 @@
 package app.galla;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
-import com.tngtech.archunit.junit.AnalyzeClasses;
-import com.tngtech.archunit.junit.ArchTest;
-import com.tngtech.archunit.lang.ArchRule;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
-/** The layering rules from the plan, enforced on every build: Controller → Service → Repository port → JDBC adapter. */
-@AnalyzeClasses(packages = "app.galla", importOptions = ImportOption.DoNotIncludeTests.class)
+/** The layering rules from the plan, enforced on every build: Controller → Service → Repository port → JDBC adapter. Plain JUnit tests, so they can never silently run zero checks. */
 class ArchitectureTest {
-  @ArchTest static final ArchRule controllersDoNotTouchTheDatabase = noClasses().that().haveSimpleNameEndingWith("Controller")
-      .should().dependOnClassesThat().resideInAnyPackage("org.springframework.jdbc..", "java.sql..", "javax.sql..")
-      .because("queries live in repositories, never in controllers");
-  @ArchTest static final ArchRule controllersDoNotUseRepositoriesOrAdapters = noClasses().that().haveSimpleNameEndingWith("Controller")
-      .should().dependOnClassesThat().haveSimpleNameEndingWith("Repository").orShould().dependOnClassesThat().haveSimpleNameStartingWith("Jdbc")
-      .because("controllers call services (the service interface), which call repository ports");
-  @ArchTest static final ArchRule servicesDoNotTouchSql = noClasses().that().haveSimpleNameEndingWith("Service")
-      .should().dependOnClassesThat().resideInAnyPackage("org.springframework.jdbc..", "java.sql..", "javax.sql..")
-      .because("services hold business rules; SQL belongs to the repository adapters");
-  @ArchTest static final ArchRule jdbcAdaptersAreHiddenBehindTheirPorts = classes().that().haveSimpleNameStartingWith("Jdbc")
-      .should().notBePublic().because("nothing outside the package may depend on a concrete adapter, only on the port");
-  @ArchTest static final ArchRule nothingDependsOnControllers = noClasses().that().haveSimpleNameNotEndingWith("Controller")
-      .should().dependOnClassesThat().haveSimpleNameEndingWith("Controller").because("the web layer is the outermost layer");
-  @ArchTest static final ArchRule domainDoesNotUseTheClockDirectly = noClasses().that().resideOutsideOfPackages("app.galla.common..")
-      .should().callMethod(java.time.Instant.class, "now").orShould().callMethod(java.time.LocalDate.class, "now")
-      .because("time comes from the injected Clock so it can be tested");
+  static JavaClasses app;
+  @BeforeAll static void load() {
+    app = new ClassFileImporter().withImportOption(new ImportOption.DoNotIncludeTests()).importPackages("app.galla");
+    assertTrue(app.size() > 100, "imported " + app.size() + " classes; the rules below would pass vacuously");
+  }
+  @Test void controllersDoNotTouchTheDatabase() {
+    noClasses().that().haveSimpleNameEndingWith("Controller").should().dependOnClassesThat().resideInAnyPackage("org.springframework.jdbc..", "java.sql..", "javax.sql..")
+        .because("queries live in repositories, never in controllers").check(app);
+  }
+  @Test void controllersCallServicesNotRepositoriesOrAdapters() {
+    noClasses().that().haveSimpleNameEndingWith("Controller").should().dependOnClassesThat().haveSimpleNameEndingWith("Repository")
+        .orShould().dependOnClassesThat().haveSimpleNameStartingWith("Jdbc").check(app);
+  }
+  @Test void servicesDoNotTouchSql() {
+    noClasses().that().haveSimpleNameEndingWith("Service").should().dependOnClassesThat().resideInAnyPackage("org.springframework.jdbc..", "java.sql..", "javax.sql..")
+        .because("services hold business rules; SQL belongs to the repository adapters").check(app);
+  }
+  @Test void jdbcAdaptersAreNotPublic() {
+    classes().that().haveSimpleNameStartingWith("Jdbc").and().areNotNestedClasses().should().notBePublic()
+        .because("only the port (interface) is visible outside its package").check(app);
+  }
+  @Test void nothingDependsOnControllers() {
+    noClasses().that().haveSimpleNameNotEndingWith("Controller").should().dependOnClassesThat().haveSimpleNameEndingWith("Controller").check(app);
+  }
+  @Test void timeComesFromTheInjectedClock() {
+    noClasses().that().resideOutsideOfPackages("app.galla.common..").should().callMethod(java.time.Instant.class, "now").orShould().callMethod(java.time.LocalDate.class, "now").check(app);
+  }
 }

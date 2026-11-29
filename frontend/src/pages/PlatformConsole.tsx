@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../lib/api'
 import { day, rupees, when } from '../lib/format'
 import Qr from '../ui/Qr'
+import type { Schemas } from '../lib/types'
 type Claim = { id: string; status: string; utr: string; createdAt: string; restaurant: string; invoiceNumber: string; amount: string; cycle: string }
 type Plan = { id: string; name: string; priceMonthly: string; priceYearly: string; trialDays: number; maxUsers: number; maxOutlets: number; active: boolean }
 type Restaurant = { tenantId: string; tenantStatus?: string; name: string; email: string; plan: string | null; effectiveStatus?: string; trialEndsAt: string | null; periodEnd: string | null }
@@ -76,7 +77,8 @@ function Plans() {
   }
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); const f = new FormData(e.currentTarget); const form = e.currentTarget
-    try { const u = await api<Plan>('/platform/plans', { method: 'POST', body: JSON.stringify({ code: f.get('code'), name: f.get('name'), priceMonthly: f.get('m'), priceYearly: f.get('y'), trialDays: Number(f.get('t')), maxUsers: Number(f.get('u')), maxOutlets: Number(f.get('o')) }) })
+    const body: Schemas['PlanCreate'] = { code: String(f.get('code')), name: String(f.get('name')), priceMonthly: String(f.get('m')), priceYearly: String(f.get('y')), trialDays: Number(f.get('t')), maxUsers: Number(f.get('u')), maxOutlets: Number(f.get('o')) }
+    try { const u = await api<Plan>('/platform/plans', { method: 'POST', body: JSON.stringify(body) })
       setPlans((ps) => [...(ps ?? []), u]); setNote(`${u.name} added.`); form.reset() } catch (err) { setNote(msg(err)) }
   }
   if (!plans) return note ? <div role="alert" className="alert">{note}</div> : <p role="status">Loading…</p>

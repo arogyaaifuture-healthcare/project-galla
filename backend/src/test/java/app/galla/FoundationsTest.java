@@ -98,7 +98,7 @@ class FoundationsTest extends IntegrationBase {
     String a = owner(); int before = RUNS.get();
     var first = kot(a, "key-replay-0001", "{\"a\":1}", 200);
     var second = kot(a, "key-replay-0001", "{\"a\":1}", 200);
-    Assertions.assertEquals(first.getResponse().getContentAsString(), second.getResponse().getContentAsString());
+    Assertions.assertEquals(om.readTree(first.getResponse().getContentAsString()), om.readTree(second.getResponse().getContentAsString())); // jsonb may re-space the text
     Assertions.assertEquals("true", second.getResponse().getHeader("Idempotent-Replay"));
     Assertions.assertEquals(before + 1, RUNS.get());
   }

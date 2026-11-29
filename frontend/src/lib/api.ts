@@ -50,7 +50,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   if (res.status === 402) window.dispatchEvent(new CustomEvent('galla:inactive'))
   if (res.ok) { const text = await res.text(); return (text ? JSON.parse(text) : undefined) as T } // some endpoints answer 200 with no body
-  let b: { code?: string; message?: string; details?: { field: string; message: string }[] } = {}
+  let b: { code?: string; detail?: string; message?: string; fieldErrors?: { field: string; message: string }[]; details?: { field: string; message: string }[] } = {}
   try { b = await res.json() } catch { /* non-JSON error body */ }
-  throw new ApiError(res.status, b.code ?? 'ERROR', b.message ?? 'Something went wrong. Please try again.', b.details ?? [])
+  throw new ApiError(res.status, b.code ?? 'ERROR', b.detail ?? b.message ?? 'Something went wrong. Please try again.', b.fieldErrors ?? b.details ?? [])
 }

@@ -52,7 +52,7 @@ public class SecurityConfig {
     };
   }
 
-  @Bean SecurityFilterChain chain(HttpSecurity http, SubscriptionAccessFilter access) throws Exception {
+  @Bean SecurityFilterChain chain(HttpSecurity http, SubscriptionAccessFilter access, app.galla.idempotency.IdempotencyFilter idempotency) throws Exception {
     var conv = new JwtAuthenticationConverter();
     conv.setJwtGrantedAuthoritiesConverter(j -> List.of(new SimpleGrantedAuthority("ROLE_" + j.getClaimAsString("role"))));
     http.csrf(AbstractHttpConfigurer::disable) // stateless bearer-token API; the refresh cookie is SameSite=Strict and path-limited
@@ -64,11 +64,12 @@ public class SecurityConfig {
         .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(conv))
             .authenticationEntryPoint((req, res, ex) -> json(res, 401, "UNAUTHENTICATED", "Please sign in again")))
         .addFilterAfter(access, BearerTokenAuthenticationFilter.class)
+        .addFilterAfter(idempotency, SubscriptionAccessFilter.class)
         .exceptionHandling(e -> e.accessDeniedHandler((req, res, ex) -> json(res, 403, "FORBIDDEN", "You do not have permission for this action")));
     return http.build();
   }
   public static void json(jakarta.servlet.http.HttpServletResponse res, int status, String code, String msg) throws java.io.IOException {
-    res.setStatus(status); res.setContentType(MediaType.APPLICATION_JSON_VALUE);
-    res.getWriter().write("{\"code\":\"" + code + "\",\"message\":\"" + msg + "\",\"details\":[]}");
+    res.setStatus(status); res.setContentType(app.galla.common.Problem.MEDIA_TYPE); res.setCharacterEncoding("UTF-8");
+    new com.fasterxml.jackson.databind.ObjectMapper().writeValue(res.getWriter(), app.galla.common.Problem.of(status, code, msg));
   }
 }

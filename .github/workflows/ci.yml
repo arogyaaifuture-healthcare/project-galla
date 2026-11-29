@@ -24,7 +24,12 @@ jobs:
         with: { node-version: 22 }
       - name: API types are generated from docs/openapi.json and must be up to date
         run: cd ../tools/gen-api && npm ci && npm run gen && git diff --exit-code -- ../../frontend/src/lib/api-types.ts
-      - run: npm ci && npx tsc -b && npm test && npm run build
+      - run: npm ci && npx tsc -b
+      - name: Lint
+        run: npm run lint
+      - name: Tests with coverage gate (thresholds in vite.config.ts)
+        run: npm run coverage
+      - run: npm run build
       - run: cd ../tools/reference && npm install && node test_golden.mjs
   backend:
     runs-on: ubuntu-latest
@@ -75,3 +80,16 @@ jobs:
           path: |
             e2e/shots
             api.log
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker compose up builds and the stack becomes healthy
+        run: |
+          docker compose up --build -d
+          for i in $(seq 1 90); do curl -sf localhost:8080/actuator/health && break; sleep 2; done
+          curl -sf localhost:8080/actuator/health | grep -q UP
+          curl -sf localhost:5173/ | grep -qi '<div id="root">'
+          curl -sf -X POST localhost:5173/api/v1/auth/login -H 'Content-Type: application/json' -d '{"email":"owner@demo.galla.local","password":"demo-password-1"}' | grep -q accessToken
+      - if: failure()
+        run: docker compose logs --tail=200

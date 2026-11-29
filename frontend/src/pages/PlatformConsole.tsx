@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import Logo from '../components/brand/Logo'
 import { api, ApiError } from '../lib/api'
 import { day, rupees, when } from '../lib/format'
 import Qr from '../ui/Qr'
@@ -23,7 +24,7 @@ export default function PlatformConsole({ onLogout }: { onLogout: () => void }) 
   const tabs = (['overview', 'payments', 'invoices', 'restaurants', 'plans', 'settings', 'tickets', 'feedback', 'support', 'team', 'security'] as Tab[]).filter((t) => role !== 'SUPPORT' || SUPPORT_TABS.includes(t))
   return (
     <main className="app platform">
-      <header className="bar"><strong>Galla · Platform <span className="badge">PLATFORM</span></strong><button className="btn" onClick={onLogout}>Sign out</button></header>
+      <header className="bar"><span className="inline"><Logo size={30} /><span className="badge">PLATFORM</span></span><button className="btn" onClick={onLogout}>Sign out</button></header>
       <nav className="tabs" aria-label="Platform sections">
         {tabs.map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
       </nav>

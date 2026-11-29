@@ -11,8 +11,11 @@ import StaffPage from './pages/StaffPage'
 import OutletPage from './pages/OutletPage'
 import SupportAccessCard from './pages/SupportAccessCard'
 import PlatformConsole from './pages/PlatformConsole'
+import ChangePassword from './pages/ChangePassword'
+import HelpPage from './pages/HelpPage'
+import FeedbackPrompt from './pages/FeedbackPrompt'
 const Hero3D = lazy(() => import('./ui/Hero3D'))
-type Page = 'menu' | 'staff' | 'settings' | 'subscription' | 'activity'
+type Page = 'menu' | 'staff' | 'settings' | 'subscription' | 'activity' | 'help'
 
 function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
   if (!sub) return null
@@ -44,6 +47,7 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
           {boss && <button className={page === 'staff' ? 'on' : ''} onClick={() => setPage('staff')}>Staff</button>}
           <button className={page === 'settings' ? 'on' : ''} onClick={() => setPage('settings')}>Settings</button>
           {boss && <button className={page === 'subscription' ? 'on' : ''} onClick={() => setPage('subscription')}>Subscription</button>}
+          <button className={page === 'help' ? 'on' : ''} onClick={() => setPage('help')}>Help</button>
           {boss && <button className={page === 'activity' ? 'on' : ''} onClick={() => setPage('activity')}>Activity</button>}
         </nav>
         {page === 'menu' && <MenuPage session={session} />}
@@ -51,6 +55,8 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
         {page === 'settings' && <><OutletPage canEdit={boss} />{session.user.role === 'OWNER' && <SupportAccessCard />}</>}
         {page === 'subscription' && boss && <SubscriptionPage isOwner={session.user.role === 'OWNER'} />}
         {page === 'activity' && boss && <ActivityPage />}
+        {page === 'help' && <HelpPage />}
+        {boss && <FeedbackPrompt />}
       </>)}
     </main>)
 }
@@ -69,6 +75,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       {platform === 'in' ? <PlatformConsole onLogout={logout} />
+        : session?.user.mustChangePassword ? <ChangePassword onDone={onSession} onLogout={logout} />
         : session ? <RestaurantApp session={session} onLogout={logout} />
         : (<main className="stage">
             <div className="scene">{fancy && <Suspense fallback={null}><Hero3D /></Suspense>}</div>

@@ -3,24 +3,31 @@ import { api, ApiError } from '../lib/api'
 import { day, rupees, when } from '../lib/format'
 import Qr from '../ui/Qr'
 import type { Schemas } from '../lib/types'
+import Invoices from './platform/Invoices'
+import Tickets from './platform/Tickets'
+import Feedback from './platform/Feedback'
+import Onboard from './platform/Onboard'
+import RestaurantDetail from './platform/RestaurantDetail'
 type Claim = { id: string; status: string; utr: string; createdAt: string; restaurant: string; invoiceNumber: string; amount: string; cycle: string }
-type Plan = { id: string; name: string; priceMonthly: string; priceYearly: string; trialDays: number; maxUsers: number; maxOutlets: number; active: boolean }
+type Plan = { id: string; name: string; priceMonthly: string; priceYearly: string; trialDays: number; maxUsers: number; maxOutlets: number; active: boolean; features?: Record<string, boolean>; roleLimits?: Record<string, number> }
+const FEATURES: [string, string][] = [['inventory', 'Inventory'], ['delivery', 'Delivery'], ['ai_summary', 'AI summary'], ['whatsapp_bills', 'WhatsApp bills'], ['exports', 'Exports'], ['online_orders', 'Online orders'], ['gateway_payments', 'Gateway payments'], ['data_requests', 'Data requests']]
+const ROLES = ['MANAGER', 'CASHIER', 'CAPTAIN', 'KITCHEN', 'RIDER', 'INVENTORY', 'ACCOUNTANT']
 type Restaurant = { tenantId: string; tenantStatus?: string; name: string; email: string; plan: string | null; effectiveStatus?: string; trialEndsAt: string | null; periodEnd: string | null }
-type Tab = 'overview' | 'payments' | 'settings' | 'plans' | 'restaurants' | 'support' | 'team' | 'security'
-const SUPPORT_TABS: Tab[] = ['support', 'security']
+type Tab = 'overview' | 'payments' | 'invoices' | 'settings' | 'plans' | 'restaurants' | 'tickets' | 'feedback' | 'support' | 'team' | 'security'
+const SUPPORT_TABS: Tab[] = ['tickets', 'feedback', 'support', 'security']
 const msg = (e: unknown) => (e instanceof ApiError ? (e.details[0]?.message ?? e.message) : 'Something went wrong.')
 
 export default function PlatformConsole({ onLogout }: { onLogout: () => void }) {
   const [tab, setTab] = useState<Tab>('payments'); const [role, setRole] = useState<string | null>(null)
-  useEffect(() => { api<{ role?: string }>('/platform/me').then((m) => { setRole(m?.role ?? null); if (m?.role === 'SUPPORT') setTab('support') }).catch(() => undefined) }, [])
-  const tabs = (['overview', 'payments', 'settings', 'plans', 'restaurants', 'support', 'team', 'security'] as Tab[]).filter((t) => role !== 'SUPPORT' || SUPPORT_TABS.includes(t))
+  useEffect(() => { api<{ role?: string }>('/platform/me').then((m) => { setRole(m?.role ?? null); if (m?.role === 'SUPPORT') setTab('tickets') }).catch(() => undefined) }, [])
+  const tabs = (['overview', 'payments', 'invoices', 'restaurants', 'plans', 'settings', 'tickets', 'feedback', 'support', 'team', 'security'] as Tab[]).filter((t) => role !== 'SUPPORT' || SUPPORT_TABS.includes(t))
   return (
     <main className="app platform">
       <header className="bar"><strong>Galla · Platform <span className="badge">PLATFORM</span></strong><button className="btn" onClick={onLogout}>Sign out</button></header>
       <nav className="tabs" aria-label="Platform sections">
         {tabs.map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
       </nav>
-      {tab === 'overview' && <Overview />}{tab === 'payments' && <Payments />}{tab === 'settings' && <Settings />}{tab === 'plans' && <Plans />}{tab === 'restaurants' && <Restaurants />}{tab === 'support' && <Support />}{tab === 'team' && <Team />}{tab === 'security' && <Security />}
+      {tab === 'overview' && <Overview />}{tab === 'payments' && <Payments />}{tab === 'invoices' && <Invoices />}{tab === 'tickets' && <Tickets />}{tab === 'feedback' && <Feedback />}{tab === 'settings' && <Settings />}{tab === 'plans' && <Plans />}{tab === 'restaurants' && <Restaurants />}{tab === 'support' && <Support />}{tab === 'team' && <Team />}{tab === 'security' && <Security />}
     </main>)
 }
 
@@ -72,7 +79,7 @@ function Plans() {
   useEffect(() => { api<Plan[]>('/platform/plans').then(setPlans).catch((e) => setNote(msg(e))) }, [])
   async function save(e: React.FormEvent<HTMLFormElement>, p: Plan) {
     e.preventDefault(); const f = new FormData(e.currentTarget)
-    try { const u = await api<Plan>(`/platform/plans/${p.id}`, { method: 'PATCH', body: JSON.stringify({ priceMonthly: f.get('m'), priceYearly: f.get('y'), trialDays: Number(f.get('t')) }) })
+    try { const u = await api<Plan>(`/platform/plans/${p.id}`, { method: 'PATCH', body: JSON.stringify({ priceMonthly: f.get('m'), priceYearly: f.get('y'), trialDays: Number(f.get('t')), features: Object.fromEntries(FEATURES.map(([k]) => [k, f.get('f_' + k) === 'on'])), roleLimits: Object.fromEntries(ROLES.filter((r) => String(f.get('r_' + r) ?? '').trim() !== '').map((r) => [r, Number(f.get('r_' + r))])) }) })
       setPlans((ps) => ps!.map((x) => (x.id === u.id ? u : x))); setNote(`${u.name} saved.`) } catch (err) { setNote(msg(err)) }
   }
   async function create(e: React.FormEvent<HTMLFormElement>) {
@@ -85,10 +92,12 @@ function Plans() {
   return (
     <section className="panel stack"><h2>Plans</h2>{note && <div role="status" className="ok">{note}</div>}
       {plans.map((p) => (
-        <form key={p.id} className="inline" onSubmit={(e) => void save(e, p)}><strong>{p.name}</strong>
-          <label>Monthly ₹<input name="m" defaultValue={p.priceMonthly} inputMode="decimal" /></label>
-          <label>Yearly ₹<input name="y" defaultValue={p.priceYearly} inputMode="decimal" /></label>
-          <label>Trial days<input name="t" defaultValue={p.trialDays} inputMode="numeric" /></label>
+        <form key={p.id} className="stack plan-card" aria-label={'Edit plan ' + p.name} onSubmit={(e) => void save(e, p)}><strong>{p.name}</strong>
+          <div className="inline"><label>Monthly ₹<input name="m" defaultValue={p.priceMonthly} inputMode="decimal" /></label>
+            <label>Yearly ₹<input name="y" defaultValue={p.priceYearly} inputMode="decimal" /></label>
+            <label>Trial days<input name="t" defaultValue={p.trialDays} inputMode="numeric" /></label></div>
+          <fieldset><legend>Features in this plan</legend><div className="inline">{FEATURES.map(([k, label]) => <label key={k} className="check"><input type="checkbox" name={'f_' + k} defaultChecked={!!p.features?.[k]} /> {label}</label>)}</div></fieldset>
+          <fieldset><legend>Most users per role (blank = no limit)</legend><div className="inline">{ROLES.map((r) => <label key={r}>{r[0] + r.slice(1).toLowerCase()}<input name={'r_' + r} inputMode="numeric" defaultValue={p.roleLimits?.[r] ?? ''} /></label>)}</div></fieldset>
           <button className="btn primary">Save</button></form>))}
       <form className="stack" aria-label="Add a plan" onSubmit={(e) => void create(e)}>
         <h3>Add a plan</h3>
@@ -105,41 +114,48 @@ function Plans() {
     </section>)
 }
 
-type Dash = { restaurantsByStatus: Record<string, number>; suspendedByAdmin: number; pendingPayments: number; collectedThisMonth: string }
+type Dash = { restaurantsByStatus: Record<string, number>; suspendedByAdmin: number; pendingPayments: number; collectedThisMonth: string; estimatedMrr?: Record<string, number | string>; trialsEnding?: { tenantId: string; name: string; trialEndsAt: string }[]; overdueInvoices?: { id: string; number: string; restaurant: string; total: string; dueAt: string }[]; openTickets?: number; averageRating30d?: number | null }
 const STATUS_LABEL: Record<string, string> = { TRIALING: 'On free trial', ACTIVE: 'Paying', PAST_DUE: 'Overdue (grace)', SUSPENDED: 'Locked (unpaid)', CANCELLED: 'Cancelled', NO_SUBSCRIPTION: 'No plan' }
 function Overview() {
   const [d, setD] = useState<Dash | null>(null); const [error, setError] = useState<string | null>(null)
   useEffect(() => { api<Dash>('/platform/dashboard').then(setD).catch((e) => setError(msg(e))) }, [])
   if (error) return <div role="alert" className="alert">{error}</div>
   if (!d) return <p role="status">Loading…</p>
+  const mrr = Object.entries(d.estimatedMrr ?? {}).map(([c, v]) => (c === 'INR' ? rupees(String(v)) : `${v} ${c}`)).join(' · ') || rupees('0')
   return (
     <section className="panel stack"><h2>Overview</h2>
       <p><strong>{d.pendingPayments}</strong> payment{d.pendingPayments === 1 ? '' : 's'} waiting for you · <strong>{rupees(d.collectedThisMonth)}</strong> collected this month</p>
+      <p>Monthly recurring revenue: <strong>{mrr}</strong> · Open tickets: <strong>{d.openTickets ?? 0}</strong> · Average rating (30 days): <strong>{d.averageRating30d != null ? d.averageRating30d.toFixed(1) : '—'}</strong></p>
       <table className="tbl"><tbody>
         {Object.entries(d.restaurantsByStatus).map(([k, v]) => <tr key={k}><td>{STATUS_LABEL[k] ?? k}</td><td>{v}</td></tr>)}
         <tr><td>Suspended by you</td><td>{d.suspendedByAdmin}</td></tr></tbody></table>
+      <h3>Trials ending within 7 days</h3>
+      {(d.trialsEnding ?? []).length === 0 ? <p className="muted">None.</p> : <ul>{d.trialsEnding!.map((t) => <li key={t.tenantId}>{t.name} — {day(t.trialEndsAt)}</li>)}</ul>}
+      <h3>Overdue invoices</h3>
+      {(d.overdueInvoices ?? []).length === 0 ? <p className="muted">None.</p> : <ul>{d.overdueInvoices!.map((i) => <li key={i.id}>{i.restaurant} — {i.number} — {rupees(i.total)} (due {day(i.dueAt)})</li>)}</ul>}
     </section>)
 }
 
+const RSTATUS = ['', 'TRIALING', 'ACTIVE', 'PAST_DUE', 'SUSPENDED', 'CANCELLED', 'SUSPENDED_BY_ADMIN']
 function Restaurants() {
   const [rows, setRows] = useState<Restaurant[] | null>(null); const [error, setError] = useState<string | null>(null)
-  const load = useCallback(() => api<Restaurant[]>('/platform/tenants').then(setRows).catch((e) => setError(msg(e))), [])
-  useEffect(() => { void load() }, [load])
-  async function act(r: Restaurant, what: 'extend-trial' | 'suspend' | 'reactivate') {
-    const reason = window.prompt(what === 'extend-trial' ? 'Reason for extending the trial:' : `Reason to ${what} ${r.name}:`); if (!reason) return
-    let body: Record<string, unknown> = { reason }
-    if (what === 'extend-trial') { const days = Number(window.prompt('Extend by how many days? (1 to 90)', '7')); if (!days) return; body = { reason, days } }
-    setError(null)
-    try { await api(`/platform/tenants/${r.tenantId}/${what}`, { method: 'POST', body: JSON.stringify(body) }); await load() } catch (e) { setError(msg(e)) }
-  }
-  if (!rows) return error ? <div role="alert" className="alert">{error}</div> : <p role="status">Loading…</p>
+  const [q, setQ] = useState(''); const [status, setStatus] = useState(''); const [adding, setAdding] = useState(false); const [detail, setDetail] = useState<string | null>(null)
+  const load = useCallback(() => { const p = new URLSearchParams(); if (q.trim()) p.set('q', q.trim()); if (status) p.set('status', status)
+    return api<Restaurant[]>('/platform/tenants' + (p.size ? '?' + p : '')).then((r) => { setRows(r); setError(null) }).catch((e) => setError(msg(e))) }, [q, status])
+  useEffect(() => { const t = setTimeout(() => void load(), 250); return () => clearTimeout(t) }, [load])
+  if (detail) return <RestaurantDetail id={detail} onBack={() => { setDetail(null); void load() }} />
+  if (adding) return <Onboard onDone={() => { setAdding(false); void load() }} onCancel={() => setAdding(false)} />
   return (
-    <section className="panel">{error && <div role="alert" className="alert">{error}</div>}<h2>Restaurants ({rows.length})</h2>
-      {rows.length === 0 ? <p className="muted">No restaurants yet.</p> : (
+    <section className="panel stack">{error && <div role="alert" className="alert">{error}</div>}<h2>Restaurants{rows ? ` (${rows.length})` : ''}</h2>
+      <div className="inline">
+        <label>Search<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="name or email" /></label>
+        <label>Status<select value={status} onChange={(e) => setStatus(e.target.value)}>{RSTATUS.map((s) => <option key={s} value={s}>{s === '' ? 'All' : s === 'SUSPENDED_BY_ADMIN' ? 'Suspended by you' : STATUS_LABEL[s] ?? s}</option>)}</select></label>
+        <button className="btn primary" onClick={() => setAdding(true)}>Onboard restaurant</button>
+      </div>
+      {!rows ? <p role="status">Loading…</p> : rows.length === 0 ? <p className="muted">No restaurants found.</p> : (
         <table className="tbl"><thead><tr><th>Name</th><th>Email</th><th>Plan</th><th>Status</th><th>Ends</th><th /></tr></thead>
-          <tbody>{rows.map((r) => <tr key={r.tenantId}><td>{r.name}</td><td>{r.email}</td><td>{r.plan ?? '—'}</td><td>{r.tenantStatus === 'SUSPENDED' ? 'Suspended' : r.effectiveStatus ?? '—'}</td><td>{day(r.effectiveStatus === 'TRIALING' ? r.trialEndsAt : r.periodEnd)}</td>
-            <td className="actions">{r.effectiveStatus === 'TRIALING' && <button className="btn" onClick={() => void act(r, 'extend-trial')}>Extend trial</button>}
-              {r.tenantStatus === 'SUSPENDED' ? <button className="btn" onClick={() => void act(r, 'reactivate')}>Reactivate</button> : <button className="btn" onClick={() => void act(r, 'suspend')}>Suspend</button>}</td></tr>)}</tbody></table>)}
+          <tbody>{rows.map((r) => <tr key={r.tenantId}><td>{r.name}</td><td>{r.email}</td><td>{r.plan ?? '—'}</td><td>{r.tenantStatus === 'SUSPENDED' ? 'Suspended' : STATUS_LABEL[r.effectiveStatus ?? ''] ?? r.effectiveStatus ?? '—'}</td><td>{day(r.effectiveStatus === 'TRIALING' ? r.trialEndsAt : r.periodEnd)}</td>
+            <td className="actions"><button className="btn" onClick={() => setDetail(r.tenantId)}>Manage</button></td></tr>)}</tbody></table>)}
     </section>)
 }
 

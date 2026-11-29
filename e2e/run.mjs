@@ -125,7 +125,7 @@ await admin.getByRole('button', { name: 'Overview' }).click(); await expectText(
 await admin.getByRole('button', { name: 'Restaurants' }).click()
 await admin.getByLabel('Search').fill('Spice'); await admin.getByRole('row', { name: /Spice Hub/ }).first().getByRole('button', { name: 'Manage' }).click()
 const manage = admin.getByRole('region', { name: 'Manage Spice Hub' }); await manage.waitFor()
-const apply = async (action, reason) => { await manage.getByLabel('Action').selectOption(action); await manage.getByLabel(/^Reason/).fill(reason); await manage.getByRole('button', { name: 'Apply' }).click() }
+const apply = async (action, reason) => { await manage.getByLabel('Action', { exact: true }).selectOption(action); await manage.getByLabel(/^Reason/).fill(reason); await manage.getByRole('button', { name: 'Apply' }).click() }
 await apply('suspend', 'testing the suspend flow'); await expectText(admin, 'Suspended')
 await owner.reload(); await owner.getByRole('button', { name: 'Sign in', exact: true }).waitFor({ timeout: 15000 }); step('suspended restaurant is signed out and cannot restore')
 await apply('reactivate', 'testing the reactivate flow'); await manage.getByText(/Suspended/).waitFor({ state: 'detached' }); step('reactivation works')

@@ -16,8 +16,8 @@ public final class SubscriptionPorts {
     Optional<Plan> findById(UUID id);
     List<Plan> allPlans();
     List<Plan> activePlans();
-    Plan create(String code, String name, BigDecimal monthly, BigDecimal yearly, int trialDays, int maxUsers, int maxOutlets, java.util.Map<String, Integer> roleLimits);
-    Optional<Plan> update(UUID id, String name, BigDecimal monthly, BigDecimal yearly, Integer trialDays, Integer maxUsers, Integer maxOutlets, Boolean active);
+    Plan create(String code, String name, BigDecimal monthly, BigDecimal yearly, int trialDays, int maxUsers, int maxOutlets, java.util.Map<String, Integer> roleLimits, java.util.Map<String, Boolean> features);
+    Optional<Plan> update(UUID id, String name, BigDecimal monthly, BigDecimal yearly, Integer trialDays, Integer maxUsers, Integer maxOutlets, Boolean active, java.util.Map<String, Integer> roleLimits, java.util.Map<String, Boolean> features);
   }
   public interface SubscriptionRepository {
     void create(UUID tenantId, Plan plan, Instant trialEndsAt, int graceDays);
@@ -33,6 +33,13 @@ public final class SubscriptionPorts {
     void setCancelAtPeriodEnd(UUID id, boolean cancel);
     /** Platform switch for a whole restaurant: ACTIVE or SUSPENDED. */
     boolean setTenantStatus(UUID tenantId, String status);
+    /** Estimated monthly recurring revenue per currency: paid, in-period subscriptions of active restaurants (yearly price / 12). */
+    Map<String, BigDecimal> mrrByCurrency(Instant now);
+    void setGraceDays(UUID id, int days);
+    /** Ends the subscription for good (super admin). */
+    void markCancelled(UUID id);
+    /** Brings a cancelled subscription back; it is then billed like any lapsed one. */
+    void restart(UUID id);
   }
   public interface InvoiceRepository {
     Invoice create(Sub sub, String planName, String cycle, Instant start, Instant end, BigDecimal amount, String taxLabel, BigDecimal taxPercent, BigDecimal taxAmount, Instant dueAt);
@@ -42,7 +49,9 @@ public final class SubscriptionPorts {
     java.math.BigDecimal paidTotalSince(Instant since);
     void markPaid(UUID id);
     void voidInvoice(UUID id, String reason);
-    void recordPayment(UUID tenantId, UUID invoiceId, BigDecimal amount, String reference, UUID platformUserId);
+    void recordPayment(UUID tenantId, UUID invoiceId, String method, BigDecimal amount, String reference, Instant receivedAt, String notes, UUID platformUserId);
+    /** Platform invoice list: optional status and tenant filters, newest first. */
+    List<Map<String, Object>> listAll(String status, UUID tenantId, int limit);
   }
   public interface ClaimRepository {
     Claim create(UUID tenantId, UUID invoiceId, String utr, UUID claimedBy);

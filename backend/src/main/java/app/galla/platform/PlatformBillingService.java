@@ -23,10 +23,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PlatformBillingService {
   private final ClaimRepository claims; private final InvoiceRepository invoices; private final SubscriptionRepository subs; private final PlanRepository plans;
-  private final PlatformSettings settings; private final AuditLog audit; private final Clock clock; private final NotificationService notifications;
+  private final app.galla.help.PlatformHelpService help; private final PlatformSettings settings; private final AuditLog audit; private final Clock clock; private final NotificationService notifications;
   private static final java.time.format.DateTimeFormatter DAY = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy").withZone(java.time.ZoneId.of("Asia/Kolkata"));
-  PlatformBillingService(ClaimRepository claims, InvoiceRepository invoices, SubscriptionRepository subs, PlanRepository plans, PlatformSettings settings, AuditLog audit, Clock clock, NotificationService notifications) {
-    this.notifications = notifications;
+  PlatformBillingService(ClaimRepository claims, InvoiceRepository invoices, SubscriptionRepository subs, PlanRepository plans, PlatformSettings settings, AuditLog audit, Clock clock, NotificationService notifications, app.galla.help.PlatformHelpService help) {
+    this.notifications = notifications; this.help = help;
     this.claims = claims; this.invoices = invoices; this.subs = subs; this.plans = plans; this.settings = settings; this.audit = audit; this.clock = clock;
   }
 
@@ -39,15 +39,44 @@ public class PlatformBillingService {
     Invoice inv = invoices.findInvoice(c.invoiceId(), true).orElseThrow(() -> ApiException.notFound("Invoice"));
     if (!"DUE".equals(inv.status())) throw ApiException.conflict("INVOICE_NOT_DUE", "This invoice is no longer due");
     Sub s = subs.findByTenant(inv.tenantId(), true).orElseThrow(() -> ApiException.notFound("Subscription"));
-    boolean reanchor = s.anchor() == null || !inv.cycle().equals(s.cycle()) || s.periodEnd() == null || inv.periodStart().isAfter(s.periodEnd());
-    invoices.recordPayment(inv.tenantId(), inv.id(), inv.total(), c.utr(), adminId);
-    invoices.markPaid(inv.id());
-    subs.applyPendingPlan(s.id());
-    subs.activate(s.id(), inv.cycle(), inv.amountBeforeTax(), reanchor ? inv.periodStart() : s.anchor(), reanchor ? 0 : s.periodNumber() + 1, inv.periodStart(), inv.periodEnd());
+    settle(inv, s, "UPI", c.utr(), clock.instant(), null, adminId);
     claims.review(claimId, "CONFIRMED", adminId, null);
     notifications.emailOwners(inv.tenantId(), "PAYMENT_CONFIRMED", Map.of("amount", inv.total().toPlainString(), "invoice", inv.number(), "date", DAY.format(inv.periodEnd())), "paid:" + claimId);
     audit.record(AuditEvent.platformUser(inv.tenantId(), adminId, "PAYMENT_CONFIRMED", "payment_claim", claimId, Map.of("invoice", inv.number(), "utr", c.utr(), "periodEnd", inv.periodEnd().toString()), null));
   }
+
+  /** Marks the invoice paid and moves the subscription into the paid period (same continuity rules whether the money came by UPI claim or was recorded by hand). */
+  private void settle(Invoice inv, Sub s, String method, String reference, Instant receivedAt, String notes, UUID adminId) {
+    boolean reanchor = s.anchor() == null || !inv.cycle().equals(s.cycle()) || s.periodEnd() == null || inv.periodStart().isAfter(s.periodEnd());
+    invoices.recordPayment(inv.tenantId(), inv.id(), method, inv.total(), reference, receivedAt, notes, adminId);
+    invoices.markPaid(inv.id());
+    subs.applyPendingPlan(s.id());
+    subs.activate(s.id(), inv.cycle(), inv.amountBeforeTax(), reanchor ? inv.periodStart() : s.anchor(), reanchor ? 0 : s.periodNumber() + 1, inv.periodStart(), inv.periodEnd());
+  }
+
+  private static final Set<String> METHODS = Set.of("BANK_TRANSFER", "UPI", "CARD", "CASH", "OTHER");
+  /** Super admin records money received outside the UPI claim flow. The full invoice amount only; a duplicate submit hits the Idempotency-Key filter, and a second payment finds the invoice already PAID. */
+  @Transactional public void recordPayment(UUID adminId, UUID invoiceId, String method, String amount, String reference, Instant receivedAt, String notes) {
+    if (!METHODS.contains(method)) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_FAILED", "Unknown payment method");
+    Invoice inv = invoices.findInvoice(invoiceId, true).orElseThrow(() -> ApiException.notFound("Invoice"));
+    if (!"DUE".equals(inv.status())) throw ApiException.conflict("INVOICE_NOT_DUE", "This invoice is no longer due");
+    if (new BigDecimal(amount).compareTo(inv.total()) != 0) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "AMOUNT_MISMATCH", "Record the full invoice amount of " + inv.total().toPlainString());
+    if (receivedAt.isAfter(clock.instant().plusSeconds(300))) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_FAILED", "The received date cannot be in the future");
+    Sub s = subs.findByTenant(inv.tenantId(), true).orElseThrow(() -> ApiException.notFound("Subscription"));
+    settle(inv, s, method, reference, receivedAt, notes, adminId);
+    claims.findPending(inv.id()).ifPresent(c -> claims.review(c.id(), "CONFIRMED", adminId, "Payment recorded by hand"));
+    notifications.emailOwners(inv.tenantId(), "PAYMENT_CONFIRMED", Map.of("amount", inv.total().toPlainString(), "invoice", inv.number(), "date", DAY.format(inv.periodEnd())), "paid:" + inv.id());
+    audit.record(AuditEvent.platformUser(inv.tenantId(), adminId, "PAYMENT_RECORDED", "subscription_invoice", inv.id(), Map.of("invoice", inv.number(), "method", method, "amount", amount), notes));
+  }
+  @Transactional public void voidInvoice(UUID adminId, UUID invoiceId, String reason) {
+    requireReason(reason);
+    Invoice inv = invoices.findInvoice(invoiceId, true).orElseThrow(() -> ApiException.notFound("Invoice"));
+    if (!"DUE".equals(inv.status())) throw ApiException.conflict("INVOICE_NOT_DUE", "Only an unpaid invoice can be voided");
+    if (claims.findPending(inv.id()).isPresent()) throw ApiException.conflict("CLAIM_PENDING", "A payment claim is waiting for review on this invoice. Confirm or reject it first.");
+    invoices.voidInvoice(inv.id(), reason.trim());
+    audit.record(AuditEvent.platformUser(inv.tenantId(), adminId, "INVOICE_VOIDED", "subscription_invoice", inv.id(), Map.of("invoice", inv.number()), reason.trim()));
+  }
+  public List<Map<String, Object>> invoiceList(String status, UUID tenantId) { return invoices.listAll(status == null || status.isBlank() ? null : status, tenantId, 200); }
 
   @Transactional public void reject(UUID claimId, UUID adminId, String note) {
     if (note == null || note.trim().length() < 3) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "REASON_REQUIRED", "Please give a reason");
@@ -84,21 +113,37 @@ public class PlatformBillingService {
 
   // ---- plans and restaurants
   public List<Plan> plans() { return plans.allPlans(); }
-  @Transactional public Plan createPlan(UUID adminId, String code, String name, String monthly, String yearly, int trial, int users, int outlets, Map<String, Integer> roleLimits) {
+  @Transactional public Plan createPlan(UUID adminId, String code, String name, String monthly, String yearly, int trial, int users, int outlets, Map<String, Integer> roleLimits, Map<String, Boolean> features) {
+    validateLimits(roleLimits, features);
     BigDecimal m = new BigDecimal(monthly), y = new BigDecimal(yearly);
     if (m.signum() <= 0 || y.signum() <= 0) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_FAILED", "Prices must be above zero");
     if (plans.allPlans().stream().anyMatch(p -> p.code().equalsIgnoreCase(code))) throw ApiException.conflict("PLAN_CODE_TAKEN", "A plan with this code already exists");
-    var p = plans.create(code.toUpperCase(), name.trim(), m, y, trial, users, outlets, roleLimits == null ? Map.of() : roleLimits);
+    var p = plans.create(code.toUpperCase(), name.trim(), m, y, trial, users, outlets, roleLimits == null ? Map.of() : roleLimits, features == null ? Map.of() : features);
     audit.record(AuditEvent.platformUser(null, adminId, "PLAN_CREATED", "plan", p.id(), Map.of("code", p.code()), null));
     return p;
   }
-  @Transactional public Plan updatePlan(UUID adminId, UUID id, String name, String monthly, String yearly, Integer trial, Integer users, Integer outlets, Boolean active) {
+  @Transactional public Plan updatePlan(UUID adminId, UUID id, String name, String monthly, String yearly, Integer trial, Integer users, Integer outlets, Boolean active, Map<String, Integer> roleLimits, Map<String, Boolean> features) {
+    validateLimits(roleLimits, features);
     BigDecimal m = monthly == null ? null : new BigDecimal(monthly), y = yearly == null ? null : new BigDecimal(yearly);
-    var p = plans.update(id, name, m, y, trial, users, outlets, active).orElseThrow(() -> ApiException.notFound("Plan"));
+    var p = plans.update(id, name, m, y, trial, users, outlets, active, roleLimits, features).orElseThrow(() -> ApiException.notFound("Plan"));
     audit.record(AuditEvent.platformUser(null, adminId, "PLAN_UPDATED", "plan", id, Map.of("monthly", p.priceMonthly().toPlainString(), "yearly", p.priceYearly().toPlainString()), null));
     return p;
   }
-  public List<Map<String, Object>> restaurants() { return view(subs.overviewPage(500, 0)); }
+  private static final Set<String> ROLES = Set.of("OWNER", "MANAGER", "CASHIER", "CAPTAIN", "KITCHEN", "RIDER", "INVENTORY", "ACCOUNTANT");
+  private static void validateLimits(Map<String, Integer> roleLimits, Map<String, Boolean> features) {
+    if (roleLimits != null) for (var e : roleLimits.entrySet())
+      if (!ROLES.contains(e.getKey()) || e.getValue() == null || e.getValue() < 0 || e.getValue() > 1000) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_FAILED", "Invalid role limit " + e.getKey());
+    if (features != null) for (var k : features.keySet()) if (!app.galla.subscription.FeatureGate.KNOWN.contains(k)) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_FAILED", "Unknown feature " + k);
+  }
+  /** All restaurants, optionally narrowed by a name/email search and by status (an effective status such as TRIALING, or SUSPENDED_BY_ADMIN for a deactivated restaurant). */
+  public List<Map<String, Object>> restaurants(String q, String status) {
+    String needle = q == null ? "" : q.trim().toLowerCase();
+    return allRestaurants().stream()
+        .filter(r -> needle.isEmpty() || String.valueOf(r.get("name")).toLowerCase().contains(needle) || String.valueOf(r.get("email")).toLowerCase().contains(needle))
+        .filter(r -> status == null || status.isBlank() || ("SUSPENDED_BY_ADMIN".equals(status) ? "SUSPENDED".equals(r.get("tenantStatus")) : status.equals(String.valueOf(r.get("effectiveStatus")))))
+        .toList();
+  }
+  public List<Map<String, Object>> restaurants() { return restaurants(null, null); }
   private List<Map<String, Object>> allRestaurants() {
     var all = new ArrayList<RestaurantRow>();
     for (int offset = 0; ; offset += 200) { var page = subs.overviewPage(200, offset); all.addAll(page); if (page.size() < 200) break; }
@@ -151,6 +196,20 @@ public class PlatformBillingService {
     m.put("restaurantsByStatus", counts); m.put("suspendedByAdmin", suspendedByAdmin);
     m.put("pendingPayments", claims.list("PENDING").size());
     m.put("collectedThisMonth", invoices.paidTotalSince(monthStart).toPlainString());
+    var soon = clock.instant().plus(java.time.Duration.ofDays(7));
+    var ending = new ArrayList<Map<String, Object>>();
+    for (var r : allRestaurants()) {
+      if (!"TRIALING".equals(r.get("effectiveStatus")) || !(r.get("trialEndsAt") instanceof Instant end) || end.isAfter(soon)) continue;
+      ending.add(Map.of("tenantId", r.get("tenantId"), "name", r.get("name"), "trialEndsAt", end));
+    }
+    ending.sort(java.util.Comparator.comparing(x -> (Instant) x.get("trialEndsAt")));
+    m.put("trialsEnding", ending);
+    var overdue = new ArrayList<Map<String, Object>>();
+    for (var inv : invoices.listAll("DUE", null, 200)) if (inv.get("dueAt") instanceof java.sql.Timestamp due && due.toInstant().isBefore(clock.instant())) overdue.add(inv);
+    m.put("overdueInvoices", overdue);
+    m.put("estimatedMrr", subs.mrrByCurrency(clock.instant()));
+    m.put("openTickets", help.openTickets());
+    m.put("averageRating30d", help.averageRating30d());
     return m;
   }
 }

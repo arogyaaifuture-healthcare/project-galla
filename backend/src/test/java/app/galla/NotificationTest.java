@@ -70,6 +70,17 @@ class NotificationTest extends IntegrationBase {
     trialEnds(a, "2 days 23 hours");                                                              // trial extended: a new end date earns a new notice
     reminders.run(); assertEquals(2, count(a, "TRIAL_ENDING"));
   }
+  @Test void trialRemindersGoOutAtSevenThreeAndOneDaysEachOnce() throws Exception {
+    var a = register();
+    trialEnds(a, "10 days"); reminders.run(); assertEquals(0, count(a, "TRIAL_ENDING"));          // too early
+    trialEnds(a, "6 days 20 hours"); reminders.run(); reminders.run(); assertEquals(1, count(a, "TRIAL_ENDING"));
+    trialEnds(a, "2 days 20 hours"); reminders.run(); assertEquals(2, count(a, "TRIAL_ENDING"));  // T-3
+    trialEnds(a, "20 hours"); reminders.run(); reminders.run(); assertEquals(3, count(a, "TRIAL_ENDING")); // T-1
+    notifications.dispatchDue();
+    var subjects = rec.sent.stream().filter(m -> m.to().equals(a.email())).map(Mail::subject).toList();
+    assertEquals(3, subjects.size()); assertTrue(subjects.stream().anyMatch(x -> x.contains("7 days")), subjects.toString()); assertTrue(subjects.stream().anyMatch(x -> x.contains("1 day")), subjects.toString());
+    trialEnds(a, "-1 hour"); reminders.run(); assertEquals(1, count(a, "TRIAL_ENDED"));            // T-0: the end-of-trial notice
+  }
   @Test void noNoticeWhileTheTrialIsLongAndOneWhenItHasEnded() throws Exception {
     var a = register(); reminders.run(); assertEquals(0, count(a, "TRIAL_ENDING") + count(a, "TRIAL_ENDED"));
     trialEnds(a, "-2 days"); reminders.run(); assertEquals(1, count(a, "TRIAL_ENDED"));

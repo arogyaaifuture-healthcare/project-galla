@@ -31,16 +31,19 @@ public class AuthController {
     return null;
   }
 
-  @PostMapping("/auth/register") TokenResponse register(@Valid @RequestBody RegisterRequest r, HttpServletRequest req, HttpServletResponse res) { return send(auth.register(r, ua(req)), res); }
-  @PostMapping("/auth/login") TokenResponse login(@Valid @RequestBody LoginRequest r, HttpServletRequest req, HttpServletResponse res) { return send(auth.login(r, ua(req)), res); }
-  @PostMapping("/auth/refresh") TokenResponse refresh(HttpServletRequest req, HttpServletResponse res) {
+  @app.galla.subscription.AllowedWhenInactive @PostMapping("/auth/register") TokenResponse register(@Valid @RequestBody RegisterRequest r, HttpServletRequest req, HttpServletResponse res) { return send(auth.register(r, ua(req)), res); }
+  @app.galla.subscription.AllowedWhenInactive @PostMapping("/auth/login") TokenResponse login(@Valid @RequestBody LoginRequest r, HttpServletRequest req, HttpServletResponse res) { return send(auth.login(r, ua(req)), res); }
+  @app.galla.subscription.AllowedWhenInactive @PostMapping("/auth/refresh") TokenResponse refresh(HttpServletRequest req, HttpServletResponse res) {
     String t = token(req);
     if (t == null) throw new app.galla.common.ApiException(org.springframework.http.HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Please sign in again");
     try { return send(auth.refresh(t, ua(req)), res); }
     catch (app.galla.common.ApiException e) { res.addHeader(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO).toString()); throw e; }
   }
-  @PostMapping("/auth/logout") void logout(HttpServletRequest req, HttpServletResponse res) {
+  @app.galla.subscription.AllowedWhenInactive @PostMapping("/auth/logout") void logout(HttpServletRequest req, HttpServletResponse res) {
     auth.logout(token(req)); res.addHeader(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO).toString());
+  }
+  @app.galla.subscription.AllowedWhenInactive @PostMapping("/auth/change-password") TokenResponse changePassword(@Valid @RequestBody ChangePasswordRequest r, HttpServletRequest req, HttpServletResponse res) {
+    var c = CurrentUser.get(); return send(auth.changePassword(c.userId(), c.tenantId(), r.currentPassword(), r.newPassword(), ua(req)), res);
   }
   @GetMapping("/me") UserView me() { var c = CurrentUser.get(); return auth.me(c.userId(), c.tenantId()); }
 }

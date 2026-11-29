@@ -24,7 +24,7 @@ import org.springframework.web.util.ContentCachingResponseWrapper;
 /**
  * Plan section 3: the Idempotency-Key header is required on POSTs that create money-affecting records.
  * Same key + same body replays the stored response; same key + different body is 422 IDEMPOTENCY_KEY_REUSED;
- * a request still being processed is 409 IDEMPOTENCY_IN_PROGRESS. Server errors are not stored, so the client may retry.
+ * a request still being processed is 409 IDEMPOTENCY_IN_PROGRESS. Only successful responses are stored; a failed request can be corrected and retried with the same key.
  */
 @Component
 public class IdempotencyFilter extends OncePerRequestFilter {
@@ -78,7 +78,7 @@ public class IdempotencyFilter extends OncePerRequestFilter {
       chain.doFilter(replayable, wrapped);
     } catch (ServletException | IOException | RuntimeException e) { store.release(key, user, endpoint); throw e; }
     int status = wrapped.getStatus();
-    if (status >= 500) store.release(key, user, endpoint);
+    if (status >= 400) store.release(key, user, endpoint); // only a success claims the key; a rejected request may be corrected and retried
     else store.complete(key, user, endpoint, status, new String(wrapped.getContentAsByteArray(), StandardCharsets.UTF_8));
     wrapped.copyBodyToResponse();
   }

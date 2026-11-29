@@ -57,7 +57,7 @@ class DefaultStaffService implements StaffService {
   }
   @Override @Transactional public void resetPassword(UUID t, UUID actor, UUID id, String pw) {
     users.findMember(t, id).orElseThrow(() -> ApiException.notFound("User"));
-    users.setPassword(t, id, encoder.encode(pw)); sessions.endAllSessions(id);
+    users.setTemporaryPassword(t, id, encoder.encode(pw)); sessions.endAllSessions(id);
     audit.record(AuditEvent.tenantUser(t, actor, "USER_PASSWORD_RESET", "user", id, Map.of()));
   }
 }

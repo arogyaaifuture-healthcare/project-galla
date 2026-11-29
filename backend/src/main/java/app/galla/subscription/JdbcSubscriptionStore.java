@@ -22,7 +22,7 @@ class JdbcSubscriptionStore implements PlanRepository, SubscriptionRepository, I
 
   private static Instant ts(ResultSet r, String c) throws SQLException { OffsetDateTime o = r.getObject(c, OffsetDateTime.class); return o == null ? null : o.toInstant(); }
   private static final RowMapper<Plan> PLAN = (r, i) -> new Plan(r.getObject("id", UUID.class), r.getString("code"), r.getString("name"), r.getString("currency_code").trim(),
-      r.getBigDecimal("price_monthly"), r.getBigDecimal("price_yearly"), r.getInt("trial_days"), r.getInt("max_outlets"), r.getInt("max_users"), roleLimits(r.getString("role_limits")), r.getBoolean("active"));
+      r.getBigDecimal("price_monthly"), r.getBigDecimal("price_yearly"), r.getInt("trial_days"), r.getInt("max_outlets"), r.getInt("max_users"), roleLimits(r.getString("role_limits")), features(r.getString("features")), r.getBoolean("active"));
   private static final RowMapper<Sub> SUB = (r, i) -> new Sub(r.getObject("id", UUID.class), r.getObject("tenant_id", UUID.class), r.getObject("plan_id", UUID.class), r.getString("billing_cycle"),
       r.getString("status"), r.getBigDecimal("price_snapshot"), r.getString("currency_code").trim(), ts(r, "trial_ends_at"), ts(r, "billing_anchor_at"), r.getInt("period_number"),
       ts(r, "current_period_start"), ts(r, "current_period_end"), r.getInt("grace_days"), r.getBoolean("cancel_at_period_end"), r.getObject("pending_plan_id", UUID.class));
@@ -36,6 +36,11 @@ class JdbcSubscriptionStore implements PlanRepository, SubscriptionRepository, I
     try { return json == null ? java.util.Map.of() : JSON.readValue(json, new com.fasterxml.jackson.core.type.TypeReference<java.util.Map<String, Integer>>() {}); }
     catch (com.fasterxml.jackson.core.JsonProcessingException e) { return java.util.Map.of(); }
   }
+  private static java.util.Map<String, Boolean> features(String json) {
+    try { return json == null ? java.util.Map.of() : JSON.readValue(json, new com.fasterxml.jackson.core.type.TypeReference<java.util.Map<String, Boolean>>() {}); }
+    catch (com.fasterxml.jackson.core.JsonProcessingException e) { return java.util.Map.of(); }
+  }
+  private static String json(Object o) { try { return JSON.writeValueAsString(o); } catch (com.fasterxml.jackson.core.JsonProcessingException e) { throw new IllegalStateException(e); } }
   private static String lock(boolean l) { return l ? " FOR UPDATE" : ""; }
 
   // ---- plans
@@ -43,18 +48,18 @@ class JdbcSubscriptionStore implements PlanRepository, SubscriptionRepository, I
   @Override public Optional<Plan> findById(UUID id) { return db.sql("SELECT * FROM plans WHERE id=:id").param("id", id).query(PLAN).optional(); }
   @Override public List<Plan> allPlans() { return db.sql("SELECT * FROM plans ORDER BY sort_order, code").query(PLAN).list(); }
   @Override public List<Plan> activePlans() { return db.sql("SELECT * FROM plans WHERE active ORDER BY sort_order, code").query(PLAN).list(); }
-  @Override public Plan create(String code, String name, BigDecimal m, BigDecimal y, int trial, int users, int outlets, java.util.Map<String, Integer> roleLimits) {
-    String rl; try { rl = JSON.writeValueAsString(roleLimits); } catch (com.fasterxml.jackson.core.JsonProcessingException e) { throw new IllegalStateException(e); }
+  @Override public Plan create(String code, String name, BigDecimal m, BigDecimal y, int trial, int users, int outlets, java.util.Map<String, Integer> roleLimits, java.util.Map<String, Boolean> features) {
+    String rl = json(roleLimits), ft = json(features);
     return db.sql("""
-      INSERT INTO plans(code,name,currency_code,price_monthly,price_yearly,trial_days,max_outlets,max_users,role_limits,sort_order)
-      VALUES (:c,:n,'INR',:m,:y,:t,:o,:u,CAST(:r AS jsonb),(SELECT coalesce(max(sort_order),0)+10 FROM plans)) RETURNING *""")
-      .param("c", code).param("n", name).param("m", m).param("y", y).param("t", trial).param("o", outlets).param("u", users).param("r", rl).query(PLAN).single();
+      INSERT INTO plans(code,name,currency_code,price_monthly,price_yearly,trial_days,max_outlets,max_users,role_limits,features,sort_order)
+      VALUES (:c,:n,'INR',:m,:y,:t,:o,:u,CAST(:r AS jsonb),CAST(:f AS jsonb),(SELECT coalesce(max(sort_order),0)+10 FROM plans)) RETURNING *""")
+      .param("c", code).param("n", name).param("m", m).param("y", y).param("t", trial).param("o", outlets).param("u", users).param("r", rl).param("f", ft).query(PLAN).single();
   }
-  @Override public Optional<Plan> update(UUID id, String name, BigDecimal m, BigDecimal y, Integer trial, Integer users, Integer outlets, Boolean active) {
+  @Override public Optional<Plan> update(UUID id, String name, BigDecimal m, BigDecimal y, Integer trial, Integer users, Integer outlets, Boolean active, java.util.Map<String, Integer> roleLimits, java.util.Map<String, Boolean> features) {
     return db.sql("""
       UPDATE plans SET name=coalesce(:n,name), price_monthly=coalesce(:m,price_monthly), price_yearly=coalesce(:y,price_yearly), trial_days=coalesce(:t,trial_days),
-        max_users=coalesce(:u,max_users), max_outlets=coalesce(:o,max_outlets), active=coalesce(:a,active), version=version+1, updated_at=now() WHERE id=:id RETURNING *""")
-      .param("n", name).param("m", m).param("y", y).param("t", trial).param("u", users).param("o", outlets).param("a", active).param("id", id).query(PLAN).optional();
+        max_users=coalesce(:u,max_users), max_outlets=coalesce(:o,max_outlets), active=coalesce(:a,active), role_limits=coalesce(CAST(:r AS jsonb),role_limits), features=coalesce(CAST(:f AS jsonb),features), version=version+1, updated_at=now() WHERE id=:id RETURNING *""")
+      .param("n", name).param("m", m).param("y", y).param("t", trial).param("u", users).param("o", outlets).param("a", active).param("r", roleLimits == null ? null : json(roleLimits)).param("f", features == null ? null : json(features)).param("id", id).query(PLAN).optional();
   }
 
   // ---- subscriptions
@@ -88,6 +93,20 @@ class JdbcSubscriptionStore implements PlanRepository, SubscriptionRepository, I
   @Override public void setCancelAtPeriodEnd(UUID id, boolean c) { db.sql("UPDATE subscriptions SET cancel_at_period_end=:c, version=version+1, updated_at=now() WHERE id=:id").param("c", c).param("id", id).update(); }
   @Override public boolean setTenantStatus(UUID t, String status) { return db.sql("UPDATE tenants SET status=:s, updated_at=now() WHERE id=:id").param("s", status).param("id", t).update() == 1; }
 
+  @Override public Map<String, BigDecimal> mrrByCurrency(Instant now) {
+    var out = new java.util.TreeMap<String, BigDecimal>();
+    db.sql("""
+      SELECT s.currency_code AS cur, sum(CASE WHEN s.billing_cycle='YEARLY' THEN s.price_snapshot/12 ELSE s.price_snapshot END) AS mrr
+      FROM subscriptions s JOIN tenants t ON t.id=s.tenant_id
+      WHERE s.status='ACTIVE' AND t.status='ACTIVE' AND s.current_period_end > :now GROUP BY s.currency_code""").param("now", java.sql.Timestamp.from(now)).query().listOfRows()
+      .forEach(r -> out.put(((String) r.get("cur")).trim(), ((BigDecimal) r.get("mrr")).setScale(2, java.math.RoundingMode.HALF_UP)));
+    return out;
+  }
+  @Override public void setGraceDays(UUID id, int days) { db.sql("UPDATE subscriptions SET grace_days=:d, version=version+1, updated_at=now() WHERE id=:id").param("d", days).param("id", id).update(); }
+  @Override public void markCancelled(UUID id) { db.sql("UPDATE subscriptions SET status='CANCELLED', version=version+1, updated_at=now() WHERE id=:id").param("id", id).update(); }
+  @Override public void restart(UUID id) {
+    db.sql("UPDATE subscriptions SET status=CASE WHEN billing_anchor_at IS NOT NULL AND current_period_end IS NOT NULL THEN 'ACTIVE' ELSE 'TRIALING' END, cancel_at_period_end=false, version=version+1, updated_at=now() WHERE id=:id AND status='CANCELLED'").param("id", id).update();
+  }
   @Override public void setPendingPlan(UUID id, UUID planId) { db.sql("UPDATE subscriptions SET pending_plan_id=:p, version=version+1, updated_at=now() WHERE id=:id").param("p", planId).param("id", id).update(); }
   @Override public void applyPendingPlan(UUID id) { db.sql("UPDATE subscriptions SET plan_id=pending_plan_id, pending_plan_id=NULL, version=version+1, updated_at=now() WHERE id=:id AND pending_plan_id IS NOT NULL").param("id", id).update(); }
   @Override public int outletCount(UUID t) { return db.sql("SELECT count(*) FROM outlets WHERE tenant_id=:t AND status='ACTIVE'").param("t", t).query(Integer.class).single(); }
@@ -107,9 +126,17 @@ class JdbcSubscriptionStore implements PlanRepository, SubscriptionRepository, I
   @Override public Optional<Invoice> findInvoice(UUID id, boolean lock) { return db.sql("SELECT * FROM subscription_invoices WHERE id=:id" + lock(lock)).param("id", id).query(INV).optional(); }
   @Override public void markPaid(UUID id) { db.sql("UPDATE subscription_invoices SET status='PAID', paid_at=now() WHERE id=:id").param("id", id).update(); }
   @Override public void voidInvoice(UUID id, String reason) { db.sql("UPDATE subscription_invoices SET status='VOID', void_reason=:r WHERE id=:id").param("r", reason).param("id", id).update(); }
-  @Override public void recordPayment(UUID t, UUID inv, BigDecimal amount, String ref, UUID by) {
-    db.sql("INSERT INTO subscription_payments(tenant_id,invoice_id,method,amount,reference,received_at,recorded_by) VALUES (:t,:i,'UPI',:a,:r,now(),:b)")
-      .param("t", t).param("i", inv).param("a", amount).param("r", ref).param("b", by).update();
+  @Override public void recordPayment(UUID t, UUID inv, String method, BigDecimal amount, String ref, Instant receivedAt, String notes, UUID by) {
+    db.sql("INSERT INTO subscription_payments(tenant_id,invoice_id,method,amount,reference,received_at,recorded_by,notes) VALUES (:t,:i,:m,:a,:r,:at,:b,:n)")
+      .param("t", t).param("i", inv).param("m", method).param("a", amount).param("r", ref).param("at", java.sql.Timestamp.from(receivedAt)).param("b", by).param("n", notes).update();
+  }
+  @Override public List<Map<String, Object>> listAll(String status, UUID tenantId, int limit) {
+    return db.sql("""
+      SELECT i.id, i.invoice_number AS number, i.tenant_id AS "tenantId", t.name AS restaurant, i.plan_name AS "planName", i.billing_cycle AS cycle, i.status, i.total_amount::text AS total,
+             i.currency_code AS currency, i.due_at AS "dueAt", i.period_start AS "periodStart", i.period_end AS "periodEnd", i.issued_at AS "createdAt"
+      FROM subscription_invoices i JOIN tenants t ON t.id=i.tenant_id
+      WHERE (CAST(:s AS text) IS NULL OR i.status=:s) AND (CAST(:t AS uuid) IS NULL OR i.tenant_id=:t) ORDER BY i.issued_at DESC LIMIT :l""")
+      .param("s", status).param("t", tenantId).param("l", limit).query().listOfRows();
   }
 
   // ---- claims

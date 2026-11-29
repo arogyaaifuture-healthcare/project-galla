@@ -37,7 +37,7 @@ class DefaultAuthService implements AuthService {
     catch (DuplicateKeyException e) { throw ApiException.conflict("EMAIL_TAKEN", "An account with this email already exists"); }
     subscriptions.startTrial(c.tenantId());
     audit.record(AuditEvent.tenantUser(c.tenantId(), c.ownerId(), "TENANT_REGISTERED", "tenant", c.tenantId(), Map.of("email", email)));
-    return respond(new UserView(c.ownerId(), c.tenantId(), r.ownerName().trim(), email, "OWNER"), ua);
+    return respond(new UserView(c.ownerId(), c.tenantId(), r.ownerName().trim(), email, "OWNER", false), ua);
   }
 
   /** Not transactional as a whole: a failed-attempt counter must be saved even though the login is rejected. */
@@ -59,7 +59,7 @@ class DefaultAuthService implements AuthService {
       throw new ApiException(HttpStatus.FORBIDDEN, "ROLE_MISMATCH", "This account is not a " + r.role().toLowerCase() + " account");
     users.recordSuccessfulLogin(u.id());
     audit.record(AuditEvent.tenantUser(u.tenantId(), u.id(), "LOGIN", "user", u.id(), Map.of()));
-    return respond(new UserView(u.id(), u.tenantId(), u.name(), u.email(), u.role()), ua);
+    return respond(new UserView(u.id(), u.tenantId(), u.name(), u.email(), u.role(), u.mustChangePassword()), ua);
   }
 
   @Override @Transactional(noRollbackFor = ApiException.class) public AuthResult refresh(String raw, String ua) {
@@ -67,13 +67,22 @@ class DefaultAuthService implements AuthService {
     var u = users.findById(rot.userId()).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Please sign in again"));
     if (!"ACTIVE".equals(u.status()) || !"ACTIVE".equals(u.tenantStatus())) { sessions.endAllSessions(u.id()); throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Please sign in again"); }
     var t = tokens.tenantToken(u.id(), u.tenantId(), u.role());
-    return new AuthResult(new TokenResponse(t.token(), t.expiresInSeconds(), new UserView(u.id(), u.tenantId(), u.name(), u.email(), u.role())), rot.newToken());
+    return new AuthResult(new TokenResponse(t.token(), t.expiresInSeconds(), new UserView(u.id(), u.tenantId(), u.name(), u.email(), u.role(), u.mustChangePassword())), rot.newToken());
   }
   @Override public void logout(String raw) { if (raw != null && !raw.isBlank()) sessions.endSession(raw); }
 
+  @Override @Transactional public AuthResult changePassword(java.util.UUID userId, java.util.UUID tenantId, String current, String next, String ua) {
+    var u = users.findById(userId).filter(x -> x.tenantId().equals(tenantId)).orElseThrow(() -> ApiException.notFound("User"));
+    if (!encoder.matches(current, u.passwordHash())) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_CURRENT_PASSWORD", "Your current password is not correct");
+    if (encoder.matches(next, u.passwordHash())) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "PASSWORD_UNCHANGED", "Choose a password you have not used just now");
+    users.setPassword(tenantId, userId, encoder.encode(next));
+    sessions.endAllSessions(userId);
+    audit.record(AuditEvent.tenantUser(tenantId, userId, "PASSWORD_CHANGED", "user", userId, Map.of()));
+    return respond(new UserView(u.id(), u.tenantId(), u.name(), u.email(), u.role(), false), ua);
+  }
   @Override public UserView me(java.util.UUID userId, java.util.UUID tenantId) {
     var u = users.findById(userId).filter(x -> x.tenantId().equals(tenantId)).orElseThrow(() -> ApiException.notFound("User"));
-    return new UserView(u.id(), u.tenantId(), u.name(), u.email(), u.role());
+    return new UserView(u.id(), u.tenantId(), u.name(), u.email(), u.role(), u.mustChangePassword());
   }
 
   private static ApiException invalid() { return new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Email or password is incorrect"); }

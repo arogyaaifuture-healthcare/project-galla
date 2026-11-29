@@ -14,7 +14,7 @@ public class StaffController {
   private final StaffService staff;
   public StaffController(StaffService staff) { this.staff = staff; }
   @GetMapping List<Member> list() { return staff.list(CurrentUser.get().tenantId()); }
-  @PostMapping @ResponseStatus(HttpStatus.CREATED) Member create(@Valid @RequestBody CreateRequest r) { var c = CurrentUser.get(); return staff.create(c.tenantId(), c.userId(), c.role(), r); }
-  @PatchMapping("/{id}") Member update(@PathVariable UUID id, @Valid @RequestBody UpdateRequest r) { var c = CurrentUser.get(); return staff.update(c.tenantId(), c.userId(), c.role(), id, r); }
-  @PostMapping("/{id}/reset-password") @PreAuthorize("hasRole('OWNER')") void reset(@PathVariable UUID id, @Valid @RequestBody ResetPasswordRequest r) { var c = CurrentUser.get(); staff.resetPassword(c.tenantId(), c.userId(), id, r.password()); }
+  @app.galla.subscription.RequiresActiveSubscription @PostMapping @ResponseStatus(HttpStatus.CREATED) Member create(@Valid @RequestBody CreateRequest r) { var c = CurrentUser.get(); return staff.create(c.tenantId(), c.userId(), c.role(), r); }
+  @app.galla.subscription.RequiresActiveSubscription @PatchMapping("/{id}") Member update(@PathVariable UUID id, @Valid @RequestBody UpdateRequest r) { var c = CurrentUser.get(); return staff.update(c.tenantId(), c.userId(), c.role(), id, r); }
+  @app.galla.subscription.RequiresActiveSubscription @PostMapping("/{id}/reset-password") @PreAuthorize("hasRole('OWNER')") void reset(@PathVariable UUID id, @Valid @RequestBody ResetPasswordRequest r) { var c = CurrentUser.get(); staff.resetPassword(c.tenantId(), c.userId(), id, r.password()); }
 }

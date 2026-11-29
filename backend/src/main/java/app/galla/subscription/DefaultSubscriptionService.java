@@ -53,7 +53,7 @@ class DefaultSubscriptionService implements SubscriptionService {
     ClaimView pending = open.flatMap(i -> claims.findPending(i.id())).map(c -> new ClaimView(c.id(), c.utr(), c.status(), c.createdAt(), c.reviewNote())).orElse(null);
     return new SubscriptionView(e.name(), current.name(), s.cycle(), s.trialEndsAt(), s.periodEnd(), days, p.priceMonthly().signum() > 0 && p.priceYearly().signum() > 0,
         p.priceMonthly().toPlainString(), p.priceYearly().toPlainString(), p.currency(), settings.get("expired_access_mode", "LOCKED"),
-        !settings.get("upi_vpa", "").isBlank(), open.map(this::invoiceView).orElse(null), pending, s.cancelAtPeriodEnd(), p.id().equals(current.id()) ? null : p.name());
+        !settings.get("upi_vpa", "").isBlank(), open.map(this::invoiceView).orElse(null), pending, s.cancelAtPeriodEnd(), p.id().equals(current.id()) ? null : p.name(), current.features(), current.maxUsers(), current.maxOutlets(), current.roleLimits());
   }
 
   /** The plan the next invoice is priced on: the one the restaurant chose to move to, if it is still on offer. */
@@ -90,6 +90,12 @@ class DefaultSubscriptionService implements SubscriptionService {
   }
 
   @Override @Transactional public InvoiceView requestInvoice(UUID tenantId, UUID userId, String cycle) {
+    return issue(tenantId, cycle, inv -> AuditEvent.tenantUser(tenantId, userId, "INVOICE_ISSUED", "subscription_invoice", inv.id(), Map.of("number", inv.number(), "total", inv.total().toPlainString())));
+  }
+  @Override @Transactional public InvoiceView issueInvoiceForPlatform(UUID tenantId, UUID adminId, String cycle) {
+    return issue(tenantId, cycle, inv -> AuditEvent.platformUser(tenantId, adminId, "INVOICE_ISSUED", "subscription_invoice", inv.id(), Map.of("number", inv.number(), "total", inv.total().toPlainString()), "manual invoice"));
+  }
+  private InvoiceView issue(UUID tenantId, String cycle, java.util.function.Function<Invoice, AuditEvent> auditOf) {
     Sub s = sub(tenantId, true); Plan p = billedPlan(s, plans.findById(s.planId()).orElseThrow(() -> ApiException.notFound("Plan")));
     Instant now = clock.instant(); Effective e = effective(s);
     if (e == Effective.CANCELLED) throw ApiException.conflict("SUBSCRIPTION_CANCELLED", "This subscription was cancelled. Contact support to restart it.");
@@ -106,7 +112,8 @@ class DefaultSubscriptionService implements SubscriptionService {
           throw ApiException.conflict("TOO_EARLY", "You can renew in the last " + intSetting("invoice_lead_days", 7) + " days of your current period.");
         start = s.periodEnd();
       }
-      default -> start = s.periodEnd();
+      // PAST_DUE: the paid period ended (or, for a first payment after a trial that just ended, the trial did); either way the new period starts where coverage stopped
+      default -> start = s.periodEnd() != null ? s.periodEnd() : s.trialEndsAt();
     }
     if (reanchor) { anchor = start; k = 0; } else { anchor = s.anchor(); k = s.periodNumber() + 1; }
     Instant periodStart = reanchor ? start : SubscriptionPolicy.addCycles(anchor, cycle, k);
@@ -122,7 +129,7 @@ class DefaultSubscriptionService implements SubscriptionService {
     BigDecimal pct = new BigDecimal(settings.get("invoice_tax_percent", "0"));
     BigDecimal tax = price.multiply(pct).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
     Invoice inv = invoices.create(s, p.name(), cycle, periodStart, periodEnd, price, settings.get("invoice_tax_label", "GST"), pct, tax, periodStart.isBefore(now) ? now : periodStart);
-    audit.record(AuditEvent.tenantUser(tenantId, userId, "INVOICE_ISSUED", "subscription_invoice", inv.id(), Map.of("number", inv.number(), "total", inv.total().toPlainString())));
+    audit.record(auditOf.apply(inv));
     return invoiceView(inv);
   }
 

@@ -16,10 +16,10 @@ public class PlatformController {
   public record LoginRequest(@NotBlank @Email String email, @NotBlank String password) {}
   public record RejectRequest(@NotBlank @Size(min = 3, max = 300) String reason) {}
   public record PlanPatch(@Size(min = 1, max = 80) String name, @Pattern(regexp = "^\\d{1,8}(\\.\\d{1,2})?$") String priceMonthly, @Pattern(regexp = "^\\d{1,8}(\\.\\d{1,2})?$") String priceYearly,
-      @Min(0) @Max(365) Integer trialDays, @Min(1) @Max(1000) Integer maxUsers, @Min(1) @Max(1000) Integer maxOutlets, Boolean active) {}
+      @Min(0) @Max(365) Integer trialDays, @Min(1) @Max(1000) Integer maxUsers, @Min(1) @Max(1000) Integer maxOutlets, Boolean active, Map<String, Integer> roleLimits, Map<String, Boolean> features) {}
   public record PlanCreate(@NotBlank @Pattern(regexp = "^[A-Za-z0-9_]{2,30}$") String code, @NotBlank @Size(max = 80) String name,
       @NotBlank @Pattern(regexp = "^\\d{1,8}(\\.\\d{1,2})?$") String priceMonthly, @NotBlank @Pattern(regexp = "^\\d{1,8}(\\.\\d{1,2})?$") String priceYearly,
-      @Min(0) @Max(365) int trialDays, @Min(1) @Max(1000) int maxUsers, @Min(1) @Max(1000) int maxOutlets, Map<String, @Min(0) @Max(1000) Integer> roleLimits) {}
+      @Min(0) @Max(365) int trialDays, @Min(1) @Max(1000) int maxUsers, @Min(1) @Max(1000) int maxOutlets, Map<String, @Min(0) @Max(1000) Integer> roleLimits, Map<String, Boolean> features) {}
   public record NewStaff(@NotBlank @jakarta.validation.constraints.Email String email, @NotBlank @Size(max = 120) String name, @NotBlank @Pattern(regexp = "^(SUPPORT|SUPER_ADMIN)$") String role, @NotBlank @Size(min = 12, max = 128) String password) {}
   public record ActiveRequest(boolean active) {}
   public record DaysRequest(@Min(1) @Max(90) int days, @NotBlank @Size(min = 3, max = 300) String reason) {}
@@ -51,8 +51,8 @@ public class PlatformController {
 
   @GetMapping("/plans") @PreAuthorize(ADMIN) List<Plan> plans() { return billing.plans(); }
   @PatchMapping("/plans/{id}") @PreAuthorize(ADMIN)
-  Plan patchPlan(@PathVariable UUID id, @Valid @RequestBody PlanPatch p) { return billing.updatePlan(CurrentUser.Platform.get().userId(), id, p.name(), p.priceMonthly(), p.priceYearly(), p.trialDays(), p.maxUsers(), p.maxOutlets(), p.active()); }
-  @GetMapping("/tenants") @PreAuthorize(ADMIN) List<Map<String, Object>> tenants() { return billing.restaurants(); }
+  Plan patchPlan(@PathVariable UUID id, @Valid @RequestBody PlanPatch p) { return billing.updatePlan(CurrentUser.Platform.get().userId(), id, p.name(), p.priceMonthly(), p.priceYearly(), p.trialDays(), p.maxUsers(), p.maxOutlets(), p.active(), p.roleLimits(), p.features()); }
+  @GetMapping("/tenants") @PreAuthorize(ADMIN) List<Map<String, Object>> tenants(@RequestParam(required = false) String q, @RequestParam(required = false) String status) { return billing.restaurants(q, status); }
 
   @GetMapping("/dashboard") @PreAuthorize(ADMIN) Map<String, Object> dashboard() { return billing.dashboard(); }
   @PostMapping("/tenants/{id}/extend-trial") @PreAuthorize(ADMIN) Map<String, Object> extend(@PathVariable UUID id, @Valid @RequestBody DaysRequest r) { return Map.of("trialEndsAt", billing.extendTrial(CurrentUser.Platform.get().userId(), id, r.days(), r.reason()).toString()); }
@@ -60,7 +60,7 @@ public class PlatformController {
   @PostMapping("/tenants/{id}/reactivate") @PreAuthorize(ADMIN) void reactivate(@PathVariable UUID id, @Valid @RequestBody ReasonRequest r) { billing.reactivateRestaurant(CurrentUser.Platform.get().userId(), id, r.reason()); }
 
   @PostMapping("/plans") @PreAuthorize(ADMIN) @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.CREATED)
-  Plan createPlan(@Valid @RequestBody PlanCreate p) { return billing.createPlan(CurrentUser.Platform.get().userId(), p.code(), p.name(), p.priceMonthly(), p.priceYearly(), p.trialDays(), p.maxUsers(), p.maxOutlets(), p.roleLimits()); }
+  Plan createPlan(@Valid @RequestBody PlanCreate p) { return billing.createPlan(CurrentUser.Platform.get().userId(), p.code(), p.name(), p.priceMonthly(), p.priceYearly(), p.trialDays(), p.maxUsers(), p.maxOutlets(), p.roleLimits(), p.features()); }
 
   @GetMapping("/users") @PreAuthorize(ADMIN) List<Map<String, Object>> staff() {
     return staff.list().stream().map(u -> Map.<String, Object>of("id", u.id(), "email", u.email(), "name", u.name(), "role", u.role(), "status", u.status(), "twoFactor", u.totpEnabled())).toList();

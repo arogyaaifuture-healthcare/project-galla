@@ -1,4 +1,4 @@
-export type User = { id: string; tenantId: string; name: string; email: string; role: string }
+export type User = { id: string; tenantId: string; name: string; email: string; role: string; mustChangePassword?: boolean }
 export type Session = { accessToken: string; expiresInSeconds: number; user: User }
 export class ApiError extends Error {
   status: number
@@ -34,6 +34,8 @@ export function refreshSession(): Promise<Session | null> {
   }
   return refreshing
 }
+/** A fresh random key per user action: a double-click or retry of the same action replays instead of repeating (server stores successes only). */
+export const newIdempotencyKey = () => (globalThis.crypto?.randomUUID?.() ?? `k-${Date.now()}-${Math.random().toString(36).slice(2)}`)
 export async function logoutSession() { setSessionHint(false); try { await fetch(BASE + '/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' }) } catch { /* offline: cookie expires on its own */ } }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {

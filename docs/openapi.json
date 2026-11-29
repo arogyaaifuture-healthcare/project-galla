@@ -9,6 +9,15 @@
         },
         "type" : "object"
       },
+      "AssignBody" : {
+        "properties" : {
+          "assigneeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "CategoryIn" : {
         "properties" : {
           "name" : {
@@ -66,6 +75,39 @@
             "type" : "integer"
           }
         },
+        "type" : "object"
+      },
+      "ChangePasswordRequest" : {
+        "properties" : {
+          "currentPassword" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "newPassword" : {
+            "maxLength" : 100,
+            "minLength" : 10,
+            "type" : "string"
+          }
+        },
+        "required" : [ "currentPassword", "newPassword" ],
+        "type" : "object"
+      },
+      "ChangePlanBody" : {
+        "properties" : {
+          "immediate" : {
+            "type" : "boolean"
+          },
+          "planId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "reason" : {
+            "maxLength" : 300,
+            "minLength" : 3,
+            "type" : "string"
+          }
+        },
+        "required" : [ "planId", "reason" ],
         "type" : "object"
       },
       "ChangePlanRequest" : {
@@ -168,6 +210,20 @@
         "required" : [ "reason" ],
         "type" : "object"
       },
+      "Detail" : {
+        "properties" : {
+          "messages" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Message"
+            },
+            "type" : "array"
+          },
+          "ticket" : {
+            "$ref" : "#/components/schemas/Ticket"
+          }
+        },
+        "type" : "object"
+      },
       "DisableRequest" : {
         "properties" : {
           "code" : {
@@ -181,6 +237,108 @@
           }
         },
         "required" : [ "code", "password" ],
+        "type" : "object"
+      },
+      "FeedbackBody" : {
+        "properties" : {
+          "category" : {
+            "minLength" : 1,
+            "pattern" : "GENERAL|BILLING|MENU|PRINTING|DELIVERY|PERFORMANCE|TRIAL|OTHER",
+            "type" : "string"
+          },
+          "context" : {
+            "pattern" : "MANUAL|TRIAL_ENDING|TRIAL_ENDED",
+            "type" : "string"
+          },
+          "message" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "rating" : {
+            "format" : "int32",
+            "maximum" : 5,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "category" ],
+        "type" : "object"
+      },
+      "FeedbackOverview" : {
+        "properties" : {
+          "average30d" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "byCategory" : {
+            "additionalProperties" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "object"
+          },
+          "count30d" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "recent" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FeedbackRow"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "FeedbackRow" : {
+        "properties" : {
+          "category" : {
+            "type" : "string"
+          },
+          "context" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "rating" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "restaurant" : {
+            "type" : "string"
+          },
+          "tenantId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "GraceBody" : {
+        "properties" : {
+          "days" : {
+            "format" : "int32",
+            "maximum" : 60,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "reason" : {
+            "maxLength" : 300,
+            "minLength" : 3,
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
         "type" : "object"
       },
       "Grant" : {
@@ -212,6 +370,16 @@
             "type" : "integer"
           }
         },
+        "type" : "object"
+      },
+      "InvoiceBody" : {
+        "properties" : {
+          "cycle" : {
+            "pattern" : "MONTHLY|YEARLY",
+            "type" : "string"
+          }
+        },
+        "required" : [ "cycle" ],
         "type" : "object"
       },
       "InvoiceDetail" : {
@@ -481,6 +649,31 @@
         },
         "type" : "object"
       },
+      "Message" : {
+        "properties" : {
+          "authorName" : {
+            "type" : "string"
+          },
+          "authorType" : {
+            "type" : "string"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "internal" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "NewStaff" : {
         "properties" : {
           "email" : {
@@ -504,6 +697,69 @@
           }
         },
         "required" : [ "email", "name", "password", "role" ],
+        "type" : "object"
+      },
+      "OnboardBody" : {
+        "properties" : {
+          "outletName" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "ownerEmail" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "ownerName" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "ownerPhone" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "planId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "restaurantName" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "timezone" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "ownerEmail", "ownerName", "restaurantName" ],
+        "type" : "object"
+      },
+      "Onboarded" : {
+        "properties" : {
+          "ownerEmail" : {
+            "type" : "string"
+          },
+          "ownerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "temporaryPassword" : {
+            "type" : "string"
+          },
+          "tenantId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "trialEndsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "OutletView" : {
@@ -589,6 +845,36 @@
         "required" : [ "version" ],
         "type" : "object"
       },
+      "PaymentBody" : {
+        "properties" : {
+          "amount" : {
+            "minLength" : 1,
+            "pattern" : "^\\d{1,8}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "method" : {
+            "minLength" : 1,
+            "pattern" : "BANK_TRANSFER|UPI|CARD|CASH|OTHER",
+            "type" : "string"
+          },
+          "notes" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "receivedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "reference" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "method", "receivedAt" ],
+        "type" : "object"
+      },
       "Plan" : {
         "properties" : {
           "active" : {
@@ -599,6 +885,12 @@
           },
           "currency" : {
             "type" : "string"
+          },
+          "features" : {
+            "additionalProperties" : {
+              "type" : "boolean"
+            },
+            "type" : "object"
           },
           "id" : {
             "format" : "uuid",
@@ -641,6 +933,12 @@
             "minLength" : 1,
             "pattern" : "^[A-Za-z0-9_]{2,30}$",
             "type" : "string"
+          },
+          "features" : {
+            "additionalProperties" : {
+              "type" : "boolean"
+            },
+            "type" : "object"
           },
           "maxOutlets" : {
             "format" : "int32",
@@ -723,6 +1021,12 @@
           "active" : {
             "type" : "boolean"
           },
+          "features" : {
+            "additionalProperties" : {
+              "type" : "boolean"
+            },
+            "type" : "object"
+          },
           "maxOutlets" : {
             "format" : "int32",
             "maximum" : 1000,
@@ -748,11 +1052,29 @@
             "pattern" : "^\\d{1,8}(\\.\\d{1,2})?$",
             "type" : "string"
           },
+          "roleLimits" : {
+            "additionalProperties" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "object"
+          },
           "trialDays" : {
             "format" : "int32",
             "maximum" : 365,
             "minimum" : 0,
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "Prompt" : {
+        "properties" : {
+          "context" : {
+            "type" : "string"
+          },
+          "show" : {
+            "type" : "boolean"
           }
         },
         "type" : "object"
@@ -805,6 +1127,17 @@
         "required" : [ "reason" ],
         "type" : "object"
       },
+      "ReplyBody" : {
+        "properties" : {
+          "body" : {
+            "maxLength" : 4000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "body" ],
+        "type" : "object"
+      },
       "ResetPasswordRequest" : {
         "properties" : {
           "password" : {
@@ -852,6 +1185,17 @@
         },
         "type" : "object"
       },
+      "StatusBody" : {
+        "properties" : {
+          "status" : {
+            "minLength" : 1,
+            "pattern" : "OPEN|IN_PROGRESS|WAITING_CUSTOMER|RESOLVED|CLOSED",
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ],
+        "type" : "object"
+      },
       "SubscriptionView" : {
         "properties" : {
           "accessMode" : {
@@ -868,6 +1212,20 @@
           },
           "daysLeft" : {
             "format" : "int64",
+            "type" : "integer"
+          },
+          "features" : {
+            "additionalProperties" : {
+              "type" : "boolean"
+            },
+            "type" : "object"
+          },
+          "maxOutlets" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "maxUsers" : {
+            "format" : "int32",
             "type" : "integer"
           },
           "openInvoice" : {
@@ -895,6 +1253,13 @@
           "pricingSet" : {
             "type" : "boolean"
           },
+          "roleLimits" : {
+            "additionalProperties" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "object"
+          },
           "status" : {
             "type" : "string"
           },
@@ -920,6 +1285,111 @@
           "tenantId" : {
             "format" : "uuid",
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Ticket" : {
+        "properties" : {
+          "assignedTo" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "category" : {
+            "type" : "string"
+          },
+          "context" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "type" : "object"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdBy" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "createdByName" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "priority" : {
+            "type" : "string"
+          },
+          "restaurant" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "tenantId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "TicketBody" : {
+        "properties" : {
+          "category" : {
+            "minLength" : 1,
+            "pattern" : "GENERAL|BILLING|MENU|PRINTING|DELIVERY|SUBSCRIPTION|BUG|OTHER",
+            "type" : "string"
+          },
+          "context" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "type" : "object"
+          },
+          "description" : {
+            "maxLength" : 4000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "priority" : {
+            "minLength" : 1,
+            "pattern" : "LOW|NORMAL|HIGH|URGENT",
+            "type" : "string"
+          },
+          "subject" : {
+            "maxLength" : 150,
+            "minLength" : 3,
+            "type" : "string"
+          }
+        },
+        "required" : [ "category", "description", "priority", "subject" ],
+        "type" : "object"
+      },
+      "TicketDetail" : {
+        "properties" : {
+          "messages" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Message"
+            },
+            "type" : "array"
+          },
+          "ticket" : {
+            "$ref" : "#/components/schemas/Ticket"
           }
         },
         "type" : "object"
@@ -956,6 +1426,17 @@
         },
         "type" : "object"
       },
+      "UserActionBody" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 300,
+            "minLength" : 3,
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
+      },
       "UserView" : {
         "properties" : {
           "email" : {
@@ -964,6 +1445,9 @@
           "id" : {
             "format" : "uuid",
             "type" : "string"
+          },
+          "mustChangePassword" : {
+            "type" : "boolean"
           },
           "name" : {
             "type" : "string"
@@ -1029,6 +1513,17 @@
           }
         },
         "type" : "object"
+      },
+      "VoidBody" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 300,
+            "minLength" : 3,
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
       }
     }
   },
@@ -1075,6 +1570,34 @@
           }
         },
         "tags" : [ "audit-controller" ]
+      }
+    },
+    "/api/v1/auth/change-password" : {
+      "post" : {
+        "operationId" : "changePassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auth-controller" ]
       }
     },
     "/api/v1/auth/login" : {
@@ -1160,6 +1683,45 @@
           }
         },
         "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/feedback" : {
+      "post" : {
+        "operationId" : "feedback",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FeedbackBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "help-controller" ]
+      }
+    },
+    "/api/v1/feedback/prompt" : {
+      "get" : {
+        "operationId" : "prompt",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Prompt"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "help-controller" ]
       }
     },
     "/api/v1/me" : {
@@ -1703,6 +2265,131 @@
         "tags" : [ "platform-controller" ]
       }
     },
+    "/api/v1/platform/feedback" : {
+      "get" : {
+        "operationId" : "feedback_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "tenantId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FeedbackOverview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-help-controller" ]
+      }
+    },
+    "/api/v1/platform/invoices" : {
+      "get" : {
+        "operationId" : "invoices_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tenantId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "additionalProperties" : { },
+                    "type" : "object"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-tenant-controller" ]
+      }
+    },
+    "/api/v1/platform/invoices/{id}/payments" : {
+      "post" : {
+        "operationId" : "pay",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "platform-tenant-controller" ]
+      }
+    },
+    "/api/v1/platform/invoices/{id}/void" : {
+      "post" : {
+        "operationId" : "voidInvoice",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VoidBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-tenant-controller" ]
+      }
+    },
     "/api/v1/platform/me" : {
       "get" : {
         "operationId" : "me",
@@ -1910,6 +2597,21 @@
     "/api/v1/platform/tenants" : {
       "get" : {
         "operationId" : "tenants",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -1927,6 +2629,60 @@
           }
         },
         "tags" : [ "platform-controller" ]
+      },
+      "post" : {
+        "operationId" : "onboard",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OnboardBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Onboarded"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "platform-tenant-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}" : {
+      "get" : {
+        "operationId" : "detail_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-tenant-controller" ]
       }
     },
     "/api/v1/platform/tenants/{id}/extend-trial" : {
@@ -1967,6 +2723,43 @@
         "tags" : [ "platform-controller" ]
       }
     },
+    "/api/v1/platform/tenants/{id}/invoices" : {
+      "post" : {
+        "operationId" : "issue",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InvoiceBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "platform-tenant-controller" ]
+      }
+    },
     "/api/v1/platform/tenants/{id}/reactivate" : {
       "post" : {
         "operationId" : "reactivate",
@@ -1997,6 +2790,126 @@
         "tags" : [ "platform-controller" ]
       }
     },
+    "/api/v1/platform/tenants/{id}/subscription/cancel" : {
+      "post" : {
+        "operationId" : "cancel_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UserActionBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-tenant-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}/subscription/change-plan" : {
+      "post" : {
+        "operationId" : "changePlan_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangePlanBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-tenant-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}/subscription/grace" : {
+      "post" : {
+        "operationId" : "grace",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GraceBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-tenant-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}/subscription/restart" : {
+      "post" : {
+        "operationId" : "restart",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UserActionBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-tenant-controller" ]
+      }
+    },
     "/api/v1/platform/tenants/{id}/suspend" : {
       "post" : {
         "operationId" : "suspend",
@@ -2025,6 +2938,329 @@
           }
         },
         "tags" : [ "platform-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}/users" : {
+      "get" : {
+        "operationId" : "users",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Member"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-tenant-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}/users/{userId}/disable" : {
+      "post" : {
+        "operationId" : "disable",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UserActionBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-tenant-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}/users/{userId}/enable" : {
+      "post" : {
+        "operationId" : "enable",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UserActionBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-tenant-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}/users/{userId}/reset-password" : {
+      "post" : {
+        "operationId" : "resetPassword",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UserActionBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "type" : "string"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-tenant-controller" ]
+      }
+    },
+    "/api/v1/platform/tickets" : {
+      "get" : {
+        "operationId" : "inbox",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "priority",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tenantId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "assignee",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Ticket"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-help-controller" ]
+      }
+    },
+    "/api/v1/platform/tickets/{id}" : {
+      "get" : {
+        "operationId" : "detail_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Detail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-help-controller" ]
+      }
+    },
+    "/api/v1/platform/tickets/{id}/assign" : {
+      "post" : {
+        "operationId" : "assign",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AssignBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-help-controller" ]
+      }
+    },
+    "/api/v1/platform/tickets/{id}/reply" : {
+      "post" : {
+        "operationId" : "reply_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReplyBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-help-controller" ]
+      }
+    },
+    "/api/v1/platform/tickets/{id}/status" : {
+      "post" : {
+        "operationId" : "status",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StatusBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-help-controller" ]
       }
     },
     "/api/v1/platform/users" : {
@@ -2337,6 +3573,130 @@
           }
         },
         "tags" : [ "support-access-controller" ]
+      }
+    },
+    "/api/v1/tickets" : {
+      "get" : {
+        "operationId" : "mine",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Ticket"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "help-controller" ]
+      },
+      "post" : {
+        "operationId" : "raise",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TicketBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Ticket"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "help-controller" ]
+      }
+    },
+    "/api/v1/tickets/{id}" : {
+      "get" : {
+        "operationId" : "detail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TicketDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "help-controller" ]
+      }
+    },
+    "/api/v1/tickets/{id}/close" : {
+      "post" : {
+        "operationId" : "close",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "help-controller" ]
+      }
+    },
+    "/api/v1/tickets/{id}/messages" : {
+      "post" : {
+        "operationId" : "reply",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReplyBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "help-controller" ]
       }
     },
     "/api/v1/users" : {

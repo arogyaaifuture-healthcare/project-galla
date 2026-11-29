@@ -17,6 +17,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class TrialReminderService {
   static final int WARN_DAYS = 3;
+  /** Trial reminders go out at T-7, T-3 and T-1 days; T-0 is the TRIAL_ENDED notice once the trial has ended (plan 18.6). */
+  static final int[] TRIAL_MILESTONES = {1, 3, 7};
   private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM yyyy").withZone(ZoneId.of("Asia/Kolkata"));
   private final SubscriptionRepository subs; private final NotificationService notifications; private final Clock clock;
   TrialReminderService(SubscriptionRepository subs, NotificationService notifications, Clock clock) { this.subs = subs; this.notifications = notifications; this.clock = clock; }
@@ -40,9 +42,14 @@ public class TrialReminderService {
     Effective e = SubscriptionPolicy.effective(status, trialEnd, periodEnd, r.graceDays(), cancelling, now);
     if ("TRIALING".equals(status) && trialEnd != null) {
       String date = DAY.format(trialEnd), key = "trial:" + tenant + ":" + trialEnd.toEpochMilli() / 86_400_000L;
-      if (e == Effective.TRIALING && Duration.between(now, trialEnd).compareTo(Duration.ofDays(WARN_DAYS)) <= 0) {
-        long days = Math.max(1, (Duration.between(now, trialEnd).toHours() + 23) / 24);
-        return notifications.emailOwners(tenant, "TRIAL_ENDING", Map.of("days", String.valueOf(days), "date", date), key + ":ending");
+      if (e == Effective.TRIALING) {
+        Duration left = Duration.between(now, trialEnd);
+        for (int k : TRIAL_MILESTONES) { // the most specific milestone reached; each has its own dedupe key so none repeats
+          if (left.compareTo(Duration.ofDays(k)) <= 0) {
+            long days = Math.max(1, (left.toHours() + 23) / 24);
+            return notifications.emailOwners(tenant, "TRIAL_ENDING", Map.of("days", String.valueOf(days), "date", date), key + ":ending:" + k);
+          }
+        }
       }
       if (!e.fullAccess() || e == Effective.PAST_DUE) return notifications.emailOwners(tenant, "TRIAL_ENDED", Map.of("date", date), key + ":ended");
     } else if ("ACTIVE".equals(status) && periodEnd != null) {

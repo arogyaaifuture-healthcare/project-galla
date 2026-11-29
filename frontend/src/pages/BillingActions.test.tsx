@@ -47,16 +47,22 @@ describe('platform: overview and restaurant actions', () => {
     expect(await screen.findByText('On free trial')).toBeInTheDocument()
     expect(screen.getByText(/4/)).toBeInTheDocument()
   })
-  it('extends a trial with a reason and a number of days', async () => {
+  it('extends a trial from the restaurant detail with a reason and days', async () => {
     const posted: { url: string; body: unknown }[] = []
-    vi.spyOn(window, 'prompt').mockReturnValueOnce('onboarding delay').mockReturnValueOnce('7')
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (u, init) => {
-      if (init?.method === 'POST') { posted.push({ url: String(u), body: JSON.parse(String(init.body)) }); return ok({ trialEndsAt: 'x' }) }
-      return ok([{ tenantId: 't1', tenantStatus: 'ACTIVE', name: 'Spice Hub', email: 'a@x.io', plan: 'Standard', effectiveStatus: 'TRIALING', trialEndsAt: '2026-12-20T00:00:00Z', periodEnd: null }])
+      const url = String(u)
+      if (init?.method === 'POST') { posted.push({ url, body: JSON.parse(String(init.body)) }); return ok({ trialEndsAt: 'x' }) }
+      if (url.endsWith('/platform/tenants/t1')) return ok({ id: 't1', name: 'Spice Hub', status: 'ACTIVE', contactName: 'Asha', contactEmail: 'a@x.io', createdAt: '2026-11-01T00:00:00Z', outlets: [{ name: 'Main' }],
+        subscription: { plan: 'Standard', cycle: 'MONTHLY', effectiveStatus: 'TRIALING', trialEndsAt: '2026-12-20T00:00:00Z', periodEnd: null, graceDays: null, cancelAtPeriodEnd: false }, usage: { usersActive: 1, maxUsers: 10, outlets: 1, maxOutlets: 1 } })
+      if (url.endsWith('/platform/tenants/t1/users')) return ok([{ id: 'u1', name: 'Asha', email: 'a@x.io', role: 'OWNER', status: 'ACTIVE', lastLoginAt: null }])
+      if (url.includes('/platform/tenants')) return ok([{ tenantId: 't1', tenantStatus: 'ACTIVE', name: 'Spice Hub', email: 'a@x.io', plan: 'Standard', effectiveStatus: 'TRIALING', trialEndsAt: '2026-12-20T00:00:00Z', periodEnd: null }])
+      return ok([])
     })
     render(<PlatformConsole onLogout={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: 'Restaurants' }))
-    await userEvent.click(await screen.findByRole('button', { name: 'Extend trial' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Manage' }))
+    await userEvent.type(await screen.findByLabelText('Reason (recorded in the audit log)'), 'onboarding delay')
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
     await waitFor(() => expect(posted).toHaveLength(1))
     expect(posted[0].url).toContain('/platform/tenants/t1/extend-trial'); expect(posted[0].body).toEqual({ reason: 'onboarding delay', days: 7 })
   })

@@ -10,5 +10,5 @@ public class OutletController {
   private final OutletService outlets;
   public OutletController(OutletService outlets) { this.outlets = outlets; }
   @GetMapping View get(@PathVariable UUID id) { return outlets.get(CurrentUser.get().tenantId(), id); }
-  @PatchMapping @PreAuthorize("hasAnyRole('OWNER','MANAGER')") View patch(@PathVariable UUID id, @Valid @RequestBody Patch p) { var c = CurrentUser.get(); return outlets.update(c.tenantId(), c.userId(), id, p); }
+  @app.galla.subscription.RequiresActiveSubscription @PatchMapping @PreAuthorize("hasAnyRole('OWNER','MANAGER')") View patch(@PathVariable UUID id, @Valid @RequestBody Patch p) { var c = CurrentUser.get(); return outlets.update(c.tenantId(), c.userId(), id, p); }
 }

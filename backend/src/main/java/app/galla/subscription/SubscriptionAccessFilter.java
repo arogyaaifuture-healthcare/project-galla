@@ -32,14 +32,16 @@ public class SubscriptionAccessFilter extends OncePerRequestFilter {
     Authentication a = SecurityContextHolder.getContext().getAuthentication();
     if (a != null && a.getPrincipal() instanceof Jwt j && "TENANT".equals(j.getClaimAsString("typ"))) {
       // a user disabled by the owner (or a deactivated restaurant) loses access at once, not when the 15-minute token expires
-      if (!users.isActive(UUID.fromString(j.getSubject()))) { SecurityConfig.json(res, 401, "UNAUTHENTICATED", "Please sign in again"); return; }
+      var gate = users.gate(UUID.fromString(j.getSubject()));
+      if (!gate.active()) { SecurityConfig.json(res, 401, "UNAUTHENTICATED", "Please sign in again"); return; }
       String path = req.getRequestURI();
-      boolean alwaysAllowed = path.startsWith("/api/v1/subscription") || path.equals("/api/v1/me") || path.startsWith("/api/v1/auth/");
+      if (gate.mustChangePassword() && !(path.startsWith("/api/v1/auth/") || path.equals("/api/v1/me"))) { SecurityConfig.json(res, 403, "PASSWORD_CHANGE_REQUIRED", "Please set a new password to continue"); return; }
+      boolean alwaysAllowed = path.startsWith("/api/v1/subscription") || path.equals("/api/v1/me") || path.startsWith("/api/v1/auth/") || path.startsWith("/api/v1/tickets") || path.startsWith("/api/v1/feedback") || path.startsWith("/api/v1/support-access");
       if (!alwaysAllowed) {
         var access = subscriptions.access(UUID.fromString(j.getClaimAsString("tid")));
         if (!access.full()) {
-          boolean read = req.getMethod().equals("GET") || req.getMethod().equals("HEAD");
-          if (!(access.readOnlyAllowed() && read)) { SecurityConfig.json(res, 402, "SUBSCRIPTION_INACTIVE", "Your free trial or subscription has ended. Please pay to continue."); return; }
+          // READ_ONLY_SETTLE: everything passes the filter, @RequiresActiveSubscription endpoints are then refused by SubscriptionGuardInterceptor
+          if (!access.readOnlyAllowed()) { SecurityConfig.json(res, 402, "SUBSCRIPTION_INACTIVE", "Your free trial or subscription has ended. Please pay to continue."); return; }
         } else if ("PAST_DUE".equals(access.effective())) res.setHeader("X-Subscription-Warning", "PAST_DUE");
       }
     }

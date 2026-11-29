@@ -61,10 +61,12 @@ describe('support access card', () => {
 })
 
 describe('platform console: roles, plans, support and team', () => {
-  it('shows a support user only the Support and Security sections', async () => {
+  it('shows a support user only Tickets, Feedback, Support and Security', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (u) => ok(String(u).endsWith('/platform/me') ? { id: 'x', role: 'SUPPORT' } : []))
     render(<PlatformConsole onLogout={() => {}} />)
-    await screen.findByRole('heading', { name: 'Support' })
+    await screen.findByRole('heading', { name: 'Tickets' })
+    for (const n of ['Tickets', 'Feedback', 'Support', 'Security']) expect(screen.getByRole('button', { name: n })).toBeInTheDocument()
+    for (const n of ['Invoices', 'Restaurants', 'Plans', 'Settings']) expect(screen.queryByRole('button', { name: n })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Payments' })).toBeNull(); expect(screen.queryByRole('button', { name: 'Team' })).toBeNull(); expect(screen.getByRole('button', { name: 'Security' })).toBeInTheDocument()
   })
   it('opens the support view of a restaurant that allowed it', async () => {

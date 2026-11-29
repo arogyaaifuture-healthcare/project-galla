@@ -8,6 +8,8 @@ public interface SubscriptionService {
   SubscriptionView view(UUID tenantId);
   /** Creates (or returns the already open) invoice for the next period, with the UPI payment link. */
   InvoiceView requestInvoice(UUID tenantId, UUID userId, String cycle);
+  /** The super admin issues the next invoice for a restaurant (audited as a platform action). */
+  InvoiceView issueInvoiceForPlatform(UUID tenantId, UUID platformUserId, String cycle);
   java.util.List<InvoiceDetail> invoices(UUID tenantId);
   /** Stops renewal at the end of the paid period (access continues until then). */
   java.util.List<PlanOption> plans(UUID tenantId);

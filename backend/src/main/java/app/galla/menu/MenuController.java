@@ -16,13 +16,13 @@ public class MenuController {
   public MenuController(MenuService menu) { this.menu = menu; }
   @GetMapping("/outlets") List<OutletView> outlets() { return menu.outlets(CurrentUser.get().tenantId()); }
   @GetMapping("/menu/categories") List<CategoryView> categories(@RequestParam UUID outletId) { return menu.categories(CurrentUser.get().tenantId(), outletId); }
-  @PostMapping("/menu/categories") @PreAuthorize(WRITE) @ResponseStatus(HttpStatus.CREATED)
+  @app.galla.subscription.RequiresActiveSubscription @PostMapping("/menu/categories") @PreAuthorize(WRITE) @ResponseStatus(HttpStatus.CREATED)
   CategoryView createCategory(@Valid @RequestBody CategoryIn in) { var c = CurrentUser.get(); return menu.createCategory(c.tenantId(), c.userId(), in); }
-  @PatchMapping("/menu/categories/{id}") @PreAuthorize(WRITE)
+  @app.galla.subscription.RequiresActiveSubscription @PatchMapping("/menu/categories/{id}") @PreAuthorize(WRITE)
   CategoryView patchCategory(@PathVariable UUID id, @Valid @RequestBody CategoryPatch p) { var c = CurrentUser.get(); return menu.updateCategory(c.tenantId(), c.userId(), id, p); }
   @GetMapping("/menu/items") List<ItemView> items(@RequestParam UUID outletId, @RequestParam(required = false) UUID categoryId) { return menu.items(CurrentUser.get().tenantId(), outletId, categoryId); }
-  @PostMapping("/menu/items") @PreAuthorize(WRITE) @ResponseStatus(HttpStatus.CREATED)
+  @app.galla.subscription.RequiresActiveSubscription @PostMapping("/menu/items") @PreAuthorize(WRITE) @ResponseStatus(HttpStatus.CREATED)
   ItemView createItem(@Valid @RequestBody ItemIn in) { var c = CurrentUser.get(); return menu.createItem(c.tenantId(), c.userId(), in); }
-  @PatchMapping("/menu/items/{id}") @PreAuthorize(WRITE)
+  @app.galla.subscription.RequiresActiveSubscription @PatchMapping("/menu/items/{id}") @PreAuthorize(WRITE)
   ItemView patchItem(@PathVariable UUID id, @Valid @RequestBody ItemPatch p) { var c = CurrentUser.get(); return menu.updateItem(c.tenantId(), c.userId(), id, p); }
 }

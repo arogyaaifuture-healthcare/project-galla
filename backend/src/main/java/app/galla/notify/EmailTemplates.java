@@ -24,6 +24,8 @@ public final class EmailTemplates {
           hi + "We have confirmed your payment of ₹" + v(vars, "amount") + " for invoice " + v(vars, "invoice") + ". Your plan now runs until " + v(vars, "date") + "." + foot);
       case "PAYMENT_REJECTED" -> new Rendered("We could not confirm your payment",
           hi + "We could not match the payment reference " + v(vars, "utr") + " to a payment received. Reason: " + v(vars, "reason") + ".\nPlease check the reference number and submit it again." + foot);
+      case "TENANT_WELCOME" -> new Rendered("Welcome to Galla — your sign-in details",
+          hi + "Your Galla account is ready.\n\nSign in with: " + v(vars, "email") + "\nTemporary password: " + v(vars, "password") + "\n\nYou will be asked to choose your own password the first time you sign in." + foot);
       default -> throw new IllegalArgumentException("Unknown email template " + code);
     };
   }

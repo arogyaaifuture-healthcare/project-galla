@@ -7,7 +7,7 @@ public final class SubscriptionModels {
   private SubscriptionModels() {}
   public record Plan(UUID id, String code, String name, String currency,
       @com.fasterxml.jackson.annotation.JsonFormat(shape = com.fasterxml.jackson.annotation.JsonFormat.Shape.STRING) BigDecimal priceMonthly,
-      @com.fasterxml.jackson.annotation.JsonFormat(shape = com.fasterxml.jackson.annotation.JsonFormat.Shape.STRING) BigDecimal priceYearly, int trialDays, int maxOutlets, int maxUsers, java.util.Map<String, Integer> roleLimits, boolean active) {
+      @com.fasterxml.jackson.annotation.JsonFormat(shape = com.fasterxml.jackson.annotation.JsonFormat.Shape.STRING) BigDecimal priceYearly, int trialDays, int maxOutlets, int maxUsers, java.util.Map<String, Integer> roleLimits, java.util.Map<String, Boolean> features, boolean active) {
     public BigDecimal price(String cycle) { return "YEARLY".equals(cycle) ? priceYearly : priceMonthly; }
   }
   /** One restaurant with its subscription, as the platform lists them (subscription fields are null for a restaurant without one). */

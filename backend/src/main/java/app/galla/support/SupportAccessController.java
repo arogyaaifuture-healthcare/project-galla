@@ -17,9 +17,9 @@ public class SupportAccessController {
   public SupportAccessController(SupportAccessService service) { this.service = service; }
 
   @GetMapping("/api/v1/support-access") @PreAuthorize("hasRole('OWNER')") List<SupportAccessRepository.Grant> list() { return service.list(CurrentUser.get().tenantId()); }
-  @PostMapping("/api/v1/support-access") @PreAuthorize("hasRole('OWNER')") @ResponseStatus(HttpStatus.CREATED)
+  @app.galla.subscription.AllowedWhenInactive @PostMapping("/api/v1/support-access") @PreAuthorize("hasRole('OWNER')") @ResponseStatus(HttpStatus.CREATED)
   SupportAccessRepository.Grant grant(@Valid @RequestBody GrantRequest r) { var c = CurrentUser.get(); return service.grant(c.tenantId(), c.userId(), r.hours()); }
-  @DeleteMapping("/api/v1/support-access/{id}") @PreAuthorize("hasRole('OWNER')") void revoke(@PathVariable UUID id) { var c = CurrentUser.get(); service.revoke(c.tenantId(), c.userId(), id); }
+  @app.galla.subscription.AllowedWhenInactive @DeleteMapping("/api/v1/support-access/{id}") @PreAuthorize("hasRole('OWNER')") void revoke(@PathVariable UUID id) { var c = CurrentUser.get(); service.revoke(c.tenantId(), c.userId(), id); }
 
   // platform staff (super admin or support)
   @GetMapping("/api/v1/platform/support/tenants") List<SupportAccessRepository.TenantGrant> allowing() { return service.tenantsAllowingAccess(); }

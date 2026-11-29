@@ -6,4 +6,4 @@ Restaurant billing: billing, KOT, UPI QR, offline mode, WhatsApp bills, inventor
 - `tools/` — database test suites and Python/JS reference specs
 - Run all: `docker compose up --build`
 ## Status
-Phase 0 scaffold. Database layer verified (848 cases). Backend skeleton unverified until CI runs. See docs §29.2 for what is not verified.
+Status (PR #2): identity, sessions, staff, restaurant details, menu, activity log, 30-day trial and UPI-QR subscriptions, platform console (incl. 2FA, support access, team), email reminders. Billing core (tax profiles, ordering/KOT, BillCalculator, payments) is not built yet. CI: backend tests + ArchUnit + 94% coverage (gate 85%), frontend tests, 848 DB cases, OpenAPI drift check, real-browser e2e.

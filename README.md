@@ -92,12 +92,13 @@ Sign in with the same demo accounts as in Path A.
 
 ## Try these things
 
-1. Sign in as the demo owner. Add a menu category and item (Menu), add staff (Staff), edit restaurant details (Restaurant).
-2. **Subscription** → pick a plan → *Pay by UPI*. A QR code and a UPI link are shown for the amount. In local setup, set the payee first (step 3).
-3. Sign in as the super admin → **Settings** → enter your UPI ID (e.g. `yourname@okbank`) and payee name. The restaurant's QR now pays you.
+1. Sign in as the demo owner. Add a menu category and item (Menu), add staff (Staff), edit restaurant details (Settings).
+2. **Subscription** → choose Monthly or Yearly → *Pay now*. A QR code and a UPI link are shown for the amount. Do step 3 first, otherwise the page says payments are not set up yet.
+3. Sign in as the super admin → **Settings** → enter your UPI ID (e.g. `yourname@okbank`) and payee name, then **Plans** → set the monthly and yearly price (a price of 0 means “not set”). The restaurant's QR now pays you.
 4. As the restaurant, enter any 12-digit reference after "paying", then as the super admin open **Payments** and *Confirm*. The restaurant's plan becomes active.
-5. Super admin → **Restaurants** → *Onboard restaurant*. You get a temporary password once; the owner must change it at first sign-in.
-6. Restaurant → **Help** → raise a ticket; super admin → **Support** → reply (internal notes stay hidden from the restaurant).
+5. Super admin → **Restaurants** → *Onboard restaurant*. You get a temporary password once; the owner must change it at first sign-in. *Manage* on a restaurant opens its staff, plan and subscription actions.
+   Money received outside UPI: super admin → **Invoices** → *Record payment*.
+6. Restaurant → **Help** → raise a ticket; super admin → **Tickets** → reply (internal notes stay hidden from the restaurant). **Feedback** shows ratings. (**Support** is the separate, view-only look into a restaurant that allowed access under Settings.)
 7. Super admin → **Security** → turn on two-factor sign-in (any authenticator app) and save the recovery codes.
 
 **Emails** (trial reminders, welcome, payment confirmations): with no mail server configured they are written to the API log instead of being sent. To send real mail set `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, and `GALLA_MAIL_FROM`.

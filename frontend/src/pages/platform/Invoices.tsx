@@ -32,9 +32,9 @@ export default function Invoices() {
       {paying && (
         <form className="stack" onSubmit={record} aria-label="Record a payment"><h3>Record payment for {paying.number} ({rupees(paying.total)})</h3>
           <p className="muted">Records the full invoice amount received outside the UPI flow. The restaurant’s plan activates straight away.</p>
-          <label>Method<select name="method" defaultValue="BANK_TRANSFER"><option value="BANK_TRANSFER">Bank transfer</option><option value="UPI">UPI</option><option value="CASH">Cash</option><option value="CHEQUE">Cheque</option><option value="OTHER">Other</option></select></label>
+          <label>Method<select name="method" defaultValue="BANK_TRANSFER"><option value="BANK_TRANSFER">Bank transfer</option><option value="UPI">UPI</option><option value="CASH">Cash</option><option value="CARD">Card</option><option value="OTHER">Other</option></select></label>
           <label>Received on<input name="receivedAt" type="date" defaultValue={today} max={today} required /></label>
-          <label>Reference (UTR / cheque no.)<input name="reference" maxLength={80} /></label>
+          <label>Reference (UTR / transaction no.)<input name="reference" maxLength={80} /></label>
           <label>Notes<input name="notes" maxLength={300} /></label>
           <div className="inline"><button className="btn primary">Record payment</button><button type="button" className="btn" onClick={() => setPaying(null)}>Cancel</button></div>
         </form>)}

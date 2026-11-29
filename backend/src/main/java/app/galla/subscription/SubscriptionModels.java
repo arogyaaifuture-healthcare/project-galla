@@ -10,6 +10,10 @@ public final class SubscriptionModels {
       @com.fasterxml.jackson.annotation.JsonFormat(shape = com.fasterxml.jackson.annotation.JsonFormat.Shape.STRING) BigDecimal priceYearly, int trialDays, int maxOutlets, int maxUsers, java.util.Map<String, Integer> roleLimits, boolean active) {
     public BigDecimal price(String cycle) { return "YEARLY".equals(cycle) ? priceYearly : priceMonthly; }
   }
+  /** One restaurant with its subscription, as the platform lists them (subscription fields are null for a restaurant without one). */
+  public record RestaurantRow(UUID tenantId, String name, String tenantStatus, String email, String plan, String status, Instant trialEndsAt, Instant periodEnd, Integer graceDays, Boolean cancelAtPeriodEnd, Instant createdAt) {}
+  /** One restaurant with its subscription, as the platform lists them (subscription fields are null for a restaurant without one). */
+  public record RestaurantRow(UUID tenantId, String name, String tenantStatus, String email, String plan, String status, Instant trialEndsAt, Instant periodEnd, Integer graceDays, Boolean cancelAtPeriodEnd, Instant createdAt) {}
   public record Sub(UUID id, UUID tenantId, UUID planId, String cycle, String status, BigDecimal priceSnapshot, String currency, Instant trialEndsAt, Instant anchor,
       int periodNumber, Instant periodStart, Instant periodEnd, int graceDays, boolean cancelAtPeriodEnd, UUID pendingPlanId) {}
   public record Invoice(UUID id, UUID tenantId, UUID subscriptionId, String number, String planName, String cycle, Instant periodStart, Instant periodEnd,

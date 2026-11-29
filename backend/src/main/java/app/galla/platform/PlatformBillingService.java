@@ -98,20 +98,20 @@ public class PlatformBillingService {
     audit.record(AuditEvent.platformUser(null, adminId, "PLAN_UPDATED", "plan", id, Map.of("monthly", p.priceMonthly().toPlainString(), "yearly", p.priceYearly().toPlainString()), null));
     return p;
   }
-  public List<Map<String, Object>> restaurants() { return withEffective(subs.overview()); }
+  public List<Map<String, Object>> restaurants() { return view(subs.overviewPage(500, 0)); }
   private List<Map<String, Object>> allRestaurants() {
-    var all = new ArrayList<Map<String, Object>>();
+    var all = new ArrayList<RestaurantRow>();
     for (int offset = 0; ; offset += 200) { var page = subs.overviewPage(200, offset); all.addAll(page); if (page.size() < 200) break; }
-    return withEffective(all);
+    return view(all);
   }
-  private List<Map<String, Object>> withEffective(List<Map<String, Object>> rows) {
+  /** Keeps the JSON the console already reads (same keys) and adds the status as of now. */
+  private List<Map<String, Object>> view(List<RestaurantRow> rows) {
     var out = new ArrayList<Map<String, Object>>(); var now = clock.instant();
     for (var r : rows) {
-      var m = new java.util.LinkedHashMap<>(r);
-      if (r.get("status") != null) {
-        var te = (java.sql.Timestamp) r.get("trialEndsAt"); var pe = (java.sql.Timestamp) r.get("periodEnd");
-        m.put("effectiveStatus", SubscriptionPolicy.effective((String) r.get("status"), te == null ? null : te.toInstant(), pe == null ? null : pe.toInstant(), (Integer) r.get("graceDays"), (Boolean) r.get("cancelAtPeriodEnd"), now).name());
-      }
+      var m = new java.util.LinkedHashMap<String, Object>();
+      m.put("tenantId", r.tenantId()); m.put("name", r.name()); m.put("tenantStatus", r.tenantStatus()); m.put("email", r.email()); m.put("plan", r.plan()); m.put("status", r.status());
+      m.put("trialEndsAt", r.trialEndsAt()); m.put("periodEnd", r.periodEnd()); m.put("graceDays", r.graceDays()); m.put("cancelAtPeriodEnd", r.cancelAtPeriodEnd()); m.put("createdAt", r.createdAt());
+      if (r.status() != null) m.put("effectiveStatus", SubscriptionPolicy.effective(r.status(), r.trialEndsAt(), r.periodEnd(), r.graceDays(), r.cancelAtPeriodEnd(), now).name());
       out.add(m);
     }
     return out;

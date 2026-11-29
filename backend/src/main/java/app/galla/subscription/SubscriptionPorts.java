@@ -23,8 +23,7 @@ public final class SubscriptionPorts {
     void create(UUID tenantId, Plan plan, Instant trialEndsAt, int graceDays);
     Optional<Sub> findByTenant(UUID tenantId, boolean lock);
     void activate(UUID id, String cycle, BigDecimal price, Instant anchor, int periodNumber, Instant start, Instant end);
-    List<Map<String, Object>> overview();
-    List<Map<String, Object>> overviewPage(int limit, int offset);
+    List<SubscriptionModels.RestaurantRow> overviewPage(int limit, int offset);
     /** Moves the end of a (still TRIALING) trial; returns false when the subscription is not in trial. */
     boolean setTrialEnd(UUID id, Instant newEnd);
     /** The plan the restaurant asked to move to; used from the next invoice on. Null clears it. */

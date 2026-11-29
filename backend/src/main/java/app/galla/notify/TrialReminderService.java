@@ -2,13 +2,13 @@ package app.galla.notify;
 import app.galla.subscription.SubscriptionPolicy;
 import app.galla.subscription.SubscriptionPolicy.Effective;
 import app.galla.subscription.SubscriptionPorts.SubscriptionRepository;
-import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
+import app.galla.subscription.SubscriptionModels;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
@@ -32,13 +32,12 @@ public class TrialReminderService {
     return queued;
   }
 
-  private static Instant ts(Object o) { return o == null ? null : ((Timestamp) o).toInstant(); }
-  private int one(Map<String, Object> r, Instant now) {
-    if (!"ACTIVE".equals(r.get("tenantStatus")) || r.get("status") == null) return 0;
-    UUID tenant = (UUID) r.get("tenantId"); String status = (String) r.get("status");
-    Instant trialEnd = ts(r.get("trialEndsAt")), periodEnd = ts(r.get("periodEnd"));
-    boolean cancelling = Boolean.TRUE.equals(r.get("cancelAtPeriodEnd"));
-    Effective e = SubscriptionPolicy.effective(status, trialEnd, periodEnd, (Integer) r.get("graceDays"), cancelling, now);
+  private int one(SubscriptionModels.RestaurantRow r, Instant now) {
+    if (!"ACTIVE".equals(r.tenantStatus()) || r.status() == null) return 0;
+    UUID tenant = r.tenantId(); String status = r.status();
+    Instant trialEnd = r.trialEndsAt(), periodEnd = r.periodEnd();
+    boolean cancelling = Boolean.TRUE.equals(r.cancelAtPeriodEnd());
+    Effective e = SubscriptionPolicy.effective(status, trialEnd, periodEnd, r.graceDays(), cancelling, now);
     if ("TRIALING".equals(status) && trialEnd != null) {
       String date = DAY.format(trialEnd), key = "trial:" + tenant + ":" + trialEnd.toEpochMilli() / 86_400_000L;
       if (e == Effective.TRIALING && Duration.between(now, trialEnd).compareTo(Duration.ofDays(WARN_DAYS)) <= 0) {

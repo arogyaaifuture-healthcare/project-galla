@@ -40,6 +40,7 @@ jobs:
       - name: Docker API version for Testcontainers (Docker 29 needs >= 1.40)
         run: echo 'api.version=1.44' > ~/.docker-java.properties
       - run: mvn -B verify
+        working-directory: backend
       - name: Show the regenerated API contract (only when the contract test failed, so it can be committed)
         if: failure()
         run: |

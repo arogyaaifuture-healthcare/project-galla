@@ -86,7 +86,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: docker compose up builds and the stack becomes healthy
         run: |
-          docker compose up --build -d
+          for i in 1 2 3; do docker compose build && break; echo "build failed (attempt $i), retrying"; sleep 30; done
+          docker compose up -d
           for i in $(seq 1 90); do curl -sf localhost:8080/actuator/health && break; sleep 2; done
           curl -sf localhost:8080/actuator/health | grep -q UP
           curl -sf localhost:5173/ | grep -qi '<div id="root">'

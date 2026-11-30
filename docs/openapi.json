@@ -324,6 +324,31 @@
         },
         "type" : "object"
       },
+      "BillingSettings" : {
+        "properties" : {
+          "cashierDiscountLimitPercent" : {
+            "pattern" : "^(100(\\.0{1,2})?|\\d{1,2}(\\.\\d{1,2})?)$",
+            "type" : "string"
+          },
+          "pricesIncludeTax" : {
+            "type" : "boolean"
+          },
+          "roundOffMode" : {
+            "pattern" : "NONE|NEAREST_1",
+            "type" : "string"
+          },
+          "serviceChargePercent" : {
+            "pattern" : "^(100(\\.0{1,2})?|\\d{1,2}(\\.\\d{1,2})?)$",
+            "type" : "string"
+          },
+          "serviceChargeTaxProfileId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "cashierDiscountLimitPercent", "pricesIncludeTax", "roundOffMode", "serviceChargePercent" ],
+        "type" : "object"
+      },
       "CategoryIn" : {
         "properties" : {
           "name" : {
@@ -2890,6 +2915,68 @@
           }
         },
         "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/billing-settings" : {
+      "get" : {
+        "operationId" : "billingSettings",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BillingSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "setup-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveBillingSettings",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BillingSettings"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BillingSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "setup-controller" ]
       }
     },
     "/api/v1/bills/{id}" : {

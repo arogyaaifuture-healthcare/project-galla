@@ -116,6 +116,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/billing-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["billingSettings"];
+        put: operations["saveBillingSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bills/{id}": {
         parameters: {
             query?: never;
@@ -1862,6 +1878,14 @@ export interface components {
             taxTotal?: string;
             voidReason?: string;
         };
+        BillingSettings: {
+            cashierDiscountLimitPercent: string;
+            pricesIncludeTax: boolean;
+            roundOffMode: string;
+            serviceChargePercent: string;
+            /** Format: uuid */
+            serviceChargeTaxProfileId?: string;
+        };
         CategoryIn: {
             name: string;
             /** Format: uuid */
@@ -2836,6 +2860,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TokenResponse"];
+                };
+            };
+        };
+    };
+    billingSettings: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BillingSettings"];
+                };
+            };
+        };
+    };
+    saveBillingSettings: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingSettings"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BillingSettings"];
                 };
             };
         };

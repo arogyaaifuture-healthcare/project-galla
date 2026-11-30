@@ -53,7 +53,7 @@ class OrderApiTest extends TenantApiBase {
         .andExpect(jsonPath("$.items[1].lineTotal").value("330.00")).andExpect(jsonPath("$.order.itemCount").value(2));
     jdbc.update("update menu_items set base_price=999 where id=?", f.naan());   // later price change must not touch the order
     get(f.a(), "/api/v1/orders/" + o).andExpect(jsonPath("$.order.subtotal").value("410.00"));
-    post(f.a(), "/api/v1/orders/" + o + "/items", Map.of("menuItemId", f.naan(), "quantity", "0")).andExpect(status().isConflict().or(status().isUnprocessableEntity()));
+    post(f.a(), "/api/v1/orders/" + o + "/items", Map.of("menuItemId", f.naan(), "quantity", "0")).andExpect(status().isUnprocessableEntity());
     post(f.a(), "/api/v1/orders/" + o + "/items", Map.of("menuItemId", f.naan(), "quantity", "1.2345")).andExpect(status().isUnprocessableEntity());
     jdbc.update("update menu_items set available=false where id=?", f.curry());
     post(f.a(), "/api/v1/orders/" + o + "/items", Map.of("menuItemId", f.curry(), "quantity", "1")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ITEM_UNAVAILABLE"));

@@ -34,6 +34,15 @@ abstract class TenantApiBase extends IntegrationBase {
     var outlet = jdbc.queryForObject("select id from outlets where tenant_id=?", UUID.class, tenant);
     return new Acct(b.get("accessToken").asText(), tenant, outlet, UUID.fromString(b.at("/user/id").asText()));
   }
+  /** Adds a staff member with this role to the owner's restaurant and signs them in. */
+  protected Acct staff(Acct owner, String role) throws Exception {
+    var email = role.toLowerCase() + SEQ.incrementAndGet() + "-" + UUID.randomUUID().toString().substring(0, 6) + "@t.io";
+    post(owner, "/api/v1/users", Map.of("name", "Staff " + role, "email", email, "role", role, "password", PW)).andExpect(status().isCreated());
+    var r = mvc.perform(MockMvcRequestBuilders.post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+        .content(json(Map.of("email", email, "password", PW, "role", role)))).andExpect(status().isOk()).andReturn();
+    var b = body(r);
+    return new Acct(b.get("accessToken").asText(), owner.tenant(), owner.outlet(), UUID.fromString(b.at("/user/id").asText()));
+  }
   protected ResultActions post(Acct a, String url, Object body) throws Exception {
     return mvc.perform(MockMvcRequestBuilders.post(url).header("Authorization", "Bearer " + a.token()).contentType(MediaType.APPLICATION_JSON).content(json(body)));
   }

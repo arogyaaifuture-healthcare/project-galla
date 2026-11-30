@@ -115,7 +115,7 @@ class PlatformOtpTest extends IntegrationBase {
   }
   void request202() { try { request(BOSS, 202); } catch (Exception e) { throw new AssertionError(e); } }
   @Test void malformedInputIsRejectedBeforeAnything() throws Exception {
-    request("not-an-email", 400); verify(BOSS, "12345", 400); verify(BOSS, "abcdef", 400);
+    request("not-an-email", 422); verify(BOSS, "12345", 422); verify(BOSS, "abcdef", 422);
   }
   @Test void whenTwoFactorIsOnTheCodeIsOnlyTheFirstStep() throws Exception {
     String e = newStaff("SUPER_ADMIN");

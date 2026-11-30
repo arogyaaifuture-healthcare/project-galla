@@ -1,5 +1,5 @@
 # Local development stack: `docker compose up --build`, then open http://localhost:5173
-# The secrets below are for local use ONLY. Production values come from the environment / a secret store.
+# Local environment only. Stage and production are configured through their own environment variables (see README).
 services:
   db:
     image: postgres:16
@@ -10,13 +10,15 @@ services:
     build: ./backend
     environment:
       DB_URL: jdbc:postgresql://db:5432/galla
-      SPRING_PROFILES_ACTIVE: dev
-      GALLA_JWT_SECRET: local-dev-tenant-secret-local-dev-tenant-secret
-      GALLA_PLATFORM_JWT_SECRET: local-dev-platform-secret-local-dev-platform-secret
-      GALLA_TOTP_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
-      GALLA_COOKIE_SECURE: "false"
-      GALLA_BOOTSTRAP_ADMIN_EMAIL: admin@galla.local
-      GALLA_BOOTSTRAP_ADMIN_PASSWORD: local-admin-password-1
+      SPRING_PROFILES_ACTIVE: local          # local = demo data, sign-in codes printed in the API log, no secrets needed
+      GALLA_SUPER_ADMIN_EMAIL: ${GALLA_SUPER_ADMIN_EMAIL:-admin@galla.local}   # put YOUR email in the shell (or a .env file) to receive the code there
+      # To receive real emails, add your SMTP details (Gmail app password, Brevo, SES ...). Uncomment all five:
+      # SPRING_MAIL_HOST: smtp.gmail.com
+      # SPRING_MAIL_PORT: "587"
+      # SPRING_MAIL_USERNAME: you@gmail.com
+      # SPRING_MAIL_PASSWORD: your-app-password
+      # SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
+      # GALLA_MAIL_FROM: Galla <you@gmail.com>
     depends_on: { db: { condition: service_healthy } }
     ports: ["8080:8080"]
     healthcheck: { test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8080 && printf \"GET /actuator/health HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q UP <&3'"], interval: 5s, retries: 30 }

@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { api } from '../../lib/api'
 import Logo from '../../components/brand/Logo'
 import Scene from './Scene'
 import './landing.css'
@@ -22,10 +23,12 @@ const FEATURES = [
 
 /** Public landing page: story + sign-in. The form is passed in so the page does not care whether it is the restaurant or platform sign-in. */
 export default function Landing({ children }: { children: ReactNode }) {
+  const [env, setEnv] = useState<string | null>(null)
+  useEffect(() => { api<{ env: string }>('/public/config').then((c) => setEnv(c?.env ?? null)).catch(() => undefined) }, [])
   return (
     <main className="stage landing">
       <div className="aurora" aria-hidden="true"><i /><i /><i /></div>
-      <header className="land-top"><Logo size={40} /></header>
+      <header className="land-top"><Logo size={40} />{env && env !== 'prod' && <span className="env-badge" role="note">{env.toUpperCase()} environment</span>}</header>
       <section className="land-hero">
         <div className="land-copy">
           <p className="eyebrow">Restaurant billing, made for India</p>

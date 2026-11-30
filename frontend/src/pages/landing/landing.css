@@ -2,7 +2,9 @@
 .landing>*{position:relative;z-index:1}
 .logo{display:inline-flex;align-items:center;gap:10px}.logo-name{font-weight:800;letter-spacing:.02em;font-size:1.25em}
 .land-top{padding:20px clamp(16px,4vw,48px)}
+.land-top{display:flex;align-items:center;gap:14px;justify-content:space-between}
 .land-top .logo-name{font-size:1.6rem}
+.env-badge{border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:4px 12px;font-size:.78rem;font-weight:700;letter-spacing:.08em}
 
 /* drifting colour behind everything */
 .aurora{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}

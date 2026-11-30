@@ -53,7 +53,8 @@ public class PlatformTwoFactorService {
   @Transactional public void disable(UUID userId, String password, String code) {
     var u = users.findById(userId).orElseThrow(() -> ApiException.notFound("User"));
     if (!users.twoFactor(userId).enabled()) return;
-    if (!encoder.matches(password, u.passwordHash())) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_CREDENTIALS", "Password is incorrect");
+    // accounts created from GALLA_SUPER_ADMIN_EMAIL have no password they know; for them the authenticator/recovery code is the proof
+    if (password != null && !password.isBlank() && !encoder.matches(password, u.passwordHash())) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_CREDENTIALS", "Password is incorrect");
     if (!accept(userId, code)) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_CODE", "That code is not correct.");
     users.disableTwoFactor(userId);
     audit.record(AuditEvent.platformUser(null, userId, "TWO_FACTOR_DISABLED", "platform_user", userId, Map.of(), null));

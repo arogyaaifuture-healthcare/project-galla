@@ -17,7 +17,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest @AutoConfigureMockMvc @ActiveProfiles("dev")
+@SpringBootTest @AutoConfigureMockMvc @ActiveProfiles("local")
 class DevSeedTest extends IntegrationBase {
   @Autowired MockMvc mvc; @Autowired ObjectMapper om; @Autowired JdbcTemplate jdbc; @Autowired List<ApplicationRunner> runners;
 

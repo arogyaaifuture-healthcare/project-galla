@@ -24,17 +24,21 @@ public class PlatformController {
   public record ActiveRequest(boolean active) {}
   public record DaysRequest(@Min(1) @Max(90) int days, @NotBlank @Size(min = 3, max = 300) String reason) {}
   public record ReasonRequest(@NotBlank @Size(min = 3, max = 300) String reason) {}
+  public record OtpRequest(@NotBlank @jakarta.validation.constraints.Email String email) {}
+  public record OtpVerify(@NotBlank @jakarta.validation.constraints.Email String email, @NotBlank @Size(min = 6, max = 6) @Pattern(regexp = "^\\d{6}$") String code) {}
   public record SecondFactorRequest(@NotBlank String challenge, @NotBlank String code) {}
   public record CodeRequest(@NotBlank @Size(max = 20) String code) {}
-  public record DisableRequest(@NotBlank String password, @NotBlank @Size(max = 20) String code) {}
+  public record DisableRequest(@Size(max = 200) String password, @NotBlank @Size(max = 20) String code) {}
   public record Me(UUID id, String role) {}
 
   private static final String ADMIN = "hasRole('SUPER_ADMIN')";
-  private final PlatformAuthService auth; private final PlatformBillingService billing;
+  private final PlatformOtpService otp; private final PlatformAuthService auth; private final PlatformBillingService billing;
   private final PlatformTwoFactorService twoFactor; private final PlatformStaffService staff;
-  public PlatformController(PlatformAuthService auth, PlatformBillingService billing, PlatformTwoFactorService twoFactor, PlatformStaffService staff) { this.auth = auth; this.billing = billing; this.twoFactor = twoFactor; this.staff = staff; }
+  public PlatformController(PlatformOtpService otp, PlatformAuthService auth, PlatformBillingService billing, PlatformTwoFactorService twoFactor, PlatformStaffService staff) { this.otp = otp; this.auth = auth; this.billing = billing; this.twoFactor = twoFactor; this.staff = staff; }
 
   @PostMapping("/auth/login") PlatformAuthService.Login login(@Valid @RequestBody LoginRequest r) { return auth.login(r.email(), r.password()); }
+  @PostMapping("/auth/otp/request") @ResponseStatus(org.springframework.http.HttpStatus.ACCEPTED) Map<String, Boolean> otpRequest(@Valid @RequestBody OtpRequest r) { otp.request(r.email()); return Map.of("sent", true); }
+  @PostMapping("/auth/otp/verify") PlatformAuthService.Login otpVerify(@Valid @RequestBody OtpVerify r) { return otp.verify(r.email(), r.code()); }
   @PostMapping("/auth/2fa") PlatformAuthService.Login secondFactor(@Valid @RequestBody SecondFactorRequest r) { return auth.verifySecondFactor(r.challenge(), r.code()); }
   @GetMapping("/2fa") PlatformTwoFactorService.Status twoFactorStatus() { return twoFactor.status(CurrentUser.Platform.get().userId()); }
   @PostMapping("/2fa/setup") PlatformTwoFactorService.Setup twoFactorSetup() { return twoFactor.setup(CurrentUser.Platform.get().userId()); }

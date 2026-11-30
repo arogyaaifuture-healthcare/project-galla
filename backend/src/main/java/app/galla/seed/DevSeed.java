@@ -16,10 +16,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * Demo data for local development only (profile "dev"): one restaurant, an owner, a small menu.
+ * Demo data for local development only (profile "local"): one restaurant, an owner, a small menu.
  * Safe to run on every start: it does nothing when the demo owner already exists. Never active in production.
  */
-@Component @Profile("dev")
+@Component @Profile("local")
 class DevSeed implements ApplicationRunner {
   static final String EMAIL = "owner@demo.galla.local";
   static final String PASSWORD = "demo-password-1";
@@ -31,7 +31,7 @@ class DevSeed implements ApplicationRunner {
 
   @Override public void run(ApplicationArguments args) {
     if (db.sql("select count(*) from users where lower(email)=:e").param("e", EMAIL).query(Integer.class).single() > 0) { log.info("Dev seed already present"); return; }
-    var res = auth.register(new RegisterRequest("Demo Dhaba", "Demo Owner", EMAIL, PASSWORD), "dev-seed");
+    var res = auth.register(new RegisterRequest("Demo Dhaba", "Demo Owner", EMAIL, PASSWORD), "local-seed");
     UUID tenant = res.body().user().tenantId(), user = res.body().user().id();
     UUID outlet = db.sql("select id from outlets where tenant_id=:t order by created_at limit 1").param("t", tenant).query(UUID.class).single();
     var menuData = java.util.Map.of(

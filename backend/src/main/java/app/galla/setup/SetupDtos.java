@@ -21,6 +21,6 @@ public final class SetupDtos {
   public record AreaView(UUID id, String name, int sortOrder, boolean active) {}
   public record TableIn(@NotNull UUID outletId, @NotNull UUID areaId, @NotBlank @Size(max = 30) String name, @Min(1) @Max(100) Integer capacity, @Min(0) @Max(100000) Integer sortOrder) {}
   public record TablePatch(@Size(min = 1, max = 30) String name, @Min(1) @Max(100) Integer capacity, UUID areaId, @Min(0) @Max(100000) Integer sortOrder, Boolean active) {}
-  /** status is derived from the open order on the table: FREE, OCCUPIED (running order) or BILLED (bill generated, unpaid). */
+  /** status is derived from the open order on the table: FREE, OCCUPIED (running order) or BILL_PENDING (bill generated, unpaid). */
   public record TableView(UUID id, UUID areaId, String name, int capacity, int sortOrder, boolean active, String status, UUID orderId) {}
 }

@@ -82,7 +82,7 @@ class JdbcSetupRepository implements SetupRepository {
   private static TableView table(java.sql.ResultSet r, int i) throws java.sql.SQLException {
     var st = r.getString("order_status");
     return new TableView(r.getObject("id", UUID.class), r.getObject("area_id", UUID.class), r.getString("name"), r.getInt("capacity"), r.getInt("sort_order"), r.getBoolean("active"),
-        st == null ? "FREE" : "OPEN".equals(st) ? "OCCUPIED" : "BILLED", r.getObject("order_id", UUID.class));
+        st == null ? "FREE" : "OPEN".equals(st) ? "OCCUPIED" : "BILL_PENDING", r.getObject("order_id", UUID.class));
   }
   @Override public List<TableView> tables(UUID t, UUID o) {
     return db.sql(TABLE_SELECT + " WHERE d.tenant_id=:t AND d.outlet_id=:o ORDER BY d.sort_order, d.name").param("t", t).param("o", o).query(JdbcSetupRepository::table).list();

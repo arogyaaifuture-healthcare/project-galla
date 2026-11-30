@@ -57,6 +57,6 @@ class SetupApiTest extends TenantApiBase {
     get(a, "/api/v1/floor/tables?outletId=" + a.outlet()).andExpect(jsonPath("$[0].status").value("OCCUPIED"));
     patch(a, "/api/v1/floor/tables/" + tbl, Map.of("active", false)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TABLE_IN_USE"));
     jdbc.update("update orders set status='BILLED' where table_id=?", tbl);
-    get(a, "/api/v1/floor/tables?outletId=" + a.outlet()).andExpect(jsonPath("$[0].status").value("BILLED"));
+    get(a, "/api/v1/floor/tables?outletId=" + a.outlet()).andExpect(jsonPath("$[0].status").value("BILL_PENDING"));
   }
 }

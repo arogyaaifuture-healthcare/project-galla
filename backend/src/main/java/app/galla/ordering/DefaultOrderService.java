@@ -102,6 +102,7 @@ class DefaultOrderService implements OrderService {
     var o = lock(t, order); requireOpenForEdit(o);
     var row = repo.item(t, order, item).orElseThrow(() -> ApiException.notFound("Order item"));
     if (row.kotId() != null || !"ACTIVE".equals(row.status())) throw ApiException.conflict("ITEM_LOCKED", "This line was already sent to the kitchen. Add a new line or cancel it with approval.");
+    if (repo.itemOnActiveBill(t, item)) throw ApiException.conflict("ITEM_BILLED", "This line is on a bill. Void the bill first.");
     repo.updateDraft(t, order, item, p.quantity() == null ? null : quantity(p.quantity()), p.notes());
     log(t, user, "ORDER_ITEM_CHANGED", order, Map.of("itemLineId", item.toString()));
     return detail(t, order);
@@ -110,6 +111,7 @@ class DefaultOrderService implements OrderService {
     var o = lock(t, order); requireOpenForEdit(o);
     var row = repo.item(t, order, item).orElseThrow(() -> ApiException.notFound("Order item"));
     if (row.kotId() != null) throw ApiException.conflict("ITEM_LOCKED", "This line was already sent to the kitchen. Cancel it with approval instead.");
+    if (repo.itemOnActiveBill(t, item)) throw ApiException.conflict("ITEM_BILLED", "This line is on a bill. Void the bill first.");
     repo.deleteDraft(t, order, item);
     log(t, user, "ORDER_ITEM_REMOVED", order, Map.of("itemLineId", item.toString()));
     return detail(t, order);

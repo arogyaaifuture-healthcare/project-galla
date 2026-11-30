@@ -1,0 +1,26 @@
+package app.galla.billing;
+import jakarta.validation.constraints.*;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+public final class BillingDtos {
+  private BillingDtos() {}
+  private static final String MONEY = "^\\d{1,10}(\\.\\d{1,2})?$";
+  /** Which lines to bill (null/empty = every unbilled active line) and an optional discount; used by both preview and generate. */
+  public record BillIn(@Size(max = 200) List<UUID> orderItemIds, @Pattern(regexp = "PERCENT|AMOUNT") String discountType,
+      @Pattern(regexp = "^\\d{1,10}(\\.\\d{1,3})?$", message = "Discount must be a number") String discountValue,
+      @Size(max = 200) String discountReason, @Size(max = 80) String customerName, @Pattern(regexp = "^[0-9+ \\-]{6,20}$", message = "Phone number looks wrong") String customerPhone) {}
+  public record VoidIn(@NotBlank @Size(min = 5, max = 200, message = "Give a reason of at least 5 characters") String reason) {}
+  public record PaymentIn(@NotNull @Pattern(regexp = "CASH|CARD|UPI|OTHER") String method, @NotBlank @Pattern(regexp = MONEY, message = "Amount must have at most 2 decimals") String amount,
+      @Pattern(regexp = MONEY, message = "Tendered amount must have at most 2 decimals") String tenderedAmount, @Size(max = 60) String reference) {}
+
+  public record TaxPartView(String name, String ratePercent, String amount) {}
+  public record BillLineView(int lineNo, String type, UUID orderItemId, String name, String quantity, String unitPrice, String gross, String discount, String taxable, String tax, String total, List<TaxPartView> taxes) {}
+  public record PaymentView(UUID id, String method, String amount, String tenderedAmount, String changeAmount, String status, String reference, Instant createdAt) {}
+  /** A bill that has not been saved: the same numbers generate would store. */
+  public record BillPreview(boolean pricesIncludeTax, String subtotal, String discountTotal, String serviceChargeTotal, String taxTotal, String totalBeforeRoundOff, String roundOff, String grandTotal,
+      List<BillLineView> lines, List<TaxPartView> taxSummary) {}
+  public record BillView(UUID id, UUID orderId, int orderNo, String billNumber, String status, Instant generatedAt, Instant paidAt, boolean pricesIncludeTax, String subtotal, String discountType, String discountValue,
+      String discountTotal, String discountReason, String serviceChargeTotal, String taxTotal, String roundOff, String grandTotal, String amountPaid, String remaining, String customerName, String customerPhone,
+      String voidReason, List<BillLineView> lines, List<TaxPartView> taxSummary, List<PaymentView> payments) {}
+}

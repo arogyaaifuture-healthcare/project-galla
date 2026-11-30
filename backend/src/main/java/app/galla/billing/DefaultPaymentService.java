@@ -1,0 +1,46 @@
+package app.galla.billing;
+import app.galla.audit.AuditEvent;
+import app.galla.audit.AuditLog;
+import app.galla.billing.BillingDtos.*;
+import app.galla.billing.BillingRepository.NewPayment;
+import app.galla.common.ApiException;
+import app.galla.common.Money;
+import java.math.BigDecimal;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Plan 5.9: one transaction with a row lock on the bill, so two cashiers paying at once can never overpay it. */
+@Service
+class DefaultPaymentService implements PaymentService {
+  private final BillingRepository repo; private final AuditLog audit;
+  DefaultPaymentService(BillingRepository repo, AuditLog audit) { this.repo = repo; this.audit = audit; }
+  private static ApiException unprocessable(String code, String msg) { return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, code, msg); }
+
+  @Override @Transactional public BillView pay(UUID t, UUID user, UUID billId, PaymentIn in) {
+    var bill = repo.lockBill(t, billId).orElseThrow(() -> ApiException.notFound("Bill"));
+    if ("VOID".equals(bill.status())) throw ApiException.conflict("BILL_VOID", "A void bill cannot take payments");
+    if ("PAID".equals(bill.status())) throw ApiException.conflict("BILL_ALREADY_PAID", "This bill is already fully paid");
+    if ("UPI".equals(in.method())) throw unprocessable("UPI_NOT_ENABLED", "UPI collection is not switched on for this restaurant yet");
+    var amount = Money.round(new BigDecimal(in.amount()));
+    if (amount.signum() <= 0) throw unprocessable("AMOUNT_INVALID", "Amount must be greater than zero");
+    var paid = repo.paidSoFar(t, billId);
+    var remaining = bill.grandTotal().subtract(paid);
+    if (amount.compareTo(remaining) > 0) throw unprocessable("AMOUNT_EXCEEDS_REMAINING", "Amount is more than the " + Money.round(remaining).toPlainString() + " still due");
+    BigDecimal tendered = null, change = null;
+    if ("CASH".equals(in.method())) {
+      tendered = in.tenderedAmount() == null ? amount : Money.round(new BigDecimal(in.tenderedAmount()));
+      if (tendered.compareTo(amount) < 0) throw unprocessable("TENDERED_TOO_LOW", "The cash given is less than the amount being paid");
+      change = tendered.subtract(amount);
+    } else if (in.tenderedAmount() != null) throw unprocessable("TENDERED_CASH_ONLY", "Cash given only applies to cash payments");
+    var ref = in.reference() == null || in.reference().isBlank() ? null : in.reference().trim();
+    var id = repo.insertPayment(t, new NewPayment(bill.outletId(), billId, in.method(), amount, tendered, change, ref, user));
+    var total = paid.add(amount);
+    if (total.compareTo(bill.grandTotal()) == 0) { repo.markPaid(t, billId, total); OrderStatus.recompute(repo, t, bill.orderId()); }
+    else repo.setAmountPaid(t, billId, total);
+    audit.record(AuditEvent.tenantUser(t, user, "PAYMENT_RECORDED", "bill", billId, Map.of("billNumber", bill.billNumber(), "method", in.method(), "amount", amount.toPlainString(), "paymentId", id.toString())));
+    return repo.bill(t, billId).orElseThrow();
+  }
+}

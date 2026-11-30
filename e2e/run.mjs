@@ -107,7 +107,7 @@ await owner.getByRole('form', { name: 'Add table' }).getByLabel('Table name').fi
 await owner.getByLabel('Cashier may discount up to %').fill('5'); await owner.getByRole('button', { name: 'Save billing settings' }).click(); await expectText(owner, 'Billing settings saved')
 step('owner sets up tax, kitchen station, area, table and billing settings')
 await owner.getByRole('button', { name: 'Menu tools' }).click()
-const assigned = (action) => Promise.all([owner.waitForResponse((r) => r.url().includes('/assignment') && r.ok()), action])
+const assigned = async (action) => { await Promise.all([owner.waitForResponse((r) => r.url().includes('/assignment') && r.ok()), action]); await owner.waitForResponse((r) => r.url().includes('/catalog/pos') && r.ok()) }
 await assigned(owner.getByLabel('Tax for Paneer Tikka').selectOption({ label: 'GST 5%' }))
 await assigned(owner.getByLabel('Station for Paneer Tikka').selectOption({ label: 'Tandoor' }))
 await owner.getByLabel('CSV file').setInputFiles({ name: 'menu.csv', mimeType: 'text/csv', buffer: Buffer.from('category,name,price,tax_profile\nDrinks,Masala Chai,30,GST 5%\nDrinks,Cold Coffee,abc,\n') })

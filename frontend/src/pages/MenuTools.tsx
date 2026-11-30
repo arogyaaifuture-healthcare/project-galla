@@ -25,7 +25,10 @@ export default function MenuTools() {
   useEffect(() => { api<{ id: string }[]>('/outlets').then((l) => { if (l[0]) { setOutlet(l[0].id); return load(l[0].id) } }).catch((e) => setError(msg(e))) }, [load])
 
   const run = async (fn: () => Promise<unknown>, ok: string) => { setError(null); setNote(null); try { await fn(); setNote(ok); if (outlet) await load(outlet) } catch (e) { setError(msg(e)) } }
-  const assign = (id: string, taxProfileId: string | null, stationId: string | null) => run(() => api(`/menu/items/${id}/assignment`, { method: 'PUT', body: JSON.stringify({ taxProfileId, stationId }) }), 'Saved.')
+  const assign = (id: string, taxProfileId: string | null, stationId: string | null) => {
+    setPos((m) => ({ ...m, [id]: { ...(m[id] ?? { variants: [], groupIds: [] }), id, taxProfileId, stationId } }))      // show the choice at once, so a quick second change never starts from stale values
+    return run(() => api(`/menu/items/${id}/assignment`, { method: 'PUT', body: JSON.stringify({ taxProfileId, stationId }) }), 'Saved.')
+  }
   const addVariant = (id: string) => { const name = window.prompt('Size name (for example Half)'); if (!name) return; const price = window.prompt('Price for ' + name); if (!price) return; void run(() => api(`/menu/items/${id}/variants`, { method: 'POST', body: JSON.stringify({ name, price }) }), 'Size added.') }
   const attach = (id: string, ids: string[]) => run(() => api(`/menu/items/${id}/modifier-groups`, { method: 'PUT', body: JSON.stringify({ groupIds: ids }) }), 'Saved.')
   async function doImport(dry: boolean) {

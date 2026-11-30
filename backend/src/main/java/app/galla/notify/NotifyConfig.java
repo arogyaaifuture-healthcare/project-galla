@@ -16,8 +16,9 @@ class NotifyConfig {
 
   /** Without SMTP settings nothing leaves the machine: the message is only logged, and the outbox row is still marked sent. Never use in production. */
   @Bean @ConditionalOnMissingBean(EmailSender.class)
-  EmailSender loggingEmailSender() {
+  EmailSender loggingEmailSender(@Value("${galla.mail.log-body:false}") boolean logBody) {
     var log = LoggerFactory.getLogger("galla.mail");
-    return (to, subject, body) -> log.warn("EMAIL NOT SENT (no SMTP configured) to={} subject={}", to, subject);
+    // log-body is for local development and automated tests only: it prints the whole message, including sign-in codes
+    return (to, subject, body) -> { if (logBody) log.warn("EMAIL NOT SENT (no SMTP configured) to={} subject={}\n{}", to, subject, body); else log.warn("EMAIL NOT SENT (no SMTP configured) to={} subject={}", to, subject); };
   }
 }

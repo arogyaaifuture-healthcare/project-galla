@@ -1,0 +1,4 @@
+# STAGE: a production-like copy for testing before release. Real secrets and a real database are required; no demo data.
+galla:
+  env: stage
+  bootstrap: { super-admin-email: "${GALLA_SUPER_ADMIN_EMAIL:}" }

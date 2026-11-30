@@ -34,14 +34,16 @@ The first build downloads Maven and npm packages, so give it a few minutes. When
 | The app | <http://localhost:5173> |
 | API health | <http://localhost:8080/actuator/health> (should say `UP`) |
 
-**Sign in with the demo restaurant** (created automatically in this local setup only):
+**Sign in**
 
-| Who | Email | Password |
-|---|---|---|
-| Restaurant owner (30-day free trial) | `owner@demo.galla.local` | `demo-password-1` |
-| Galla super admin (platform console) | `admin@galla.local` | `local-admin-password-1` |
+| Who | How |
+|---|---|
+| Demo restaurant owner (30-day free trial; local only) | `owner@demo.galla.local` / `demo-password-1` on the normal sign-in form |
+| Galla super admin | **"Galla owner? Platform sign-in"** → enter the super admin email → **Email me a code** → type the 6-digit code |
 
-For the super admin, use the link **"Galla owner? Platform sign-in"** under the normal sign-in form.
+There is no fixed super admin password. The super admin is the email you configure (`GALLA_SUPER_ADMIN_EMAIL`, default `admin@galla.local`) and signs in with a one-time code.
+With no mail server set up the code is **printed in the API log**: run `docker compose logs api | grep "sign-in code"` and read the line `Your Galla sign-in code is 123456`.
+To get it in a real inbox, use your own email and your SMTP details (see *Receive real emails* below).
 
 Stop with `Ctrl+C`; remove everything including the database with `docker compose down -v`.
 
@@ -60,21 +62,16 @@ Needs: **Java 21**, **Maven 3.9+**, **Node 22**, and **PostgreSQL 16** (the quic
 
    (Already have Postgres? Create a database `galla` and a user `galla` / password `galla`, or set `DB_URL`, `DB_USER`, `DB_PASSWORD`.)
 
-2. **API** — in one terminal (tables are created automatically on start):
+2. **API** — in one terminal. With no settings at all it starts in the **local** environment (tables are created automatically, demo restaurant added, no secrets needed):
 
    ```bash
    cd backend
-   export SPRING_PROFILES_ACTIVE=dev          # adds the demo restaurant
-   export GALLA_JWT_SECRET=local-dev-tenant-secret-local-dev-tenant-secret
-   export GALLA_PLATFORM_JWT_SECRET=local-dev-platform-secret-local-dev-platform-secret
-   export GALLA_TOTP_KEY=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
-   export GALLA_COOKIE_SECURE=false           # required on http://localhost
-   export GALLA_BOOTSTRAP_ADMIN_EMAIL=admin@galla.local
-   export GALLA_BOOTSTRAP_ADMIN_PASSWORD=local-admin-password-1
+   export GALLA_SUPER_ADMIN_EMAIL=you@example.com   # optional; default admin@galla.local
    mvn spring-boot:run
    ```
 
    Windows PowerShell: use `$env:NAME="value"` instead of `export NAME=value`.
+   The sign-in code appears in this terminal as `Your Galla sign-in code is …`.
 
 3. **Web app** — in a second terminal:
 
@@ -86,7 +83,33 @@ Needs: **Java 21**, **Maven 3.9+**, **Node 22**, and **PostgreSQL 16** (the quic
 
    Open <http://localhost:5173>. The dev server forwards `/api` to the API on port 8080.
 
-Sign in with the same demo accounts as in Path A.
+Sign in as described above.
+
+### Receive real emails (sign-in codes, trial reminders, payment notices)
+
+Give the API your mail account. Example for Gmail (turn on 2-step verification, then create an *App password*):
+
+```bash
+export SPRING_MAIL_HOST=smtp.gmail.com SPRING_MAIL_PORT=587 \
+       SPRING_MAIL_USERNAME=you@gmail.com SPRING_MAIL_PASSWORD=your-app-password \
+       SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true \
+       GALLA_MAIL_FROM="Galla <you@gmail.com>" GALLA_SUPER_ADMIN_EMAIL=you@gmail.com
+```
+
+With Docker, uncomment the `SPRING_MAIL_*` lines in `docker-compose.yml` instead. Any SMTP provider works (Brevo, Amazon SES, Zoho …).
+If you change the super admin email later, the new address is **added** as another super admin; remove the old one in the console (**Team**).
+
+## Environments
+
+| | `local` (default) | `stage` | `prod` |
+|---|---|---|---|
+| Choose with | nothing (or `SPRING_PROFILES_ACTIVE=local`) | `SPRING_PROFILES_ACTIVE=stage` | `SPRING_PROFILES_ACTIVE=prod` |
+| Demo restaurant | yes | no | no |
+| Secrets | built-in throw-away values | **you must set them** | **you must set them** |
+| Sign-in codes without SMTP | printed in the log | not printed | not printed |
+| Screen badge | `LOCAL environment` | `STAGE environment` | none |
+
+Set these for stage and prod: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `GALLA_PUBLIC_URL`, `GALLA_SUPER_ADMIN_EMAIL` and the `SPRING_MAIL_*` settings (without mail nobody can receive a sign-in code). The API **refuses to start** without `GALLA_JWT_SECRET` and `GALLA_PLATFORM_JWT_SECRET` (32+ random characters each) and `GALLA_TOTP_KEY` (base64 of 32 random bytes). Generate secrets with `openssl rand -base64 48` and, for the key, `openssl rand -base64 32`.
 
 ---
 
@@ -94,7 +117,7 @@ Sign in with the same demo accounts as in Path A.
 
 1. Sign in as the demo owner. Add a menu category and item (Menu), add staff (Staff), edit restaurant details (Settings).
 2. **Subscription** → choose Monthly or Yearly → *Pay now*. A QR code and a UPI link are shown for the amount. Do step 3 first, otherwise the page says payments are not set up yet.
-3. Sign in as the super admin → **Settings** → enter your UPI ID (e.g. `yourname@okbank`) and payee name, then **Plans** → set the monthly and yearly price (a price of 0 means “not set”). The restaurant's QR now pays you.
+3. Sign in as the super admin (emailed code) → **Settings** → enter your UPI ID (e.g. `yourname@okbank`) and payee name, then **Plans** → set the monthly and yearly price (a price of 0 means “not set”). The restaurant's QR now pays you.
 4. As the restaurant, enter any 12-digit reference after "paying", then as the super admin open **Payments** and *Confirm*. The restaurant's plan becomes active.
 5. Super admin → **Restaurants** → *Onboard restaurant*. You get a temporary password once; the owner must change it at first sign-in. *Manage* on a restaurant opens its staff, plan and subscription actions.
    Money received outside UPI: super admin → **Invoices** → *Record payment*.

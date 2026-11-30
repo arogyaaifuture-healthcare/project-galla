@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Logo from '../components/brand/Logo'
 import { api, ApiError, type Session } from '../lib/api'
 
 /** Shown instead of the app while the account still has a temporary password. */
@@ -13,7 +14,7 @@ export default function ChangePassword({ onDone, onLogout }: { onDone: (s: Sessi
     finally { setBusy(false) }
   }
   return (
-    <main className="app"><header className="bar"><strong>Galla</strong><button className="btn" onClick={onLogout}>Sign out</button></header>
+    <main className="app"><header className="bar"><Logo size={30} /><button className="btn" onClick={onLogout}>Sign out</button></header>
       <form className="panel stack" onSubmit={submit} aria-label="Choose a new password">
         <h2>Choose a new password</h2>
         <p>You signed in with a temporary password. Please choose your own before continuing.</p>

@@ -7,7 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @SpringBootTest
 class MigrationsTest extends IntegrationBase {
   @Autowired JdbcTemplate jdbc;
-  @Test void allMigrationsApplyAndCreate134Tables() {
-    assertEquals(134, jdbc.queryForObject("select count(*) from information_schema.tables where table_schema='public' and table_name <> 'flyway_schema_history'", Integer.class));
+  @Test void allMigrationsApplyAndCreate135Tables() {
+    assertEquals(135, jdbc.queryForObject("select count(*) from information_schema.tables where table_schema='public' and table_name <> 'flyway_schema_history'", Integer.class));
   }
 }

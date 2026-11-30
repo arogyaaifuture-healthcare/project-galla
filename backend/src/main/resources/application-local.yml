@@ -1,0 +1,8 @@
+# LOCAL: what you get with no settings at all (mvn spring-boot:run / docker compose). Demo data, codes and mail printed to the log, no secrets needed.
+galla:
+  env: local
+  jwt: { secret: "${GALLA_JWT_SECRET:local-only-tenant-secret-change-me-0123456789}", platform-secret: "${GALLA_PLATFORM_JWT_SECRET:local-only-platform-secret-change-me-0123456789}" }
+  totp: { key: "${GALLA_TOTP_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}" }
+  cookie: { secure: "${GALLA_COOKIE_SECURE:false}" }
+  mail: { log-body: "${GALLA_MAIL_LOG_BODY:true}" }
+  bootstrap: { super-admin-email: "${GALLA_SUPER_ADMIN_EMAIL:admin@galla.local}" }

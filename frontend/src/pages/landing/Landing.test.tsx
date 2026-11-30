@@ -1,0 +1,23 @@
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import Landing from './Landing'
+import Logo from '../../components/brand/Logo'
+
+describe('Landing', () => {
+  it('shows the story, the logo and whatever sign-in form it is given', () => {
+    render(<Landing><form aria-label="Sign in"><button>Go</button></form></Landing>)
+    expect(screen.getByRole('heading', { name: /last smile/ })).toBeInTheDocument()
+    expect(screen.getAllByRole('img', { name: 'Galla' }).length).toBeGreaterThan(0)
+    expect(screen.getByRole('form', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'What you get' }).querySelectorAll('article')).toHaveLength(8)
+    expect(screen.getByRole('region', { name: 'How a table goes with Galla' }).querySelectorAll('article')).toHaveLength(4)
+  })
+  it('keeps the decorative scene out of the accessibility tree', () => {
+    const { container } = render(<Landing><span /></Landing>)
+    expect(container.querySelector('svg.scene-art')?.getAttribute('aria-hidden')).toBe('true')
+  })
+  it('can render the mark without the name', () => {
+    render(<Logo size={20} name={false} />)
+    expect(screen.queryByText('Galla')).toBeNull(); expect(screen.getByRole('img', { name: 'Galla' })).toBeInTheDocument()
+  })
+})

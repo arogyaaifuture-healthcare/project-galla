@@ -1,5 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { canUse3D } from './lib/perf'
+import { useEffect, useState } from 'react'
 import { api, setToken, refreshSession, logoutSession, hasSessionHint, setSessionHint, type Session } from './lib/api'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import Login from './ui/Login'
@@ -14,7 +13,8 @@ import PlatformConsole from './pages/PlatformConsole'
 import ChangePassword from './pages/ChangePassword'
 import HelpPage from './pages/HelpPage'
 import FeedbackPrompt from './pages/FeedbackPrompt'
-const Hero3D = lazy(() => import('./ui/Hero3D'))
+import Logo from './components/brand/Logo'
+import Landing from './pages/landing/Landing'
 type Page = 'menu' | 'staff' | 'settings' | 'subscription' | 'activity' | 'help'
 
 function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
@@ -35,7 +35,7 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
 
   return (
     <main className="app">
-      <header className="bar"><strong>Galla</strong><span className="muted">{session.user.name} · {session.user.role.toLowerCase()}</span><button className="btn" onClick={onLogout}>Sign out</button></header>
+      <header className="bar"><Logo size={30} /><span className="muted">{session.user.name} · {session.user.role.toLowerCase()}</span><button className="btn" onClick={onLogout}>Sign out</button></header>
       {locked ? (
         <section className="panel stack" role="alert"><h2>Subscription ended</h2>
           <p>Your free trial or subscription has ended. {session.user.role === 'OWNER' ? 'Pay to continue.' : 'Please ask the restaurant owner to pay.'}</p>
@@ -65,7 +65,6 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [platform, setPlatform] = useState<'login' | 'in' | null>(null)
   const [restoring, setRestoring] = useState(true)
-  const fancy = canUse3D()
   const onSession = (s: Session) => { setToken(s.accessToken); setSessionHint(true); setSession(s) }
   const logout = () => { void logoutSession(); setToken(null); setSession(null); setPlatform(null) }
   // Reopening the tab or reloading keeps you signed in while the refresh cookie is valid.
@@ -77,10 +76,9 @@ export default function App() {
       {platform === 'in' ? <PlatformConsole onLogout={logout} />
         : session?.user.mustChangePassword ? <ChangePassword onDone={onSession} onLogout={logout} />
         : session ? <RestaurantApp session={session} onLogout={logout} />
-        : (<main className="stage">
-            <div className="scene">{fancy && <Suspense fallback={null}><Hero3D /></Suspense>}</div>
+        : (<Landing>
             {platform === 'login' ? <PlatformLogin onToken={(t) => { setToken(t); setPlatform('in') }} onBack={() => setPlatform(null)} />
               : <Login onSession={onSession} onPlatform={() => setPlatform('login')} />}
-          </main>)}
+          </Landing>)}
     </ErrorBoundary>)
 }

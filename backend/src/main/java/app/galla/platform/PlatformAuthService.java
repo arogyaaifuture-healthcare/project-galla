@@ -29,7 +29,12 @@ public class PlatformAuthService {
     if (u.lockedUntil() != null && u.lockedUntil().isAfter(clock.instant())) throw new ApiException(HttpStatus.LOCKED, "ACCOUNT_LOCKED", "Too many attempts. Try again in a few minutes.");
     if (!encoder.matches(password, u.passwordHash())) { users.recordFailedLogin(u.id(), maxFailed, lockMinutes); throw bad(); }
     if (!"ACTIVE".equals(u.status())) throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_DISABLED", "This account is not active.");
-    if (u.totpEnabled()) return new Login(null, 0, u.name(), u.role(), true, challenges.issue(u.id()));   // password was right; the app code is still needed
+    return afterFirstFactor(u);
+  }
+
+  /** The first factor (password, or the emailed code) was right: finish, or ask for the authenticator app code when two-factor is on. */
+  Login afterFirstFactor(PlatformUserRepository.PUser u) {
+    if (u.totpEnabled()) return new Login(null, 0, u.name(), u.role(), true, challenges.issue(u.id()));
     return complete(u);
   }
 

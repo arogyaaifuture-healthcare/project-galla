@@ -232,11 +232,12 @@
             "type" : "string"
           },
           "password" : {
-            "minLength" : 1,
+            "maxLength" : 200,
+            "minLength" : 0,
             "type" : "string"
           }
         },
-        "required" : [ "code", "password" ],
+        "required" : [ "code" ],
         "type" : "object"
       },
       "FeedbackBody" : {
@@ -760,6 +761,32 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "OtpRequest" : {
+        "properties" : {
+          "email" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email" ],
+        "type" : "object"
+      },
+      "OtpVerify" : {
+        "properties" : {
+          "code" : {
+            "maxLength" : 6,
+            "minLength" : 6,
+            "pattern" : "^\\d{6}$",
+            "type" : "string"
+          },
+          "email" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "email" ],
         "type" : "object"
       },
       "OutletView" : {
@@ -2166,6 +2193,65 @@
         "tags" : [ "platform-controller" ]
       }
     },
+    "/api/v1/platform/auth/otp/request" : {
+      "post" : {
+        "operationId" : "otpRequest",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OtpRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "type" : "boolean"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Accepted"
+          }
+        },
+        "tags" : [ "platform-controller" ]
+      }
+    },
+    "/api/v1/platform/auth/otp/verify" : {
+      "post" : {
+        "operationId" : "otpVerify",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OtpVerify"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Login"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "platform-controller" ]
+      }
+    },
     "/api/v1/platform/claims" : {
       "get" : {
         "operationId" : "claims",
@@ -3340,6 +3426,25 @@
           }
         },
         "tags" : [ "platform-controller" ]
+      }
+    },
+    "/api/v1/public/config" : {
+      "get" : {
+        "operationId" : "config",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "public-config-controller" ]
       }
     },
     "/api/v1/subscription" : {

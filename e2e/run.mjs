@@ -2,7 +2,7 @@
 import { chromium } from 'playwright'
 import { execFileSync } from 'node:child_process'
 import { createHmac } from 'node:crypto'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 const BASE = process.env.E2E_BASE ?? 'http://localhost:4173'
 const stamp = Date.now(); const email = `owner${stamp}@e2e.test`; const PW = 'correct-horse-battery-1'
 const sql = (q) => execFileSync('psql', [process.env.E2E_DB_URL, '-Atc', q], { encoding: 'utf8' })
@@ -22,6 +22,21 @@ const totp = (secret, stepNo) => { // RFC 6238, independent of the backend imple
 }
 const nowStep = () => Math.floor(Date.now() / 30000)
 const step = (n) => console.log('✔', n)
+// The API runs without a mail server, so it prints each email (with E2E's GALLA_MAIL_LOG_BODY) into its log; the sign-in code is read from there.
+const API_LOG = process.env.E2E_API_LOG ?? '../api.log'
+const codesFor = (to) => [...readFileSync(API_LOG, 'utf8').matchAll(new RegExp(`to=${to.replaceAll('.', '\\.')} subject=Your Galla sign-in code[\\s\\S]*?code is (\\d{6})`, 'g'))].map((m) => m[1])
+const waitForNewCode = async (to, before) => { for (let i = 0; i < 40; i++) { const c = codesFor(to); if (c.length > before) return c.at(-1); await new Promise((r) => setTimeout(r, 250)) } throw new Error('no sign-in code email for ' + to) }
+const platformEmail = 'root@galla.test'
+/** Platform sign-in by emailed code; returns after the code step (the caller handles any app-code step). */
+const platformCodeLogin = async (page) => {
+  sql("update platform_login_codes set created_at = created_at - interval '2 minutes'")   // lift the one-code-per-minute limit between sign-ins
+  const before = codesFor(platformEmail).length
+  await page.getByRole('button', { name: /Platform sign-in/ }).click()
+  await page.getByLabel('Email').fill(platformEmail); await page.getByRole('button', { name: 'Email me a code' }).click()
+  const code = await waitForNewCode(platformEmail, before)
+  await page.getByLabel('6-digit code from your email').fill('000000'); await page.getByRole('button', { name: 'Sign in', exact: true }).click(); await expectText(page, 'not correct or has expired')
+  await page.getByLabel('6-digit code from your email').fill(code); await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+}
 const expectText = async (page, text, t = 15000) => page.getByText(text, { exact: false }).first().waitFor({ timeout: t })
 
 const owner = await browser.newPage({ viewport: { width: 1100, height: 800 } }); watch(owner, 'restaurant')
@@ -45,8 +60,7 @@ await expectText(owner, '₹120.50'); await owner.screenshot({ path: 'shots/1-me
 await owner.getByRole('button', { name: 'Activity' }).click(); await expectText(owner, 'Menu item created'); step('activity log records actions')
 
 // 4. super admin sets UPI id and price
-await admin.goto(BASE); await admin.getByRole('button', { name: /Platform sign-in/ }).click()
-await admin.getByLabel('Email').fill('root@galla.test'); await admin.getByLabel('Password').fill('super-admin-pass-1'); await admin.getByRole('button', { name: 'Sign in', exact: true }).click()
+await admin.goto(BASE); await platformCodeLogin(admin)
 await admin.getByRole('button', { name: 'Settings' }).click()
 await admin.getByLabel(/Your UPI ID/).fill('galla@okbank'); await admin.getByLabel(/Name shown in the UPI app/).fill('Galla Tech'); await admin.getByRole('button', { name: 'Save' }).click(); await expectText(admin, 'Saved.')
 await admin.getByRole('button', { name: 'Plans' }).click()
@@ -163,11 +177,10 @@ const secret = (await admin.locator('code').first().innerText()).trim()
 await admin.getByLabel('6-digit code').fill(totp(secret, nowStep())); await admin.getByRole('button', { name: 'Confirm and turn on' }).click()
 await expectText(admin, 'Save these recovery codes now'); step('two-factor turned on with recovery codes')
 await admin.getByRole('button', { name: 'Sign out' }).click()
-await admin.getByRole('button', { name: /Platform sign-in/ }).click()
-await admin.getByLabel('Email').fill('root@galla.test'); await admin.getByLabel('Password').fill('super-admin-pass-1'); await admin.getByRole('button', { name: 'Sign in', exact: true }).click()
+await platformCodeLogin(admin)
 await admin.getByLabel(/Code from your authenticator app/).fill('000000'); await admin.getByRole('button', { name: 'Verify' }).click(); await expectText(admin, 'That code is not correct')
 await admin.getByLabel(/Code from your authenticator app/).fill(totp(secret, nowStep() + 1)); await admin.getByRole('button', { name: 'Verify' }).click()
-await admin.getByRole('button', { name: 'Overview' }).waitFor(); step('sign-in now asks for the app code')
+await admin.getByRole('button', { name: 'Overview' }).waitFor(); step('sign-in now asks for the emailed code and then the app code')
 
 // 9. phone-size layout has no sideways scroll
 await owner.setViewportSize({ width: 390, height: 800 })

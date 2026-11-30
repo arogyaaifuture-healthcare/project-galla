@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import Logo from '../components/brand/Logo'
 import { api, ApiError } from '../lib/api'
 import { day, rupees, when } from '../lib/format'
 import Qr from '../ui/Qr'
@@ -23,7 +24,7 @@ export default function PlatformConsole({ onLogout }: { onLogout: () => void }) 
   const tabs = (['overview', 'payments', 'invoices', 'restaurants', 'plans', 'settings', 'tickets', 'feedback', 'support', 'team', 'security'] as Tab[]).filter((t) => role !== 'SUPPORT' || SUPPORT_TABS.includes(t))
   return (
     <main className="app platform">
-      <header className="bar"><strong>Galla · Platform <span className="badge">PLATFORM</span></strong><button className="btn" onClick={onLogout}>Sign out</button></header>
+      <header className="bar"><span className="inline"><Logo size={30} /><span className="badge">PLATFORM</span></span><button className="btn" onClick={onLogout}>Sign out</button></header>
       <nav className="tabs" aria-label="Platform sections">
         {tabs.map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
       </nav>
@@ -172,7 +173,7 @@ function Security() {
   }
   async function disable(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); const f = new FormData(e.currentTarget); setError(null)
-    try { await api('/platform/2fa/disable', { method: 'POST', body: JSON.stringify({ password: f.get('password'), code: f.get('code') }) }); setCodes(null); await load() } catch (err) { setError(msg(err)) }
+    try { await api('/platform/2fa/disable', { method: 'POST', body: JSON.stringify({ password: String(f.get('password') ?? '') || undefined, code: f.get('code') }) }); setCodes(null); await load() } catch (err) { setError(msg(err)) }
   }
   if (!st) return error ? <div role="alert" className="alert">{error}</div> : <p role="status">Loading…</p>
   return (
@@ -194,7 +195,7 @@ function Security() {
       {st.enabled && (
         <form className="stack" onSubmit={disable} aria-label="Turn off two-factor">
           <h3>Turn off</h3>
-          <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
+          <label>Password (leave empty if you sign in with email codes)<input name="password" type="password" autoComplete="current-password" /></label>
           <label>Current code<input name="code" inputMode="text" autoComplete="one-time-code" required /></label>
           <button className="btn">Turn off two-factor sign-in</button>
         </form>)}

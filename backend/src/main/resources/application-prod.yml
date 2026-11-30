@@ -1,0 +1,7 @@
+# PRODUCTION: nothing is defaulted. The API refuses to start without its secrets; no demo data; API docs and mail logging stay off.
+galla:
+  env: prod
+  cookie: { secure: true }
+  mail: { log-body: false }
+  bootstrap: { super-admin-email: "${GALLA_SUPER_ADMIN_EMAIL:}" }
+springdoc: { api-docs: { enabled: false } }

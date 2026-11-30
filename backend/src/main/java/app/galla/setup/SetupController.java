@@ -22,6 +22,10 @@ public class SetupController {
   @RequiresActiveSubscription @PatchMapping("/tax-profiles/{id}") @PreAuthorize(WRITE)
   TaxProfileView patchTax(@PathVariable UUID id, @Valid @RequestBody TaxProfilePatch p) { var c = CurrentUser.get(); return svc.updateTaxProfile(c.tenantId(), c.userId(), id, p); }
 
+  @GetMapping("/billing-settings") BillingSettings billingSettings(@RequestParam UUID outletId) { return svc.billingSettings(CurrentUser.get().tenantId(), outletId); }
+  @RequiresActiveSubscription @PutMapping("/billing-settings") @PreAuthorize(WRITE)
+  BillingSettings saveBillingSettings(@RequestParam UUID outletId, @Valid @RequestBody BillingSettings in) { var c = CurrentUser.get(); return svc.saveBillingSettings(c.tenantId(), c.userId(), outletId, in); }
+
   @GetMapping("/stations") List<StationView> stations(@RequestParam UUID outletId) { return svc.stations(CurrentUser.get().tenantId(), outletId); }
   @RequiresActiveSubscription @PostMapping("/stations") @PreAuthorize(WRITE) @ResponseStatus(HttpStatus.CREATED)
   StationView createStation(@Valid @RequestBody StationIn in) { var c = CurrentUser.get(); return svc.createStation(c.tenantId(), c.userId(), in); }

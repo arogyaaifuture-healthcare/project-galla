@@ -12,6 +12,12 @@ public final class SetupDtos {
   public record TaxComponentView(String name, String ratePercent) {}
   public record TaxProfileView(UUID id, String name, boolean active, String totalRatePercent, List<TaxComponentView> components) {}
 
+  private static final String PCT = "^(100(\\.0{1,2})?|\\d{1,2}(\\.\\d{1,2})?)$";
+  /** How bills are calculated for this outlet. Bills already made keep the settings they were made with. */
+  public record BillingSettings(@NotNull Boolean pricesIncludeTax, @NotNull @Pattern(regexp = "NONE|NEAREST_1") String roundOffMode,
+      @NotNull @Pattern(regexp = PCT, message = "Service charge must be between 0 and 100") String serviceChargePercent, UUID serviceChargeTaxProfileId,
+      @NotNull @Pattern(regexp = PCT, message = "Cashier discount limit must be between 0 and 100") String cashierDiscountLimitPercent) {}
+
   public record StationIn(@NotNull UUID outletId, @NotBlank @Size(max = 60) String name) {}
   public record StationPatch(@Size(min = 1, max = 60) String name, Boolean active) {}
   public record StationView(UUID id, String name, boolean active) {}

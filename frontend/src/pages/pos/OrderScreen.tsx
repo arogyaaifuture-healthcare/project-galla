@@ -58,7 +58,7 @@ export default function OrderScreen({ orderId, outletId, restaurant, role, table
   const closed = o.status === 'PAID' || o.status === 'CANCELLED'
   const free = tables.filter((t) => t.status === 'FREE' && t.active && t.id !== o.tableId)
 
-  if (billing) return <BillPanel order={order} outletId={outletId} restaurant={restaurant} onClose={() => { setBilling(false); void load() }} onChanged={() => void load()} />
+  if (billing) return <BillPanel order={order} outletId={outletId} restaurant={restaurant} role={role} onClose={() => { setBilling(false); void load() }} onChanged={() => void load()} />
 
   return (
     <div className="order-screen">

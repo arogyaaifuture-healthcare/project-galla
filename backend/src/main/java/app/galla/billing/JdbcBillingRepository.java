@@ -75,7 +75,7 @@ class JdbcBillingRepository implements BillingRepository {
   @Override public List<BillView> billsForOrder(UUID t, UUID order) { return load(t, "b.order_id=:x", order); }
   private List<BillView> load(UUID t, String where, UUID x) {
     var heads = db.sql("""
-        SELECT b.*, o.order_no FROM bills b JOIN orders o ON o.id=b.order_id WHERE b.tenant_id=:t AND """ + where + " ORDER BY b.bill_seq").param("t", t).param("x", x)
+        SELECT b.*, o.order_no FROM bills b JOIN orders o ON o.id=b.order_id WHERE b.tenant_id=:t""" + " AND " + where + " ORDER BY b.bill_seq").param("t", t).param("x", x)
         .query((r, i) -> { var gt = r.getBigDecimal("grand_total"); var paid = r.getBigDecimal("amount_paid"); var vt = r.getBigDecimal("discount_value");
           var voided = "VOID".equals(r.getString("status"));
           return new Object[] {r.getObject("id", UUID.class), new BillView(r.getObject("id", UUID.class), r.getObject("order_id", UUID.class), r.getInt("order_no"), r.getString("bill_number"), r.getString("status"),

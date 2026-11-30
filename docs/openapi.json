@@ -9,10 +9,316 @@
         },
         "type" : "object"
       },
+      "AreaIn" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "sortOrder" : {
+            "format" : "int32",
+            "maximum" : 100000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "name", "outletId" ],
+        "type" : "object"
+      },
+      "AreaPatch" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "maxLength" : 60,
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "sortOrder" : {
+            "format" : "int32",
+            "maximum" : 100000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "AreaView" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "sortOrder" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "AssignBody" : {
         "properties" : {
           "assigneeId" : {
             "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AssignIn" : {
+        "properties" : {
+          "stationId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "taxProfileId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AssignView" : {
+        "properties" : {
+          "itemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "stationId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "taxProfileId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "BillIn" : {
+        "properties" : {
+          "customerName" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "customerPhone" : {
+            "pattern" : "^[0-9+ \\-]{6,20}$",
+            "type" : "string"
+          },
+          "discountReason" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "discountType" : {
+            "pattern" : "PERCENT|AMOUNT",
+            "type" : "string"
+          },
+          "discountValue" : {
+            "pattern" : "^\\d{1,10}(\\.\\d{1,3})?$",
+            "type" : "string"
+          },
+          "orderItemIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 200,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "BillLineView" : {
+        "properties" : {
+          "discount" : {
+            "type" : "string"
+          },
+          "gross" : {
+            "type" : "string"
+          },
+          "lineNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "orderItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "string"
+          },
+          "tax" : {
+            "type" : "string"
+          },
+          "taxable" : {
+            "type" : "string"
+          },
+          "taxes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TaxPartView"
+            },
+            "type" : "array"
+          },
+          "total" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "BillPreview" : {
+        "properties" : {
+          "discountTotal" : {
+            "type" : "string"
+          },
+          "grandTotal" : {
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BillLineView"
+            },
+            "type" : "array"
+          },
+          "pricesIncludeTax" : {
+            "type" : "boolean"
+          },
+          "roundOff" : {
+            "type" : "string"
+          },
+          "serviceChargeTotal" : {
+            "type" : "string"
+          },
+          "subtotal" : {
+            "type" : "string"
+          },
+          "taxSummary" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TaxPartView"
+            },
+            "type" : "array"
+          },
+          "taxTotal" : {
+            "type" : "string"
+          },
+          "totalBeforeRoundOff" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "BillView" : {
+        "properties" : {
+          "amountPaid" : {
+            "type" : "string"
+          },
+          "billNumber" : {
+            "type" : "string"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "customerPhone" : {
+            "type" : "string"
+          },
+          "discountReason" : {
+            "type" : "string"
+          },
+          "discountTotal" : {
+            "type" : "string"
+          },
+          "discountType" : {
+            "type" : "string"
+          },
+          "discountValue" : {
+            "type" : "string"
+          },
+          "generatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "grandTotal" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BillLineView"
+            },
+            "type" : "array"
+          },
+          "orderId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "orderNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "paidAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "payments" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PaymentView"
+            },
+            "type" : "array"
+          },
+          "pricesIncludeTax" : {
+            "type" : "boolean"
+          },
+          "remaining" : {
+            "type" : "string"
+          },
+          "roundOff" : {
+            "type" : "string"
+          },
+          "serviceChargeTotal" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "subtotal" : {
+            "type" : "string"
+          },
+          "taxSummary" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TaxPartView"
+            },
+            "type" : "array"
+          },
+          "taxTotal" : {
+            "type" : "string"
+          },
+          "voidReason" : {
             "type" : "string"
           }
         },
@@ -373,6 +679,123 @@
         },
         "type" : "object"
       },
+      "GroupIn" : {
+        "properties" : {
+          "maxSelect" : {
+            "format" : "int32",
+            "maximum" : 20,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "minSelect" : {
+            "format" : "int32",
+            "maximum" : 20,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "name" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "outletId" ],
+        "type" : "object"
+      },
+      "GroupPatch" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "maxSelect" : {
+            "format" : "int32",
+            "maximum" : 20,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "minSelect" : {
+            "format" : "int32",
+            "maximum" : 20,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "name" : {
+            "maxLength" : 60,
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "GroupView" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "maxSelect" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "minSelect" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "modifiers" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ModifierView"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ImportIn" : {
+        "properties" : {
+          "csv" : {
+            "maxLength" : 600000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "dryRun" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "csv" ],
+        "type" : "object"
+      },
+      "ImportResult" : {
+        "properties" : {
+          "created" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "dryRun" : {
+            "type" : "boolean"
+          },
+          "errors" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RowError"
+            },
+            "type" : "array"
+          },
+          "rows" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "InvoiceBody" : {
         "properties" : {
           "cycle" : {
@@ -479,95 +902,163 @@
         },
         "type" : "object"
       },
-      "ItemIn" : {
+      "Issued" : {
         "properties" : {
-          "basePrice" : {
-            "minLength" : 1,
-            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
-            "type" : "string"
+          "expiresIn" : {
+            "format" : "int32",
+            "type" : "integer"
           },
-          "categoryId" : {
-            "format" : "uuid",
-            "type" : "string"
-          },
-          "foodType" : {
-            "pattern" : "VEG|NON_VEG|EGG|NA",
-            "type" : "string"
-          },
-          "name" : {
-            "maxLength" : 120,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "outletId" : {
-            "format" : "uuid",
-            "type" : "string"
-          },
-          "shortCode" : {
-            "maxLength" : 20,
-            "minLength" : 0,
+          "overrideToken" : {
             "type" : "string"
           }
         },
-        "required" : [ "basePrice", "categoryId", "name", "outletId" ],
+        "type" : "object"
+      },
+      "ItemGroupsIn" : {
+        "properties" : {
+          "groupIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 20,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "groupIds" ],
+        "type" : "object"
+      },
+      "ItemIn" : {
+        "properties" : {
+          "menuItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "modifierIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 30,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "notes" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "quantity" : {
+            "minLength" : 1,
+            "pattern" : "^\\d{1,4}(\\.\\d{1,3})?$",
+            "type" : "string"
+          },
+          "variantId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "menuItemId", "quantity" ],
         "type" : "object"
       },
       "ItemPatch" : {
         "properties" : {
-          "active" : {
-            "type" : "boolean"
-          },
-          "available" : {
-            "type" : "boolean"
-          },
-          "basePrice" : {
-            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
+          "notes" : {
+            "maxLength" : 200,
+            "minLength" : 0,
             "type" : "string"
           },
-          "name" : {
-            "maxLength" : 120,
-            "minLength" : 1,
+          "quantity" : {
+            "pattern" : "^\\d{1,4}(\\.\\d{1,3})?$",
             "type" : "string"
-          },
-          "version" : {
-            "format" : "int64",
-            "type" : "integer"
           }
         },
-        "required" : [ "version" ],
         "type" : "object"
       },
       "ItemView" : {
         "properties" : {
-          "active" : {
-            "type" : "boolean"
-          },
-          "available" : {
-            "type" : "boolean"
-          },
-          "basePrice" : {
-            "type" : "string"
-          },
-          "categoryId" : {
+          "id" : {
             "format" : "uuid",
             "type" : "string"
           },
-          "foodType" : {
+          "kotId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kotNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lineTotal" : {
+            "type" : "string"
+          },
+          "menuItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "modifiers" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ModifierView"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "string"
+          },
+          "stationId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "type" : "string"
+          },
+          "variantId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "KotView" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
             "type" : "string"
           },
           "id" : {
             "format" : "uuid",
             "type" : "string"
           },
-          "name" : {
-            "type" : "string"
+          "itemIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
           },
-          "shortCode" : {
-            "type" : "string"
-          },
-          "version" : {
-            "format" : "int64",
+          "kotNo" : {
+            "format" : "int32",
             "type" : "integer"
+          },
+          "stationId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "stationName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -650,6 +1141,16 @@
         },
         "type" : "object"
       },
+      "MergeIn" : {
+        "properties" : {
+          "sourceOrderId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "sourceOrderId" ],
+        "type" : "object"
+      },
       "Message" : {
         "properties" : {
           "authorName" : {
@@ -671,6 +1172,49 @@
           },
           "internal" : {
             "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ModifierIn" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "price" : {
+            "pattern" : "^\\d{1,8}(\\.\\d{1,2})?$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ],
+        "type" : "object"
+      },
+      "ModifierPatch" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "maxLength" : 60,
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "price" : {
+            "pattern" : "^\\d{1,8}(\\.\\d{1,2})?$",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ModifierView" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "price" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -763,6 +1307,111 @@
         },
         "type" : "object"
       },
+      "OrderDetail" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ItemView"
+            },
+            "type" : "array"
+          },
+          "kots" : {
+            "items" : {
+              "$ref" : "#/components/schemas/KotView"
+            },
+            "type" : "array"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "order" : {
+            "$ref" : "#/components/schemas/OrderSummary"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "OrderIn" : {
+        "properties" : {
+          "guestCount" : {
+            "format" : "int32",
+            "maximum" : 500,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "notes" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "orderType" : {
+            "pattern" : "DINE_IN|TAKEAWAY|DELIVERY",
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "tableId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "orderType", "outletId" ],
+        "type" : "object"
+      },
+      "OrderSummary" : {
+        "properties" : {
+          "businessDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "guestCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "itemCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "orderNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "orderType" : {
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "subtotal" : {
+            "type" : "string"
+          },
+          "tableId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "tableName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "OtpRequest" : {
         "properties" : {
           "email" : {
@@ -805,6 +1454,20 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "OverrideIn" : {
+        "properties" : {
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "pin" : {
+            "pattern" : "^\\d{4,6}$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "outletId", "pin" ],
         "type" : "object"
       },
       "Patch" : {
@@ -900,6 +1563,71 @@
           }
         },
         "required" : [ "amount", "method", "receivedAt" ],
+        "type" : "object"
+      },
+      "PaymentIn" : {
+        "properties" : {
+          "amount" : {
+            "minLength" : 1,
+            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "method" : {
+            "pattern" : "CASH|CARD|UPI|OTHER",
+            "type" : "string"
+          },
+          "reference" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "tenderedAmount" : {
+            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "method" ],
+        "type" : "object"
+      },
+      "PaymentView" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "changeAmount" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "method" : {
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "tenderedAmount" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PinIn" : {
+        "properties" : {
+          "pin" : {
+            "pattern" : "^\\d{4,6}$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "pin" ],
         "type" : "object"
       },
       "Plan" : {
@@ -1095,6 +1823,93 @@
         },
         "type" : "object"
       },
+      "PosCatalog" : {
+        "properties" : {
+          "categories" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PosCategory"
+            },
+            "type" : "array"
+          },
+          "etag" : {
+            "type" : "string"
+          },
+          "groups" : {
+            "items" : {
+              "$ref" : "#/components/schemas/GroupView"
+            },
+            "type" : "array"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PosItem"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "PosCategory" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PosItem" : {
+        "properties" : {
+          "available" : {
+            "type" : "boolean"
+          },
+          "basePrice" : {
+            "type" : "string"
+          },
+          "categoryId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "foodType" : {
+            "type" : "string"
+          },
+          "groupIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "shortCode" : {
+            "type" : "string"
+          },
+          "stationId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "taxProfileId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "variants" : {
+            "items" : {
+              "$ref" : "#/components/schemas/VariantView"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "Prompt" : {
         "properties" : {
           "context" : {
@@ -1104,6 +1919,17 @@
             "type" : "boolean"
           }
         },
+        "type" : "object"
+      },
+      "ReasonIn" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
         "type" : "object"
       },
       "ReasonRequest" : {
@@ -1176,6 +2002,18 @@
         "required" : [ "password" ],
         "type" : "object"
       },
+      "RowError" : {
+        "properties" : {
+          "message" : {
+            "type" : "string"
+          },
+          "row" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "SecondFactorRequest" : {
         "properties" : {
           "challenge" : {
@@ -1196,6 +2034,49 @@
             "type" : "string"
           },
           "secret" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "StationIn" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "outletId" ],
+        "type" : "object"
+      },
+      "StationPatch" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "maxLength" : 60,
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "StationView" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
             "type" : "string"
           }
         },
@@ -1296,6 +2177,205 @@
           },
           "upiConfigured" : {
             "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "TableIn" : {
+        "properties" : {
+          "areaId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "capacity" : {
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "name" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "sortOrder" : {
+            "format" : "int32",
+            "maximum" : 100000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "areaId", "name", "outletId" ],
+        "type" : "object"
+      },
+      "TablePatch" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "areaId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "capacity" : {
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "name" : {
+            "maxLength" : 30,
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "sortOrder" : {
+            "format" : "int32",
+            "maximum" : 100000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "TableView" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "areaId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "capacity" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "orderId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "sortOrder" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "TaxComponentIn" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "ratePercent" : {
+            "minLength" : 1,
+            "pattern" : "^\\d{1,3}(\\.\\d{1,3})?$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "ratePercent" ],
+        "type" : "object"
+      },
+      "TaxComponentView" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "ratePercent" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "TaxPartView" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "ratePercent" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "TaxProfileIn" : {
+        "properties" : {
+          "components" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TaxComponentIn"
+            },
+            "maxItems" : 6,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "name" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "components", "name" ],
+        "type" : "object"
+      },
+      "TaxProfilePatch" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "components" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TaxComponentIn"
+            },
+            "maxItems" : 6,
+            "minItems" : 1,
+            "type" : "array"
+          },
+          "name" : {
+            "maxLength" : 80,
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "TaxProfileView" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "components" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TaxComponentView"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "totalRatePercent" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -1436,6 +2516,16 @@
         },
         "type" : "object"
       },
+      "TransferIn" : {
+        "properties" : {
+          "tableId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "tableId" ],
+        "type" : "object"
+      },
       "UpdateRequest" : {
         "properties" : {
           "active" : {
@@ -1484,6 +2574,57 @@
           },
           "tenantId" : {
             "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "VariantIn" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "price" : {
+            "minLength" : 1,
+            "pattern" : "^\\d{1,8}(\\.\\d{1,2})?$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "price" ],
+        "type" : "object"
+      },
+      "VariantPatch" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "maxLength" : 40,
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "price" : {
+            "pattern" : "^\\d{1,8}(\\.\\d{1,2})?$",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "VariantView" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "price" : {
             "type" : "string"
           }
         },
@@ -1546,6 +2687,17 @@
           "reason" : {
             "maxLength" : 300,
             "minLength" : 3,
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
+      },
+      "VoidIn" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 5,
             "type" : "string"
           }
         },
@@ -1666,6 +2818,34 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/api/v1/auth/override" : {
+      "post" : {
+        "operationId" : "override",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OverrideIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Issued"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "override-controller" ]
+      }
+    },
     "/api/v1/auth/refresh" : {
       "post" : {
         "operationId" : "refresh",
@@ -1712,6 +2892,141 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/api/v1/bills/{id}" : {
+      "get" : {
+        "operationId" : "get_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BillView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "billing-controller" ]
+      }
+    },
+    "/api/v1/bills/{id}/payments" : {
+      "post" : {
+        "operationId" : "pay_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BillView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "billing-controller" ]
+      }
+    },
+    "/api/v1/bills/{id}/void" : {
+      "post" : {
+        "operationId" : "voidBill",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VoidIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BillView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "billing-controller" ]
+      }
+    },
+    "/api/v1/catalog/pos" : {
+      "get" : {
+        "operationId" : "pos",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-None-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PosCatalog"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "catalog-controller" ]
+      }
+    },
     "/api/v1/feedback" : {
       "post" : {
         "operationId" : "feedback",
@@ -1749,6 +3064,192 @@
           }
         },
         "tags" : [ "help-controller" ]
+      }
+    },
+    "/api/v1/floor/areas" : {
+      "get" : {
+        "operationId" : "areas",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AreaView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "setup-controller" ]
+      },
+      "post" : {
+        "operationId" : "createArea",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AreaIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AreaView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "setup-controller" ]
+      }
+    },
+    "/api/v1/floor/areas/{id}" : {
+      "patch" : {
+        "operationId" : "patchArea",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AreaPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AreaView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "setup-controller" ]
+      }
+    },
+    "/api/v1/floor/tables" : {
+      "get" : {
+        "operationId" : "tables",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/TableView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "setup-controller" ]
+      },
+      "post" : {
+        "operationId" : "createTable",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TableIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TableView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "setup-controller" ]
+      }
+    },
+    "/api/v1/floor/tables/{id}" : {
+      "patch" : {
+        "operationId" : "patchTable",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TablePatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TableView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "setup-controller" ]
       }
     },
     "/api/v1/me" : {
@@ -1862,6 +3363,43 @@
         "tags" : [ "menu-controller" ]
       }
     },
+    "/api/v1/menu/import" : {
+      "post" : {
+        "operationId" : "importCsv",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ImportIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "catalog-controller" ]
+      }
+    },
     "/api/v1/menu/items" : {
       "get" : {
         "operationId" : "items",
@@ -1928,7 +3466,7 @@
     },
     "/api/v1/menu/items/{id}" : {
       "patch" : {
-        "operationId" : "patchItem",
+        "operationId" : "patchItem_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1961,6 +3499,853 @@
           }
         },
         "tags" : [ "menu-controller" ]
+      }
+    },
+    "/api/v1/menu/items/{id}/assignment" : {
+      "put" : {
+        "operationId" : "assign",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AssignIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssignView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "catalog-controller" ]
+      }
+    },
+    "/api/v1/menu/items/{id}/modifier-groups" : {
+      "put" : {
+        "operationId" : "setGroups",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ItemGroupsIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "catalog-controller" ]
+      }
+    },
+    "/api/v1/menu/items/{id}/variants" : {
+      "get" : {
+        "operationId" : "variants",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/VariantView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "catalog-controller" ]
+      },
+      "post" : {
+        "operationId" : "addVariant",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VariantIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VariantView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "catalog-controller" ]
+      }
+    },
+    "/api/v1/menu/variants/{id}" : {
+      "patch" : {
+        "operationId" : "patchVariant",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VariantPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VariantView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "catalog-controller" ]
+      }
+    },
+    "/api/v1/modifier-groups" : {
+      "get" : {
+        "operationId" : "groups",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/GroupView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "catalog-controller" ]
+      },
+      "post" : {
+        "operationId" : "createGroup",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GroupIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GroupView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "catalog-controller" ]
+      }
+    },
+    "/api/v1/modifier-groups/{id}" : {
+      "patch" : {
+        "operationId" : "patchGroup",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GroupPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GroupView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "catalog-controller" ]
+      }
+    },
+    "/api/v1/modifier-groups/{id}/modifiers" : {
+      "post" : {
+        "operationId" : "addModifier",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ModifierIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GroupView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "catalog-controller" ]
+      }
+    },
+    "/api/v1/modifiers/{id}" : {
+      "patch" : {
+        "operationId" : "patchModifier",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ModifierPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GroupView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "catalog-controller" ]
+      }
+    },
+    "/api/v1/orders" : {
+      "get" : {
+        "operationId" : "list_2",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/OrderSummary"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "order-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrderIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetail"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "order-controller" ]
+      }
+    },
+    "/api/v1/orders/{id}" : {
+      "get" : {
+        "operationId" : "get_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "order-controller" ]
+      }
+    },
+    "/api/v1/orders/{id}/cancel" : {
+      "post" : {
+        "operationId" : "cancel_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Override-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReasonIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "order-controller" ]
+      }
+    },
+    "/api/v1/orders/{id}/items" : {
+      "post" : {
+        "operationId" : "addItem",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ItemIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetail"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "order-controller" ]
+      }
+    },
+    "/api/v1/orders/{id}/items/{itemId}" : {
+      "delete" : {
+        "operationId" : "removeDraft",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "itemId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "order-controller" ]
+      },
+      "patch" : {
+        "operationId" : "patchItem",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "itemId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ItemPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "order-controller" ]
+      }
+    },
+    "/api/v1/orders/{id}/items/{itemId}/cancel" : {
+      "post" : {
+        "operationId" : "cancelItem",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "itemId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Override-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReasonIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "order-controller" ]
+      }
+    },
+    "/api/v1/orders/{id}/kots" : {
+      "post" : {
+        "operationId" : "kots",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetail"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "order-controller" ]
+      }
+    },
+    "/api/v1/orders/{id}/merge" : {
+      "post" : {
+        "operationId" : "merge",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MergeIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "order-controller" ]
+      }
+    },
+    "/api/v1/orders/{id}/transfer" : {
+      "post" : {
+        "operationId" : "transfer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TransferIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "order-controller" ]
+      }
+    },
+    "/api/v1/orders/{orderId}/bills" : {
+      "get" : {
+        "operationId" : "forOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/BillView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "billing-controller" ]
+      },
+      "post" : {
+        "operationId" : "generate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Override-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BillIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BillView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "billing-controller" ]
+      }
+    },
+    "/api/v1/orders/{orderId}/bills/preview" : {
+      "post" : {
+        "operationId" : "preview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BillIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BillPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "billing-controller" ]
       }
     },
     "/api/v1/outlets" : {
@@ -3261,7 +5646,7 @@
     },
     "/api/v1/platform/tickets/{id}/assign" : {
       "post" : {
-        "operationId" : "assign",
+        "operationId" : "assign_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -3445,6 +5830,99 @@
           }
         },
         "tags" : [ "public-config-controller" ]
+      }
+    },
+    "/api/v1/stations" : {
+      "get" : {
+        "operationId" : "stations",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/StationView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "setup-controller" ]
+      },
+      "post" : {
+        "operationId" : "createStation",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StationIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StationView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "setup-controller" ]
+      }
+    },
+    "/api/v1/stations/{id}" : {
+      "patch" : {
+        "operationId" : "patchStation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StationPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StationView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "setup-controller" ]
       }
     },
     "/api/v1/subscription" : {
@@ -3680,6 +6158,90 @@
         "tags" : [ "support-access-controller" ]
       }
     },
+    "/api/v1/tax-profiles" : {
+      "get" : {
+        "operationId" : "taxProfiles",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/TaxProfileView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "setup-controller" ]
+      },
+      "post" : {
+        "operationId" : "createTax",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TaxProfileIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaxProfileView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "setup-controller" ]
+      }
+    },
+    "/api/v1/tax-profiles/{id}" : {
+      "patch" : {
+        "operationId" : "patchTax",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TaxProfilePatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaxProfileView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "setup-controller" ]
+      }
+    },
     "/api/v1/tickets" : {
       "get" : {
         "operationId" : "mine",
@@ -3849,6 +6411,27 @@
           }
         },
         "tags" : [ "staff-controller" ]
+      }
+    },
+    "/api/v1/users/me/pin" : {
+      "put" : {
+        "operationId" : "setPin",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PinIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "override-controller" ]
       }
     },
     "/api/v1/users/{id}" : {

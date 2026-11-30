@@ -50,6 +50,18 @@ class JdbcSetupRepository implements SetupRepository {
         .param("t", t).param("p", p).param("n", c.name().trim()).param("r", new BigDecimal(c.ratePercent())).param("s", n++).update();
   }
 
+  @Override public Optional<BillingSettings> billingSettings(UUID t, UUID o) {
+    return db.sql("SELECT prices_include_tax, round_off_mode, service_charge_percent, service_charge_tax_profile_id, cashier_discount_limit_percent FROM outlets WHERE id=:o AND tenant_id=:t").param("o", o).param("t", t)
+        .query((r, i) -> new BillingSettings(r.getBoolean("prices_include_tax"), r.getString("round_off_mode"), r.getBigDecimal("service_charge_percent").stripTrailingZeros().toPlainString(),
+            r.getObject("service_charge_tax_profile_id", UUID.class), r.getBigDecimal("cashier_discount_limit_percent").stripTrailingZeros().toPlainString())).optional();
+  }
+  @Override public void saveBillingSettings(UUID t, UUID o, BillingSettings s) {
+    db.sql("UPDATE outlets SET prices_include_tax=:inc, round_off_mode=:ro, service_charge_percent=:sc, service_charge_tax_profile_id=:tp, cashier_discount_limit_percent=:cd, updated_at=now() WHERE id=:o AND tenant_id=:t")
+        .param("inc", s.pricesIncludeTax()).param("ro", s.roundOffMode()).param("sc", new BigDecimal(s.serviceChargePercent())).param("tp", s.serviceChargeTaxProfileId())
+        .param("cd", new BigDecimal(s.cashierDiscountLimitPercent())).param("o", o).param("t", t).update();
+  }
+  @Override public boolean taxProfileActive(UUID t, UUID id) { return exists("SELECT 1 FROM tax_profiles WHERE id=:i AND tenant_id=:t AND active", "i", id, "t", t); }
+
   // ---- stations
   private static StationView station(java.sql.ResultSet r, int i) throws java.sql.SQLException { return new StationView(r.getObject("id", UUID.class), r.getString("name"), r.getBoolean("active")); }
   @Override public List<StationView> stations(UUID t, UUID o) { return db.sql("SELECT id,name,active FROM kitchen_stations WHERE tenant_id=:t AND outlet_id=:o ORDER BY name").param("t", t).param("o", o).query(JdbcSetupRepository::station).list(); }

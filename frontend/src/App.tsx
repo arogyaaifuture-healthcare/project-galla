@@ -6,6 +6,7 @@ import PlatformLogin from './ui/PlatformLogin'
 import MenuPage from './pages/MenuPage'
 import MenuTools from './pages/MenuTools'
 import SetupPage from './pages/SetupPage'
+import OverridePinCard from './pages/OverridePinCard'
 import PosPage from './pages/pos/PosPage'
 import SubscriptionPage, { type Sub } from './pages/SubscriptionPage'
 import ActivityPage from './pages/ActivityPage'
@@ -62,7 +63,7 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
         {page === 'tools' && boss && <MenuTools />}
         {page === 'setup' && boss && <SetupPage />}
         {page === 'staff' && boss && <StaffPage myId={session.user.id} isOwner={session.user.role === 'OWNER'} />}
-        {page === 'settings' && <><OutletPage canEdit={boss} />{session.user.role === 'OWNER' && <SupportAccessCard />}</>}
+        {page === 'settings' && <><OutletPage canEdit={boss} />{boss && <OverridePinCard />}{session.user.role === 'OWNER' && <SupportAccessCard />}</>}
         {page === 'subscription' && boss && <SubscriptionPage isOwner={session.user.role === 'OWNER'} />}
         {page === 'activity' && boss && <ActivityPage />}
         {page === 'help' && <HelpPage />}

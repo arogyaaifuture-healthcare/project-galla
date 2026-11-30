@@ -9,7 +9,7 @@ import type { Bill, BillInput, BillPreview, OrderDetail } from './types'
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
 
 /** S3 bill review + S4 payment. Step 1 shows the preview (what generate will store); step 2 takes payments for the generated bill. */
-export default function BillPanel({ order, outletId, restaurant, onClose, onChanged }: { order: OrderDetail; outletId: string; restaurant: string; onClose: () => void; onChanged: () => void }) {
+export default function BillPanel({ order, outletId, restaurant, role, onClose, onChanged }: { order: OrderDetail; outletId: string; restaurant: string; role: string; onClose: () => void; onChanged: () => void }) {
   const orderId = order.order.id
   const [bills, setBills] = useState<Bill[]>([])
   const [active, setActive] = useState<Bill | null>(null)
@@ -54,7 +54,7 @@ export default function BillPanel({ order, outletId, restaurant, onClose, onChan
 
   const refreshActive = async (id: string) => { setActive(await api<Bill>('/bills/' + id)); await loadBills(); onChanged() }
 
-  if (active) return <PaymentStep bill={active} restaurant={restaurant} onChanged={() => refreshActive(active.id)} onBack={() => { setActive(null); loadBills() }} onClose={onClose} />
+  if (active) return <PaymentStep bill={active} restaurant={restaurant} role={role} onChanged={() => refreshActive(active.id)} onBack={() => { setActive(null); loadBills() }} onClose={onClose} />
 
   return (
     <section className="panel stack" aria-label="Bill">
@@ -94,13 +94,14 @@ export default function BillPanel({ order, outletId, restaurant, onClose, onChan
   )
 }
 
-function PaymentStep({ bill, restaurant, onChanged, onBack, onClose }: { bill: Bill; restaurant: string; onChanged: () => Promise<void>; onBack: () => void; onClose: () => void }) {
+function PaymentStep({ bill, restaurant, role, onChanged, onBack, onClose }: { bill: Bill; restaurant: string; role: string; onChanged: () => Promise<void>; onBack: () => void; onClose: () => void }) {
   const [method, setMethod] = useState<'CASH' | 'CARD'>('CASH')
   const [amount, setAmount] = useState(bill.remaining); const [tendered, setTendered] = useState('')
   const [ref, setRef] = useState(''); const [people, setPeople] = useState(2); const [showSplit, setShowSplit] = useState(false)
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false)
   useEffect(() => { setAmount(bill.remaining); setTendered('') }, [bill.remaining])
   const paid = bill.status === 'PAID'
+  const canVoid = bill.status !== 'VOID' && (role === 'OWNER' || (role === 'MANAGER' && !paid && bill.payments.length === 0))
   const change = method === 'CASH' && tendered && Number(tendered) >= Number(amount || 0) ? (Number(tendered) - Number(amount || 0)).toFixed(2) : null
   const shares = showSplit ? equalShares(bill.grandTotal, people) : []
 
@@ -111,6 +112,13 @@ function PaymentStep({ bill, restaurant, onChanged, onBack, onClose }: { bill: B
         body: JSON.stringify({ method, amount, ...(method === 'CASH' && tendered ? { tenderedAmount: tendered } : {}), ...(method !== 'CASH' && ref ? { reference: ref } : {}) }) })
       await onChanged()
     } catch (e) { setError(msg(e)) } finally { setBusy(false) }
+  }
+
+  async function voidBill() {
+    const reason = window.prompt(paid ? 'Why is this paid bill being cancelled? The payments will be marked refunded.' : 'Why is this bill being voided? (at least 5 characters)')
+    if (!reason || !reason.trim()) return
+    setBusy(true); setError(null)
+    try { await api(`/bills/${bill.id}/void`, { method: 'POST', body: JSON.stringify({ reason: reason.trim() }) }); onBack() } catch (e) { setError(msg(e)) } finally { setBusy(false) }
   }
 
   return (
@@ -137,7 +145,7 @@ function PaymentStep({ bill, restaurant, onChanged, onBack, onClose }: { bill: B
             <div className="row wrap">{shares.map((s, i) => <button key={i} className="btn" type="button" onClick={() => setAmount(s)}>Person {i + 1}: {rupees(s)}</button>)}</div>
             <p className="muted">Tap a share, then record that person's payment. The last person gets the extra paise.</p></div>)}
       </>)}
-      <div className="row"><button className="btn" onClick={() => window.print()}>Print bill</button>{!paid && <button className="btn" onClick={onBack}>Back</button>}<button className="btn" onClick={onClose}>{paid ? 'Done' : 'Close'}</button></div>
+      <div className="row"><button className="btn" onClick={() => window.print()}>Print bill</button>{!paid && <button className="btn" onClick={onBack}>Back</button>}<button className="btn" onClick={onClose}>{paid ? 'Done' : 'Close'}</button>{canVoid && <button className="btn" disabled={busy} onClick={voidBill}>Void bill</button>}</div>
       <BillSheet bill={bill} restaurant={restaurant} />
     </section>
   )

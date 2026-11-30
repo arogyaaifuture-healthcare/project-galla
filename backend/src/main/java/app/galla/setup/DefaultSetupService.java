@@ -54,6 +54,16 @@ class DefaultSetupService implements SetupService {
     return v;
   }
 
+  @Override public BillingSettings billingSettings(UUID t, UUID o) { return repo.billingSettings(t, o).orElseThrow(() -> ApiException.notFound("Outlet")); }
+  @Override @Transactional public BillingSettings saveBillingSettings(UUID t, UUID user, UUID o, BillingSettings in) {
+    requireOutlet(t, o);
+    if (in.serviceChargeTaxProfileId() != null && !repo.taxProfileActive(t, in.serviceChargeTaxProfileId())) throw ApiException.notFound("Tax profile");
+    repo.saveBillingSettings(t, o, in);
+    var saved = repo.billingSettings(t, o).orElseThrow();
+    log(t, user, "BILLING_SETTINGS_CHANGED", "outlet", o, Map.of("pricesIncludeTax", saved.pricesIncludeTax(), "roundOff", saved.roundOffMode(), "serviceCharge", saved.serviceChargePercent(), "cashierDiscountLimit", saved.cashierDiscountLimitPercent()));
+    return saved;
+  }
+
   // ---- stations
   @Override public List<StationView> stations(UUID t, UUID o) { requireOutlet(t, o); return repo.stations(t, o); }
   @Override @Transactional public StationView createStation(UUID t, UUID user, StationIn in) {

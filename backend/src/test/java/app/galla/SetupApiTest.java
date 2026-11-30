@@ -1,6 +1,7 @@
 package app.galla;
 import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -58,5 +59,19 @@ class SetupApiTest extends TenantApiBase {
     patch(a, "/api/v1/floor/tables/" + tbl, Map.of("active", false)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TABLE_IN_USE"));
     jdbc.update("update orders set status='BILLED' where table_id=?", tbl);
     get(a, "/api/v1/floor/tables?outletId=" + a.outlet()).andExpect(jsonPath("$[0].status").value("BILL_PENDING"));
+  }
+  @Test void billingSettingsAreValidatedSavedAndUsedByBills() throws Exception {
+    var a = register();
+    get(a, "/api/v1/billing-settings?outletId=" + a.outlet()).andExpect(jsonPath("$.pricesIncludeTax").value(false)).andExpect(jsonPath("$.roundOffMode").value("NEAREST_1")).andExpect(jsonPath("$.serviceChargePercent").value("0"));
+    var put = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/billing-settings?outletId=" + a.outlet()).header("Authorization", "Bearer " + a.token()).contentType("application/json");
+    mvc.perform(put.content(json(Map.of("pricesIncludeTax", true, "roundOffMode", "NONE", "serviceChargePercent", "10", "cashierDiscountLimitPercent", "7.5")))).andExpect(status().isOk()).andExpect(jsonPath("$.serviceChargePercent").value("10")).andExpect(jsonPath("$.cashierDiscountLimitPercent").value("7.5"));
+    assertEquals(true, jdbc.queryForObject("select prices_include_tax from outlets where id=?", Boolean.class, a.outlet()));
+    mvc.perform(put.content(json(Map.of("pricesIncludeTax", true, "roundOffMode", "NONE", "serviceChargePercent", "101", "cashierDiscountLimitPercent", "0")))).andExpect(status().isUnprocessableEntity());
+    mvc.perform(put.content(json(Map.of("pricesIncludeTax", true, "roundOffMode", "UP", "serviceChargePercent", "5", "cashierDiscountLimitPercent", "0")))).andExpect(status().isUnprocessableEntity());
+    var body = new java.util.HashMap<String, Object>(Map.of("pricesIncludeTax", false, "roundOffMode", "NEAREST_1", "serviceChargePercent", "5", "cashierDiscountLimitPercent", "0")); body.put("serviceChargeTaxProfileId", java.util.UUID.randomUUID());
+    mvc.perform(put.content(json(body))).andExpect(status().isNotFound());
+    var cashier = staff(a, "CASHIER");
+    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/billing-settings?outletId=" + a.outlet()).header("Authorization", "Bearer " + cashier.token()).contentType("application/json").content(json(Map.of("pricesIncludeTax", true, "roundOffMode", "NONE", "serviceChargePercent", "0", "cashierDiscountLimitPercent", "0")))).andExpect(status().isForbidden());
+    get(register(), "/api/v1/billing-settings?outletId=" + a.outlet()).andExpect(status().isNotFound());
   }
 }

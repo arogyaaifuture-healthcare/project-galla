@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../lib/api'
 
 type TaxProfile = { id: string; name: string; active: boolean; totalRatePercent: string; components: { name: string; ratePercent: string }[] }
+type Billing = { pricesIncludeTax: boolean; roundOffMode: 'NONE' | 'NEAREST_1'; serviceChargePercent: string; serviceChargeTaxProfileId: string | null; cashierDiscountLimitPercent: string }
 type Station = { id: string; name: string; active: boolean }
 type Area = { id: string; name: string; active: boolean }
 type Table = { id: string; areaId: string; name: string; capacity: number; active: boolean; status: string }
@@ -12,12 +13,13 @@ export default function SetupPage() {
   const [outletId, setOutletId] = useState<string | null>(null)
   const [tax, setTax] = useState<TaxProfile[]>([]); const [stations, setStations] = useState<Station[]>([]); const [areas, setAreas] = useState<Area[]>([]); const [tables, setTables] = useState<Table[]>([])
   const [comps, setComps] = useState([{ name: 'CGST', rate: '2.5' }, { name: 'SGST', rate: '2.5' }])
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null); const [note, setNote] = useState<string | null>(null)
+  const [billing, setBilling] = useState<Billing | null>(null)
 
   const load = useCallback(async (o: string) => {
     try {
-      const [t, s, a, tb] = await Promise.all([api<TaxProfile[]>('/tax-profiles'), api<Station[]>('/stations?outletId=' + o), api<Area[]>('/floor/areas?outletId=' + o), api<Table[]>('/floor/tables?outletId=' + o)])
-      setTax(t); setStations(s); setAreas(a); setTables(tb)
+      const [t, s, a, tb, bs] = await Promise.all([api<TaxProfile[]>('/tax-profiles'), api<Station[]>('/stations?outletId=' + o), api<Area[]>('/floor/areas?outletId=' + o), api<Table[]>('/floor/tables?outletId=' + o), api<Billing>('/billing-settings?outletId=' + o)])
+      setBilling(bs); setTax(t); setStations(s); setAreas(a); setTables(tb)
     } catch (e) { setError(msg(e)) }
   }, [])
   useEffect(() => { api<{ id: string }[]>('/outlets').then((l) => { if (l[0]) { setOutletId(l[0].id); return load(l[0].id) } }).catch((e) => setError(msg(e))) }, [load])
@@ -27,11 +29,25 @@ export default function SetupPage() {
     try { await api(path, { method: 'POST', body: JSON.stringify(body(f)) }); form.reset(); await load(outletId) } catch (x) { setError(msg(x)) }
   }
   async function patch(path: string, body: unknown) { if (!outletId) return; setError(null); try { await api(path, { method: 'PATCH', body: JSON.stringify(body) }); await load(outletId) } catch (x) { setError(msg(x)) } }
+  async function saveBilling(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault(); if (!outletId || !billing) return; setError(null); setNote(null)
+    try { setBilling(await api<Billing>('/billing-settings?outletId=' + outletId, { method: 'PUT', body: JSON.stringify(billing) })); setNote('Billing settings saved. They apply to new bills.') } catch (x) { setError(msg(x)) }
+  }
   const areaName = (id: string) => areas.find((a) => a.id === id)?.name ?? ''
 
   return (
     <div className="stack">
-      {error && <div role="alert" className="alert">{error}</div>}
+      {error && <div role="alert" className="alert">{error}</div>}{note && <div role="status" className="ok">{note}</div>}
+      {billing && <section className="panel stack" aria-label="Billing settings"><h2>Billing</h2>
+        <p className="muted">These apply to every new bill. Bills already made keep the settings they were made with.</p>
+        <form className="row wrap" onSubmit={saveBilling}>
+          <label>Menu prices<select value={billing.pricesIncludeTax ? 'yes' : 'no'} onChange={(e) => setBilling({ ...billing, pricesIncludeTax: e.target.value === 'yes' })}><option value="no">Tax is added on top</option><option value="yes">Prices already include tax</option></select></label>
+          <label>Service charge %<input value={billing.serviceChargePercent} inputMode="decimal" onChange={(e) => setBilling({ ...billing, serviceChargePercent: e.target.value })} /></label>
+          <label>Tax on service charge<select value={billing.serviceChargeTaxProfileId ?? ''} onChange={(e) => setBilling({ ...billing, serviceChargeTaxProfileId: e.target.value || null })}><option value="">No tax</option>{tax.filter((t) => t.active).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+          <label>Round the total<select value={billing.roundOffMode} onChange={(e) => setBilling({ ...billing, roundOffMode: e.target.value as Billing['roundOffMode'] })}><option value="NEAREST_1">To the nearest rupee</option><option value="NONE">Never</option></select></label>
+          <label>Cashier may discount up to %<input value={billing.cashierDiscountLimitPercent} inputMode="decimal" onChange={(e) => setBilling({ ...billing, cashierDiscountLimitPercent: e.target.value })} /></label>
+          <button className="btn primary">Save billing settings</button>
+        </form></section>}
       <section className="panel stack" aria-label="Tax profiles"><h2>Tax</h2>
         <p className="muted">A tax profile is a set of tax parts (for example CGST 2.5 + SGST 2.5). Give each menu item a profile under Menu. Rates are yours to set; old bills keep the rates they were made with.</p>
         {tax.length === 0 ? <p className="muted">No tax profiles yet. Items without a profile are billed without tax.</p> : (

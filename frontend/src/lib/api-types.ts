@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["override"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/refresh": {
         parameters: {
             query?: never;
@@ -94,6 +110,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bills/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bills/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pay_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bills/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["voidBill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/pos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pos"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -130,6 +210,70 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/floor/areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["areas"];
+        put?: never;
+        post: operations["createArea"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/floor/areas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["patchArea"];
+        trace?: never;
+    };
+    "/api/v1/floor/tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tables"];
+        put?: never;
+        post: operations["createTable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/floor/tables/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["patchTable"];
         trace?: never;
     };
     "/api/v1/me": {
@@ -180,6 +324,22 @@ export interface paths {
         patch: operations["patchCategory"];
         trace?: never;
     };
+    "/api/v1/menu/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importCsv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/menu/items": {
         parameters: {
             query?: never;
@@ -209,7 +369,311 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        patch: operations["patchItem_1"];
+        trace?: never;
+    };
+    "/api/v1/menu/items/{id}/assignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["assign"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/menu/items/{id}/modifier-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setGroups"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/menu/items/{id}/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["variants"];
+        put?: never;
+        post: operations["addVariant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/menu/variants/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["patchVariant"];
+        trace?: never;
+    };
+    "/api/v1/modifier-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["groups"];
+        put?: never;
+        post: operations["createGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/modifier-groups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["patchGroup"];
+        trace?: never;
+    };
+    "/api/v1/modifier-groups/{id}/modifiers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addModifier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/modifiers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["patchModifier"];
+        trace?: never;
+    };
+    "/api/v1/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
+        put?: never;
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeDraft"];
+        options?: never;
+        head?: never;
         patch: operations["patchItem"];
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/items/{itemId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/kots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["kots"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["merge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["transfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderId}/bills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["forOrder"];
+        put?: never;
+        post: operations["generate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderId}/bills/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/outlets": {
@@ -861,7 +1325,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["assign"];
+        post: operations["assign_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -946,6 +1410,38 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stations"];
+        put?: never;
+        post: operations["createStation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["patchStation"];
         trace?: never;
     };
     "/api/v1/subscription": {
@@ -1092,6 +1588,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tax-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["taxProfiles"];
+        put?: never;
+        post: operations["createTax"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tax-profiles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["patchTax"];
+        trace?: never;
+    };
     "/api/v1/tickets": {
         parameters: {
             query?: never;
@@ -1172,6 +1700,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/me/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setPin"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{id}": {
         parameters: {
             query?: never;
@@ -1211,9 +1755,112 @@ export interface components {
         ActiveRequest: {
             active?: boolean;
         };
+        AreaIn: {
+            name: string;
+            /** Format: uuid */
+            outletId: string;
+            /** Format: int32 */
+            sortOrder?: number;
+        };
+        AreaPatch: {
+            active?: boolean;
+            name?: string;
+            /** Format: int32 */
+            sortOrder?: number;
+        };
+        AreaView: {
+            active?: boolean;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** Format: int32 */
+            sortOrder?: number;
+        };
         AssignBody: {
             /** Format: uuid */
             assigneeId?: string;
+        };
+        AssignIn: {
+            /** Format: uuid */
+            stationId?: string;
+            /** Format: uuid */
+            taxProfileId?: string;
+        };
+        AssignView: {
+            /** Format: uuid */
+            itemId?: string;
+            /** Format: uuid */
+            stationId?: string;
+            /** Format: uuid */
+            taxProfileId?: string;
+        };
+        BillIn: {
+            customerName?: string;
+            customerPhone?: string;
+            discountReason?: string;
+            discountType?: string;
+            discountValue?: string;
+            orderItemIds?: string[];
+        };
+        BillLineView: {
+            discount?: string;
+            gross?: string;
+            /** Format: int32 */
+            lineNo?: number;
+            name?: string;
+            /** Format: uuid */
+            orderItemId?: string;
+            quantity?: string;
+            tax?: string;
+            taxable?: string;
+            taxes?: components["schemas"]["TaxPartView"][];
+            total?: string;
+            type?: string;
+            unitPrice?: string;
+        };
+        BillPreview: {
+            discountTotal?: string;
+            grandTotal?: string;
+            lines?: components["schemas"]["BillLineView"][];
+            pricesIncludeTax?: boolean;
+            roundOff?: string;
+            serviceChargeTotal?: string;
+            subtotal?: string;
+            taxSummary?: components["schemas"]["TaxPartView"][];
+            taxTotal?: string;
+            totalBeforeRoundOff?: string;
+        };
+        BillView: {
+            amountPaid?: string;
+            billNumber?: string;
+            customerName?: string;
+            customerPhone?: string;
+            discountReason?: string;
+            discountTotal?: string;
+            discountType?: string;
+            discountValue?: string;
+            /** Format: date-time */
+            generatedAt?: string;
+            grandTotal?: string;
+            /** Format: uuid */
+            id?: string;
+            lines?: components["schemas"]["BillLineView"][];
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: int32 */
+            orderNo?: number;
+            /** Format: date-time */
+            paidAt?: string;
+            payments?: components["schemas"]["PaymentView"][];
+            pricesIncludeTax?: boolean;
+            remaining?: string;
+            roundOff?: string;
+            serviceChargeTotal?: string;
+            status?: string;
+            subtotal?: string;
+            taxSummary?: components["schemas"]["TaxPartView"][];
+            taxTotal?: string;
+            voidReason?: string;
         };
         CategoryIn: {
             name: string;
@@ -1334,6 +1981,46 @@ export interface components {
             /** Format: int32 */
             hours?: number;
         };
+        GroupIn: {
+            /** Format: int32 */
+            maxSelect?: number;
+            /** Format: int32 */
+            minSelect?: number;
+            name: string;
+            /** Format: uuid */
+            outletId: string;
+        };
+        GroupPatch: {
+            active?: boolean;
+            /** Format: int32 */
+            maxSelect?: number;
+            /** Format: int32 */
+            minSelect?: number;
+            name?: string;
+        };
+        GroupView: {
+            active?: boolean;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            maxSelect?: number;
+            /** Format: int32 */
+            minSelect?: number;
+            modifiers?: components["schemas"]["ModifierView"][];
+            name?: string;
+        };
+        ImportIn: {
+            csv: string;
+            dryRun?: boolean;
+        };
+        ImportResult: {
+            /** Format: int32 */
+            created?: number;
+            dryRun?: boolean;
+            errors?: components["schemas"]["RowError"][];
+            /** Format: int32 */
+            rows?: number;
+        };
         InvoiceBody: {
             cycle: string;
         };
@@ -1374,37 +2061,60 @@ export interface components {
             status?: string;
             upiUri?: string;
         };
+        Issued: {
+            /** Format: int32 */
+            expiresIn?: number;
+            overrideToken?: string;
+        };
+        ItemGroupsIn: {
+            groupIds: string[];
+        };
         ItemIn: {
-            basePrice: string;
             /** Format: uuid */
-            categoryId: string;
-            foodType?: string;
-            name: string;
+            menuItemId: string;
+            modifierIds?: string[];
+            notes?: string;
+            quantity: string;
             /** Format: uuid */
-            outletId: string;
-            shortCode?: string;
+            variantId?: string;
         };
         ItemPatch: {
-            active?: boolean;
-            available?: boolean;
-            basePrice?: string;
-            name?: string;
-            /** Format: int64 */
-            version: number;
+            notes?: string;
+            quantity?: string;
         };
         ItemView: {
-            active?: boolean;
-            available?: boolean;
-            basePrice?: string;
-            /** Format: uuid */
-            categoryId?: string;
-            foodType?: string;
             /** Format: uuid */
             id?: string;
+            /** Format: uuid */
+            kotId?: string;
+            /** Format: int32 */
+            kotNo?: number;
+            lineTotal?: string;
+            /** Format: uuid */
+            menuItemId?: string;
+            modifiers?: components["schemas"]["ModifierView"][];
             name?: string;
-            shortCode?: string;
-            /** Format: int64 */
-            version?: number;
+            notes?: string;
+            quantity?: string;
+            /** Format: uuid */
+            stationId?: string;
+            status?: string;
+            unitPrice?: string;
+            /** Format: uuid */
+            variantId?: string;
+        };
+        KotView: {
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+            itemIds?: string[];
+            /** Format: int32 */
+            kotNo?: number;
+            /** Format: uuid */
+            stationId?: string;
+            stationName?: string;
+            status?: string;
         };
         Login: {
             accessToken?: string;
@@ -1435,6 +2145,10 @@ export interface components {
             role?: string;
             status?: string;
         };
+        MergeIn: {
+            /** Format: uuid */
+            sourceOrderId: string;
+        };
         Message: {
             authorName?: string;
             authorType?: string;
@@ -1444,6 +2158,19 @@ export interface components {
             /** Format: uuid */
             id?: string;
             internal?: boolean;
+        };
+        ModifierIn: {
+            name: string;
+            price?: string;
+        };
+        ModifierPatch: {
+            active?: boolean;
+            name?: string;
+            price?: string;
+        };
+        ModifierView: {
+            name?: string;
+            price?: string;
         };
         NewStaff: {
             email: string;
@@ -1471,6 +2198,46 @@ export interface components {
             /** Format: date-time */
             trialEndsAt?: string;
         };
+        OrderDetail: {
+            items?: components["schemas"]["ItemView"][];
+            kots?: components["schemas"]["KotView"][];
+            notes?: string;
+            order?: components["schemas"]["OrderSummary"];
+            /** Format: int64 */
+            version?: number;
+        };
+        OrderIn: {
+            /** Format: int32 */
+            guestCount?: number;
+            notes?: string;
+            orderType: string;
+            /** Format: uuid */
+            outletId: string;
+            /** Format: uuid */
+            tableId?: string;
+        };
+        OrderSummary: {
+            /** Format: date */
+            businessDate?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int32 */
+            guestCount?: number;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            itemCount?: number;
+            /** Format: int32 */
+            orderNo?: number;
+            orderType?: string;
+            /** Format: uuid */
+            outletId?: string;
+            status?: string;
+            subtotal?: string;
+            /** Format: uuid */
+            tableId?: string;
+            tableName?: string;
+        };
         OtpRequest: {
             email: string;
         };
@@ -1484,6 +2251,11 @@ export interface components {
             /** Format: uuid */
             id?: string;
             name?: string;
+        };
+        OverrideIn: {
+            /** Format: uuid */
+            outletId: string;
+            pin: string;
         };
         Patch: {
             addressLine1?: string;
@@ -1508,6 +2280,27 @@ export interface components {
             /** Format: date-time */
             receivedAt: string;
             reference?: string;
+        };
+        PaymentIn: {
+            amount: string;
+            method: string;
+            reference?: string;
+            tenderedAmount?: string;
+        };
+        PaymentView: {
+            amount?: string;
+            changeAmount?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+            method?: string;
+            reference?: string;
+            status?: string;
+            tenderedAmount?: string;
+        };
+        PinIn: {
+            pin: string;
         };
         Plan: {
             active?: boolean;
@@ -1580,9 +2373,40 @@ export interface components {
             /** Format: int32 */
             trialDays?: number;
         };
+        PosCatalog: {
+            categories?: components["schemas"]["PosCategory"][];
+            etag?: string;
+            groups?: components["schemas"]["GroupView"][];
+            items?: components["schemas"]["PosItem"][];
+        };
+        PosCategory: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+        };
+        PosItem: {
+            available?: boolean;
+            basePrice?: string;
+            /** Format: uuid */
+            categoryId?: string;
+            foodType?: string;
+            groupIds?: string[];
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            shortCode?: string;
+            /** Format: uuid */
+            stationId?: string;
+            /** Format: uuid */
+            taxProfileId?: string;
+            variants?: components["schemas"]["VariantView"][];
+        };
         Prompt: {
             context?: string;
             show?: boolean;
+        };
+        ReasonIn: {
+            reason: string;
         };
         ReasonRequest: {
             reason: string;
@@ -1602,6 +2426,11 @@ export interface components {
         ResetPasswordRequest: {
             password: string;
         };
+        RowError: {
+            message?: string;
+            /** Format: int32 */
+            row?: number;
+        };
         SecondFactorRequest: {
             challenge: string;
             code: string;
@@ -1609,6 +2438,21 @@ export interface components {
         Setup: {
             otpauthUri?: string;
             secret?: string;
+        };
+        StationIn: {
+            name: string;
+            /** Format: uuid */
+            outletId: string;
+        };
+        StationPatch: {
+            active?: boolean;
+            name?: string;
+        };
+        StationView: {
+            active?: boolean;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
         };
         Status: {
             available?: boolean;
@@ -1647,6 +2491,72 @@ export interface components {
             /** Format: date-time */
             trialEndsAt?: string;
             upiConfigured?: boolean;
+        };
+        TableIn: {
+            /** Format: uuid */
+            areaId: string;
+            /** Format: int32 */
+            capacity?: number;
+            name: string;
+            /** Format: uuid */
+            outletId: string;
+            /** Format: int32 */
+            sortOrder?: number;
+        };
+        TablePatch: {
+            active?: boolean;
+            /** Format: uuid */
+            areaId?: string;
+            /** Format: int32 */
+            capacity?: number;
+            name?: string;
+            /** Format: int32 */
+            sortOrder?: number;
+        };
+        TableView: {
+            active?: boolean;
+            /** Format: uuid */
+            areaId?: string;
+            /** Format: int32 */
+            capacity?: number;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: int32 */
+            sortOrder?: number;
+            status?: string;
+        };
+        TaxComponentIn: {
+            name: string;
+            ratePercent: string;
+        };
+        TaxComponentView: {
+            name?: string;
+            ratePercent?: string;
+        };
+        TaxPartView: {
+            amount?: string;
+            name?: string;
+            ratePercent?: string;
+        };
+        TaxProfileIn: {
+            components: components["schemas"]["TaxComponentIn"][];
+            name: string;
+        };
+        TaxProfilePatch: {
+            active?: boolean;
+            components?: components["schemas"]["TaxComponentIn"][];
+            name?: string;
+        };
+        TaxProfileView: {
+            active?: boolean;
+            components?: components["schemas"]["TaxComponentView"][];
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            totalRatePercent?: string;
         };
         TenantGrant: {
             /** Format: date-time */
@@ -1699,6 +2609,10 @@ export interface components {
             expiresInSeconds?: number;
             user?: components["schemas"]["UserView"];
         };
+        TransferIn: {
+            /** Format: uuid */
+            tableId: string;
+        };
         UpdateRequest: {
             active?: boolean;
             name?: string;
@@ -1716,6 +2630,22 @@ export interface components {
             role?: string;
             /** Format: uuid */
             tenantId?: string;
+        };
+        VariantIn: {
+            name: string;
+            price: string;
+        };
+        VariantPatch: {
+            active?: boolean;
+            name?: string;
+            price?: string;
+        };
+        VariantView: {
+            active?: boolean;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            price?: string;
         };
         View: {
             addressLine1?: string;
@@ -1737,6 +2667,9 @@ export interface components {
             version?: number;
         };
         VoidBody: {
+            reason: string;
+        };
+        VoidIn: {
             reason: string;
         };
     };
@@ -1839,6 +2772,30 @@ export interface operations {
             };
         };
     };
+    override: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OverrideIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Issued"];
+                };
+            };
+        };
+    };
     refresh: {
         parameters: {
             query?: never;
@@ -1883,6 +2840,104 @@ export interface operations {
             };
         };
     };
+    get_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BillView"];
+                };
+            };
+        };
+    };
+    pay_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BillView"];
+                };
+            };
+        };
+    };
+    voidBill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BillView"];
+                };
+            };
+        };
+    };
+    pos: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: {
+                "If-None-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PosCatalog"];
+                };
+            };
+        };
+    };
     feedback: {
         parameters: {
             query?: never;
@@ -1921,6 +2976,150 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Prompt"];
+                };
+            };
+        };
+    };
+    areas: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AreaView"][];
+                };
+            };
+        };
+    };
+    createArea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AreaIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AreaView"];
+                };
+            };
+        };
+    };
+    patchArea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AreaPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AreaView"];
+                };
+            };
+        };
+    };
+    tables: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TableView"][];
+                };
+            };
+        };
+    };
+    createTable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TableIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TableView"];
+                };
+            };
+        };
+    };
+    patchTable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TablePatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TableView"];
                 };
             };
         };
@@ -2017,6 +3216,32 @@ export interface operations {
             };
         };
     };
+    importCsv: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportResult"];
+                };
+            };
+        };
+    };
     items: {
         parameters: {
             query: {
@@ -2064,7 +3289,7 @@ export interface operations {
             };
         };
     };
-    patchItem: {
+    patchItem_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2086,6 +3311,606 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ItemView"];
+                };
+            };
+        };
+    };
+    assign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssignView"];
+                };
+            };
+        };
+    };
+    setGroups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemGroupsIn"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    variants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VariantView"][];
+                };
+            };
+        };
+    };
+    addVariant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VariantIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VariantView"];
+                };
+            };
+        };
+    };
+    patchVariant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VariantPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VariantView"];
+                };
+            };
+        };
+    };
+    groups: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GroupView"][];
+                };
+            };
+        };
+    };
+    createGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GroupView"];
+                };
+            };
+        };
+    };
+    patchGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GroupView"];
+                };
+            };
+        };
+    };
+    addModifier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModifierIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GroupView"];
+                };
+            };
+        };
+    };
+    patchModifier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModifierPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GroupView"];
+                };
+            };
+        };
+    };
+    list_2: {
+        parameters: {
+            query: {
+                outletId: string;
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderSummary"][];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    cancel_2: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Override-Token"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    addItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    removeDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    patchItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    cancelItem: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Override-Token"?: string;
+            };
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    kots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    merge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    transfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    forOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BillView"][];
+                };
+            };
+        };
+    };
+    generate: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Override-Token"?: string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BillView"];
+                };
+            };
+        };
+    };
+    preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BillPreview"];
                 };
             };
         };
@@ -3132,7 +4957,7 @@ export interface operations {
             };
         };
     };
-    assign: {
+    assign_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3294,6 +5119,78 @@ export interface operations {
                     "*/*": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    stations: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StationView"][];
+                };
+            };
+        };
+    };
+    createStation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StationIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StationView"];
+                };
+            };
+        };
+    };
+    patchStation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StationPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StationView"];
                 };
             };
         };
@@ -3530,6 +5427,76 @@ export interface operations {
             };
         };
     };
+    taxProfiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TaxProfileView"][];
+                };
+            };
+        };
+    };
+    createTax: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaxProfileIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TaxProfileView"];
+                };
+            };
+        };
+    };
+    patchTax: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaxProfilePatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TaxProfileView"];
+                };
+            };
+        };
+    };
     mine: {
         parameters: {
             query?: never;
@@ -3681,6 +5648,28 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["Member"];
                 };
+            };
+        };
+    };
+    setPin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PinIn"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -11,6 +11,9 @@ public interface SetupRepository {
   UUID createTaxProfile(UUID tenant, String name);
   boolean updateTaxProfile(UUID tenant, UUID id, String name, Boolean active);
   void replaceComponents(UUID tenant, UUID profile, List<TaxComponentIn> components);
+  Optional<BillingSettings> billingSettings(UUID tenant, UUID outlet);
+  void saveBillingSettings(UUID tenant, UUID outlet, BillingSettings s);
+  boolean taxProfileActive(UUID tenant, UUID id);
   List<StationView> stations(UUID tenant, UUID outlet);
   StationView createStation(UUID tenant, UUID outlet, String name);
   Optional<StationView> updateStation(UUID tenant, UUID id, String name, Boolean active);

@@ -46,10 +46,10 @@ class JdbcBillingRepository implements BillingRepository {
   }
   @Override public UUID insertBill(UUID t, NewBill b) {
     return db.sql("""
-        INSERT INTO bills(tenant_id,outlet_id,order_id,series,fiscal_year,bill_seq,bill_number,status,prices_include_tax,currency_code,subtotal,discount_type,discount_value,discount_total,discount_reason,
+        INSERT INTO bills(id,tenant_id,outlet_id,order_id,series,fiscal_year,bill_seq,bill_number,status,prices_include_tax,currency_code,subtotal,discount_type,discount_value,discount_total,discount_reason,
           service_charge_total,tax_total,total_before_round_off,round_off,grand_total,amount_paid,customer_name,customer_phone,generated_by,paid_at,
           seller_legal_name,seller_gstin,seller_state_code,seller_fssai_licence_no,document_title)
-        VALUES (:t,:o,:od,'B',:fy,:seq,:no,:st,:inc,(SELECT currency_code FROM outlets WHERE id=:o),:sub,:dt,:dv,:dtot,:dr,:sc,:tax,:bro,:ro,:gt,:paid,:cn,:cp,:by,
+        VALUES (gen_random_uuid(),:t,:o,:od,'B',:fy,:seq,:no,:st,:inc,(SELECT currency_code FROM outlets WHERE id=:o),:sub,:dt,:dv,:dtot,:dr,:sc,:tax,:bro,:ro,:gt,:paid,:cn,:cp,:by,
           CASE WHEN :isPaid THEN now() ELSE NULL END,
           (SELECT legal_name FROM outlets WHERE id=:o),(SELECT gstin FROM outlets WHERE id=:o),(SELECT state_code FROM outlets WHERE id=:o),
           (SELECT fssai_licence_no FROM outlets WHERE id=:o),(SELECT document_title FROM outlets WHERE id=:o))
@@ -118,8 +118,8 @@ class JdbcBillingRepository implements BillingRepository {
   @Override public BigDecimal paidSoFar(UUID t, UUID bill) { return db.sql("SELECT COALESCE(sum(amount),0) FROM payments WHERE bill_id=:b AND tenant_id=:t AND status='SUCCESS'").param("b", bill).param("t", t).query(BigDecimal.class).single(); }
   @Override public UUID insertPayment(UUID t, NewPayment p) {
     return db.sql("""
-        INSERT INTO payments(tenant_id,outlet_id,bill_id,method,amount,tendered_amount,change_amount,status,reference,created_by,confirmed_at,confirmed_by)
-        VALUES (:t,:o,:b,:m,:a,:te,:c,'SUCCESS',:r,:by,now(),:by) RETURNING id""")
+        INSERT INTO payments(id,tenant_id,outlet_id,bill_id,method,amount,tendered_amount,change_amount,status,reference,created_by,confirmed_at,confirmed_by)
+        VALUES (gen_random_uuid(),:t,:o,:b,:m,:a,:te,:c,'SUCCESS',:r,:by,now(),:by) RETURNING id""")
         .param("t", t).param("o", p.outletId()).param("b", p.billId()).param("m", p.method()).param("a", p.amount()).param("te", p.tendered()).param("c", p.change()).param("r", p.reference()).param("by", p.by())
         .query(UUID.class).single();
   }

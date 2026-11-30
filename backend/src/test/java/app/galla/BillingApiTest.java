@@ -70,7 +70,7 @@ class BillingApiTest extends TenantApiBase {
     post(cashier, "/api/v1/orders/" + o + "/bills", disc10()).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("OVERRIDE_REQUIRED"));
     assertEquals(0, jdbc.queryForObject("select count(*) from bills where order_id=?", Integer.class, o));
     var tok = body(post(cashier, "/api/v1/auth/override", Map.of("outletId", f.a().outlet(), "pin", "4821")).andReturn()).get("overrideToken").asText();
-    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/orders/" + o + "/bills").header("Authorization", "Bearer " + cashier.token()).header("X-Override-Token", tok)
+    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/orders/" + o + "/bills").header("Authorization", "Bearer " + cashier.token()).header("X-Override-Token", tok).header("Idempotency-Key", "t-" + UUID.randomUUID())
         .contentType("application/json").content(json(disc10()))).andExpect(status().isCreated());
     var o2 = takeaway(f.a()); add(f.a(), o2, f.itemA(), "1");
     post(cashier, "/api/v1/orders/" + o2 + "/bills", Map.of("discountType", "PERCENT", "discountValue", "5", "discountReason", "Loyal")).andExpect(status().isCreated());   // exactly at the limit: allowed
@@ -171,7 +171,7 @@ class BillingApiTest extends TenantApiBase {
     var f = fixture(); var orders = new ArrayList<UUID>();
     for (int i = 0; i < 100; i++) { var o = takeaway(f.a()); add(f.a(), o, f.plain(), "1"); orders.add(o); }
     var pool = Executors.newFixedThreadPool(8); var tasks = new ArrayList<Callable<Integer>>();
-    for (var o : orders) tasks.add(() -> mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/orders/" + o + "/bills").header("Authorization", "Bearer " + f.a().token())
+    for (var o : orders) tasks.add(() -> mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/orders/" + o + "/bills").header("Authorization", "Bearer " + f.a().token()).header("Idempotency-Key", "p-" + UUID.randomUUID())
         .contentType("application/json").content("{}")).andReturn().getResponse().getStatus());
     var failures = 0;
     for (var r : pool.invokeAll(tasks)) if (r.get() != 201) failures++;

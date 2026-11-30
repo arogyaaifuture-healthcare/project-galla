@@ -53,7 +53,7 @@ class SetupApiTest extends TenantApiBase {
     var a = register();
     var area = id(post(a, "/api/v1/floor/areas", Map.of("outletId", a.outlet(), "name", "Hall")).andExpect(status().isCreated()));
     var tbl = id(post(a, "/api/v1/floor/tables", Map.of("outletId", a.outlet(), "areaId", area, "name", "T1")).andExpect(status().isCreated()));
-    jdbc.update("insert into orders(tenant_id,outlet_id,order_no,business_date,order_type,table_id,opened_by) values (?,?,1,current_date,'DINE_IN',?,?)", a.tenant(), a.outlet(), tbl, a.user());
+    jdbc.update("insert into orders(id,tenant_id,outlet_id,order_no,business_date,order_type,table_id,opened_by) values (gen_random_uuid(),?,?,1,current_date,'DINE_IN',?,?)", a.tenant(), a.outlet(), tbl, a.user());
     get(a, "/api/v1/floor/tables?outletId=" + a.outlet()).andExpect(jsonPath("$[0].status").value("OCCUPIED"));
     patch(a, "/api/v1/floor/tables/" + tbl, Map.of("active", false)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TABLE_IN_USE"));
     jdbc.update("update orders set status='BILLED' where table_id=?", tbl);

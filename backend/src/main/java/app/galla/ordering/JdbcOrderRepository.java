@@ -41,7 +41,7 @@ class JdbcOrderRepository implements OrderRepository {
         .param("o", o).param("d", d).query(Integer.class).single();
   }
   @Override public UUID insertOrder(UUID t, UUID o, int no, LocalDate d, String type, UUID table, Integer guests, String notes, UUID by) {
-    return db.sql("INSERT INTO orders(tenant_id,outlet_id,order_no,business_date,order_type,table_id,guest_count,notes,opened_by) VALUES (:t,:o,:n,:d,:ty,:tb,:g,:no,:by) RETURNING id")
+    return db.sql("INSERT INTO orders(id,tenant_id,outlet_id,order_no,business_date,order_type,table_id,guest_count,notes,opened_by) VALUES (gen_random_uuid(),:t,:o,:n,:d,:ty,:tb,:g,:no,:by) RETURNING id")
         .param("t", t).param("o", o).param("n", no).param("d", d).param("ty", type).param("tb", table).param("g", guests).param("no", notes).param("by", by).query(UUID.class).single();
   }
   @Override public Optional<OrderRow> lockOrder(UUID t, UUID id) {
@@ -113,8 +113,8 @@ class JdbcOrderRepository implements OrderRepository {
   }
   @Override public UUID insertItem(UUID t, UUID order, NewItem n, List<ModifierRow> chosen) {
     var id = db.sql("""
-        INSERT INTO order_items(tenant_id,order_id,menu_item_id,variant_id,name_snapshot,unit_price,quantity,tax_profile_id,station_id,notes,price_source,list_unit_price)
-        VALUES (:t,:o,:mi,:v,:n,:p,:q,:tp,:st,:no,'LIST',:p) RETURNING id""")
+        INSERT INTO order_items(id,tenant_id,order_id,menu_item_id,variant_id,name_snapshot,unit_price,quantity,tax_profile_id,station_id,notes,price_source,list_unit_price)
+        VALUES (gen_random_uuid(),:t,:o,:mi,:v,:n,:p,:q,:tp,:st,:no,'LIST',:p) RETURNING id""")
         .param("t", t).param("o", order).param("mi", n.menuItemId()).param("v", n.variantId()).param("n", n.name()).param("p", n.unitPrice()).param("q", n.quantity())
         .param("tp", n.taxProfileId()).param("st", n.stationId()).param("no", n.notes()).query(UUID.class).single();
     for (var m : chosen) db.sql("INSERT INTO order_item_modifiers(order_item_id,modifier_id,name_snapshot,price) VALUES (:i,:m,:n,:p)").param("i", id).param("m", m.id()).param("n", m.name()).param("p", m.price()).update();
@@ -150,7 +150,7 @@ class JdbcOrderRepository implements OrderRepository {
         .query((r, i) -> new DraftRow(r.getObject("id", UUID.class), r.getObject("station_id", UUID.class))).list();
   }
   @Override public UUID insertKot(UUID t, UUID o, UUID order, int no, LocalDate d, UUID station, UUID by) {
-    return db.sql("INSERT INTO kots(tenant_id,outlet_id,order_id,kot_no,business_date,station_id,created_by) VALUES (:t,:o,:od,:n,:d,:s,:by) RETURNING id")
+    return db.sql("INSERT INTO kots(id,tenant_id,outlet_id,order_id,kot_no,business_date,station_id,created_by) VALUES (gen_random_uuid(),:t,:o,:od,:n,:d,:s,:by) RETURNING id")
         .param("t", t).param("o", o).param("od", order).param("n", no).param("d", d).param("s", station).param("by", by).query(UUID.class).single();
   }
   @Override public void assignKot(UUID t, List<UUID> items, UUID kot) {

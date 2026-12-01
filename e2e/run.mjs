@@ -166,7 +166,8 @@ const mk = async (api, tableId, ...ids) => {
 const detail = async (api, order) => (await api('GET', `/orders/${order}`)).j
 const lineIds = async (api, order) => (await detail(api, order)).items.filter((i) => i.status === 'ACTIVE').map((i) => i.id)
 const bill = async (api, order, body = {}) => api('POST', `/orders/${order}/bills`, body)
-const pay = (api, id, amount, method = 'CASH') => api('POST', `/bills/${id}/payments`, { method, amount, ...(method === 'CARD' ? { reference: 'TXN-1' } : {}) })
+const pay = (api, id, amount, method = 'CASH', tendered) => api('POST', `/bills/${id}/payments`, { method, amount, ...(method === 'CARD' ? { reference: 'TXN-1' } : {}), ...(tendered ? { tenderedAmount: tendered } : {}) })
+const payFull = (api, b, tendered = '500.00') => pay(api, b.j.id, b.j.grandTotal, 'CASH', tendered)
 await O('PUT', '/users/me/pin', { pin: '4821' })
 const staffIn = async (role) => { const m = `${role.toLowerCase()}${stamp}@e2e.test`; const r = await O('POST', '/users', { name: `E2E ${role}`, email: m, role, password: 'staff-pass-1234' }); must(r.s === 201, `create ${role} ${r.s}`); const l = await login(m, 'staff-pass-1234'); must(l.s === 200, `${role} login ${l.s}`); return { api: call(l.j.accessToken), mail: m } }
 const C = (await staffIn('CASHIER')).api; const M = (await staffIn('MANAGER')).api
@@ -188,7 +189,7 @@ must((await O('POST', `/orders/${o2.order}/items`, { menuItemId: chai, quantity:
 const k2 = await O('POST', `/orders/${o2.order}/kots`); must(k2.s === 201, 'second KOT')
 must((await detail(O, o2.order)).kots.length >= 2, 'two KOTs exist')
 const b2 = await bill(O, o2.order); must(b2.s === 201, `bill ${b2.s}`)
-const p2 = await pay(O, b2.j.id, '500.00'); must(p2.s === 201 && p2.j.status === 'PAID' && p2.j.changeAmount !== '0.00', `cash with change ${p2.s} ${JSON.stringify(p2.j)}`)
+const p2 = await payFull(O, b2); must(p2.s === 201 && p2.j.status === 'PAID' && p2.j.changeAmount !== '0.00', `cash with change ${p2.s} ${JSON.stringify(p2.j)}`)
 must((await detail(O, o2.order)).order.status === 'PAID', 'order is paid')
 step('scenario 2: two KOTs, bill, cash payment with change, order paid')
 
@@ -200,7 +201,7 @@ must((await C('POST', '/auth/override', { outletId, pin: '1111' })).s >= 400, 'w
 const tok = await C('POST', '/auth/override', { outletId, pin: '9753' }); must(tok.s === 200 && tok.j.overrideToken, `override ${tok.s}`)
 const withTok = await bill(C, o3.order, d); must(withTok.s === 403, 'a token is required in the header, not remembered')
 const okBill = await C('POST', `/orders/${o3.order}/bills`, d, { 'X-Override-Token': tok.j.overrideToken }); must(okBill.s === 201, `approved discount ${okBill.s} ${JSON.stringify(okBill.j)}`)
-await pay(C, okBill.j.id, '500.00')
+await payFull(C, okBill)
 step('scenario 3: discount above the cashier limit needs a manager PIN; wrong PIN refused')
 
 // 4. cancelling a sent line needs approval and a reason; the audit log records it
@@ -216,8 +217,8 @@ step('scenario 4: cancel after KOT needs approval and a reason, and is audited')
 const o5 = await mk(O, null, tikka, chai); const [l1, l2] = await lineIds(O, o5.order)
 const s1 = await bill(O, o5.order, { orderItemIds: [l1] }), s2 = await bill(O, o5.order, { orderItemIds: [l2] }); must(s1.s === 201 && s2.s === 201, 'two bills')
 must((await detail(O, o5.order)).order.status === 'BILLED', 'billed while one is unpaid')
-await pay(O, s1.j.id, '500'); must((await detail(O, o5.order)).order.status === 'BILLED', 'still billed with one bill unpaid')
-await pay(O, s2.j.id, '500'); must((await detail(O, o5.order)).order.status === 'PAID', 'paid when both are')
+await payFull(O, s1); must((await detail(O, o5.order)).order.status === 'BILLED', 'still billed with one bill unpaid')
+await payFull(O, s2); must((await detail(O, o5.order)).order.status === 'PAID', 'paid when both are')
 step('scenario 5: split by items gives two bills; the order is paid when both are')
 
 // 6. equal split: three payments, a fourth is rejected
@@ -233,7 +234,7 @@ const o7 = await mk(O, null, tikka); const b7 = await bill(O, o7.order)
 must((await C('POST', `/bills/${b7.j.id}/void`, { reason: 'Cashier tries' })).s === 403, 'cashier cannot void')
 must((await M('POST', `/bills/${b7.j.id}/void`, { reason: 'Wrong table billed' })).s === 200, 'manager voids an unpaid bill')
 must((await detail(O, o7.order)).order.status === 'OPEN', 'the order is open again')
-const b7b = await bill(O, o7.order); await pay(O, b7b.j.id, '500')
+const b7b = await bill(O, o7.order); await payFull(O, b7b)
 must((await M('POST', `/bills/${b7b.j.id}/void`, { reason: 'Manager on paid' })).s === 403, 'manager cannot void a paid bill')
 must((await O('POST', `/bills/${b7b.j.id}/void`, { reason: 'Owner on paid' })).s === 200, 'owner voids a paid bill')
 step('scenario 7: void rules hold for cashier, manager and owner')

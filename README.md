@@ -101,6 +101,8 @@ If you change the super admin email later, the new address is **added** as anoth
 
 ## Environments
 
+Hosted environments are **dev** (`dev.galla.org.in`, deployed from every merge to `main`) and **prod** (`galla.org.in`, deployed from a `v*` tag). Setup and release steps: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 | | `local` (default) | `stage` | `prod` |
 |---|---|---|---|
 | Choose with | nothing (or `SPRING_PROFILES_ACTIVE=local`) | `SPRING_PROFILES_ACTIVE=stage` | `SPRING_PROFILES_ACTIVE=prod` |
@@ -148,9 +150,9 @@ Set these for stage and prod: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `GALLA_PUBLIC_
 
 All of the above run automatically on every pull request (`.github/workflows/ci.yml`).
 
-## Put it on the internet (galla.co.in on Cloudflare)
+## Put it on the internet
 
-See [`docs/DEPLOY_CLOUDFLARE.md`](docs/DEPLOY_CLOUDFLARE.md): the web app goes on Cloudflare Pages, the API and PostgreSQL on a container host.
+See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md): web app on Cloudflare Pages, API and PostgreSQL in Docker on a free Oracle VM behind a Cloudflare Tunnel. Dev deploys from `main`, prod from a `v*` tag.
 
 ## Troubleshooting
 

@@ -1,4 +1,5 @@
 # Deploying Galla (dev + prod on galla.org.in)
+See also the shorter fill-in-the-blanks guide: [ORACLE_QUICKSTART.md](ORACLE_QUICKSTART.md).
 
 **Status: written but not yet run against a real server.** Everything below is checked for syntax; the first real deploy is the real test. Steps that need your accounts are marked **You**.
 
@@ -34,6 +35,7 @@ Cost: Cloudflare Pages, Tunnel and DNS are free; Oracle Always Free ARM VM (up t
 ## Releasing
 
 - **Dev:** merge a PR to `main`. `ci` runs, then `deploy` ships it to dev.
+- **Web app:** built by Cloudflare itself from `main`; the deploy workflow ships only the API.
 - **Prod:** `git tag v1.0.0 && git push origin v1.0.0` (or run the *deploy* workflow manually and pick `prod`). Test on dev first.
 - **Roll back:** a failed health check restores the previous jar automatically. To go back later, re-run the deploy workflow on the older tag, or on the server copy `app.jar.prev` over `app.jar` and run `docker compose up -d --build`.
 - Database changes are Flyway migrations and only move forward; take a backup (`/opt/galla/backup.sh`) before a release that adds one.

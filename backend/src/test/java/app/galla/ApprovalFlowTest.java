@@ -81,7 +81,7 @@ class ApprovalFlowTest extends IntegrationBase {
     // choose quarterly and pay: the invoice is for 2500 + tax and covers three months
     var inv = body(mvc.perform(post("/api/v1/subscription/invoices").header("Authorization", token).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("cycle", "QUARTERLY")))).andExpect(status().isOk()).andExpect(jsonPath("$.cycle").value("QUARTERLY")).andReturn());
     assertTrue(new java.math.BigDecimal(inv.get("amount").asText()).compareTo(new java.math.BigDecimal("2500")) >= 0);
-    String utr = ("UTR" + System.nanoTime()).substring(0, 15);
+    String utr = "UTR" + String.format("%012d", System.nanoTime() % 1_000_000_000_000L);
     mvc.perform(post("/api/v1/subscription/invoices/" + inv.get("id").asText() + "/claim").header("Authorization", token).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("utr", utr)))).andExpect(status().isCreated());
     String claim = jdbc.queryForObject("select id::text from payment_claims where utr=?", String.class, utr.toUpperCase());
     mvc.perform(post("/api/v1/platform/claims/" + claim + "/confirm").header("Authorization", admin())).andExpect(status().isOk());

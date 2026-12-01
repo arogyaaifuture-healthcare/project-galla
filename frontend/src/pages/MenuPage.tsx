@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError, type Session } from '../lib/api'
 type Outlet = { id: string; name: string }
-type Category = { id: string; name: string; active: boolean }
+type Category = { id: string; name: string; active: boolean; sortOrder: number }
 type Item = { id: string; categoryId: string; name: string; basePrice: string; foodType: string; available: boolean; version: number }
+const errText = (err: unknown, fallback: string) => (err instanceof ApiError ? (err.details[0]?.message ?? err.message) : fallback)
 type State = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; outlet: Outlet; cats: Category[]; items: Item[] }
 
 export default function MenuPage({ session }: { session: Session }) {
   const [st, setSt] = useState<State>({ kind: 'loading' })
   const [msg, setMsg] = useState<string | null>(null)
+  const [q, setQ] = useState(''); const [editing, setEditing] = useState<string | null>(null)
   const canEdit = session.user.role === 'OWNER' || session.user.role === 'MANAGER'
   const load = useCallback(async () => {
     setSt({ kind: 'loading' })
@@ -36,6 +38,28 @@ export default function MenuPage({ session }: { session: Session }) {
     } catch (err) { setMsg(err instanceof ApiError ? (err.details[0]?.message ?? err.message) : 'Could not add the item.') }
   }
 
+  const patchItem = async (i: Item, body: Record<string, unknown>) => {
+    try {
+      const u = await api<Item>(`/menu/items/${i.id}`, { method: 'PATCH', body: JSON.stringify({ ...body, version: i.version }) })
+      setSt((cur) => (cur.kind === 'ready' ? { ...cur, items: cur.items.map((x) => (x.id === u.id ? u : x)) } : cur)); setMsg(null); return true
+    } catch (err) { setMsg(errText(err, 'Could not save the item.')); return false }
+  }
+  async function saveItem(e: React.FormEvent<HTMLFormElement>, i: Item) {
+    e.preventDefault(); const f = new FormData(e.currentTarget)
+    if (await patchItem(i, { name: String(f.get('name') ?? '').trim(), basePrice: String(f.get('basePrice') ?? '').trim() })) setEditing(null)
+  }
+  /** Gives the categories explicit positions 0..n-1 (swapping two with equal numbers would change nothing), then moves one step. */
+  async function move(index: number, dir: -1 | 1) {
+    if (st.kind !== 'ready') return
+    const order = [...st.cats]; const j = index + dir; if (j < 0 || j >= order.length) return
+    ;[order[index], order[j]] = [order[j], order[index]]
+    try {
+      const updated = await Promise.all(order.map((c, n) => (c.sortOrder === n ? Promise.resolve(c) : api<Category>(`/menu/categories/${c.id}`, { method: 'PATCH', body: JSON.stringify({ sortOrder: n }) }))))
+      setSt({ ...st, cats: updated }); setMsg(null)
+    } catch (err) { setMsg(errText(err, 'Could not reorder the categories.')); await load() }
+  }
+  const needle = q.trim().toLowerCase()
+
   return (
     <div className="stack">
       <h2>Menu</h2>
@@ -51,12 +75,24 @@ export default function MenuPage({ session }: { session: Session }) {
             <input name="basePrice" placeholder="Price" aria-label="Price" inputMode="decimal" pattern="\d{1,10}(\.\d{1,2})?" required />
             <button className="btn primary">Add item</button></form>)}
         </div>)}
+        {st.cats.length > 0 && <label>Search items<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="name" /></label>}
         {st.cats.length === 0 ? <p className="panel">No menu yet.{canEdit ? ' Add your first category above.' : ' Ask your manager to add items.'}</p>
-          : st.cats.map((c) => (
-            <section key={c.id} className="panel"><h3>{c.name}</h3>
-              {st.items.filter((i) => i.categoryId === c.id).length === 0 ? <p className="muted">No items in this category.</p>
-                : <ul className="items">{st.items.filter((i) => i.categoryId === c.id).map((i) => <li key={i.id}><span>{i.name}</span><span>₹{i.basePrice}</span></li>)}</ul>}
-            </section>))}
+          : st.cats.map((c, n) => { const mine = st.items.filter((i) => i.categoryId === c.id && (!needle || i.name.toLowerCase().includes(needle)))
+            if (needle && mine.length === 0) return null
+            return (
+            <section key={c.id} className="panel"><div className="inline"><h3>{c.name}</h3>
+              {canEdit && !needle && <><button className="btn" aria-label={`Move ${c.name} up`} disabled={n === 0} onClick={() => void move(n, -1)}>↑</button>
+                <button className="btn" aria-label={`Move ${c.name} down`} disabled={n === st.cats.length - 1} onClick={() => void move(n, 1)}>↓</button></>}</div>
+              {mine.length === 0 ? <p className="muted">No items in this category.</p>
+                : <ul className="items">{mine.map((i) => <li key={i.id}>{editing === i.id ? (
+                  <form className="inline" onSubmit={(e) => void saveItem(e, i)} aria-label={`Edit ${i.name}`}>
+                    <input name="name" aria-label="Edit name" defaultValue={i.name} required maxLength={120} />
+                    <input name="basePrice" aria-label="Edit amount" defaultValue={i.basePrice} inputMode="decimal" pattern="\d{1,10}(\.\d{1,2})?" required />
+                    <button className="btn primary">Save</button><button type="button" className="btn" onClick={() => setEditing(null)}>Cancel</button></form>)
+                  : (<><span>{i.name}{!i.available && <em className="muted"> (unavailable)</em>}</span><span>₹{i.basePrice}</span>
+                    {canEdit && <><label className="check"><input type="checkbox" aria-label={`Available: ${i.name}`} checked={i.available} onChange={(e) => void patchItem(i, { available: e.target.checked })} /> Available</label>
+                      <button className="btn" aria-label={`Edit ${i.name}`} onClick={() => setEditing(i.id)}>Edit</button></>}</>)}</li>)}</ul>}
+            </section>) })}
       </>)}
     </div>)
 }

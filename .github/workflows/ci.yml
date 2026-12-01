@@ -1,8 +1,16 @@
 name: ci
-on: [push, pull_request]
+# Runs once per change: on pull requests, and on main after a merge (a push to a PR branch would otherwise run it twice).
+on:
+  pull_request:
+  push: { branches: [main] }
+  workflow_dispatch:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
   database:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql postgresql-contrib
@@ -10,6 +18,7 @@ jobs:
         run: sudo env "PATH=$(ls -d /usr/lib/postgresql/*/bin | tail -1):$PATH" bash tools/db_tests/run_db_tests.sh
   python-reference:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,6 +26,7 @@ jobs:
       - run: pip install pytest hypothesis python-dateutil phonenumbers && pytest -q tools/reference
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     defaults: { run: { working-directory: frontend } }
     steps:
       - uses: actions/checkout@v4
@@ -33,6 +43,7 @@ jobs:
       - run: cd ../tools/reference && npm install && node test_golden.mjs
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -52,6 +63,7 @@ jobs:
         run: python3 -c "import csv;r=list(csv.DictReader(open('backend/target/site/jacoco/jacoco.csv')));c=sum(int(x['LINE_COVERED']) for x in r);m=sum(int(x['LINE_MISSED']) for x in r);print('LINE COVERAGE %.1f%% (%d of %d)'%(100*c/(c+m),c,c+m))"
   e2e:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16
@@ -71,11 +83,16 @@ jobs:
           GALLA_JWT_SECRET=e2e-tenant-secret-e2e-tenant-secret-1 GALLA_PLATFORM_JWT_SECRET=e2e-platform-secret-e2e-platform-secret-2 \
           GALLA_TOTP_KEY=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY= GALLA_COOKIE_SECURE=false GALLA_SUPER_ADMIN_EMAIL=root@galla.test GALLA_MAIL_LOG_BODY=true SPRING_PROFILES_ACTIVE=stage \
           nohup java -jar backend/target/galla-api-0.1.0.jar > api.log 2>&1 &
-          for i in $(seq 1 60); do curl -sf localhost:8080/actuator/health && break; sleep 2; done
+          for i in $(seq 1 90); do curl -sf localhost:8080/actuator/health | grep -q UP && exit 0; sleep 2; done
+          echo 'API did not become healthy'; tail -50 api.log; exit 1
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci && npm run build && (nohup npx vite preview --port 4173 > ../web.log 2>&1 &)
         working-directory: frontend
+      - name: Wait for the web app
+        run: |
+          for i in $(seq 1 60); do curl -sf localhost:4173/ | grep -qi '<div id="root">' && exit 0; sleep 1; done
+          echo 'web app did not start'; cat web.log; exit 1
       - run: npm install && npx playwright install --with-deps chromium && node run.mjs
         working-directory: e2e
         env: { E2E_DB_URL: "postgresql://galla:galla@localhost:5432/galla" }
@@ -88,15 +105,22 @@ jobs:
             api.log
   compose:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - name: docker compose up builds and the stack becomes healthy
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the API image (dependency layer cached between runs)
+        uses: docker/build-push-action@v6
+        with: { context: ./backend, load: true, tags: "galla-api:ci", cache-from: "type=gha,scope=api", cache-to: "type=gha,scope=api,mode=max" }
+      - name: Build the web image
+        uses: docker/build-push-action@v6
+        with: { context: ./frontend, load: true, tags: "galla-web:ci", cache-from: "type=gha,scope=web", cache-to: "type=gha,scope=web,mode=max" }
+      - name: docker compose up and the stack becomes healthy
         run: |
-          for i in 1 2 3; do docker compose build && break; echo "build failed (attempt $i), retrying"; sleep 30; done
-          docker compose up -d
-          for i in $(seq 1 90); do curl -sf localhost:8080/actuator/health && break; sleep 2; done
+          docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d --no-build
+          for i in $(seq 1 90); do curl -sf localhost:8080/actuator/health | grep -q UP && break; sleep 2; done
           curl -sf localhost:8080/actuator/health | grep -q UP
           curl -sf localhost:5173/ | grep -qi '<div id="root">'
           curl -sf -X POST localhost:5173/api/v1/auth/login -H 'Content-Type: application/json' -d '{"email":"owner@demo.galla.local","password":"demo-password-1"}' | grep -q accessToken
       - if: failure()
-        run: docker compose logs --tail=200
+        run: docker compose -f docker-compose.yml -f docker-compose.ci.yml logs --tail=200

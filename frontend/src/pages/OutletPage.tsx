@@ -1,15 +1,21 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../lib/api'
+import BillSheet from './pos/BillSheet'
+import type { Bill } from './pos/types'
 type Outlet = { id: string; name: string; addressLine1?: string; addressLine2?: string; city?: string; state?: string; postalCode?: string; phone?: string; email?: string; gstin?: string; fssai?: string; billHeader?: string; billFooter?: string; version: number }
 const FIELDS: [keyof Outlet, string, string?][] = [
   ['name', 'Restaurant / outlet name'], ['addressLine1', 'Address line 1'], ['addressLine2', 'Address line 2'], ['city', 'City'], ['state', 'State'], ['postalCode', 'PIN code'],
   ['phone', 'Phone'], ['email', 'Email'], ['gstin', 'GSTIN', 'e.g. 27ABCDE1234F1Z5'], ['fssai', 'FSSAI licence number', '14 digits'], ['billHeader', 'Bill header'], ['billFooter', 'Bill footer'],
 ]
+const SAMPLE_BILL: Bill = { id: 'sample', orderId: 'sample', orderNo: 1, billNumber: 'B-2026-27-000001', status: 'GENERATED', generatedAt: new Date().toISOString(), pricesIncludeTax: false, subtotal: '320.00', discountTotal: '0.00', serviceChargeTotal: '0.00', taxTotal: '16.00', totalBeforeRoundOff: '336.00', roundOff: '0.00', grandTotal: '336.00', discountReason: null, amountPaid: '0.00', remaining: '336.00', customerName: null, payments: [],
+  taxSummary: [{ name: 'CGST', ratePercent: '2.5', amount: '8.00' }, { name: 'SGST', ratePercent: '2.5', amount: '8.00' }],
+  lines: [{ lineNo: 1, orderItemId: null, type: 'ITEM', name: 'Paneer Tikka', quantity: '1', unitPrice: '220.00', gross: '220.00', discount: '0.00', tax: '11.00', total: '231.00', taxes: [] }, { lineNo: 2, orderItemId: null, type: 'ITEM', name: 'Masala Chai', quantity: '2', unitPrice: '50.00', gross: '100.00', discount: '0.00', tax: '5.00', total: '105.00', taxes: [] }] } as unknown as Bill
 export default function OutletPage({ canEdit }: { canEdit: boolean }) {
   const [o, setO] = useState<Outlet | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [draft, setDraft] = useState<Record<string, string>>({})
   useEffect(() => {
     api<{ id: string }[]>('/outlets').then((l) => (l.length ? api<Outlet>('/outlets/' + l[0].id).then(setO) : Promise.reject(new ApiError(404, 'NO_OUTLET', 'No outlet found for this restaurant.')))).catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load settings.'))
   }, [])
@@ -30,9 +36,13 @@ export default function OutletPage({ canEdit }: { canEdit: boolean }) {
       <p className="muted">These appear on your bills. GSTIN and FSSAI are optional now and can be added later.</p>
       {error && <div role="alert" className="alert">{error}</div>}
       {saved && <div role="status" className="banner info">Saved.</div>}
-      <form className="stack" onSubmit={save} key={o.version}>
+      <div className="outlet-grid">
+      <form className="stack" onSubmit={save} key={o.version} onInput={(e) => setDraft(Object.fromEntries(new FormData(e.currentTarget) as unknown as Iterable<[string, string]>))}>
         {FIELDS.map(([k, l, ph]) => <label key={k}>{l}<input name={k} defaultValue={(o[k] as string | undefined) ?? ''} placeholder={ph} disabled={!canEdit} /></label>)}
         {canEdit && <button className="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>}
       </form>
+      <div className="stack"><h3>Bill preview</h3><p className="muted">This is how your bill looks, with sample items. It updates as you type.</p>
+        <BillSheet preview bill={SAMPLE_BILL} restaurant={String(draft.name ?? o.name)} outlet={{ ...o, ...draft }} /></div>
+      </div>
     </section>)
 }

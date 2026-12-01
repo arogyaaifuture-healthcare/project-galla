@@ -3,13 +3,13 @@ import { api, ApiError, newIdempotencyKey } from '../../lib/api'
 import { rupees } from '../../lib/format'
 import { equalShares } from './money'
 import OverrideDialog from './OverrideDialog'
-import BillSheet from './BillSheet'
+import BillSheet, { type BillOutlet } from './BillSheet'
 import type { Bill, BillInput, BillPreview, OrderDetail } from './types'
 
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
 
 /** S3 bill review + S4 payment. Step 1 shows the preview (what generate will store); step 2 takes payments for the generated bill. */
-export default function BillPanel({ order, outletId, restaurant, role, onClose, onChanged }: { order: OrderDetail; outletId: string; restaurant: string; role: string; onClose: () => void; onChanged: () => void }) {
+export default function BillPanel({ order, outletId, restaurant, outletInfo, role, onClose, onChanged }: { order: OrderDetail; outletId: string; restaurant: string; outletInfo?: BillOutlet; role: string; onClose: () => void; onChanged: () => void }) {
   const orderId = order.order.id
   const [bills, setBills] = useState<Bill[]>([])
   const [active, setActive] = useState<Bill | null>(null)
@@ -54,7 +54,7 @@ export default function BillPanel({ order, outletId, restaurant, role, onClose, 
 
   const refreshActive = async (id: string) => { setActive(await api<Bill>('/bills/' + id)); await loadBills(); onChanged() }
 
-  if (active) return <PaymentStep bill={active} restaurant={restaurant} role={role} onChanged={() => refreshActive(active.id)} onBack={() => { setActive(null); loadBills() }} onClose={onClose} />
+  if (active) return <PaymentStep bill={active} restaurant={restaurant} outletInfo={outletInfo} role={role} onChanged={() => refreshActive(active.id)} onBack={() => { setActive(null); loadBills() }} onClose={onClose} />
 
   return (
     <section className="panel stack" aria-label="Bill">
@@ -94,7 +94,7 @@ export default function BillPanel({ order, outletId, restaurant, role, onClose, 
   )
 }
 
-function PaymentStep({ bill, restaurant, role, onChanged, onBack, onClose }: { bill: Bill; restaurant: string; role: string; onChanged: () => Promise<void>; onBack: () => void; onClose: () => void }) {
+function PaymentStep({ bill, restaurant, outletInfo, role, onChanged, onBack, onClose }: { bill: Bill; restaurant: string; outletInfo?: BillOutlet; role: string; onChanged: () => Promise<void>; onBack: () => void; onClose: () => void }) {
   const [method, setMethod] = useState<'CASH' | 'CARD'>('CASH')
   const [amount, setAmount] = useState(bill.remaining); const [tendered, setTendered] = useState('')
   const [ref, setRef] = useState(''); const [people, setPeople] = useState(2); const [showSplit, setShowSplit] = useState(false)
@@ -146,7 +146,7 @@ function PaymentStep({ bill, restaurant, role, onChanged, onBack, onClose }: { b
             <p className="muted">Tap a share, then record that person's payment. The last person gets the extra paise.</p></div>)}
       </>)}
       <div className="row"><button className="btn" onClick={() => window.print()}>Print bill</button>{!paid && <button className="btn" onClick={onBack}>Back</button>}<button className="btn" onClick={onClose}>{paid ? 'Done' : 'Close'}</button>{canVoid && <button className="btn" disabled={busy} onClick={voidBill}>Void bill</button>}</div>
-      <BillSheet bill={bill} restaurant={restaurant} />
+      <BillSheet bill={bill} restaurant={restaurant} outlet={outletInfo} />
     </section>
   )
 }

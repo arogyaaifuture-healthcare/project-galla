@@ -10,7 +10,7 @@ const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went
 const dot = (t: string) => <span className={'dot ' + t.toLowerCase()} aria-label={t === 'VEG' ? 'Veg' : t === 'NON_VEG' ? 'Non-veg' : t === 'EGG' ? 'Egg' : ''} />
 
 /** S2 order screen: menu on the left, the running order on the right. Draft lines are editable; sent lines are locked (cancel needs a reason, and a manager PIN for non-managers). */
-export default function OrderScreen({ orderId, outletId, restaurant, role, tables, onBack }: { orderId: string; outletId: string; restaurant: string; role: string; tables: Table[]; onBack: () => void }) {
+export default function OrderScreen({ orderId, outletId, restaurant, outletInfo, role, tables, onBack }: { orderId: string; outletId: string; restaurant: string; outletInfo?: import('./BillSheet').BillOutlet; role: string; tables: Table[]; onBack: () => void }) {
   const [order, setOrder] = useState<OrderDetail | null>(null)
   const [cat, setCat] = useState<PosCatalog | null>(null)
   const [category, setCategory] = useState<string>('all'); const [q, setQ] = useState('')
@@ -58,7 +58,7 @@ export default function OrderScreen({ orderId, outletId, restaurant, role, table
   const closed = o.status === 'PAID' || o.status === 'CANCELLED'
   const free = tables.filter((t) => t.status === 'FREE' && t.active && t.id !== o.tableId)
 
-  if (billing) return <BillPanel order={order} outletId={outletId} restaurant={restaurant} role={role} onClose={() => { setBilling(false); void load() }} onChanged={() => void load()} />
+  if (billing) return <BillPanel order={order} outletId={outletId} restaurant={restaurant} outletInfo={outletInfo} role={role} onClose={() => { setBilling(false); void load() }} onChanged={() => void load()} />
 
   return (
     <div className="order-screen">

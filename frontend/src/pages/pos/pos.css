@@ -16,9 +16,13 @@
 .modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: grid; place-items: center; padding: 16px; z-index: 50 } .modal > .panel, .modal > form { max-width: 440px; width: 100%; max-height: 90vh; overflow: auto }
 fieldset { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px }
 .print-sheet { display: none }
+.print-sheet.preview { display: block; width: 80mm; max-width: 100%; padding: 4mm; font-size: 12px; color: #000; background: #fff; border: 1px dashed #999; border-radius: 6px; font-family: ui-monospace, monospace }
+.print-sheet.preview table { width: 100%; border-collapse: collapse } .print-sheet.preview dl { margin: 0 } .print-sheet.preview dl div { display: flex; justify-content: space-between }
+.print-sheet h2 { font-size: 15px; margin: 2px 0; text-align: center } .print-sheet .bill-header, .print-sheet .bill-address, .print-sheet .bill-ids { text-align: center; margin: 2px 0 }
 @media print {
   body * { visibility: hidden }
   .print-sheet, .print-sheet * { visibility: visible }
   .print-sheet { display: block; position: absolute; left: 0; top: 0; width: 80mm; padding: 4mm; font-size: 12px; color: #000; background: #fff }
   .print-sheet table { width: 100%; border-collapse: collapse } .print-sheet dl { margin: 0 }
 }
+.outlet-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: start } @media (max-width: 800px) { .outlet-grid { grid-template-columns: 1fr } }

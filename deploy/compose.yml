@@ -1,0 +1,27 @@
+# One Galla stack (database + API + Cloudflare tunnel). Run once per environment, each in its own folder on the server:
+#   /opt/galla/dev   and   /opt/galla/prod
+# Each folder has its own .env (see env.example) and api.env (the API's settings). Nothing here is shared between environments.
+name: galla-${GALLA_ENV:?GALLA_ENV is missing in .env}
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment: { POSTGRES_DB: galla, POSTGRES_USER: galla, POSTGRES_PASSWORD: "${DB_PASSWORD:?DB_PASSWORD is missing in .env}" }
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U galla -d galla"], interval: 5s, timeout: 5s, retries: 30 }
+  api:
+    build: { context: ., dockerfile: Dockerfile.runtime }
+    image: "galla-api:${GALLA_TAG:-latest}"
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    env_file: api.env
+    environment: { DB_URL: "jdbc:postgresql://db:5432/galla", DB_USER: galla, DB_PASSWORD: "${DB_PASSWORD}", SPRING_PROFILES_ACTIVE: "${GALLA_PROFILE:?GALLA_PROFILE is missing in .env}" }
+    ports: ["127.0.0.1:${API_PORT:-18080}:8080"]     # reachable only from the server itself (the deploy health check); the internet reaches it through the tunnel
+    mem_limit: 1g
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment: { TUNNEL_TOKEN: "${TUNNEL_TOKEN:?TUNNEL_TOKEN is missing in .env}" }
+    depends_on: [api]
+volumes: { pgdata: {} }

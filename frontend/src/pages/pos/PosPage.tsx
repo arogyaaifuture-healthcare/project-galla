@@ -9,7 +9,7 @@ const STATUS: Record<string, string> = { FREE: 'Free', OCCUPIED: 'Running', BILL
 
 /** S1 table grid: tap a free table to start an order, a busy table to continue it. Takeaway and delivery orders are listed below the grid. */
 export default function PosPage({ role, restaurant }: { role: string; restaurant: string }) {
-  const [outlet, setOutlet] = useState<Outlet | null>(null)
+  const [outlet, setOutlet] = useState<Outlet | null>(null); const [outletInfo, setOutletInfo] = useState<import('./BillSheet').BillOutlet | undefined>()
   const [areas, setAreas] = useState<Area[]>([]); const [tables, setTables] = useState<Table[]>([]); const [orders, setOrders] = useState<OrderSummary[]>([])
   const [area, setArea] = useState<string>('all'); const [open, setOpen] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null); const [loading, setLoading] = useState(true)
@@ -20,7 +20,7 @@ export default function PosPage({ role, restaurant }: { role: string; restaurant
       setAreas(a.filter((x) => x.active)); setTables(t.filter((x) => x.active)); setOrders([...running, ...billed])
     } catch (e) { setError(msg(e)) } finally { setLoading(false) }
   }, [])
-  useEffect(() => { api<Outlet[]>('/outlets').then((l) => { if (!l.length) { setError('No outlet found for this restaurant.'); setLoading(false); return } setOutlet(l[0]); return refresh(l[0]) }).catch((e) => { setError(msg(e)); setLoading(false) }) }, [refresh])
+  useEffect(() => { api<Outlet[]>('/outlets').then((l) => { if (!l.length) { setError('No outlet found for this restaurant.'); setLoading(false); return } setOutlet(l[0]); api<import('./BillSheet').BillOutlet>('/outlets/' + l[0].id).then((d) => setOutletInfo(d && !Array.isArray(d) ? d : undefined)).catch(() => undefined); return refresh(l[0]) }).catch((e) => { setError(msg(e)); setLoading(false) }) }, [refresh])
   useEffect(() => { if (!outlet || open) return; const id = window.setInterval(() => void refresh(outlet), 15000); return () => window.clearInterval(id) }, [outlet, open, refresh])
 
   async function start(body: Record<string, unknown>) {
@@ -30,7 +30,7 @@ export default function PosPage({ role, restaurant }: { role: string; restaurant
     catch (e) { setError(msg(e)); await refresh(outlet) }
   }
   if (loading) return <p role="status">Loading tables…</p>
-  if (open && outlet) return <OrderScreen orderId={open} outletId={outlet.id} restaurant={restaurant || outlet.name} role={role} tables={tables} onBack={() => { setOpen(null); void refresh(outlet) }} />
+  if (open && outlet) return <OrderScreen orderId={open} outletId={outlet.id} restaurant={restaurant || outlet.name} outletInfo={outletInfo} role={role} tables={tables} onBack={() => { setOpen(null); void refresh(outlet) }} />
   const shown = tables.filter((t) => area === 'all' || t.areaId === area)
   const loose = orders.filter((o) => o.orderType !== 'DINE_IN')
 

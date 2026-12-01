@@ -22,6 +22,6 @@ public final class SubscriptionPolicy {
   /** Calendar arithmetic from the anchor (not from the previous end), so 31 Jan + 1 month = 28 Feb but + 2 months = 31 Mar: no drift. */
   public static Instant addCycles(Instant anchor, String cycle, int n) {
     var z = anchor.atZone(ZoneOffset.UTC);
-    return ("YEARLY".equals(cycle) ? z.plusYears(n) : z.plusMonths(n)).toInstant();
+    return ("YEARLY".equals(cycle) ? z.plusYears(n) : "QUARTERLY".equals(cycle) ? z.plusMonths(3L * n) : z.plusMonths(n)).toInstant();
   }
 }

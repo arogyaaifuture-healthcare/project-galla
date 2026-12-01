@@ -1,0 +1,4 @@
+# Used only by CI: the images are built (with a layer cache) before this file is applied, so `compose up` never downloads packages.
+services:
+  api: { image: galla-api:ci }
+  web: { image: galla-web:ci }

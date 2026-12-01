@@ -1,0 +1,80 @@
+name: deploy
+# main  -> dev   (automatically, only after the "ci" workflow succeeded on that commit)
+# v* tag -> prod (only if the tagged commit is on main and "ci" succeeded on it)
+# Does nothing until the repository variable DEPLOY_ENABLED is "true" (see docs/DEPLOYMENT.md), so merging never fails for lack of a server.
+on:
+  workflow_run: { workflows: [ci], types: [completed], branches: [main] }
+  push: { tags: ['v*'] }
+  workflow_dispatch:
+    inputs:
+      target: { description: 'Environment to deploy the selected ref to', type: choice, options: [dev, prod], required: true }
+permissions: { contents: read, actions: read }
+concurrency:
+  group: deploy-${{ github.event_name == 'push' && 'prod' || (github.event.inputs.target || 'dev') }}
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs: { go: '${{ steps.p.outputs.go }}', env: '${{ steps.p.outputs.env }}', sha: '${{ steps.p.outputs.sha }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: p
+        env: { GH_TOKEN: '${{ github.token }}', ENABLED: '${{ vars.DEPLOY_ENABLED }}', EVENT: '${{ github.event_name }}', RUN_OK: '${{ github.event.workflow_run.conclusion }}', RUN_SHA: '${{ github.event.workflow_run.head_sha }}', TARGET: '${{ github.event.inputs.target }}' }
+        run: |
+          set -euo pipefail
+          say() { echo "go=$1" >> "$GITHUB_OUTPUT"; echo "env=${2:-}" >> "$GITHUB_OUTPUT"; echo "sha=${3:-}" >> "$GITHUB_OUTPUT"; }
+          if [ "$ENABLED" != "true" ]; then echo "DEPLOY_ENABLED is not true: skipping."; say false; exit 0; fi
+          case "$EVENT" in
+            workflow_run) [ "$RUN_OK" = success ] || { echo "ci did not succeed: nothing to deploy."; say false; exit 0; }; ENV_NAME=dev; SHA="$RUN_SHA" ;;
+            push) ENV_NAME=prod; SHA="$GITHUB_SHA" ;;
+            workflow_dispatch) ENV_NAME="$TARGET"; SHA="$GITHUB_SHA" ;;
+          esac
+          if [ "$ENV_NAME" = prod ]; then
+            git merge-base --is-ancestor "$SHA" origin/main || { echo "::error::$SHA is not on main; production only ships what is on main."; exit 1; }
+          fi
+          OK=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$SHA&status=success" --jq '.total_count')
+          [ "$OK" -ge 1 ] || { echo "::error::ci has not succeeded on $SHA; not deploying."; exit 1; }
+          say true "$ENV_NAME" "$SHA"
+  ship:
+    needs: plan
+    if: needs.plan.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ needs.plan.outputs.env }}
+    env: { ENV_NAME: '${{ needs.plan.outputs.env }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.plan.outputs.sha }}' }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21', cache: maven }
+      - name: Build the API jar
+        working-directory: backend
+        run: mvn -B -q -DskipTests package && cp "$(ls target/galla-api-*.jar | grep -v original | head -1)" "$RUNNER_TEMP/app.jar"
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - name: Build the web app
+        working-directory: frontend
+        run: npm ci && npm run build
+      - name: Send the API to the server and start it (rolls back if it does not become healthy)
+        env: { SSH_KEY: '${{ secrets.SERVER_SSH_KEY }}', HOST: '${{ secrets.SERVER_HOST }}', USER_: '${{ secrets.SERVER_USER }}', KNOWN: '${{ secrets.SERVER_HOST_KEY }}', PORT: '${{ vars.API_PORT }}' }
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh; printf '%s\n' "$SSH_KEY" > ~/.ssh/id; chmod 600 ~/.ssh/id; printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          SSH="ssh -i ~/.ssh/id -o StrictHostKeyChecking=yes $USER_@$HOST"; D=/opt/galla/$ENV_NAME
+          $SSH "test -f $D/.env" || { echo "::error::$D/.env missing: run deploy/setup-server.sh on the server first."; exit 1; }
+          $SSH "rm -rf $D/new && mkdir -p $D/new"
+          scp -i ~/.ssh/id -o StrictHostKeyChecking=yes "$RUNNER_TEMP/app.jar" deploy/Dockerfile.runtime deploy/compose.yml "$USER_@$HOST:$D/new/"
+          $SSH "set -e; cd $D; [ -f app.jar ] && cp app.jar app.jar.prev || true; mv new/app.jar app.jar; mv new/Dockerfile.runtime new/compose.yml .; rmdir new
+            GALLA_TAG=${{ needs.plan.outputs.sha }} docker compose up -d --build
+            for i in \$(seq 1 60); do curl -sf localhost:${PORT:-18080}/actuator/health | grep -q UP && { echo healthy; exit 0; }; sleep 3; done
+            echo 'not healthy: rolling back'; docker compose logs --tail 40 api
+            if [ -f app.jar.prev ]; then cp app.jar.prev app.jar; docker compose up -d --build; fi; exit 1"
+      - name: Publish the web app on Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: frontend
+          command: pages deploy dist --project-name=${{ vars.PAGES_PROJECT }} --branch=main --commit-dirty=true

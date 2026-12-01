@@ -4,16 +4,16 @@ import { day, rupees } from '../lib/format'
 import Qr from '../ui/Qr'
 
 export type Invoice = { id: string; number: string; amount: string; currency: string; cycle: string; periodStart: string; periodEnd: string; status: string; upiUri: string | null }
-export type Sub = { status: string; planName: string; cycle: string; trialEndsAt: string | null; periodEnd: string | null; daysLeft: number; pricingSet: boolean; priceMonthly: string; priceYearly: string
+export type Sub = { status: string; planName: string; cycle: string; trialEndsAt: string | null; periodEnd: string | null; daysLeft: number; pricingSet: boolean; priceMonthly: string; priceQuarterly: string; priceYearly: string
   accessMode: string; upiConfigured: boolean; openInvoice: Invoice | null; pendingClaim: { utr: string; status: string } | null; cancelAtPeriodEnd?: boolean; pendingPlanName?: string | null }
-type PlanOption = { id: string; name: string; priceMonthly: string; priceYearly: string; maxUsers: number; maxOutlets: number; current: boolean; pending: boolean }
+type PlanOption = { id: string; name: string; priceMonthly: string; priceQuarterly: string; priceYearly: string; maxUsers: number; maxOutlets: number; current: boolean; pending: boolean }
 type Detail = { id: string; number: string; planName: string; cycle: string; periodStart: string; periodEnd: string; amountBeforeTax: string; taxLabel: string | null; taxPercent: string; taxAmount: string; total: string; currency: string; status: string }
 const STATUS_TEXT: Record<string, string> = { TRIALING: 'Free trial', ACTIVE: 'Active', PAST_DUE: 'Payment overdue', SUSPENDED: 'Subscription ended', CANCELLED: 'Cancelled' }
 
 export default function SubscriptionPage({ isOwner }: { isOwner: boolean }) {
   const [sub, setSub] = useState<Sub | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [cycle, setCycle] = useState<'MONTHLY' | 'YEARLY'>('MONTHLY')
+  const [cycle, setCycle] = useState<'MONTHLY' | 'QUARTERLY' | 'YEARLY'>('MONTHLY')
   const [busy, setBusy] = useState(false)
   const [utr, setUtr] = useState('')
   const [history, setHistory] = useState<Detail[]>([])
@@ -65,6 +65,7 @@ export default function SubscriptionPage({ isOwner }: { isOwner: boolean }) {
         <div className="stack">
           <div className="seg" role="radiogroup" aria-label="Billing period">
             <button type="button" role="radio" aria-checked={cycle === 'MONTHLY'} className={cycle === 'MONTHLY' ? 'on' : ''} onClick={() => setCycle('MONTHLY')}>Monthly {rupees(sub.priceMonthly)}</button>
+            {Number(sub.priceQuarterly) > 0 && <button type="button" role="radio" aria-checked={cycle === 'QUARTERLY'} className={cycle === 'QUARTERLY' ? 'on' : ''} onClick={() => setCycle('QUARTERLY')}>Quarterly {rupees(sub.priceQuarterly)}</button>}
             <button type="button" role="radio" aria-checked={cycle === 'YEARLY'} className={cycle === 'YEARLY' ? 'on' : ''} onClick={() => setCycle('YEARLY')}>Yearly {rupees(sub.priceYearly)}</button>
           </div>
           <button className="btn primary" disabled={busy} onClick={() => void pay()}>{busy ? 'Please wait…' : 'Pay now'}</button>
@@ -94,7 +95,7 @@ export default function SubscriptionPage({ isOwner }: { isOwner: boolean }) {
         <div className="stack"><h3>Plan</h3>
           {sub.pendingPlanName && <div role="status" className="banner info">You will move to {sub.pendingPlanName} from your next invoice.</div>}
           <ul className="plans">{options.map((o) => (
-            <li key={o.id}><strong>{o.name}</strong> · {rupees(o.priceMonthly)}/month or {rupees(o.priceYearly)}/year · up to {o.maxUsers} users, {o.maxOutlets} outlet{o.maxOutlets === 1 ? '' : 's'}
+            <li key={o.id}><strong>{o.name}</strong> · {rupees(o.priceMonthly)}/month{Number(o.priceQuarterly) > 0 ? <>, {rupees(o.priceQuarterly)}/quarter</> : null} or {rupees(o.priceYearly)}/year · up to {o.maxUsers} users, {o.maxOutlets} outlet{o.maxOutlets === 1 ? '' : 's'}
               {o.current && !sub.pendingPlanName ? <span className="badge">Current</span>
                 : <button className="btn" disabled={busy || (o.pending)} onClick={() => void choose(o.id)}>{o.current ? 'Stay on ' + o.name : o.pending ? 'Chosen' : 'Switch to ' + o.name}</button>}</li>))}</ul></div>)}
       {history.length > 0 && (

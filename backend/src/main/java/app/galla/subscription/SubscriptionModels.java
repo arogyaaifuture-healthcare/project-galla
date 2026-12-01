@@ -7,8 +7,9 @@ public final class SubscriptionModels {
   private SubscriptionModels() {}
   public record Plan(UUID id, String code, String name, String currency,
       @com.fasterxml.jackson.annotation.JsonFormat(shape = com.fasterxml.jackson.annotation.JsonFormat.Shape.STRING) BigDecimal priceMonthly,
-      @com.fasterxml.jackson.annotation.JsonFormat(shape = com.fasterxml.jackson.annotation.JsonFormat.Shape.STRING) BigDecimal priceYearly, int trialDays, int maxOutlets, int maxUsers, java.util.Map<String, Integer> roleLimits, java.util.Map<String, Boolean> features, boolean active) {
-    public BigDecimal price(String cycle) { return "YEARLY".equals(cycle) ? priceYearly : priceMonthly; }
+      @com.fasterxml.jackson.annotation.JsonFormat(shape = com.fasterxml.jackson.annotation.JsonFormat.Shape.STRING) BigDecimal priceYearly,
+      @com.fasterxml.jackson.annotation.JsonFormat(shape = com.fasterxml.jackson.annotation.JsonFormat.Shape.STRING) BigDecimal priceQuarterly, int trialDays, int maxOutlets, int maxUsers, java.util.Map<String, Integer> roleLimits, java.util.Map<String, Boolean> features, boolean active) {
+    public BigDecimal price(String cycle) { return "YEARLY".equals(cycle) ? priceYearly : "QUARTERLY".equals(cycle) ? priceQuarterly : priceMonthly; }
   }
   /** One restaurant with its subscription, as the platform lists them (subscription fields are null for a restaurant without one). */
   public record RestaurantRow(UUID tenantId, String name, String tenantStatus, String email, String plan, String status, Instant trialEndsAt, Instant periodEnd, Integer graceDays, Boolean cancelAtPeriodEnd, Instant createdAt) {}

@@ -31,7 +31,15 @@ public class AuthController {
     return null;
   }
 
-  @app.galla.subscription.AllowedWhenInactive @PostMapping("/auth/register") TokenResponse register(@Valid @RequestBody RegisterRequest r, HttpServletRequest req, HttpServletResponse res) { return send(auth.register(r, ua(req)), res); }
+  /** 200 with a session when approval is not required; 202 "pending" (nobody signed in) when the super admin must approve the restaurant first. */
+  @io.swagger.v3.oas.annotations.responses.ApiResponses({
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Registered and signed in", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = TokenResponse.class))),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "202", description = "Waiting for the super admin's approval", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = PendingRegistration.class)))})
+  @app.galla.subscription.AllowedWhenInactive @PostMapping("/auth/register") org.springframework.http.ResponseEntity<Object> register(@Valid @RequestBody RegisterRequest r, HttpServletRequest req, HttpServletResponse res) {
+    var out = auth.register(r, ua(req));
+    if (out.pending() != null) return org.springframework.http.ResponseEntity.accepted().body(out.pending());
+    return org.springframework.http.ResponseEntity.ok(send(out.session(), res));
+  }
   @app.galla.subscription.AllowedWhenInactive @PostMapping("/auth/login") TokenResponse login(@Valid @RequestBody LoginRequest r, HttpServletRequest req, HttpServletResponse res) { return send(auth.login(r, ua(req)), res); }
   @app.galla.subscription.AllowedWhenInactive @PostMapping("/auth/refresh") TokenResponse refresh(HttpServletRequest req, HttpServletResponse res) {
     String t = token(req);

@@ -1,4 +1,4 @@
-// Cloudflare Pages Function: forwards every /api/* request to the Galla API so the browser only ever talks to galla.co.in
+// Cloudflare Pages Function: forwards every /api/* request to the Galla API so the browser only ever talks to galla.org.in
 // (same origin: the sign-in cookie works and no CORS is needed). API_ORIGIN is a Pages setting, e.g. https://galla-api.example.com
 interface Env { API_ORIGIN?: string }
 

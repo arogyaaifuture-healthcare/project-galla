@@ -893,7 +893,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["reject"];
+        post: operations["reject_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1108,6 +1108,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/tenants/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/tenants/{id}/extend-trial": {
         parameters: {
             query?: never;
@@ -1150,6 +1166,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["reactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reject"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1771,6 +1803,10 @@ export interface components {
         ActiveRequest: {
             active?: boolean;
         };
+        ApproveBody: {
+            note?: string;
+            startTrial?: boolean;
+        };
         AreaIn: {
             name: string;
             /** Format: uuid */
@@ -2323,6 +2359,10 @@ export interface components {
             status?: string;
             tenderedAmount?: string;
         };
+        PendingRegistration: {
+            message?: string;
+            status?: string;
+        };
         PinIn: {
             pin: string;
         };
@@ -2341,6 +2381,7 @@ export interface components {
             maxUsers?: number;
             name?: string;
             priceMonthly?: number;
+            priceQuarterly?: number;
             priceYearly?: number;
             roleLimits?: {
                 [key: string]: number;
@@ -2359,6 +2400,7 @@ export interface components {
             maxUsers?: number;
             name: string;
             priceMonthly: string;
+            priceQuarterly?: string;
             priceYearly: string;
             roleLimits?: {
                 [key: string]: number;
@@ -2377,6 +2419,7 @@ export interface components {
             name?: string;
             pending?: boolean;
             priceMonthly?: string;
+            priceQuarterly?: string;
             priceYearly?: string;
         };
         PlanPatch: {
@@ -2390,6 +2433,7 @@ export interface components {
             maxUsers?: number;
             name?: string;
             priceMonthly?: string;
+            priceQuarterly?: string;
             priceYearly?: string;
             roleLimits?: {
                 [key: string]: number;
@@ -2506,6 +2550,7 @@ export interface components {
             periodEnd?: string;
             planName?: string;
             priceMonthly?: string;
+            priceQuarterly?: string;
             priceYearly?: string;
             pricingSet?: boolean;
             roleLimits?: {
@@ -2853,13 +2898,22 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Registered and signed in */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "*/*": components["schemas"]["TokenResponse"];
+                };
+            };
+            /** @description Waiting for the super admin's approval */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PendingRegistration"];
                 };
             };
         };
@@ -4285,7 +4339,7 @@ export interface operations {
             };
         };
     };
-    reject: {
+    reject_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4683,6 +4737,30 @@ export interface operations {
             };
         };
     };
+    approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     extend: {
         parameters: {
             query?: never;
@@ -4749,6 +4827,30 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserActionBody"];
             };
         };
         responses: {

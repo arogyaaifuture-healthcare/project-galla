@@ -5,6 +5,8 @@ import java.util.UUID;
 public interface SubscriptionService {
   /** Called once when a restaurant registers: starts the free trial of the default plan. */
   void startTrial(UUID tenantId);
+  /** Creates the subscription without a free trial: access stays locked until the first payment is confirmed. */
+  void startWithoutTrial(UUID tenantId);
   SubscriptionView view(UUID tenantId);
   /** Creates (or returns the already open) invoice for the next period, with the UPI payment link. */
   InvoiceView requestInvoice(UUID tenantId, UUID userId, String cycle);

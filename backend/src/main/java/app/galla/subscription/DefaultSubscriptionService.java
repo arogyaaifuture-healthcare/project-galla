@@ -37,6 +37,13 @@ class DefaultSubscriptionService implements SubscriptionService {
     audit.record(AuditEvent.system(tenantId, "TRIAL_STARTED", "subscription", tenantId, Map.of("plan", p.code(), "trialEndsAt", end.toString())));
   }
 
+  /** Approved without a free trial: the restaurant can sign in but only the Subscription page works until its first payment is confirmed. */
+  @Override @Transactional public void startWithoutTrial(UUID tenantId) {
+    Plan p = plans.findDefaultActive().orElseThrow(() -> new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "NO_PLAN_AVAILABLE", "No plan is available. Create or activate a plan first."));
+    subs.create(tenantId, p, null, intSetting("default_grace_days", 7));
+    audit.record(AuditEvent.system(tenantId, "SUBSCRIPTION_CREATED_NO_TRIAL", "subscription", tenantId, Map.of("plan", p.code())));
+  }
+
   private InvoiceView invoiceView(Invoice i) {
     String vpa = settings.get("upi_vpa", ""), name = settings.get("upi_payee_name", "");
     String uri = vpa.isBlank() || name.isBlank() ? null : UpiLink.build(vpa, name, i.total(), i.number());
@@ -52,7 +59,7 @@ class DefaultSubscriptionService implements SubscriptionService {
     var open = invoices.findOpen(tenantId);
     ClaimView pending = open.flatMap(i -> claims.findPending(i.id())).map(c -> new ClaimView(c.id(), c.utr(), c.status(), c.createdAt(), c.reviewNote())).orElse(null);
     return new SubscriptionView(e.name(), current.name(), s.cycle(), s.trialEndsAt(), s.periodEnd(), days, p.priceMonthly().signum() > 0 && p.priceYearly().signum() > 0,
-        p.priceMonthly().toPlainString(), p.priceYearly().toPlainString(), p.currency(), settings.get("expired_access_mode", "LOCKED"),
+        p.priceMonthly().toPlainString(), p.priceQuarterly().toPlainString(), p.priceYearly().toPlainString(), p.currency(), settings.get("expired_access_mode", "LOCKED"),
         !settings.get("upi_vpa", "").isBlank(), open.map(this::invoiceView).orElse(null), pending, s.cancelAtPeriodEnd(), p.id().equals(current.id()) ? null : p.name(), current.features(), current.maxUsers(), current.maxOutlets(), current.roleLimits());
   }
 
@@ -63,7 +70,7 @@ class DefaultSubscriptionService implements SubscriptionService {
 
   @Override @Transactional(readOnly = true) public java.util.List<PlanOption> plans(UUID tenantId) {
     Sub s = sub(tenantId, false);
-    return plans.activePlans().stream().map(p -> new PlanOption(p.id(), p.name(), p.priceMonthly().toPlainString(), p.priceYearly().toPlainString(), p.maxUsers(), p.maxOutlets(),
+    return plans.activePlans().stream().map(p -> new PlanOption(p.id(), p.name(), p.priceMonthly().toPlainString(), p.priceQuarterly().toPlainString(), p.priceYearly().toPlainString(), p.maxUsers(), p.maxOutlets(),
         p.id().equals(s.planId()), p.id().equals(s.pendingPlanId()))).toList();
   }
 

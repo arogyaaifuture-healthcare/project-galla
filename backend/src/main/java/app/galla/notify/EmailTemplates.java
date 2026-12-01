@@ -26,6 +26,16 @@ public final class EmailTemplates {
           hi + "We could not match the payment reference " + v(vars, "utr") + " to a payment received. Reason: " + v(vars, "reason") + ".\nPlease check the reference number and submit it again." + foot);
       case "TENANT_WELCOME" -> new Rendered("Welcome to Galla — your sign-in details",
           hi + "Your Galla account is ready.\n\nSign in with: " + v(vars, "email") + "\nTemporary password: " + v(vars, "password") + "\n\nYou will be asked to choose your own password the first time you sign in." + foot);
+      case "REGISTRATION_RECEIVED" -> new Rendered("We received your Galla request",
+          hi + "Thank you for registering. Your request is waiting for approval. We will email you as soon as your account is ready; you do not need to do anything else." + foot);
+      case "REGISTRATION_ADMIN_ALERT" -> new Rendered("New restaurant waiting for approval: " + name,
+          "A new restaurant has asked for a Galla account.\n\nRestaurant: " + name + "\nOwner: " + v(vars, "owner") + "\nEmail: " + v(vars, "email") + "\n\nOpen the platform console, go to Restaurants and approve or reject it: " + url + "\n\n— Galla");
+      case "REGISTRATION_APPROVED" -> new Rendered("Your Galla account is approved",
+          hi + "Good news: your request has been approved and you can sign in now with the email and password you registered with.\n\n"
+              + (v(vars, "trialDays").equals("0") ? "To start using Galla, open the Subscription page, choose monthly, quarterly or yearly, and pay by UPI. You can start as soon as the payment is confirmed."
+                  : "You have a free trial of " + v(vars, "trialDays") + " days, starting today. No payment is needed until it ends.") + foot);
+      case "REGISTRATION_REJECTED" -> new Rendered("Your Galla request was not approved",
+          hi + "We could not approve your request.\nReason: " + v(vars, "reason") + "\nIf you think this is a mistake, reply to this email or contact support." + foot);
       default -> throw new IllegalArgumentException("Unknown email template " + code);
     };
   }

@@ -38,6 +38,9 @@ class JdbcTenantAdminRepository implements TenantAdminRepository {
         .query((r, i) -> new Info(r.getObject("id", UUID.class), r.getString("name"), r.getString("status"), r.getString("contact_name"), r.getString("contact_email"), r.getString("contact_phone"),
             r.getObject("created_at", OffsetDateTime.class).toInstant(), r.getString("deactivated_reason"))).optional();
   }
+  @Override public boolean decide(UUID tenantId, String status, String note) {
+    return db.sql("UPDATE tenants SET status=:s, decided_at=now(), decision_note=:n, updated_at=now() WHERE id=:id").param("s", status).param("n", note).param("id", tenantId).update() == 1;
+  }
   @Override public List<OutletInfo> outlets(UUID tenantId) {
     return db.sql("SELECT id,name,timezone,status FROM outlets WHERE tenant_id=:t ORDER BY created_at").param("t", tenantId)
         .query((r, i) -> new OutletInfo(r.getObject("id", UUID.class), r.getString("name"), r.getString("timezone"), r.getString("status"))).list();

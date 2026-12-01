@@ -22,9 +22,10 @@ public class PlatformTenantController {
   public record UserActionBody(@NotBlank @Size(min = 3, max = 300) String reason) {}
   public record ChangePlanBody(@NotNull UUID planId, boolean immediate, @NotBlank @Size(min = 3, max = 300) String reason) {}
   public record GraceBody(@Min(0) @Max(60) int days, @NotBlank @Size(min = 3, max = 300) String reason) {}
-  public record InvoiceBody(@NotNull @Pattern(regexp = "MONTHLY|YEARLY") String cycle) {}
+  public record InvoiceBody(@NotNull @Pattern(regexp = "MONTHLY|QUARTERLY|YEARLY") String cycle) {}
   public record PaymentBody(@NotBlank @Pattern(regexp = "BANK_TRANSFER|UPI|CARD|CASH|OTHER") String method, @NotBlank @Pattern(regexp = "^\\d{1,8}(\\.\\d{1,2})?$") String amount,
       @Size(max = 80) String reference, @NotNull Instant receivedAt, @Size(max = 300) String notes) {}
+  public record ApproveBody(boolean startTrial, @Size(max = 300) String note) {}
   public record VoidBody(@NotBlank @Size(min = 3, max = 300) String reason) {}
 
   private static final String ADMIN = "hasRole('SUPER_ADMIN')";
@@ -36,6 +37,8 @@ public class PlatformTenantController {
   PlatformTenantService.Onboarded onboard(@Valid @RequestBody OnboardBody b) {
     return tenants.onboard(me(), new PlatformTenantService.OnboardRequest(b.restaurantName(), b.ownerName(), b.ownerEmail(), b.ownerPhone(), b.planId(), b.outletName(), b.timezone()));
   }
+  @PostMapping("/tenants/{id}/approve") @PreAuthorize(ADMIN) void approve(@PathVariable UUID id, @Valid @RequestBody ApproveBody b) { tenants.approve(me(), id, b.startTrial(), b.note()); }
+  @PostMapping("/tenants/{id}/reject") @PreAuthorize(ADMIN) void reject(@PathVariable UUID id, @Valid @RequestBody UserActionBody b) { tenants.reject(me(), id, b.reason()); }
   @GetMapping("/tenants/{id}") @PreAuthorize(ADMIN) Map<String, Object> detail(@PathVariable UUID id) { return tenants.detail(id); }
   @GetMapping("/tenants/{id}/users") @PreAuthorize(ADMIN) List<UserRepository.Member> users(@PathVariable UUID id) { return tenants.users(id); }
   @PostMapping("/tenants/{id}/users/{userId}/disable") @PreAuthorize(ADMIN) void disable(@PathVariable UUID id, @PathVariable UUID userId, @Valid @RequestBody UserActionBody b) { tenants.setUserActive(me(), id, userId, false, b.reason()); }

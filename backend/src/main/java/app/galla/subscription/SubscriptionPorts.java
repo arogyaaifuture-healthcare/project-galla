@@ -16,10 +16,11 @@ public final class SubscriptionPorts {
     Optional<Plan> findById(UUID id);
     List<Plan> allPlans();
     List<Plan> activePlans();
-    Plan create(String code, String name, BigDecimal monthly, BigDecimal yearly, int trialDays, int maxUsers, int maxOutlets, java.util.Map<String, Integer> roleLimits, java.util.Map<String, Boolean> features);
-    Optional<Plan> update(UUID id, String name, BigDecimal monthly, BigDecimal yearly, Integer trialDays, Integer maxUsers, Integer maxOutlets, Boolean active, java.util.Map<String, Integer> roleLimits, java.util.Map<String, Boolean> features);
+    Plan create(String code, String name, BigDecimal monthly, BigDecimal quarterly, BigDecimal yearly, int trialDays, int maxUsers, int maxOutlets, java.util.Map<String, Integer> roleLimits, java.util.Map<String, Boolean> features);
+    Optional<Plan> update(UUID id, String name, BigDecimal monthly, BigDecimal quarterly, BigDecimal yearly, Integer trialDays, Integer maxUsers, Integer maxOutlets, Boolean active, java.util.Map<String, Integer> roleLimits, java.util.Map<String, Boolean> features);
   }
   public interface SubscriptionRepository {
+    /** A null trial end creates the subscription locked (SUSPENDED) until the first payment. */
     void create(UUID tenantId, Plan plan, Instant trialEndsAt, int graceDays);
     Optional<Sub> findByTenant(UUID tenantId, boolean lock);
     void activate(UUID id, String cycle, BigDecimal price, Instant anchor, int periodNumber, Instant start, Instant end);

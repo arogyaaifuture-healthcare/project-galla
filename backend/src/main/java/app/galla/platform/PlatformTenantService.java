@@ -6,6 +6,7 @@ import app.galla.auth.RefreshTokens;
 import app.galla.common.ApiException;
 import app.galla.notify.NotificationService;
 import app.galla.subscription.PlanLimits;
+import app.galla.subscription.SubscriptionService;
 import app.galla.subscription.SubscriptionModels.Plan;
 import app.galla.subscription.SubscriptionPolicy;
 import app.galla.subscription.SubscriptionPorts.PlanRepository;
@@ -39,12 +40,35 @@ public class PlatformTenantService {
 
   private final TenantAdminRepository tenants; private final UserRepository users; private final SubscriptionRepository subs; private final PlanRepository plans;
   private final PlatformSettings settings; private final PlanLimits limits; private final RefreshTokens sessions; private final PasswordEncoder encoder;
-  private final AuditLog audit; private final NotificationService notifications; private final Clock clock;
+  private final AuditLog audit; private final NotificationService notifications; private final Clock clock; private final SubscriptionService subscriptions;
 
   PlatformTenantService(TenantAdminRepository tenants, UserRepository users, SubscriptionRepository subs, PlanRepository plans, PlatformSettings settings, PlanLimits limits,
-      RefreshTokens sessions, PasswordEncoder encoder, AuditLog audit, NotificationService notifications, Clock clock) {
+      RefreshTokens sessions, PasswordEncoder encoder, AuditLog audit, NotificationService notifications, Clock clock, SubscriptionService subscriptions) {
+    this.subscriptions = subscriptions;
     this.tenants = tenants; this.users = users; this.subs = subs; this.plans = plans; this.settings = settings; this.limits = limits; this.sessions = sessions;
     this.encoder = encoder; this.audit = audit; this.notifications = notifications; this.clock = clock;
+  }
+
+  /** A restaurant that registered itself becomes usable: with the free trial, or locked until it pays when the super admin chooses no trial. A rejected request may be approved later. */
+  @Transactional public void approve(UUID adminId, UUID tenantId, boolean startTrial, String note) {
+    var t = tenants.find(tenantId).orElseThrow(() -> ApiException.notFound("Restaurant"));
+    if (!"PENDING_APPROVAL".equals(t.status()) && !"REJECTED".equals(t.status())) throw ApiException.conflict("NOT_PENDING", "This restaurant is not waiting for approval");
+    String clean = note == null || note.isBlank() ? null : note.trim();
+    int trialDays = 0;
+    if (startTrial) { subscriptions.startTrial(tenantId); trialDays = plans.findDefaultActive().map(Plan::trialDays).orElse(0); }
+    else subscriptions.startWithoutTrial(tenantId);
+    tenants.decide(tenantId, "ACTIVE", clean);
+    audit.record(AuditEvent.platformUser(tenantId, adminId, "TENANT_APPROVED", "tenant", tenantId, Map.of("trial", startTrial), clean));
+    notifications.emailOwners(tenantId, "REGISTRATION_APPROVED", Map.of("trialDays", String.valueOf(trialDays)), "approved:" + tenantId);
+  }
+
+  @Transactional public void reject(UUID adminId, UUID tenantId, String reason) {
+    requireReason(reason);
+    var t = tenants.find(tenantId).orElseThrow(() -> ApiException.notFound("Restaurant"));
+    if (!"PENDING_APPROVAL".equals(t.status())) throw ApiException.conflict("NOT_PENDING", "This restaurant is not waiting for approval");
+    tenants.decide(tenantId, "REJECTED", reason.trim());
+    audit.record(AuditEvent.platformUser(tenantId, adminId, "TENANT_REJECTED", "tenant", tenantId, Map.of(), reason.trim()));
+    notifications.emailOwners(tenantId, "REGISTRATION_REJECTED", Map.of("reason", reason.trim()), "rejected:" + tenantId);
   }
 
   static String temporaryPassword() {

@@ -15,6 +15,8 @@ public interface TenantAdminRepository {
   /** The first OWNER, who must change the password at first sign-in. */
   UUID createOwner(UUID tenantId, String name, String email, String phone, String passwordHash);
   Optional<Info> find(UUID tenantId);
+  /** Records the super admin's decision on a registration: sets the status (ACTIVE or REJECTED) and when and why. */
+  boolean decide(UUID tenantId, String status, String note);
   List<OutletInfo> outlets(UUID tenantId);
   Map<String, Integer> activeUsersByRole(UUID tenantId);
 }

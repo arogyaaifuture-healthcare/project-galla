@@ -9,6 +9,7 @@ export default function Login({ onSession, onPlatform }: { onSession: (s: Sessio
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [fields, setFields] = useState<Record<string, string>>({})
+  const [pending, setPending] = useState<string | null>(null)
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -17,8 +18,9 @@ export default function Login({ onSession, onPlatform }: { onSession: (s: Sessio
     try {
       const s = mode === 'login'
         ? await api<Session>('/auth/login', { method: 'POST', body: JSON.stringify({ email: f.get('email'), password: f.get('password'), role }) })
-        : await api<Session>('/auth/register', { method: 'POST', body: JSON.stringify({ restaurantName: f.get('restaurantName'), ownerName: f.get('ownerName'), email: f.get('email'), password: f.get('password') }) })
-      onSession(s)
+        : await api<Session | { status: string; message: string }>('/auth/register', { method: 'POST', body: JSON.stringify({ restaurantName: f.get('restaurantName'), ownerName: f.get('ownerName'), email: f.get('email'), password: f.get('password') }) })
+      if ('accessToken' in s) onSession(s)
+      else setPending(s.message)       // the super admin has to approve the restaurant first; nobody is signed in
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message)
@@ -27,10 +29,16 @@ export default function Login({ onSession, onPlatform }: { onSession: (s: Sessio
     } finally { setBusy(false) }
   }
 
+  if (pending) return (
+    <section className="panel login stack" role="status" aria-label="Request received">
+      <h2>Request received</h2><p>{pending}</p>
+      <button type="button" className="btn" onClick={() => { setPending(null); setMode('login') }}>Back to sign in</button>
+    </section>)
+
   return (
     <form className="panel login" onSubmit={submit} aria-label={mode === 'login' ? 'Sign in' : 'Create account'} noValidate>
       <h1>Galla</h1>
-      <p className="muted">{mode === 'login' ? 'Restaurant billing that stays fast.' : 'Start your free trial. No card needed.'}</p>
+      <p className="muted">{mode === 'login' ? 'Restaurant billing that stays fast.' : 'Ask for your account. We approve new restaurants personally and email you.'}</p>
       {error && <div role="alert" className="alert">{error}</div>}
       {mode === 'login' && (
         <label>Sign in as

@@ -12,6 +12,7 @@ abstract class IntegrationBase {
     r.add("galla.jwt.platform-secret", () -> "platform-secret-platform-secret-654321");
     r.add("springdoc.api-docs.enabled", () -> "true");
     r.add("galla.jobs.enabled", () -> "false");
+    r.add("galla.registration.requires-approval", () -> "false");   // most tests register and use the restaurant at once; ApprovalFlowTest turns approval on through the platform setting
     r.add("galla.totp.key", () -> "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=");
     r.add("galla.bootstrap.admin-email", () -> "root@galla.test");
     r.add("galla.bootstrap.admin-password", () -> "super-admin-pass-1");

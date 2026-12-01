@@ -11,7 +11,7 @@ const browser = await chromium.launch()
 const errors = []
 const watch = (page, who) => {
   page.on('pageerror', (e) => errors.push(`${who}: ${e}`))
-  page.on('console', (m) => { if (m.type() === 'error' && !/status of (401|402|422)/.test(m.text())) errors.push(`${who}: ${m.text()}`) })
+  page.on('console', (m) => { if (m.type() === 'error' && !/status of (401|402|403|422)/.test(m.text())) errors.push(`${who}: ${m.text()}`) })
 }
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 const totp = (secret, stepNo) => { // RFC 6238, independent of the backend implementation
@@ -42,13 +42,26 @@ const expectText = async (page, text, t = 15000) => page.getByText(text, { exact
 const owner = await browser.newPage({ viewport: { width: 1100, height: 800 } }); watch(owner, 'restaurant')
 const admin = await (await browser.newContext({ viewport: { width: 1100, height: 800 } })).newPage(); watch(admin, 'platform')
 
-// 1. register -> trial
+// 1. register -> waits for the super admin -> approved -> trial
 await owner.goto(BASE)
 await owner.getByRole('button', { name: /Create an account/ }).click()
 await owner.getByLabel('Restaurant name').fill('Spice Hub'); await owner.getByLabel('Your name').fill('Asha')
 await owner.getByLabel('Email').fill(email); await owner.getByLabel('Password').fill(PW)
 await owner.getByRole('button', { name: 'Create account' }).click()
-await expectText(owner, 'Free trial: 30 days left'); step('register starts a 30-day trial')
+await expectText(owner, 'Request received'); await expectText(owner, 'as soon as your account is approved')
+step('a new restaurant waits for approval and is not signed in')
+await owner.getByRole('button', { name: 'Back to sign in' }).click()
+await owner.getByLabel('Email').fill(email); await owner.getByLabel('Password').fill(PW); await owner.getByRole('button', { name: 'Sign in', exact: true }).click()
+await expectText(owner, 'waiting for approval'); step('a pending restaurant cannot sign in')
+if (Number(sql(`select count(*) from notification_outbox where template_code='REGISTRATION_ADMIN_ALERT' and payload->>'email'='${email}'`)) !== 1) errors.push('the super admin was not told about the new request')
+await admin.goto(BASE); await platformCodeLogin(admin)
+await admin.getByRole('button', { name: 'Overview' }).click(); await expectText(admin, 'waiting for your approval')
+await admin.getByRole('button', { name: 'Restaurants' }).click()
+await admin.getByRole('button', { name: 'Approve Spice Hub' }).click(); await admin.getByRole('button', { name: 'Approve and email them' }).click()
+await admin.getByRole('button', { name: 'Approve Spice Hub' }).waitFor({ state: 'detached' })
+if (Number(sql(`select count(*) from notification_outbox where template_code='REGISTRATION_APPROVED' and recipient='${email}'`)) !== 1) errors.push('the approval email was not queued')
+await owner.getByLabel('Email').fill(email); await owner.getByLabel('Password').fill(PW); await owner.getByRole('button', { name: 'Sign in', exact: true }).click()
+await expectText(owner, 'Free trial: 30 days left'); step('after approval the restaurant signs in with a 30-day trial')
 
 // 2. menu
 await owner.getByRole('button', { name: 'Menu', exact: true }).click()
@@ -61,7 +74,6 @@ await expectText(owner, '₹120.50'); await owner.screenshot({ path: 'shots/1-me
 await owner.getByRole('button', { name: 'Activity' }).click(); await expectText(owner, 'Menu item created'); step('activity log records actions')
 
 // 4. super admin sets UPI id and price
-await admin.goto(BASE); await platformCodeLogin(admin)
 await admin.getByRole('button', { name: 'Settings' }).click()
 await admin.getByLabel(/Your UPI ID/).fill('galla@okbank'); await admin.getByLabel(/Name shown in the UPI app/).fill('Galla Tech'); await admin.getByRole('button', { name: 'Save' }).click(); await expectText(admin, 'Saved.')
 await admin.getByRole('button', { name: 'Plans' }).click()
@@ -75,7 +87,7 @@ await owner.getByLabel('Email').fill(email); await owner.getByLabel('Password').
 await expectText(owner, 'Subscription ended'); step('after the trial the restaurant is locked')
 
 // 6. restaurant pays by UPI QR
-await owner.getByRole('button', { name: 'Pay now' }).click()
+await owner.getByRole('radio', { name: /Quarterly/ }).waitFor(); await owner.getByRole('button', { name: 'Pay now' }).click()
 await owner.getByAltText('UPI payment QR code').waitFor(); await expectText(owner, '₹500.00')
 await owner.screenshot({ path: 'shots/2-pay.png' })
 await owner.getByLabel(/UTR/).fill('412345678901'); await owner.getByRole('button', { name: 'I have paid' }).click(); await expectText(owner, 'received'); step('restaurant sees the QR and submits the UTR')
@@ -260,7 +272,9 @@ step('scenario 13: double-clicking Generate bill and Record payment creates exac
 
 // 14. another restaurant cannot see or touch these records
 const other = `other${stamp}@e2e.test`
+sql("insert into platform_settings(key,value) values ('registration_requires_approval','false') on conflict (key) do update set value='false'")   // this tenant only needs to exist for the cross-tenant check
 const reg = await call()('POST', '/auth/register', { restaurantName: 'Other Place', ownerName: 'Om', email: other, password: PW }); must(reg.s === 200, `register ${reg.s}`)
+sql("update platform_settings set value='true' where key='registration_requires_approval'")
 const X = call(reg.j.accessToken)
 for (const [m, path] of [['GET', `/orders/${o2.order}`], ['GET', `/orders/${o2.order}/bills`], ['GET', `/bills/${b2.j.id}`], ['POST', `/bills/${b6.j.id}/payments`], ['POST', `/bills/${b6.j.id}/void`], ['POST', `/orders/${o2.order}/cancel`]]) {
   const r = await X(m, path, m === 'POST' ? (path.endsWith('payments') ? { method: 'CASH', amount: '1.00' } : { reason: 'Not mine at all' }) : undefined); must(r.s === 404, `${m} ${path} gave ${r.s}, expected 404`)

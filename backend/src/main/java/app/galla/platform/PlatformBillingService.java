@@ -24,9 +24,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class PlatformBillingService {
   private final ClaimRepository claims; private final InvoiceRepository invoices; private final SubscriptionRepository subs; private final PlanRepository plans;
   private final app.galla.help.PlatformHelpService help; private final PlatformSettings settings; private final AuditLog audit; private final Clock clock; private final NotificationService notifications;
+  private final app.galla.subscription.RegistrationPolicy registration;
   private static final java.time.format.DateTimeFormatter DAY = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy").withZone(java.time.ZoneId.of("Asia/Kolkata"));
-  PlatformBillingService(ClaimRepository claims, InvoiceRepository invoices, SubscriptionRepository subs, PlanRepository plans, PlatformSettings settings, AuditLog audit, Clock clock, NotificationService notifications, app.galla.help.PlatformHelpService help) {
-    this.notifications = notifications; this.help = help;
+  PlatformBillingService(ClaimRepository claims, InvoiceRepository invoices, SubscriptionRepository subs, PlanRepository plans, PlatformSettings settings, AuditLog audit, Clock clock, NotificationService notifications, app.galla.help.PlatformHelpService help, app.galla.subscription.RegistrationPolicy registration) {
+    this.notifications = notifications; this.help = help; this.registration = registration;
     this.claims = claims; this.invoices = invoices; this.subs = subs; this.plans = plans; this.settings = settings; this.audit = audit; this.clock = clock;
   }
 
@@ -88,8 +89,12 @@ public class PlatformBillingService {
   }
 
   // ---- settings
-  private static final Set<String> EDITABLE = Set.of("upi_vpa", "upi_payee_name", "expired_access_mode", "default_grace_days", "invoice_tax_percent", "invoice_tax_label", "invoice_lead_days");
-  public Map<String, String> settings() { return settings.allSettings(); }
+  private static final Set<String> EDITABLE = Set.of("upi_vpa", "upi_payee_name", "expired_access_mode", "default_grace_days", "invoice_tax_percent", "invoice_tax_label", "invoice_lead_days", "registration_requires_approval");
+  public Map<String, String> settings() {
+    var m = new java.util.LinkedHashMap<>(settings.allSettings());
+    m.putIfAbsent(app.galla.subscription.RegistrationPolicy.KEY, String.valueOf(registration.requiresApproval()));
+    return m;
+  }
   @Transactional public Map<String, String> updateSettings(UUID adminId, Map<String, String> in) {
     for (var e : in.entrySet()) {
       if (!EDITABLE.contains(e.getKey())) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_FAILED", "Unknown setting " + e.getKey());
@@ -97,12 +102,13 @@ public class PlatformBillingService {
       settings.put(e.getKey(), v);
     }
     audit.record(AuditEvent.platformUser(null, adminId, "PLATFORM_SETTINGS_CHANGED", "platform_settings", "settings", Map.copyOf(in), null));
-    return settings.allSettings();
+    return settings();
   }
   private static void validate(String k, String v) {
     boolean ok = switch (k) {
       case "upi_vpa" -> UpiLink.VPA.matcher(v).matches();
       case "upi_payee_name" -> v.length() >= 2 && v.length() <= 60 && v.matches("^[\\p{L}0-9 .&'-]+$");
+      case "registration_requires_approval" -> v.equals("true") || v.equals("false");
       case "expired_access_mode" -> v.equals("LOCKED") || v.equals("READ_ONLY");
       case "default_grace_days", "invoice_lead_days" -> v.matches("^\\d{1,2}$") && Integer.parseInt(v) <= 60;
       case "invoice_tax_percent" -> v.matches("^\\d{1,3}(\\.\\d{1,2})?$") && new BigDecimal(v).compareTo(BigDecimal.valueOf(100)) <= 0;
@@ -113,20 +119,20 @@ public class PlatformBillingService {
 
   // ---- plans and restaurants
   public List<Plan> plans() { return plans.allPlans(); }
-  @Transactional public Plan createPlan(UUID adminId, String code, String name, String monthly, String yearly, int trial, int users, int outlets, Map<String, Integer> roleLimits, Map<String, Boolean> features) {
+  @Transactional public Plan createPlan(UUID adminId, String code, String name, String monthly, String quarterly, String yearly, int trial, int users, int outlets, Map<String, Integer> roleLimits, Map<String, Boolean> features) {
     validateLimits(roleLimits, features);
-    BigDecimal m = new BigDecimal(monthly), y = new BigDecimal(yearly);
+    BigDecimal m = new BigDecimal(monthly), y = new BigDecimal(yearly), q = quarterly == null || quarterly.isBlank() ? BigDecimal.ZERO : new BigDecimal(quarterly);
     if (m.signum() <= 0 || y.signum() <= 0) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_FAILED", "Prices must be above zero");
     if (plans.allPlans().stream().anyMatch(p -> p.code().equalsIgnoreCase(code))) throw ApiException.conflict("PLAN_CODE_TAKEN", "A plan with this code already exists");
-    var p = plans.create(code.toUpperCase(), name.trim(), m, y, trial, users, outlets, roleLimits == null ? Map.of() : roleLimits, features == null ? Map.of() : features);
+    var p = plans.create(code.toUpperCase(), name.trim(), m, q, y, trial, users, outlets, roleLimits == null ? Map.of() : roleLimits, features == null ? Map.of() : features);
     audit.record(AuditEvent.platformUser(null, adminId, "PLAN_CREATED", "plan", p.id(), Map.of("code", p.code()), null));
     return p;
   }
-  @Transactional public Plan updatePlan(UUID adminId, UUID id, String name, String monthly, String yearly, Integer trial, Integer users, Integer outlets, Boolean active, Map<String, Integer> roleLimits, Map<String, Boolean> features) {
+  @Transactional public Plan updatePlan(UUID adminId, UUID id, String name, String monthly, String quarterly, String yearly, Integer trial, Integer users, Integer outlets, Boolean active, Map<String, Integer> roleLimits, Map<String, Boolean> features) {
     validateLimits(roleLimits, features);
-    BigDecimal m = monthly == null ? null : new BigDecimal(monthly), y = yearly == null ? null : new BigDecimal(yearly);
-    var p = plans.update(id, name, m, y, trial, users, outlets, active, roleLimits, features).orElseThrow(() -> ApiException.notFound("Plan"));
-    audit.record(AuditEvent.platformUser(null, adminId, "PLAN_UPDATED", "plan", id, Map.of("monthly", p.priceMonthly().toPlainString(), "yearly", p.priceYearly().toPlainString()), null));
+    BigDecimal m = monthly == null ? null : new BigDecimal(monthly), y = yearly == null ? null : new BigDecimal(yearly), q = quarterly == null ? null : new BigDecimal(quarterly);
+    var p = plans.update(id, name, m, q, y, trial, users, outlets, active, roleLimits, features).orElseThrow(() -> ApiException.notFound("Plan"));
+    audit.record(AuditEvent.platformUser(null, adminId, "PLAN_UPDATED", "plan", id, Map.of("monthly", p.priceMonthly().toPlainString(), "quarterly", p.priceQuarterly().toPlainString(), "yearly", p.priceYearly().toPlainString()), null));
     return p;
   }
   private static final Set<String> ROLES = Set.of("OWNER", "MANAGER", "CASHIER", "CAPTAIN", "KITCHEN", "RIDER", "INVENTORY", "ACCOUNTANT");
@@ -140,7 +146,8 @@ public class PlatformBillingService {
     String needle = q == null ? "" : q.trim().toLowerCase();
     return allRestaurants().stream()
         .filter(r -> needle.isEmpty() || String.valueOf(r.get("name")).toLowerCase().contains(needle) || String.valueOf(r.get("email")).toLowerCase().contains(needle))
-        .filter(r -> status == null || status.isBlank() || ("SUSPENDED_BY_ADMIN".equals(status) ? "SUSPENDED".equals(r.get("tenantStatus")) : status.equals(String.valueOf(r.get("effectiveStatus")))))
+        .filter(r -> status == null || status.isBlank() || ("SUSPENDED_BY_ADMIN".equals(status) ? "SUSPENDED".equals(r.get("tenantStatus"))
+            : "PENDING_APPROVAL".equals(status) || "REJECTED".equals(status) ? status.equals(r.get("tenantStatus")) : status.equals(String.valueOf(r.get("effectiveStatus")))))
         .toList();
   }
   public List<Map<String, Object>> restaurants() { return restaurants(null, null); }
@@ -186,14 +193,16 @@ public class PlatformBillingService {
   /** Headline numbers for the platform home screen. */
   public Map<String, Object> dashboard() {
     var counts = new java.util.TreeMap<String, Integer>();
-    int suspendedByAdmin = 0;
+    int suspendedByAdmin = 0, pendingApproval = 0;
     for (var r : allRestaurants()) {
+      if ("PENDING_APPROVAL".equals(r.get("tenantStatus"))) { pendingApproval++; continue; }
+      if ("REJECTED".equals(r.get("tenantStatus"))) continue;
       if ("SUSPENDED".equals(r.get("tenantStatus"))) { suspendedByAdmin++; continue; }
       counts.merge(String.valueOf(r.getOrDefault("effectiveStatus", "NO_SUBSCRIPTION")), 1, Integer::sum);
     }
     var monthStart = clock.instant().atZone(java.time.ZoneOffset.UTC).withDayOfMonth(1).toLocalDate().atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
     var m = new java.util.LinkedHashMap<String, Object>();
-    m.put("restaurantsByStatus", counts); m.put("suspendedByAdmin", suspendedByAdmin);
+    m.put("restaurantsByStatus", counts); m.put("suspendedByAdmin", suspendedByAdmin); m.put("pendingApproval", pendingApproval);
     m.put("pendingPayments", claims.list("PENDING").size());
     m.put("collectedThisMonth", invoices.paidTotalSince(monthStart).toPlainString());
     var soon = clock.instant().plus(java.time.Duration.ofDays(7));

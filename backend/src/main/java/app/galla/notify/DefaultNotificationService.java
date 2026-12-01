@@ -15,7 +15,16 @@ class DefaultNotificationService implements NotificationService {
   static final int MAX_ATTEMPTS = 5;
   private static final Logger log = LoggerFactory.getLogger(DefaultNotificationService.class);
   private final OutboxRepository outbox; private final UserRepository users; private final EmailSender sender; private final Clock clock; private final String url;
-  DefaultNotificationService(OutboxRepository outbox, UserRepository users, EmailSender sender, Clock clock, @Value("${galla.public-url}") String url) { this.outbox = outbox; this.users = users; this.sender = sender; this.clock = clock; this.url = url; }
+  private final app.galla.platform.PlatformUserRepository platformUsers;
+  DefaultNotificationService(OutboxRepository outbox, UserRepository users, EmailSender sender, Clock clock, @Value("${galla.public-url}") String url, app.galla.platform.PlatformUserRepository platformUsers) { this.outbox = outbox; this.users = users; this.sender = sender; this.clock = clock; this.url = url; this.platformUsers = platformUsers; }
+
+  @Override public int emailPlatformAdmins(UUID tenantId, String template, Map<String, String> vars, String dedupeBase) {
+    var all = new HashMap<>(vars); all.putIfAbsent("restaurant", outbox.tenantName(tenantId)); all.putIfAbsent("url", url);
+    int n = 0;
+    for (var admin : platformUsers.list())
+      if ("SUPER_ADMIN".equals(admin.role()) && "ACTIVE".equals(admin.status()) && outbox.enqueueEmail(tenantId, admin.email(), template, all, dedupeBase + ":" + admin.email().toLowerCase())) n++;
+    return n;
+  }
 
   @Override public int emailOwners(UUID tenantId, String template, Map<String, String> vars, String dedupeBase) {
     var all = new HashMap<>(vars); all.putIfAbsent("restaurant", outbox.tenantName(tenantId)); all.putIfAbsent("url", url);

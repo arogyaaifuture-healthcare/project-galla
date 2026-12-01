@@ -148,6 +148,10 @@ Set these for stage and prod: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `GALLA_PUBLIC_
 
 All of the above run automatically on every pull request (`.github/workflows/ci.yml`).
 
+## Put it on the internet (galla.co.in on Cloudflare)
+
+See [`docs/DEPLOY_CLOUDFLARE.md`](docs/DEPLOY_CLOUDFLARE.md): the web app goes on Cloudflare Pages, the API and PostgreSQL on a container host.
+
 ## Troubleshooting
 
 | Symptom | Fix |

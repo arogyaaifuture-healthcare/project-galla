@@ -1,0 +1,5 @@
+# Cloudflare Pages project for the Galla web app (galla.co.in). Build: `npm ci && npm run build`, output: dist.
+name = "galla"
+compatibility_date = "2025-01-01"
+pages_build_output_dir = "dist"
+# API_ORIGIN (the address of the running Galla API) is set in the Cloudflare dashboard, not here, so it is never committed.

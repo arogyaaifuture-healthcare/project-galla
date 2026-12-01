@@ -124,6 +124,14 @@ Set these for stage and prod: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `GALLA_PUBLIC_
 6. Restaurant → **Help** → raise a ticket; super admin → **Tickets** → reply (internal notes stay hidden from the restaurant). **Feedback** shows ratings. (**Support** is the separate, view-only look into a restaurant that allowed access under Settings.)
 7. Super admin → **Security** → turn on two-factor sign-in (any authenticator app) and save the recovery codes.
 
+8. **Billing core (POS)** — sign in as the owner and do this once:
+   1. **Setup** → add a tax profile (e.g. *GST 5%*), a kitchen station (e.g. *Tandoor*), an area (*Hall*) and a table (*T1*). Under **Billing settings** choose whether menu prices include tax, the round-off mode, an optional service charge, and the **cashier discount limit** (a cashier needs a manager's approval above it).
+   2. **Menu tools** → give each item a tax profile and a station; add sizes (variants) and modifier groups; or import many items from CSV (a dry run shows per-row errors, and a file with any bad row is rejected whole).
+   3. **Settings** → *Approval PIN* → set a 4–8 digit PIN. A manager's PIN approves discounts, cancelling an item already sent to the kitchen, and voiding. Five wrong PINs lock it for 30 seconds.
+   4. **Tables** → open a table → pick items → **Send to kitchen** (one KOT per station) → **Bill** → *Generate* → enter cash or split between modes → *Record payment*. Change due is shown for cash. The table is free again once the bill is paid.
+   5. A bill can be **voided** with a reason (manager before any payment, owner after). Bill numbers are gapless and a voided number is never reused. An unsent order can be cancelled; orders can be transferred to another table or merged.
+   6. The bill sheet has a **Print** button (browser print, 80 mm friendly). Real thermal printers, WhatsApp and UPI collection at the table are not part of this release.
+
 **Emails** (trial reminders, welcome, payment confirmations): with no mail server configured they are written to the API log instead of being sent. To send real mail set `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, and `GALLA_MAIL_FROM`.
 
 ---
@@ -153,6 +161,8 @@ All of the above run automatically on every pull request (`.github/workflows/ci.
 
 ## Status
 
-See the pull-request history for what has landed. Phase 0 (foundations) and Phase 1S (accounts, subscription, platform console, support) are covered by automated tests; the Phase 1 billing core (tax, orders/KOT, bill calculation, payments, POS screens) is being built next.
+See the pull-request history for what has landed. Phase 0 (foundations) and Phase 1S (accounts, subscription, platform console, support) are covered by automated tests; the Phase 1 billing core (tax profiles, stations, tables, orders and KOT, bill calculation, split and cash payments, override PIN, void, CSV menu import, POS screens) is built and covered by backend, frontend and browser tests. Phase 2 has not been started.
 
-Not verifiable in automated tests, and so checked by hand: scanning the UPI QR with a real UPI app, the 3D hero on a real GPU, sending through a real SMTP provider.
+Known limits: UPI collection for a restaurant's own customers is not enabled yet (the API answers `UPI_NOT_ENABLED`); sign-in codes are written to the API log only in the `local` profile.
+
+Not verifiable in automated tests, and so checked by hand: printing on a real printer, scanning the UPI QR with a real UPI app, the 3D hero on a real GPU, sending through a real SMTP provider.

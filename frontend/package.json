@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",
+    "decimal.js": "^10.6.0",
     "dexie": "^4.4.7",
     "framer-motion": "^14.14.0",
     "qrcode": "^1.5.4",

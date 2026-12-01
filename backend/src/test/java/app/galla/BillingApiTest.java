@@ -1,0 +1,185 @@
+package app.galla;
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import app.galla.override.OverrideService;
+
+class BillingApiTest extends TenantApiBase {
+  @Autowired OverrideService override;
+
+  record Fx(Acct a, UUID tax, UUID itemA, UUID itemB, UUID plain, UUID table) {}
+
+  Fx fixture() throws Exception {
+    var a = register();
+    var tax = id(post(a, "/api/v1/tax-profiles", Map.of("name", "T5", "components", List.of(Map.of("name", "CGST", "ratePercent", "2.5"), Map.of("name", "SGST", "ratePercent", "2.5")))).andExpect(status().isCreated()));
+    var cat = id(post(a, "/api/v1/menu/categories", Map.of("outletId", a.outlet(), "name", "Mains")).andExpect(status().isCreated()));
+    var area = id(post(a, "/api/v1/floor/areas", Map.of("outletId", a.outlet(), "name", "Hall")).andExpect(status().isCreated()));
+    var table = id(post(a, "/api/v1/floor/tables", Map.of("outletId", a.outlet(), "areaId", area, "name", "T1")).andExpect(status().isCreated()));
+    var itemA = item(a, cat, "Item A", "100.00", tax); var itemB = item(a, cat, "Item B", "150.00", tax); var plain = item(a, cat, "Water", "20.00", null);
+    jdbc.update("update outlets set prices_include_tax=false, round_off_mode='NEAREST_1', service_charge_percent=0, cashier_discount_limit_percent=5 where id=?", a.outlet());
+    return new Fx(a, tax, itemA, itemB, plain, table);
+  }
+  UUID item(Acct a, UUID cat, String name, String price, UUID tax) throws Exception {
+    var id = id(post(a, "/api/v1/menu/items", Map.of("outletId", a.outlet(), "categoryId", cat, "name", name, "basePrice", price)).andExpect(status().isCreated()));
+    if (tax != null) jdbc.update("update menu_items set tax_profile_id=? where id=?", tax, id);
+    return id;
+  }
+  UUID takeaway(Acct a) throws Exception { return id(post(a, "/api/v1/orders", Map.of("outletId", a.outlet(), "orderType", "TAKEAWAY")).andExpect(status().isCreated())); }
+  void add(Acct a, UUID order, UUID item, String qty) throws Exception { post(a, "/api/v1/orders/" + order + "/items", Map.of("menuItemId", item, "quantity", qty)).andExpect(status().isCreated()); }
+  UUID v1Order(Fx f) throws Exception { var o = takeaway(f.a()); add(f.a(), o, f.itemA(), "2"); add(f.a(), o, f.itemB(), "1"); return o; }
+  String lineId(Acct a, UUID order, int i) throws Exception { return body(get(a, "/api/v1/orders/" + order).andReturn()).at("/items/" + i + "/id").asText(); }
+  Map<String, Object> disc10() { return Map.of("discountType", "PERCENT", "discountValue", "10", "discountReason", "Regular guest"); }
+
+  @Test void previewMatchesGoldenVectorV1() throws Exception {
+    var f = fixture(); var o = v1Order(f);
+    post(f.a(), "/api/v1/orders/" + o + "/bills/preview", disc10()).andExpect(status().isOk()).andExpect(jsonPath("$.subtotal").value("350.00")).andExpect(jsonPath("$.discountTotal").value("35.00"))
+        .andExpect(jsonPath("$.taxTotal").value("15.76")).andExpect(jsonPath("$.totalBeforeRoundOff").value("330.76")).andExpect(jsonPath("$.roundOff").value("0.24")).andExpect(jsonPath("$.grandTotal").value("331.00"))
+        .andExpect(jsonPath("$.lines", hasSize(2))).andExpect(jsonPath("$.taxSummary", hasSize(2))).andExpect(jsonPath("$.taxSummary[0].name").value("CGST")).andExpect(jsonPath("$.taxSummary[0].amount").value("7.88"));
+    assertEquals(0, jdbc.queryForObject("select count(*) from bills where order_id=?", Integer.class, o));     // preview stores nothing
+  }
+  @Test void generateStoresBillWithNumberAndMovesOrderToBilled() throws Exception {
+    var f = fixture(); var o = v1Order(f);
+    var year = jdbc.queryForObject("select extract(year from now() at time zone (select timezone from outlets where id=?))::int", Integer.class, f.a().outlet());
+    post(f.a(), "/api/v1/orders/" + o + "/bills", disc10()).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("GENERATED")).andExpect(jsonPath("$.grandTotal").value("331.00"))
+        .andExpect(jsonPath("$.billNumber", matchesPattern("B-\\d{4}(-\\d{2})?-000001"))).andExpect(jsonPath("$.remaining").value("331.00")).andExpect(jsonPath("$.lines", hasSize(2)))
+        .andExpect(jsonPath("$.lines[1].taxes", hasSize(2))).andExpect(jsonPath("$.discountReason").value("Regular guest"));
+    get(f.a(), "/api/v1/orders/" + o).andExpect(jsonPath("$.order.status").value("BILLED"));
+    get(f.a(), "/api/v1/floor/tables?outletId=" + f.a().outlet()).andExpect(status().isOk());
+    post(f.a(), "/api/v1/orders/" + o + "/bills", Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NO_ITEMS_TO_BILL"));
+    assertNotNull(year);
+    var second = takeaway(f.a()); add(f.a(), second, f.plain(), "1");
+    post(f.a(), "/api/v1/orders/" + second + "/bills", Map.of()).andExpect(status().isCreated()).andExpect(jsonPath("$.billNumber", endsWith("-000002")));
+  }
+  @Test void discountRulesAndCashierLimit() throws Exception {
+    var f = fixture(); var o = v1Order(f); var cashier = staff(f.a(), "CASHIER");
+    override.setPin(f.a().tenant(), f.a().user(), "4821");
+    post(cashier, "/api/v1/orders/" + o + "/bills/preview", Map.of("discountType", "PERCENT", "discountValue", "10")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("DISCOUNT_REASON_REQUIRED"));
+    post(cashier, "/api/v1/orders/" + o + "/bills/preview", Map.of("discountType", "AMOUNT", "discountValue", "350.01", "discountReason", "x")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("DISCOUNT_EXCEEDS_SUBTOTAL"));
+    post(cashier, "/api/v1/orders/" + o + "/bills/preview", Map.of("discountType", "PERCENT", "discountValue", "0", "discountReason", "x")).andExpect(status().isUnprocessableEntity());
+    post(cashier, "/api/v1/orders/" + o + "/bills/preview", Map.of("discountType", "PERCENT")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("DISCOUNT_INCOMPLETE"));
+    post(cashier, "/api/v1/orders/" + o + "/bills", disc10()).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("OVERRIDE_REQUIRED"));
+    assertEquals(0, jdbc.queryForObject("select count(*) from bills where order_id=?", Integer.class, o));
+    var tok = body(post(cashier, "/api/v1/auth/override", Map.of("outletId", f.a().outlet(), "pin", "4821")).andReturn()).get("overrideToken").asText();
+    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/orders/" + o + "/bills").header("Authorization", "Bearer " + cashier.token()).header("X-Override-Token", tok).header("Idempotency-Key", "t-" + UUID.randomUUID())
+        .contentType("application/json").content(json(disc10()))).andExpect(status().isCreated());
+    var o2 = takeaway(f.a()); add(f.a(), o2, f.itemA(), "1");
+    post(cashier, "/api/v1/orders/" + o2 + "/bills", Map.of("discountType", "PERCENT", "discountValue", "5", "discountReason", "Loyal")).andExpect(status().isCreated());   // exactly at the limit: allowed
+    var o3 = takeaway(f.a()); add(f.a(), o3, f.itemA(), "1");
+    post(f.a(), "/api/v1/orders/" + o3 + "/bills", Map.of("discountType", "PERCENT", "discountValue", "50", "discountReason", "Owner call")).andExpect(status().isCreated());   // owner: no limit
+  }
+  @Test void inclusiveTaxAndServiceChargeFromOutletSettings() throws Exception {
+    var f = fixture();
+    jdbc.update("update outlets set prices_include_tax=true, service_charge_percent=10, service_charge_tax_profile_id=? where id=?", f.tax(), f.a().outlet());
+    var o = takeaway(f.a()); add(f.a(), o, f.plain(), "10");     // 200 untaxed item
+    post(f.a(), "/api/v1/orders/" + o + "/bills/preview", Map.of()).andExpect(jsonPath("$.serviceChargeTotal").value("20.00")).andExpect(jsonPath("$.grandTotal").value("220.00")).andExpect(jsonPath("$.lines", hasSize(2)));
+    jdbc.update("update outlets set prices_include_tax=false where id=?", f.a().outlet());
+    post(f.a(), "/api/v1/orders/" + o + "/bills/preview", Map.of()).andExpect(jsonPath("$.taxTotal").value("1.00")).andExpect(jsonPath("$.grandTotal").value("221.00"));      // golden V5
+  }
+  @Test void splitByItemsThenPayEachAndOrderBecomesPaid() throws Exception {
+    var f = fixture(); var o = v1Order(f);
+    var first = lineId(f.a(), o, 0); var second = lineId(f.a(), o, 1);
+    var b1 = id(post(f.a(), "/api/v1/orders/" + o + "/bills", Map.of("orderItemIds", List.of(first))).andExpect(status().isCreated()).andExpect(jsonPath("$.grandTotal").value("210.00")).andExpect(jsonPath("$.billNumber", endsWith("-000001"))));
+    get(f.a(), "/api/v1/orders/" + o).andExpect(jsonPath("$.order.status").value("OPEN"));        // one line still unbilled
+    post(f.a(), "/api/v1/orders/" + o + "/bills", Map.of("orderItemIds", List.of(first))).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ITEM_NOT_BILLABLE"));
+    var b2 = id(post(f.a(), "/api/v1/orders/" + o + "/bills", Map.of("orderItemIds", List.of(second))).andExpect(status().isCreated()).andExpect(jsonPath("$.billNumber", endsWith("-000002"))));
+    get(f.a(), "/api/v1/orders/" + o).andExpect(jsonPath("$.order.status").value("BILLED"));
+    get(f.a(), "/api/v1/orders/" + o + "/bills").andExpect(jsonPath("$", hasSize(2)));
+    patch(f.a(), "/api/v1/orders/" + o + "/items/" + first, Map.of("quantity", "9")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ITEM_BILLED"));
+    post(f.a(), "/api/v1/bills/" + b1 + "/payments", Map.of("method", "CASH", "amount", "210.00")).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("PAID"));
+    get(f.a(), "/api/v1/orders/" + o).andExpect(jsonPath("$.order.status").value("BILLED"));      // the second bill is still unpaid
+    post(f.a(), "/api/v1/bills/" + b2 + "/payments", Map.of("method", "CARD", "amount", "158.00", "reference", "TXN-1")).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("PAID"));
+    get(f.a(), "/api/v1/orders/" + o).andExpect(jsonPath("$.order.status").value("PAID"));
+    post(f.a(), "/api/v1/orders/" + o + "/items", Map.of("menuItemId", f.plain(), "quantity", "1")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ORDER_CLOSED"));
+  }
+  @Test void addingAnItemAfterBillingReopensTheOrder() throws Exception {
+    var f = fixture(); var o = takeaway(f.a()); add(f.a(), o, f.plain(), "1");
+    post(f.a(), "/api/v1/orders/" + o + "/bills", Map.of()).andExpect(status().isCreated());
+    get(f.a(), "/api/v1/orders/" + o).andExpect(jsonPath("$.order.status").value("BILLED"));
+    add(f.a(), o, f.itemA(), "1");
+    get(f.a(), "/api/v1/orders/" + o).andExpect(jsonPath("$.order.status").value("OPEN"));
+    post(f.a(), "/api/v1/orders/" + o + "/bills", Map.of()).andExpect(status().isCreated()).andExpect(jsonPath("$.lines", hasSize(1)));
+  }
+  @Test void cashChangePartialAndEqualSplitPayments() throws Exception {
+    var f = fixture(); var o = v1Order(f);
+    var b = id(post(f.a(), "/api/v1/orders/" + o + "/bills", disc10()).andExpect(status().isCreated()));     // 331.00
+    var url = "/api/v1/bills/" + b + "/payments";
+    post(f.a(), url, Map.of("method", "CASH", "amount", "0")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("AMOUNT_INVALID"));
+    post(f.a(), url, Map.of("method", "CASH", "amount", "331.01")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("AMOUNT_EXCEEDS_REMAINING"));
+    post(f.a(), url, Map.of("method", "CASH", "amount", "100.00", "tenderedAmount", "50.00")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("TENDERED_TOO_LOW"));
+    post(f.a(), url, Map.of("method", "CARD", "amount", "100.00", "tenderedAmount", "100.00")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("TENDERED_CASH_ONLY"));
+    post(f.a(), url, Map.of("method", "UPI", "amount", "100.00")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("UPI_NOT_ENABLED"));
+    post(f.a(), url, Map.of("method", "CASH", "amount", "100.00", "tenderedAmount", "500.00")).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("GENERATED")).andExpect(jsonPath("$.amountPaid").value("100.00"))
+        .andExpect(jsonPath("$.remaining").value("231.00")).andExpect(jsonPath("$.payments[0].changeAmount").value("400.00"));
+    post(f.a(), url, Map.of("method", "CARD", "amount", "115.50")).andExpect(status().isCreated()).andExpect(jsonPath("$.remaining").value("115.50"));
+    post(f.a(), url, Map.of("method", "CASH", "amount", "115.50", "tenderedAmount", "120.00")).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("PAID")).andExpect(jsonPath("$.remaining").value("0.00")).andExpect(jsonPath("$.paidAt").isNotEmpty());
+    post(f.a(), url, Map.of("method", "CASH", "amount", "1.00")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("BILL_ALREADY_PAID"));
+  }
+  @Test void voidRulesAndOrderGoesBackToOpen() throws Exception {
+    var f = fixture(); var o = v1Order(f); var cashier = staff(f.a(), "CASHIER"); override.setPin(f.a().tenant(), f.a().user(), "4821");
+    var b = id(post(f.a(), "/api/v1/orders/" + o + "/bills", Map.of()).andExpect(status().isCreated()));
+    post(cashier, "/api/v1/bills/" + b + "/void", Map.of("reason", "Wrong table")).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("MANAGER_ONLY"));
+    post(f.a(), "/api/v1/bills/" + b + "/void", Map.of("reason", "abc")).andExpect(status().isUnprocessableEntity());
+    post(f.a(), "/api/v1/bills/" + b + "/void", Map.of("reason", "Wrong table")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("VOID")).andExpect(jsonPath("$.voidReason").value("Wrong table")).andExpect(jsonPath("$.remaining").value("0.00"));
+    get(f.a(), "/api/v1/orders/" + o).andExpect(jsonPath("$.order.status").value("OPEN"));
+    post(f.a(), "/api/v1/bills/" + b + "/void", Map.of("reason", "Wrong table")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("BILL_ALREADY_VOID"));
+    post(f.a(), "/api/v1/bills/" + b + "/payments", Map.of("method", "CASH", "amount", "10")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("BILL_VOID"));
+    var b2 = id(post(f.a(), "/api/v1/orders/" + o + "/bills", Map.of()).andExpect(status().isCreated()).andExpect(jsonPath("$.billNumber", endsWith("-000002"))));   // the number of a voided bill is never reused
+    post(f.a(), "/api/v1/bills/" + b2 + "/payments", Map.of("method", "CASH", "amount", "100")).andExpect(status().isCreated());
+    var manager = staff(f.a(), "MANAGER");
+    post(manager, "/api/v1/bills/" + b2 + "/void", Map.of("reason", "Customer left")).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("OWNER_ONLY"));
+    post(f.a(), "/api/v1/bills/" + b2 + "/void", Map.of("reason", "Sale cancelled")).andExpect(status().isOk());
+    assertEquals(1, jdbc.queryForObject("select count(*) from payments where bill_id=? and status='REFUNDED'", Integer.class, b2));
+    var b3 = id(post(f.a(), "/api/v1/orders/" + o + "/bills", Map.of()).andExpect(status().isCreated()));
+    post(f.a(), "/api/v1/bills/" + b3 + "/payments", Map.of("method", "CASH", "amount", "368.00")).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("PAID"));  // 350 + 17.50 tax = 367.50, rounded to 368
+  }
+  @Test void zeroValueBillIsPaidImmediately() throws Exception {
+    var f = fixture(); var o = takeaway(f.a()); add(f.a(), o, f.plain(), "1");
+    post(f.a(), "/api/v1/orders/" + o + "/bills", Map.of("discountType", "PERCENT", "discountValue", "100", "discountReason", "Owner guest")).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("PAID")).andExpect(jsonPath("$.grandTotal").value("0.00"));
+    get(f.a(), "/api/v1/orders/" + o).andExpect(jsonPath("$.order.status").value("PAID"));
+  }
+  @Test void cannotBillOthersOrCancelledAndKitchenIsShutOut() throws Exception {
+    var f = fixture(); var o = takeaway(f.a()); add(f.a(), o, f.plain(), "1"); var other = register(); var kitchen = staff(f.a(), "KITCHEN");
+    post(other, "/api/v1/orders/" + o + "/bills", Map.of()).andExpect(status().isNotFound());
+    post(kitchen, "/api/v1/orders/" + o + "/bills", Map.of()).andExpect(status().isForbidden());
+    post(f.a(), "/api/v1/orders/" + o + "/cancel", Map.of("reason", "Changed mind")).andExpect(status().isOk());
+    post(f.a(), "/api/v1/orders/" + o + "/bills", Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ORDER_CLOSED"));
+    get(other, "/api/v1/bills/" + UUID.randomUUID()).andExpect(status().isNotFound());
+  }
+  @Test void orderWithBillCannotBeCancelledUntilVoided() throws Exception {
+    var f = fixture(); var o = takeaway(f.a()); add(f.a(), o, f.plain(), "1");
+    var b = id(post(f.a(), "/api/v1/orders/" + o + "/bills", Map.of()).andExpect(status().isCreated()));
+    post(f.a(), "/api/v1/orders/" + o + "/cancel", Map.of("reason", "Changed mind")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ORDER_HAS_BILL"));
+    post(f.a(), "/api/v1/bills/" + b + "/void", Map.of("reason", "Billing error")).andExpect(status().isOk());
+    post(f.a(), "/api/v1/orders/" + o + "/cancel", Map.of("reason", "Changed mind")).andExpect(status().isOk());
+  }
+  @Test void fiscalYearLabels() {
+    assertEquals("2026-27", fy(2026, 11, 4)); assertEquals("2025-26", fy(2026, 3, 4)); assertEquals("2026-27", fy(2026, 4, 4)); assertEquals("2026", fy(2026, 12, 1)); assertEquals("2099-00", fy(2099, 5, 4));
+  }
+  static String fy(int y, int mo, int start) { return app.galla.billing.BillNumbers.fiscalYear(java.time.LocalDate.of(y, mo, 15), start); }
+
+  @Test void hundredParallelBillsGetDistinctConsecutiveNumbers() throws Exception {
+    var f = fixture(); var orders = new ArrayList<UUID>();
+    for (int i = 0; i < 100; i++) { var o = takeaway(f.a()); add(f.a(), o, f.plain(), "1"); orders.add(o); }
+    var pool = Executors.newFixedThreadPool(8); var tasks = new ArrayList<Callable<Integer>>();
+    for (var o : orders) tasks.add(() -> mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/orders/" + o + "/bills").header("Authorization", "Bearer " + f.a().token()).header("Idempotency-Key", "p-" + UUID.randomUUID())
+        .contentType("application/json").content("{}")).andReturn().getResponse().getStatus());
+    var failures = 0;
+    for (var r : pool.invokeAll(tasks)) if (r.get() != 201) failures++;
+    pool.shutdown();
+    assertEquals(0, failures);
+    Set<Integer> seqs = new TreeSet<>(jdbc.queryForList("select bill_seq from bills where outlet_id=?", Integer.class, f.a().outlet()));
+    assertEquals(100, seqs.size());
+    assertEquals(1, ((TreeSet<Integer>) seqs).first()); assertEquals(100, ((TreeSet<Integer>) seqs).last());
+    assertEquals(100, jdbc.queryForObject("select count(distinct bill_number) from bills where outlet_id=?", Integer.class, f.a().outlet()));
+  }
+}

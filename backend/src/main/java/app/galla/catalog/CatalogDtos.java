@@ -1,0 +1,33 @@
+package app.galla.catalog;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.util.List;
+import java.util.UUID;
+public final class CatalogDtos {
+  private CatalogDtos() {}
+  private static final String MONEY = "^\\d{1,8}(\\.\\d{1,2})?$";
+  /** Both null = no tax / no station. Always a full replacement, so the screen sends what it shows. */
+  public record AssignIn(UUID taxProfileId, UUID stationId) {}
+  public record AssignView(UUID itemId, UUID taxProfileId, UUID stationId) {}
+
+  public record VariantIn(@NotBlank @Size(max = 40) String name, @NotBlank @Pattern(regexp = MONEY, message = "Price must have at most 2 decimals") String price) {}
+  public record VariantPatch(@Size(min = 1, max = 40) String name, @Pattern(regexp = MONEY, message = "Price must have at most 2 decimals") String price, Boolean active) {}
+  public record VariantView(UUID id, String name, String price, boolean active) {}
+
+  public record GroupIn(@NotNull UUID outletId, @NotBlank @Size(max = 60) String name, @Min(0) @Max(20) Integer minSelect, @Min(1) @Max(20) Integer maxSelect) {}
+  public record GroupPatch(@Size(min = 1, max = 60) String name, @Min(0) @Max(20) Integer minSelect, @Min(1) @Max(20) Integer maxSelect, Boolean active) {}
+  public record ModifierIn(@NotBlank @Size(max = 60) String name, @Pattern(regexp = MONEY, message = "Price must have at most 2 decimals") String price) {}
+  public record ModifierPatch(@Size(min = 1, max = 60) String name, @Pattern(regexp = MONEY, message = "Price must have at most 2 decimals") String price, Boolean active) {}
+  public record ModifierView(UUID id, String name, String price, boolean active) {}
+  public record GroupView(UUID id, String name, int minSelect, int maxSelect, boolean active, List<ModifierView> modifiers) {}
+  public record ItemGroupsIn(@NotNull @Size(max = 20) List<UUID> groupIds) {}
+
+  public record PosCategory(UUID id, String name) {}
+  public record PosItem(UUID id, UUID categoryId, String name, String shortCode, String basePrice, String foodType, boolean available, UUID taxProfileId, UUID stationId, List<VariantView> variants, List<UUID> groupIds) {}
+  /** Everything the order screen needs in one response; etag changes whenever any of it changes. */
+  public record PosCatalog(String etag, List<PosCategory> categories, List<PosItem> items, List<GroupView> groups) {}
+
+  public record ImportIn(@NotBlank @Size(max = 600_000) String csv, boolean dryRun) {}
+  public record RowError(int row, String message) {}
+  public record ImportResult(boolean dryRun, int rows, int created, List<RowError> errors) {}
+}

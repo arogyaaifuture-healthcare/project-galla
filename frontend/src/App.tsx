@@ -4,6 +4,10 @@ import { ErrorBoundary } from './ui/ErrorBoundary'
 import Login from './ui/Login'
 import PlatformLogin from './ui/PlatformLogin'
 import MenuPage from './pages/MenuPage'
+import MenuTools from './pages/MenuTools'
+import SetupPage from './pages/SetupPage'
+import OverridePinCard from './pages/OverridePinCard'
+import PosPage from './pages/pos/PosPage'
 import SubscriptionPage, { type Sub } from './pages/SubscriptionPage'
 import ActivityPage from './pages/ActivityPage'
 import StaffPage from './pages/StaffPage'
@@ -15,7 +19,7 @@ import HelpPage from './pages/HelpPage'
 import FeedbackPrompt from './pages/FeedbackPrompt'
 import Logo from './components/brand/Logo'
 import Landing from './pages/landing/Landing'
-type Page = 'menu' | 'staff' | 'settings' | 'subscription' | 'activity' | 'help'
+type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'help'
 
 function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
   if (!sub) return null
@@ -27,7 +31,8 @@ function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
 
 function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () => void }) {
   const boss = session.user.role === 'OWNER' || session.user.role === 'MANAGER'
-  const [page, setPage] = useState<Page>('menu')
+  const sells = session.user.role !== 'KITCHEN'
+  const [page, setPage] = useState<Page>(sells ? 'pos' : 'menu')
   const [locked, setLocked] = useState(false)
   const [sub, setSub] = useState<Sub | null>(null)
   useEffect(() => { const f = () => setLocked(true); window.addEventListener('galla:inactive', f); return () => window.removeEventListener('galla:inactive', f) }, [])
@@ -43,16 +48,22 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
       ) : (<>
         <Banner sub={sub} goPay={() => setPage('subscription')} />
         <nav className="tabs" aria-label="Sections">
+          {sells && <button className={page === 'pos' ? 'on' : ''} onClick={() => setPage('pos')}>Tables</button>}
           <button className={page === 'menu' ? 'on' : ''} onClick={() => setPage('menu')}>Menu</button>
+          {boss && <button className={page === 'tools' ? 'on' : ''} onClick={() => setPage('tools')}>Menu tools</button>}
+          {boss && <button className={page === 'setup' ? 'on' : ''} onClick={() => setPage('setup')}>Setup</button>}
           {boss && <button className={page === 'staff' ? 'on' : ''} onClick={() => setPage('staff')}>Staff</button>}
           <button className={page === 'settings' ? 'on' : ''} onClick={() => setPage('settings')}>Settings</button>
           {boss && <button className={page === 'subscription' ? 'on' : ''} onClick={() => setPage('subscription')}>Subscription</button>}
           <button className={page === 'help' ? 'on' : ''} onClick={() => setPage('help')}>Help</button>
           {boss && <button className={page === 'activity' ? 'on' : ''} onClick={() => setPage('activity')}>Activity</button>}
         </nav>
+        {page === 'pos' && sells && <PosPage role={session.user.role} restaurant="" />}
         {page === 'menu' && <MenuPage session={session} />}
+        {page === 'tools' && boss && <MenuTools />}
+        {page === 'setup' && boss && <SetupPage />}
         {page === 'staff' && boss && <StaffPage myId={session.user.id} isOwner={session.user.role === 'OWNER'} />}
-        {page === 'settings' && <><OutletPage canEdit={boss} />{session.user.role === 'OWNER' && <SupportAccessCard />}</>}
+        {page === 'settings' && <><OutletPage canEdit={boss} />{boss && <OverridePinCard />}{session.user.role === 'OWNER' && <SupportAccessCard />}</>}
         {page === 'subscription' && boss && <SubscriptionPage isOwner={session.user.role === 'OWNER'} />}
         {page === 'activity' && boss && <ActivityPage />}
         {page === 'help' && <HelpPage />}

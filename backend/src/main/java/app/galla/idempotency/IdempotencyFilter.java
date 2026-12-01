@@ -26,9 +26,8 @@ import org.springframework.web.util.ContentCachingResponseWrapper;
  * Same key + same body replays the stored response; same key + different body is 422 IDEMPOTENCY_KEY_REUSED;
 
  * a request still being processed is 409 IDEMPOTENCY_IN_PROGRESS. Only successful responses are stored; a failed request can be corrected and retried with the same key.
-=======
  * a request still being processed is 409 IDEMPOTENCY_IN_PROGRESS. Server errors are not stored, so the client may retry.
-**/
+ */
 @Component
 public class IdempotencyFilter extends OncePerRequestFilter {
   /** Endpoints that require the header (plan section 8 and 18.9). */

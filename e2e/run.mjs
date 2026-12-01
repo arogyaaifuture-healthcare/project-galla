@@ -139,17 +139,146 @@ step('a bill can be voided by the owner with a reason and the order is billable 
 await owner.getByRole('button', { name: 'Back to order' }).click()
 await owner.getByRole('button', { name: 'Cancel order' }).click(); await owner.getByRole('button', { name: /Table T1, Free/ }).waitFor(); step('an unsent order can be cancelled and frees the table')
 
+// 8c3. phase-1 scenarios 1-7, 9, 13 and 14 against the real API (a second tenant is used for the cross-tenant check)
+const call = (token) => async (method, path, body, headers = {}) => {
+  const idem = /\/(kots|bills|payments|void)$/.test(path) ? { 'Idempotency-Key': crypto.randomUUID() } : {}
+  const r = await fetch(`${BASE}/api/v1${path}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...idem, ...headers }, body: body ? JSON.stringify(body) : undefined })
+  let j = null; try { j = await r.json() } catch { /* empty body */ }
+  return { s: r.status, j }
+}
+const must = (cond, msg) => { if (!cond) throw new Error(`api scenario: ${msg}`) }
+const login = async (mail, pw, role) => { const r = await call()('POST', '/auth/login', { email: mail, password: pw, ...(role ? { role } : {}) }); return r }
+const ownerLogin = await login(email, PW); must(ownerLogin.s === 200, `owner login ${ownerLogin.s}`)
+const O = call(ownerLogin.j.accessToken)
+const outletId = (await O('GET', '/outlets')).j[0].id
+const items = (await O('GET', `/menu/items?outletId=${outletId}`)).j
+const tikka = items.find((i) => i.name === 'Paneer Tikka').id, chai = items.find((i) => i.name === 'Masala Chai').id
+const area = (await O('GET', `/floor/areas?outletId=${outletId}`)).j[0].id
+const mkTable = async (name) => (await O('POST', '/floor/tables', { outletId, areaId: area, name, capacity: 4 })).j.id
+const [t2, t3, t4] = [await mkTable('T2'), await mkTable('T3'), await mkTable('T4')]
+const mk = async (api, tableId, ...ids) => {
+  const o = await api('POST', '/orders', tableId ? { outletId, orderType: 'DINE_IN', tableId } : { outletId, orderType: 'TAKEAWAY' }); must(o.s === 201, `create order ${o.s}`)
+  const order = o.j.order?.id ?? o.j.id
+  const lines = []
+  for (const id of ids) { const a = await api('POST', `/orders/${order}/items`, { menuItemId: id, quantity: '1' }); must(a.s === 201, `add item ${a.s}`); lines.push(a.j.id ?? a.j.items.at(-1).id) }
+  return { order, lines }
+}
+const detail = async (api, order) => (await api('GET', `/orders/${order}`)).j
+const lineIds = async (api, order) => (await detail(api, order)).items.filter((i) => i.status === 'ACTIVE').map((i) => i.id)
+const bill = async (api, order, body = {}) => api('POST', `/orders/${order}/bills`, body)
+const pay = (api, id, amount, method = 'CASH', tendered) => api('POST', `/bills/${id}/payments`, { method, amount, ...(method === 'CARD' ? { reference: 'TXN-1' } : {}), ...(tendered ? { tenderedAmount: tendered } : {}) })
+const payFull = (api, b, tendered = '500.00') => pay(api, b.j.id, b.j.grandTotal, 'CASH', tendered)
+await O('PUT', '/users/me/pin', { pin: '4821' })
+const staffIn = async (role) => { const m = `api-${role.toLowerCase()}${stamp}@e2e.test`; const r = await O('POST', '/users', { name: `E2E ${role}`, email: m, role, password: 'staff-pass-1234' }); must(r.s === 201, `create ${role} ${r.s}`); const l = await login(m, 'staff-pass-1234'); must(l.s === 200, `${role} login ${l.s}`); return { api: call(l.j.accessToken), mail: m } }
+const C = (await staffIn('CASHIER')).api; const M = (await staffIn('MANAGER')).api
+await M('PUT', '/users/me/pin', { pin: '9753' })
+
+// 1. login: invalid, locked, role restrictions
+const lockMail = (await staffIn('CAPTAIN')).mail
+must((await login(lockMail, 'wrong-password-1')).s === 401, 'invalid login is 401')
+for (let i = 0; i < 5; i++) await login(lockMail, 'wrong-password-1')
+must((await login(lockMail, 'staff-pass-1234')).s === 423, 'the account locks after repeated failures')
+must((await C('GET', '/users')).s === 403, 'a cashier cannot list staff')
+must((await call()('GET', `/orders?outletId=${outletId}`)).s === 401, 'no token is 401')
+step('scenario 1: invalid login 401, locked account 423, role-restricted and unauthenticated calls refused')
+
+// 2. two KOTs on one table, then bill, cash with change, paid
+const o2 = await mk(O, t2, tikka)
+must((await O('POST', `/orders/${o2.order}/kots`)).s === 201, 'first KOT')
+must((await O('POST', `/orders/${o2.order}/items`, { menuItemId: chai, quantity: '2' })).s === 201, 'second round')
+const k2 = await O('POST', `/orders/${o2.order}/kots`); must(k2.s === 201, 'second KOT')
+must((await detail(O, o2.order)).kots.length >= 2, 'two KOTs exist')
+const b2 = await bill(O, o2.order); must(b2.s === 201, `bill ${b2.s}`)
+const p2 = await payFull(O, b2); must(p2.s === 201 && p2.j.status === 'PAID' && p2.j.changeAmount !== '0.00', `cash with change ${p2.s} ${JSON.stringify(p2.j)}`)
+must((await detail(O, o2.order)).order.status === 'PAID', 'order is paid')
+step('scenario 2: two KOTs, bill, cash payment with change, order paid')
+
+// 3. discount above the cashier limit needs a manager PIN; a wrong PIN is refused
+const o3 = await mk(C, null, tikka)
+const d = { discountType: 'PERCENT', discountValue: '20', discountReason: 'Regular guest' }
+const noTok = await bill(C, o3.order, d); must(noTok.s === 403 && noTok.j.code === 'OVERRIDE_REQUIRED', `discount needs approval ${noTok.s}`)
+must((await C('POST', '/auth/override', { outletId, pin: '1111' })).s >= 400, 'wrong PIN refused')
+const tok = await C('POST', '/auth/override', { outletId, pin: '9753' }); must(tok.s === 200 && tok.j.overrideToken, `override ${tok.s}`)
+const withTok = await bill(C, o3.order, d); must(withTok.s === 403, 'a token is required in the header, not remembered')
+const okBill = await C('POST', `/orders/${o3.order}/bills`, d, { 'X-Override-Token': tok.j.overrideToken }); must(okBill.s === 201, `approved discount ${okBill.s} ${JSON.stringify(okBill.j)}`)
+await payFull(C, okBill)
+step('scenario 3: discount above the cashier limit needs a manager PIN; wrong PIN refused')
+
+// 4. cancelling a sent line needs approval and a reason; the audit log records it
+const o4 = await mk(C, null, tikka, chai); await C('POST', `/orders/${o4.order}/kots`)
+const line = (await lineIds(C, o4.order))[0]
+must((await C('POST', `/orders/${o4.order}/items/${line}/cancel`, { reason: 'Guest changed mind' })).s === 403, 'cancel after KOT needs approval')
+const tok4 = await C('POST', '/auth/override', { outletId, pin: '4821' })
+const c4 = await C('POST', `/orders/${o4.order}/items/${line}/cancel`, { reason: 'Guest changed mind' }, { 'X-Override-Token': tok4.j.overrideToken }); must(c4.s === 200, `approved cancel ${c4.s}`)
+must(Number(sql(`select count(*) from audit_logs where action='ORDER_ITEM_CANCELLED' and entity_id='${o4.order}'`)) === 1, 'cancel is in the audit log')
+step('scenario 4: cancel after KOT needs approval and a reason, and is audited')
+
+// 5. split by items: two bills, both paid, order paid
+const o5 = await mk(O, null, tikka, chai); const [l1, l2] = await lineIds(O, o5.order)
+const s1 = await bill(O, o5.order, { orderItemIds: [l1] }), s2 = await bill(O, o5.order, { orderItemIds: [l2] }); must(s1.s === 201 && s2.s === 201, 'two bills')
+must((await detail(O, o5.order)).order.status === 'BILLED', 'billed while one is unpaid')
+await payFull(O, s1); must((await detail(O, o5.order)).order.status === 'BILLED', 'still billed with one bill unpaid')
+await payFull(O, s2); must((await detail(O, o5.order)).order.status === 'PAID', 'paid when both are')
+step('scenario 5: split by items gives two bills; the order is paid when both are')
+
+// 6. equal split: three payments, a fourth is rejected
+const o6 = await mk(O, null, tikka); const b6 = await bill(O, o6.order); const total = Number(b6.j.grandTotal)
+const share = Math.floor((total * 100) / 3) / 100; const last = (total - share * 2).toFixed(2)
+must((await pay(O, b6.j.id, share.toFixed(2))).s === 201 && (await pay(O, b6.j.id, share.toFixed(2))).s === 201, 'first two shares')
+const p6 = await pay(O, b6.j.id, last, 'CARD'); must(p6.s === 201 && p6.j.status === 'PAID', 'third share pays in full')
+must((await pay(O, b6.j.id, '1.00')).s >= 400, 'a fourth payment is rejected')
+step('scenario 6: three payments settle the bill and a fourth is rejected')
+
+// 7. void: cashier refused, manager can void unpaid, only the owner can void paid
+const o7 = await mk(O, null, tikka); const b7 = await bill(O, o7.order)
+must((await C('POST', `/bills/${b7.j.id}/void`, { reason: 'Cashier tries' })).s === 403, 'cashier cannot void')
+must((await M('POST', `/bills/${b7.j.id}/void`, { reason: 'Wrong table billed' })).s === 200, 'manager voids an unpaid bill')
+must((await detail(O, o7.order)).order.status === 'OPEN', 'the order is open again')
+const b7b = await bill(O, o7.order); await payFull(O, b7b)
+must((await M('POST', `/bills/${b7b.j.id}/void`, { reason: 'Manager on paid' })).s === 403, 'manager cannot void a paid bill')
+must((await O('POST', `/bills/${b7b.j.id}/void`, { reason: 'Owner on paid' })).s === 200, 'owner voids a paid bill')
+step('scenario 7: void rules hold for cashier, manager and owner')
+
+// 9. table transfer and merge
+const o9a = await mk(O, t3, tikka), o9b = await mk(O, t4, chai)
+const tr = await O('POST', `/orders/${o9a.order}/transfer`, { tableId: await mkTable('T5') }); must(tr.s === 200, `transfer ${tr.s}`)
+const mg = await O('POST', `/orders/${o9a.order}/merge`, { sourceOrderId: o9b.order }); must(mg.s === 200, `merge ${mg.s}`)
+must((await lineIds(O, o9a.order)).length === 2, 'merged order has both lines')
+must((await detail(O, o9b.order)).order.status === 'CANCELLED', 'the source order is closed')
+step('scenario 9: table transfer and merge')
+
+// 13. double-click on the submit buttons creates one record each
+const o13 = await mk(O, t2, tikka)
+await owner.getByRole('button', { name: 'Tables', exact: true }).click(); await owner.getByRole('button', { name: /Table T2/ }).click()
+await owner.getByRole('button', { name: 'Bill', exact: true }).click()
+await owner.getByRole('button', { name: 'Generate bill' }).dblclick(); await expectText(owner, 'Still to pay')
+must(Number(sql(`select count(*) from bills where order_id='${o13.order}'`)) === 1, 'one bill after a double-click')
+await owner.getByLabel('Cash given').fill('500'); await owner.getByRole('button', { name: 'Record payment' }).dblclick(); await expectText(owner, 'Paid in full')
+must(Number(sql(`select count(*) from payments where bill_id in (select id from bills where order_id='${o13.order}')`)) === 1, 'one payment after a double-click')
+await owner.getByRole('button', { name: 'Done' }).click(); await owner.getByRole('button', { name: '← Tables' }).click()
+step('scenario 13: double-clicking Generate bill and Record payment creates exactly one record each')
+
+// 14. another restaurant cannot see or touch these records
+const other = `other${stamp}@e2e.test`
+const reg = await call()('POST', '/auth/register', { restaurantName: 'Other Place', ownerName: 'Om', email: other, password: PW }); must(reg.s === 200, `register ${reg.s}`)
+const X = call(reg.j.accessToken)
+for (const [m, path] of [['GET', `/orders/${o2.order}`], ['GET', `/orders/${o2.order}/bills`], ['GET', `/bills/${b2.j.id}`], ['POST', `/bills/${b6.j.id}/payments`], ['POST', `/bills/${b6.j.id}/void`], ['POST', `/orders/${o2.order}/cancel`]]) {
+  const r = await X(m, path, m === 'POST' ? (path.endsWith('payments') ? { method: 'CASH', amount: '1.00' } : { reason: 'Not mine at all' }) : undefined); must(r.s === 404, `${m} ${path} gave ${r.s}, expected 404`)
+}
+step('scenario 14: another restaurant gets 404 on every order and bill URL')
+
 await owner.getByRole('button', { name: 'Staff' }).click()
 const cashierMail = `cashier${stamp}@e2e.test`
 await owner.getByLabel('Name', { exact: true }).fill('Ravi'); await owner.getByLabel('Email').fill(cashierMail)
 await owner.getByLabel('Role').selectOption('CASHIER'); await owner.getByLabel('Temporary password').fill('cashier-pass-12')
-await owner.getByRole('button', { name: 'Add staff member' }).click(); await expectText(owner, cashierMail); step('owner adds a cashier')
+await owner.getByRole('button', { name: 'Add staff member' }).click(); await owner.getByText(cashierMail, { exact: true }).waitFor({ timeout: 15000 }); step('owner adds a cashier')
 const cashier = await (await browser.newContext({ viewport: { width: 1100, height: 800 } })).newPage(); watch(cashier, 'cashier')
 await cashier.goto(BASE); await cashier.getByLabel('Sign in as').selectOption('CASHIER')
 await cashier.getByLabel('Email').fill(cashierMail); await cashier.getByLabel('Password').fill('cashier-pass-12'); await cashier.getByRole('button', { name: 'Sign in', exact: true }).click()
+await cashier.getByRole('button', { name: 'Menu', exact: true }).waitFor({ timeout: 15000 }).catch(async (e) => { console.log('cashier screen:', (await cashier.locator('body').innerText()).slice(0, 600)); throw e })
 await cashier.getByRole('button', { name: 'Menu', exact: true }).click(); await expectText(cashier, 'Paneer Tikka')
 if (await cashier.getByRole('button', { name: 'Staff' }).count()) errors.push('cashier: can see the Staff tab'); step('cashier signs in and has no staff controls')
-await owner.getByRole('row', { name: new RegExp(cashierMail) }).getByRole('button', { name: 'Disable' }).click(); await expectText(owner, 'Disabled')
+await owner.getByRole('row').filter({ has: owner.getByText(cashierMail, { exact: true }) }).getByRole('button', { name: 'Disable' }).click(); await expectText(owner, 'Disabled')
 await cashier.getByRole('button', { name: 'Settings' }).click()
 await cashier.getByRole('button', { name: 'Sign in', exact: true }).waitFor({ timeout: 15000 }); step('disabled cashier is thrown out on the next click')
 

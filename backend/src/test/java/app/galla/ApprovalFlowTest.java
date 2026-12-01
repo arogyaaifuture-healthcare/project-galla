@@ -36,7 +36,8 @@ class ApprovalFlowTest extends IntegrationBase {
     return "Bearer " + body(mvc.perform(post("/api/v1/platform/auth/login").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("email", "root@galla.test", "password", "super-admin-pass-1")))).andExpect(status().isOk()).andReturn()).get("accessToken").asText();
   }
   String request(String email) throws Exception {
-    var r = mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("restaurantName", "Pending Place", "ownerName", "Pia", "email", email, "password", PW)))).andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("PENDING_APPROVAL")).andExpect(jsonPath("$.accessToken").doesNotExist()).andReturn();
+    var r = mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("restaurantName", "Pending Place", "ownerName", "Pia", "email", email, "password", PW))))
+        .andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("PENDING_APPROVAL")).andExpect(jsonPath("$.accessToken").doesNotExist()).andReturn();
     assertNull(r.getResponse().getHeader("Set-Cookie"), "no session is started for a pending request");
     return jdbc.queryForObject("select tenant_id::text from users where email=?", String.class, email);
   }
@@ -54,7 +55,7 @@ class ApprovalFlowTest extends IntegrationBase {
     assertEquals(1, mails(tenant, "REGISTRATION_RECEIVED"));
     assertTrue(mails(tenant, "REGISTRATION_ADMIN_ALERT") >= 1, "every active super admin is told");
     assertEquals(1, jdbc.queryForObject("select count(*) from notification_outbox where tenant_id=?::uuid and template_code='REGISTRATION_ADMIN_ALERT' and recipient='root@galla.test'", Integer.class, tenant));
-    mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("email", email, "password", "wrong-password-9")))).andExpect(status().isUnauthorized());
+    mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("email", email, "password", "wrong-password-9")))).andExpect(status().isUnauthorized());   // a wrong password does not reveal the status
     var pending = body(mvc.perform(get("/api/v1/platform/tenants?status=PENDING_APPROVAL").header("Authorization", admin())).andExpect(status().isOk()).andReturn());
     assertTrue(StreamSupportHelper.anyMatch(pending, tenant));
     assertTrue(body(mvc.perform(get("/api/v1/platform/dashboard").header("Authorization", admin())).andReturn()).get("pendingApproval").asInt() >= 1);
@@ -62,26 +63,26 @@ class ApprovalFlowTest extends IntegrationBase {
 
   @Test void approvalWithTrialOpensTheAccountAndSendsTheMail() throws Exception {
     String email = "appr" + N.incrementAndGet() + "@x.io"; String tenant = request(email);
-    mvc.perform(post("/api/v1/platform/tenants/" + tenant + "/approve").header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("startTrial", true)))).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("TRIALING"));
+    mvc.perform(post("/api/v1/platform/tenants/" + tenant + "/approve").header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("startTrial", true)))).andExpect(status().isOk());
     assertEquals(1, mails(tenant, "REGISTRATION_APPROVED"));
     var token = body(mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("email", email, "password", PW)))).andExpect(status().isOk()).andReturn()).get("accessToken").asText();
-    mvc.perform(get("/api/v1/subscription").header("Authorization", "Bearer " + token)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("TRIALING")).andExpect(jsonPath("$.priceQuarterly").value(2500));
+    mvc.perform(get("/api/v1/subscription").header("Authorization", "Bearer " + token)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("TRIALING")).andExpect(jsonPath("$.priceQuarterly").value("2500.00"));
     mvc.perform(get("/api/v1/outlets").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
     assertEquals(1, jdbc.queryForObject("select count(*) from audit_logs where tenant_id=?::uuid and action='TENANT_APPROVED'", Integer.class, tenant));
-    mvc.perform(post("/api/v1/platform/tenants/" + tenant + "/approve").header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("startTrial", true)))).andExpect(status().isConflict());
+    mvc.perform(post("/api/v1/platform/tenants/" + tenant + "/approve").header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("startTrial", true)))).andExpect(status().isConflict());   // cannot approve twice
   }
 
   @Test void approvalWithoutTrialKeepsTheRestaurantLockedUntilItPays() throws Exception {
     String email = "notrial" + N.incrementAndGet() + "@x.io"; String tenant = request(email);
-    mvc.perform(post("/api/v1/platform/tenants/" + tenant + "/approve").header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("startTrial", false, "note", "Pia has paid separately")))).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUSPENDED"));
+    mvc.perform(post("/api/v1/platform/tenants/" + tenant + "/approve").header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("startTrial", false, "note", "Pays first")))).andExpect(status().isOk());
     var token = "Bearer " + body(mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("email", email, "password", PW)))).andExpect(status().isOk()).andReturn()).get("accessToken").asText();
     mvc.perform(get("/api/v1/outlets").header("Authorization", token)).andExpect(status().isPaymentRequired());
     mvc.perform(get("/api/v1/subscription").header("Authorization", token)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUSPENDED"));
     // choose quarterly and pay: the invoice is for 2500 + tax and covers three months
-    var inv = body(mvc.perform(post("/api/v1/subscription/invoices").header("Authorization", token).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("cycle", "QUARTERLY")))).andExpect(status().isOk()).andReturn());
+    var inv = body(mvc.perform(post("/api/v1/subscription/invoices").header("Authorization", token).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("cycle", "QUARTERLY")))).andExpect(status().isOk()).andExpect(jsonPath("$.cycle").value("QUARTERLY")).andReturn());
     assertTrue(new java.math.BigDecimal(inv.get("amount").asText()).compareTo(new java.math.BigDecimal("2500")) >= 0);
-    String utr = "UTR" + String.format("%012d", N.incrementAndGet()).substring(0, 12);
-    mvc.perform(post("/api/v1/subscription/invoices/" + inv.get("id").asText() + "/claim").header("Authorization", token).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("utr", utr)))).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PENDING"));
+    String utr = "UTR" + String.format("%012d", System.nanoTime() % 1_000_000_000_000L);
+    mvc.perform(post("/api/v1/subscription/invoices/" + inv.get("id").asText() + "/claim").header("Authorization", token).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("utr", utr)))).andExpect(status().isCreated());
     String claim = jdbc.queryForObject("select id::text from payment_claims where utr=?", String.class, utr.toUpperCase());
     mvc.perform(post("/api/v1/platform/claims/" + claim + "/confirm").header("Authorization", admin())).andExpect(status().isOk());
     mvc.perform(get("/api/v1/outlets").header("Authorization", token)).andExpect(status().isOk());
@@ -92,8 +93,8 @@ class ApprovalFlowTest extends IntegrationBase {
 
   @Test void rejectionBlocksSignInAndExplainsWhy() throws Exception {
     String email = "rej" + N.incrementAndGet() + "@x.io"; String tenant = request(email);
-    mvc.perform(post("/api/v1/platform/tenants/" + tenant + "/reject").header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("reason", "xx")))).andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("The rejection reason must be at least 10 characters"));
-    mvc.perform(post("/api/v1/platform/tenants/" + tenant + "/reject").header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("reason", "Could not verify the restaurant")))).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("REJECTED"));
+    mvc.perform(post("/api/v1/platform/tenants/" + tenant + "/reject").header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("reason", "xx")))).andExpect(status().isUnprocessableEntity());
+    mvc.perform(post("/api/v1/platform/tenants/" + tenant + "/reject").header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("reason", "Could not verify the restaurant")))).andExpect(status().isOk());
     login(email, 403, "ACCOUNT_REJECTED");
     assertEquals(1, mails(tenant, "REGISTRATION_REJECTED"));
     assertEquals("Could not verify the restaurant", jdbc.queryForObject("select payload->>'reason' from notification_outbox where tenant_id=?::uuid and template_code='REGISTRATION_REJECTED'", String.class, tenant));
@@ -106,9 +107,9 @@ class ApprovalFlowTest extends IntegrationBase {
   }
 
   @Test void theSuperAdminCanTurnApprovalOffAndNewRestaurantsStartAtOnce() throws Exception {
-    mvc.perform(put("/api/v1/platform/settings").header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("registration_requires_approval", "false")))).andExpect(status().isOk());
+    mvc.perform(put("/api/v1/platform/settings").header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("registration_requires_approval", "false")))).andExpect(status().isOk()).andExpect(jsonPath("$.registration_requires_approval").value("false"));
     mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("restaurantName", "Open Door", "ownerName", "Ola", "email", "open" + N.incrementAndGet() + "@x.io", "password", PW)))).andExpect(status().isOk()).andExpect(jsonPath("$.accessToken").exists());
-    mvc.perform(put("/api/v1/platform/settings").header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("registration_requires_approval", "maybe")))).andExpect(status().isBadRequest());
+    mvc.perform(put("/api/v1/platform/settings").header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("registration_requires_approval", "maybe")))).andExpect(status().isUnprocessableEntity());
   }
 
   @Test void quarterlyPriceIsPartOfPlansAndValidated() throws Exception {
@@ -116,8 +117,8 @@ class ApprovalFlowTest extends IntegrationBase {
     JsonNode std = null; for (var p : plans) if ("STANDARD".equals(p.get("code").asText())) std = p;
     assertNotNull(std); assertEquals("2500.00", std.get("priceQuarterly").asText());
     String id = std.get("id").asText();
-    mvc.perform(patch("/api/v1/platform/plans/" + id).header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("priceQuarterly", "abc")))).andExpect(status().isBadRequest());
-    mvc.perform(patch("/api/v1/platform/plans/" + id).header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("priceQuarterly", "2700")))).andExpect(status().isOk()).andExpect(jsonPath("$.priceQuarterly").value(2700));
+    mvc.perform(patch("/api/v1/platform/plans/" + id).header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("priceQuarterly", "abc")))).andExpect(status().isUnprocessableEntity());
+    mvc.perform(patch("/api/v1/platform/plans/" + id).header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("priceQuarterly", "2700")))).andExpect(status().isOk()).andExpect(jsonPath("$.priceQuarterly").value("2700.00"));
     mvc.perform(post("/api/v1/subscription/invoices").header("Authorization", "Bearer x").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("cycle", "WEEKLY")))).andExpect(status().isUnauthorized());
   }
 

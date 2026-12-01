@@ -271,7 +271,7 @@ await owner.getByRole('button', { name: 'Staff' }).click()
 const cashierMail = `cashier${stamp}@e2e.test`
 await owner.getByLabel('Name', { exact: true }).fill('Ravi'); await owner.getByLabel('Email').fill(cashierMail)
 await owner.getByLabel('Role').selectOption('CASHIER'); await owner.getByLabel('Temporary password').fill('cashier-pass-12')
-await owner.getByRole('button', { name: 'Add staff member' }).click(); await expectText(owner, cashierMail); step('owner adds a cashier')
+await owner.getByRole('button', { name: 'Add staff member' }).click(); await owner.getByText(cashierMail, { exact: true }).waitFor({ timeout: 15000 }); step('owner adds a cashier')
 const cashier = await (await browser.newContext({ viewport: { width: 1100, height: 800 } })).newPage(); watch(cashier, 'cashier')
 await cashier.goto(BASE); await cashier.getByLabel('Sign in as').selectOption('CASHIER')
 await cashier.getByLabel('Email').fill(cashierMail); await cashier.getByLabel('Password').fill('cashier-pass-12'); await cashier.getByRole('button', { name: 'Sign in', exact: true }).click()

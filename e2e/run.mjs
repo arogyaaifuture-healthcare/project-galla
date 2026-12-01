@@ -169,7 +169,7 @@ const bill = async (api, order, body = {}) => api('POST', `/orders/${order}/bill
 const pay = (api, id, amount, method = 'CASH', tendered) => api('POST', `/bills/${id}/payments`, { method, amount, ...(method === 'CARD' ? { reference: 'TXN-1' } : {}), ...(tendered ? { tenderedAmount: tendered } : {}) })
 const payFull = (api, b, tendered = '500.00') => pay(api, b.j.id, b.j.grandTotal, 'CASH', tendered)
 await O('PUT', '/users/me/pin', { pin: '4821' })
-const staffIn = async (role) => { const m = `${role.toLowerCase()}${stamp}@e2e.test`; const r = await O('POST', '/users', { name: `E2E ${role}`, email: m, role, password: 'staff-pass-1234' }); must(r.s === 201, `create ${role} ${r.s}`); const l = await login(m, 'staff-pass-1234'); must(l.s === 200, `${role} login ${l.s}`); return { api: call(l.j.accessToken), mail: m } }
+const staffIn = async (role) => { const m = `api-${role.toLowerCase()}${stamp}@e2e.test`; const r = await O('POST', '/users', { name: `E2E ${role}`, email: m, role, password: 'staff-pass-1234' }); must(r.s === 201, `create ${role} ${r.s}`); const l = await login(m, 'staff-pass-1234'); must(l.s === 200, `${role} login ${l.s}`); return { api: call(l.j.accessToken), mail: m } }
 const C = (await staffIn('CASHIER')).api; const M = (await staffIn('MANAGER')).api
 await M('PUT', '/users/me/pin', { pin: '9753' })
 

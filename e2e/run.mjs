@@ -275,6 +275,7 @@ await owner.getByRole('button', { name: 'Add staff member' }).click(); await exp
 const cashier = await (await browser.newContext({ viewport: { width: 1100, height: 800 } })).newPage(); watch(cashier, 'cashier')
 await cashier.goto(BASE); await cashier.getByLabel('Sign in as').selectOption('CASHIER')
 await cashier.getByLabel('Email').fill(cashierMail); await cashier.getByLabel('Password').fill('cashier-pass-12'); await cashier.getByRole('button', { name: 'Sign in', exact: true }).click()
+await cashier.getByRole('button', { name: 'Menu', exact: true }).waitFor({ timeout: 15000 }).catch(async (e) => { console.log('cashier screen:', (await cashier.locator('body').innerText()).slice(0, 600)); throw e })
 await cashier.getByRole('button', { name: 'Menu', exact: true }).click(); await expectText(cashier, 'Paneer Tikka')
 if (await cashier.getByRole('button', { name: 'Staff' }).count()) errors.push('cashier: can see the Staff tab'); step('cashier signs in and has no staff controls')
 await owner.getByRole('row').filter({ has: owner.getByText(cashierMail, { exact: true }) }).getByRole('button', { name: 'Disable' }).click(); await expectText(owner, 'Disabled')

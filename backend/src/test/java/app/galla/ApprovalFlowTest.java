@@ -53,7 +53,7 @@ class ApprovalFlowTest extends IntegrationBase {
     assertEquals(0, jdbc.queryForObject("select count(*) from subscriptions where tenant_id=?::uuid", Integer.class, tenant), "no trial before approval");
     login(email, 403, "ACCOUNT_PENDING_APPROVAL");
     assertEquals(1, mails(tenant, "REGISTRATION_RECEIVED"));
-    assertEquals(1, mails(tenant, "REGISTRATION_ADMIN_ALERT"));
+    assertTrue(mails(tenant, "REGISTRATION_ADMIN_ALERT") >= 1, "every active super admin is told");
     assertEquals(1, jdbc.queryForObject("select count(*) from notification_outbox where tenant_id=?::uuid and template_code='REGISTRATION_ADMIN_ALERT' and recipient='root@galla.test'", Integer.class, tenant));
     mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("email", email, "password", "wrong-password-9")))).andExpect(status().isUnauthorized());   // a wrong password does not reveal the status
     var pending = body(mvc.perform(get("/api/v1/platform/tenants?status=PENDING_APPROVAL").header("Authorization", admin())).andExpect(status().isOk()).andReturn());

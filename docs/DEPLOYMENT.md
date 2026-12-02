@@ -1,5 +1,5 @@
 # Deploying Galla (dev + prod on galla.org.in)
-See also the shorter fill-in-the-blanks guide: [ORACLE_QUICKSTART.md](ORACLE_QUICKSTART.md).
+See also the fill-in-the-blanks guide (VM form values, tunnel, no GitHub secrets needed): [ORACLE_QUICKSTART.md](ORACLE_QUICKSTART.md).
 
 **Status: written but not yet run against a real server.** Everything below is checked for syntax; the first real deploy is the real test. Steps that need your accounts are marked **You**.
 

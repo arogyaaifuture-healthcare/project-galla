@@ -152,4 +152,30 @@ class OrderApiTest extends TenantApiBase {
     jdbc.update("update orders set business_date = business_date - 1, status='CANCELLED' where id=?", o);
     post(f.a(), "/api/v1/orders", Map.of("outletId", f.a().outlet(), "orderType", "TAKEAWAY")).andExpect(jsonPath("$.order.orderNo").value(1));
   }
+
+  @Test void parallelOrderCreatesGetDistinctConsecutiveNumbers() throws Exception {
+    var f = fixture();
+    var pool = java.util.concurrent.Executors.newFixedThreadPool(8); var tasks = new java.util.ArrayList<java.util.concurrent.Callable<Integer>>();
+    for (int i = 0; i < 8; i++) tasks.add(() -> {
+      var r = post(f.a(), "/api/v1/orders", Map.of("outletId", f.a().outlet(), "orderType", "TAKEAWAY")).andExpect(status().isCreated()).andReturn();
+      return body(r).at("/order/orderNo").asInt();
+    });
+    var numbers = new java.util.TreeSet<Integer>();
+    for (var r : pool.invokeAll(tasks)) numbers.add(r.get());
+    pool.shutdown();
+    assertEquals(8, numbers.size(), "no two orders share a number");
+    assertEquals(1, numbers.first()); assertEquals(8, numbers.last());
+  }
+
+  @Test void parallelKotSendsOnOneOrderCreateOnlyOneKot() throws Exception {
+    var f = fixture(); var o = dineIn(f, f.table()); add(f, o, f.naan(), "1");
+    var pool = java.util.concurrent.Executors.newFixedThreadPool(6); var tasks = new java.util.ArrayList<java.util.concurrent.Callable<Integer>>();
+    for (int i = 0; i < 6; i++) tasks.add(() -> post(f.a(), "/api/v1/orders/" + o + "/kots", Map.of()).andReturn().getResponse().getStatus());
+    int created = 0, refused = 0;
+    for (var r : pool.invokeAll(tasks)) { int st = r.get(); if (st == 201) created++; else if (st == 409) refused++; }
+    pool.shutdown();
+    assertEquals(1, created, "the draft line is sent once");
+    assertEquals(5, refused, "the other sends find nothing left to send");
+    get(f.a(), "/api/v1/orders/" + o).andExpect(jsonPath("$.kots", hasSize(1))).andExpect(jsonPath("$.kots[0].kotNo").value(1));
+  }
 }

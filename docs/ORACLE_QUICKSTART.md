@@ -35,7 +35,7 @@ bash setup-server.sh dev "<TUNNEL TOKEN>" "<your super admin email>"
 bash vm-deploy.sh dev
 ```
 (If `setup-server.sh` says Docker was just installed, log out, log in again and re-run it.) The first build takes about 5–10 minutes; the last line should say `healthy`.
-Update later (after merging to main): `bash vm-deploy.sh dev`. Production release: `bash vm-deploy.sh prod v1.0.0` (after `setup-server.sh prod "<prod token>" "<email>"`).
+After the GitHub automatic-deploy setup in `docs/DEPLOYMENT.md`, merges to `main` deploy the API to prod after CI passes. For a manual dev deploy, run `bash vm-deploy.sh dev`.
 
 ## D. Connect the website
 Cloudflare → Workers & Pages → `galla` → Settings → **Variables and Secrets** → add text variable `API_ORIGIN` = `https://api-dev.galla.org.in` → Deploy. Then open the site and sign in.
@@ -56,4 +56,4 @@ SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true
 then `cd /opt/galla/dev && docker compose up -d`. Until then, dev prints sign-in codes: `cd /opt/galla/dev && docker compose logs api | grep -i code`.
 
 ## F. Optional: auto-deploy from GitHub
-Not needed to get started. To deploy automatically on merge, add the GitHub secrets/variables in `docs/DEPLOYMENT.md` step 6 and set `DEPLOY_ENABLED=true`; leave it off until you have done so.
+To deploy automatically on merge, add the `prod` GitHub environment secrets and `API_PORT` variable in `docs/DEPLOYMENT.md` step 6, then set the repository variable `DEPLOY_ENABLED=true`. Cloudflare must have its production Worker connected to this repo's `main` branch.

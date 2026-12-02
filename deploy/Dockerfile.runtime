@@ -2,4 +2,4 @@
 FROM eclipse-temurin:21-jre
 COPY app.jar /app.jar
 USER 1000
-ENTRYPOINT ["java","-XX:MaxRAMPercentage=70","-jar","/app.jar"]
+ENTRYPOINT ["java","-XX:MaxRAMPercentage=60","-XX:+UseSerialGC","-XX:MaxMetaspaceSize=192m","-Xss512k","-jar","/app.jar"]

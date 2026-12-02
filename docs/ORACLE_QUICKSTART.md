@@ -56,4 +56,4 @@ SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true
 then `cd /opt/galla/dev && docker compose up -d`. Until then, dev prints sign-in codes: `cd /opt/galla/dev && docker compose logs api | grep -i code`.
 
 ## F. Optional: auto-deploy from GitHub
-To deploy automatically on merge, add the `prod` GitHub environment secrets and `API_PORT` variable in `docs/DEPLOYMENT.md` step 6, then set the repository variable `DEPLOY_ENABLED=true`. Cloudflare must have its production Worker connected to this repo's `main` branch.
+To deploy automatically on merge, add the AWS and Cloudflare GitHub environment secrets and variables in `docs/DEPLOYMENT.md` step 6, then set the repository variable `DEPLOY_ENABLED=true`. GitHub Actions deploys the production Worker (`project-galla`) after CI passes; a separate Cloudflare Git build connection is not required.

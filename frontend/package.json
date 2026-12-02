@@ -36,6 +36,10 @@
     "oxlint": "^1.94.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "4.170.0"
+  },
+  "overrides": {
+    "ws": "8.23.0"
   }
 }

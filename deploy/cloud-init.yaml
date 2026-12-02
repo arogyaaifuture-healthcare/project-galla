@@ -1,0 +1,8 @@
+#cloud-config
+# Paste this in Oracle "Create instance" -> Advanced options -> Cloud-init script. It installs Docker and git on first boot.
+package_update: true
+packages: [git, curl, ca-certificates, openssl]
+runcmd:
+  - curl -fsSL https://get.docker.com | sh
+  - usermod -aG docker ubuntu
+  - systemctl enable --now docker

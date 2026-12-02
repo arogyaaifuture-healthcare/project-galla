@@ -37,7 +37,7 @@ const platformCodeLogin = async (page) => {
   await page.getByLabel('6-digit code from your email').fill('000000'); await page.getByRole('button', { name: 'Sign in', exact: true }).click(); await expectText(page, 'not correct or has expired')
   await page.getByLabel('6-digit code from your email').fill(code); await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 }
-const expectText = async (page, text, t = 15000) => page.getByText(text, { exact: false }).first().waitFor({ timeout: t })
+const expectText = async (page, text, t = 15000) => page.waitForFunction((needle) => document.body.innerText.includes(needle), text, { timeout: t })
 
 const owner = await browser.newPage({ viewport: { width: 1100, height: 800 } }); watch(owner, 'restaurant')
 const admin = await (await browser.newContext({ viewport: { width: 1100, height: 800 } })).newPage(); watch(admin, 'platform')

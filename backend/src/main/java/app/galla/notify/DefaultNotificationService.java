@@ -38,7 +38,7 @@ class DefaultNotificationService implements NotificationService {
     for (var item : outbox.claimDueEmails(50)) {
       try {
         var r = EmailTemplates.render(item.templateCode(), item.payload());
-        sender.send(item.recipient(), r.subject(), r.body());
+        sender.sendRich(item.recipient(), r.subject(), r.body(), r.html());
         outbox.markSent(item.id()); sent++;
       } catch (RuntimeException e) {
         log.warn("Email {} to {} failed (attempt {}): {}", item.templateCode(), item.recipient(), item.attempts(), e.toString());

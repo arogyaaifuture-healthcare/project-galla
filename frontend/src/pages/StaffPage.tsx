@@ -1,3 +1,4 @@
+import { PasswordInput } from '../components/ui/PasswordInput'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../lib/api'
 import { ROLES } from '../ui/Login'
@@ -43,7 +44,7 @@ export default function StaffPage({ myId, isOwner }: { myId: string; isOwner: bo
         <label>Email<input name="email" type="email" required /></label>
         <label>Phone (optional)<input name="phone" inputMode="tel" /></label>
         <label>Role<select value={role} onChange={(e) => setRole(e.target.value)}>{roles.map((r) => <option key={r} value={r}>{label(r)}</option>)}</select></label>
-        <label>Temporary password<input name="password" type="password" required minLength={10} autoComplete="new-password" /></label>
+        <label>Temporary password<PasswordInput name="password"  required minLength={10} autoComplete="new-password" /></label>
         <button className="btn primary" disabled={busy}>{busy ? 'Adding…' : 'Add staff member'}</button>
       </form>
       {!rows ? <p role="status">Loading…</p> : (

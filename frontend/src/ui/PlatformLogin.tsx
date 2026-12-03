@@ -1,3 +1,4 @@
+import { PasswordInput } from '../components/ui/PasswordInput'
 import { useState, type FormEvent } from 'react'
 import { api, ApiError } from '../lib/api'
 type LoginResult = { accessToken: string | null; twoFactorRequired: boolean; challenge: string | null }
@@ -36,7 +37,7 @@ export default function PlatformLogin({ onToken, onBack }: { onToken: (token: st
       {step === 'code' && <label>6-digit code from your email<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} autoFocus required /></label>}
       {step === 'app' && <label>Code from your authenticator app (or a recovery code)<input name="code" inputMode="text" autoComplete="one-time-code" autoFocus required /></label>}
       {step === 'password' && (<><label>Email<input name="email" type="email" autoComplete="username" required defaultValue={email} /></label>
-        <label>Password<input name="password" type="password" autoComplete="current-password" required /></label></>)}
+        <label>Password<PasswordInput name="password"  autoComplete="current-password" required /></label></>)}
       <button className="btn primary" disabled={busy}>{busy ? 'Please wait…' : action}</button>
       {step === 'code' && <button type="button" className="btn" disabled={busy} onClick={() => void sendCode(email)}>Send a new code</button>}
       {step === 'email' && <button type="button" className="link" onClick={() => { setStep('password'); setError(null) }}>Use a password instead</button>}

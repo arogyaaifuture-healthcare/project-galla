@@ -1,3 +1,4 @@
+import { PasswordInput } from '../components/ui/PasswordInput'
 import { useState } from 'react'
 import Logo from '../components/brand/Logo'
 import { api, ApiError, type Session } from '../lib/api'
@@ -19,9 +20,9 @@ export default function ChangePassword({ onDone, onLogout }: { onDone: (s: Sessi
         <h2>Choose a new password</h2>
         <p>You signed in with a temporary password. Please choose your own before continuing.</p>
         {error && <div role="alert" className="alert">{error}</div>}
-        <label>Temporary password<input name="current" type="password" autoComplete="current-password" required /></label>
-        <label>New password (12+ characters)<input name="next" type="password" autoComplete="new-password" required minLength={12} /></label>
-        <label>Repeat new password<input name="again" type="password" autoComplete="new-password" required minLength={12} /></label>
+        <label>Temporary password<PasswordInput name="current"  autoComplete="current-password" required /></label>
+        <label>New password (12+ characters)<PasswordInput name="next"  autoComplete="new-password" required minLength={12} /></label>
+        <label>Repeat new password<PasswordInput name="again"  autoComplete="new-password" required minLength={12} /></label>
         <button className="btn primary" disabled={busy}>Change password</button>
       </form></main>)
 }

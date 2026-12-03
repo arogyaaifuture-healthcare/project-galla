@@ -1,3 +1,4 @@
+import { PasswordInput } from '../components/ui/PasswordInput'
 import { useState, type FormEvent } from 'react'
 import { api, ApiError, type Session } from '../lib/api'
 export const ROLES = ['OWNER', 'MANAGER', 'CASHIER', 'CAPTAIN', 'KITCHEN', 'RIDER', 'INVENTORY', 'ACCOUNTANT'] as const
@@ -49,7 +50,7 @@ export default function Login({ onSession, onPlatform }: { onSession: (s: Sessio
         <label>Restaurant name<input name="restaurantName" required maxLength={120} /><span className="field-error">{fields.restaurantName}</span></label>
         <label>Your name<input name="ownerName" required maxLength={120} /><span className="field-error">{fields.ownerName}</span></label></>)}
       <label>Email<input name="email" type="email" autoComplete="username" required /><span className="field-error">{fields.email}</span></label>
-      <label>Password<input name="password" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={mode === 'register' ? 10 : undefined} />
+      <label>Password<PasswordInput name="password"  autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={mode === 'register' ? 10 : undefined} />
         <span className="field-error">{fields.password}</span></label>
       <button className="btn primary" type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}</button>
       <button type="button" className="btn" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(null); setFields({}) }}>

@@ -182,4 +182,17 @@ class BillingApiTest extends TenantApiBase {
     assertEquals(1, ((TreeSet<Integer>) seqs).first()); assertEquals(100, ((TreeSet<Integer>) seqs).last());
     assertEquals(100, jdbc.queryForObject("select count(distinct bill_number) from bills where outlet_id=?", Integer.class, f.a().outlet()));
   }
+
+  @Test void parallelPaymentsNeverOverpayTheBill() throws Exception {
+    var f = fixture(); var o = v1Order(f);
+    var b = id(post(f.a(), "/api/v1/orders/" + o + "/bills", disc10()).andExpect(status().isCreated()));     // 331.00
+    var pool = Executors.newFixedThreadPool(8); var tasks = new ArrayList<Callable<Integer>>();
+    for (int i = 0; i < 8; i++) tasks.add(() -> post(f.a(), "/api/v1/bills/" + b + "/payments", Map.of("method", "CARD", "amount", "100.00")).andReturn().getResponse().getStatus());
+    int created = 0, rejected = 0;
+    for (var r : pool.invokeAll(tasks)) { int st = r.get(); if (st == 201) created++; else if (st == 422 || st == 409) rejected++; }
+    pool.shutdown();
+    assertEquals(8, created + rejected, "every request is either accepted or cleanly rejected");
+    assertEquals(3, created, "331.00 admits exactly three payments of 100.00");
+    get(f.a(), "/api/v1/bills/" + b).andExpect(jsonPath("$.amountPaid").value("300.00")).andExpect(jsonPath("$.remaining").value("31.00"));
+  }
 }

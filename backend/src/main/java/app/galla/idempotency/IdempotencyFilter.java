@@ -1,6 +1,5 @@
 package app.galla.idempotency;
 
-import app.galla.common.Problem;
 import app.galla.security.SecurityConfig;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

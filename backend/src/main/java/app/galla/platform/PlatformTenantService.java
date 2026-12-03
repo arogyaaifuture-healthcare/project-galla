@@ -4,6 +4,7 @@ import app.galla.audit.AuditEvent;
 import app.galla.audit.AuditLog;
 import app.galla.auth.RefreshTokens;
 import app.galla.common.ApiException;
+import app.galla.notify.EmailTemplates;
 import app.galla.notify.NotificationService;
 import app.galla.subscription.PlanLimits;
 import app.galla.subscription.SubscriptionService;
@@ -59,7 +60,13 @@ public class PlatformTenantService {
     else subscriptions.startWithoutTrial(tenantId);
     tenants.decide(tenantId, "ACTIVE", clean);
     audit.record(AuditEvent.platformUser(tenantId, adminId, "TENANT_APPROVED", "tenant", tenantId, Map.of("trial", startTrial), clean));
-    notifications.emailOwners(tenantId, "REGISTRATION_APPROVED", Map.of("trialDays", String.valueOf(trialDays)), "approved:" + tenantId);
+    notifications.emailOwners(tenantId, "REGISTRATION_APPROVED", approvedVars(trialDays, clean), "approved:" + tenantId);
+  }
+
+  private Map<String, String> approvedVars(int trialDays, String note) {
+    var m = new java.util.HashMap<String, String>(); m.put("trialDays", String.valueOf(trialDays)); m.put("decidedAt", EmailTemplates.when(clock.instant()));
+    if (note != null) m.put("note", note);
+    return m;
   }
 
   @Transactional public void reject(UUID adminId, UUID tenantId, String reason) {
@@ -68,7 +75,7 @@ public class PlatformTenantService {
     if (!"PENDING_APPROVAL".equals(t.status())) throw ApiException.conflict("NOT_PENDING", "This restaurant is not waiting for approval");
     tenants.decide(tenantId, "REJECTED", reason.trim());
     audit.record(AuditEvent.platformUser(tenantId, adminId, "TENANT_REJECTED", "tenant", tenantId, Map.of(), reason.trim()));
-    notifications.emailOwners(tenantId, "REGISTRATION_REJECTED", Map.of("reason", reason.trim()), "rejected:" + tenantId);
+    notifications.emailOwners(tenantId, "REGISTRATION_REJECTED", Map.of("reason", reason.trim(), "decidedAt", EmailTemplates.when(clock.instant())), "rejected:" + tenantId);
   }
 
   static String temporaryPassword() {

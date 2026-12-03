@@ -5,6 +5,12 @@ import java.util.Map;
 public final class EmailTemplates {
   private EmailTemplates() {}
   public record Rendered(String subject, String body) {}
+  /** A "Label: value" line, or nothing when the value is empty, so optional details never leave a blank label behind. */
+  private static String line(String label, String value) { return value == null || value.isBlank() ? "" : label + ": " + value + "\n"; }
+  private static final java.time.format.DateTimeFormatter WHEN = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", java.util.Locale.ENGLISH);
+  /** The time shown in emails, in Indian Standard Time (Galla serves restaurants in India). */
+  public static String when(java.time.Instant at) { return WHEN.format(at.atZone(java.time.ZoneId.of("Asia/Kolkata"))) + " IST"; }
+
   private static String v(Map<String, String> vars, String k) { String x = vars.getOrDefault(k, ""); return x.replaceAll("[\\r\\n\\u2028\\u2029]+", " ").trim(); }
 
   public static Rendered render(String code, Map<String, String> vars) {
@@ -27,15 +33,22 @@ public final class EmailTemplates {
       case "TENANT_WELCOME" -> new Rendered("Welcome to Galla — your sign-in details",
           hi + "Your Galla account is ready.\n\nSign in with: " + v(vars, "email") + "\nTemporary password: " + v(vars, "password") + "\n\nYou will be asked to choose your own password the first time you sign in." + foot);
       case "REGISTRATION_RECEIVED" -> new Rendered("We received your Galla request",
-          hi + "Thank you for registering. Your request is waiting for approval. We will email you as soon as your account is ready; you do not need to do anything else." + foot);
+          hi + "Thank you for registering with Galla. Your request has been sent and is waiting for approval from the Galla team. We will email you as soon as it is approved or if we need anything more; you do not need to do anything else.\n\n"
+              + "What you sent us:\n" + line("Restaurant", name) + line("Owner", v(vars, "owner")) + line("Sign-in email", v(vars, "email")) + line("Sent on", v(vars, "submittedAt")) + foot);
       case "REGISTRATION_ADMIN_ALERT" -> new Rendered("New restaurant waiting for approval: " + name,
-          "A new restaurant has asked for a Galla account.\n\nRestaurant: " + name + "\nOwner: " + v(vars, "owner") + "\nEmail: " + v(vars, "email") + "\n\nOpen the platform console, go to Restaurants and approve or reject it: " + url + "\n\n— Galla");
+          "A new restaurant has asked for a Galla account and is waiting for your decision.\n\n"
+              + line("Restaurant", name) + line("Owner", v(vars, "owner")) + line("Email", v(vars, "email")) + line("Submitted on", v(vars, "submittedAt")) + line("Restaurant ID", v(vars, "tenantId"))
+              + "\nOpen the platform console, go to Restaurants, and approve or reject it: " + url + "\n\n— Galla");
       case "REGISTRATION_APPROVED" -> new Rendered("Your Galla account is approved",
-          hi + "Good news: your request has been approved and you can sign in now with the email and password you registered with.\n\n"
+          hi + "Good news: your request for " + name + " has been approved and you can sign in now with the email and password you registered with.\n\n"
+              + (v(vars, "note").isEmpty() ? "" : "Message from the Galla team: " + v(vars, "note") + "\n\n")
               + (v(vars, "trialDays").equals("0") ? "To start using Galla, open the Subscription page, choose monthly, quarterly or yearly, and pay by UPI. You can start as soon as the payment is confirmed."
-                  : "You have a free trial of " + v(vars, "trialDays") + " days, starting today. No payment is needed until it ends.") + foot);
+                  : "You have a free trial of " + v(vars, "trialDays") + " days, starting today. No payment is needed until it ends.")
+              + (v(vars, "decidedAt").isEmpty() ? "" : "\n\nApproved on " + v(vars, "decidedAt") + ".") + foot);
       case "REGISTRATION_REJECTED" -> new Rendered("Your Galla request was not approved",
-          hi + "We could not approve your request.\nReason: " + v(vars, "reason") + "\nIf you think this is a mistake, reply to this email or contact support." + foot);
+          hi + "We could not approve your request for " + name + ".\n\nReason: " + v(vars, "reason") + "\n"
+              + (v(vars, "decidedAt").isEmpty() ? "" : "Decided on " + v(vars, "decidedAt") + "\n")
+              + "\nIf you think this is a mistake, or you can fix what is missing, reply to this email or contact Galla support and we will look at it again." + foot);
       default -> throw new IllegalArgumentException("Unknown email template " + code);
     };
   }

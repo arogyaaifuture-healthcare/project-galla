@@ -1,0 +1,17 @@
+package app.galla.reporting;
+import java.util.List;
+
+/** Shapes returned by the reports. Money is always a string with two decimals; quantities drop trailing zeros. */
+public final class ReportsDtos {
+  private ReportsDtos() {}
+  public record Sales(String subtotal, String discounts, String serviceCharge, String tax, String roundOff, String grandTotal) {}
+  public record Bills(int count, int paidCount, int unpaidCount, int voidedCount, String voidedAmount) {}
+  public record MethodAmount(String method, String amount) {}
+  public record TypeAmount(String type, int bills, String amount) {}
+  public record ItemSale(String name, String quantity, String amount) {}
+  public record DailySales(String date, String outletId, int orders, int cancelledOrders, Bills bills, Sales sales, String collected, String outstanding,
+                           List<MethodAmount> byPaymentMethod, List<TypeAmount> byOrderType, List<ItemSale> topItems) {}
+  public record DiscountRow(String date, String billNumber, String type, String value, String amount, String reason) {}
+  public record VoidRow(String date, String billNumber, String amount, String reason, String voidedAt) {}
+  public record HourRow(int hour, int bills, String amount) {}
+}

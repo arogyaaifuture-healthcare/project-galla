@@ -56,6 +56,8 @@ class SmtpEmailSenderTest {
     var rejected = EmailTemplates.render("REGISTRATION_REJECTED", Map.of("restaurant", "Spice Hub", "reason", "GST number could not be checked", "decidedAt", "4 Dec 2026, 10:00 IST", "url", "u"));
     assertTrue(rejected.body().contains("Reason: GST number could not be checked")); assertTrue(rejected.body().contains("Spice Hub"));
     assertFalse(EmailTemplates.render("REGISTRATION_ADMIN_ALERT", Map.of("restaurant", "R", "owner", "O", "email", "e@x.io", "url", "u")).body().contains("Submitted on:"), "no empty label");
+  }
+
   @Test void richEmailCarriesBothTextAndBrandedHtml() throws Exception {
     var r = EmailTemplates.signInCode("Nitin <b>Kumar</b>", "123456", 10);
     sender().sendRich("boss@galla.test", r.subject(), r.body(), r.html());

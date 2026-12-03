@@ -195,4 +195,54 @@ class BillingApiTest extends TenantApiBase {
     assertEquals(3, created, "331.00 admits exactly three payments of 100.00");
     get(f.a(), "/api/v1/bills/" + b).andExpect(jsonPath("$.amountPaid").value("300.00")).andExpect(jsonPath("$.remaining").value("31.00"));
   }
+
+  private String reports(Fx f, String path) { return "/api/v1/reports/" + path + (path.contains("?") ? "&" : "?") + "outletId=" + f.a().outlet(); }
+
+  @Test void dailySalesReconcilesToTheBills() throws Exception {
+    var f = fixture();
+    var o1 = v1Order(f); var b1 = id(post(f.a(), "/api/v1/orders/" + o1 + "/bills", disc10()).andExpect(status().isCreated()));          // 331.00 after a 10% discount
+    post(f.a(), "/api/v1/bills/" + b1 + "/payments", Map.of("method", "CARD", "amount", "331.00")).andExpect(status().isCreated());
+    var o2 = v1Order(f); var r2 = post(f.a(), "/api/v1/orders/" + o2 + "/bills", Map.of()).andExpect(status().isCreated()).andReturn(); String grand2 = body(r2).get("grandTotal").asText();   // left unpaid
+    var o3 = v1Order(f); var b3 = id(post(f.a(), "/api/v1/orders/" + o3 + "/bills", Map.of()).andExpect(status().isCreated()));
+    post(f.a(), "/api/v1/bills/" + b3 + "/void", Map.of("reason", "Wrong table")).andExpect(status().isOk());                                  // a voided bill is not a sale
+    var cancelled = takeaway(f.a()); post(f.a(), "/api/v1/orders/" + cancelled + "/cancel", Map.of("reason", "Guest left")).andReturn();
+
+    var j = body(get(f.a(), reports(f, "daily-sales")).andExpect(status().isOk()).andReturn());
+    assertEquals(2, j.get("orders").asInt()); assertEquals(2, j.at("/bills/count").asInt()); assertEquals(1, j.at("/bills/paidCount").asInt()); assertEquals(1, j.at("/bills/unpaidCount").asInt());
+    assertEquals(1, j.at("/bills/voidedCount").asInt());
+    assertEquals("35.00", j.at("/sales/discounts").asText());
+    assertEquals("331.00", j.get("collected").asText()); assertEquals(grand2, j.get("outstanding").asText());
+    assertEquals("CARD", j.at("/byPaymentMethod/0/method").asText()); assertEquals("331.00", j.at("/byPaymentMethod/0/amount").asText());
+    java.math.BigDecimal byType = java.math.BigDecimal.ZERO; for (var t : j.get("byOrderType")) byType = byType.add(new java.math.BigDecimal(t.get("amount").asText()));
+    assertEquals(new java.math.BigDecimal(j.at("/sales/grandTotal").asText()), byType, "order types add up to the sales total");
+    assertEquals("Item A", j.at("/topItems/0/name").asText(), "Item A sold 4 (2 + 2) against Item B 2");
+    assertEquals(1, j.get("cancelledOrders").asInt());
+
+    get(f.a(), reports(f, "voids")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1))).andExpect(jsonPath("$[0].reason").value("Wrong table"));
+    get(f.a(), reports(f, "discounts")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1))).andExpect(jsonPath("$[0].amount").value("35.00")).andExpect(jsonPath("$[0].reason").value("Regular guest"));
+    get(f.a(), reports(f, "payment-modes")).andExpect(status().isOk()).andExpect(jsonPath("$[0].amount").value("331.00"));
+    get(f.a(), reports(f, "item-sales")).andExpect(status().isOk()).andExpect(jsonPath("$[?(@.name=='Item A')].quantity", contains("4")));
+    get(f.a(), reports(f, "hourly")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(1))));
+  }
+
+  @Test void reportsAreProtectedValidatedAndScopedToTheRestaurant() throws Exception {
+    var f = fixture(); var cashier = staff(f.a(), "CASHIER"); var other = register();
+    get(cashier, reports(f, "daily-sales")).andExpect(status().isForbidden());
+    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/reports/daily-sales?outletId=" + f.a().outlet())).andExpect(status().isUnauthorized());
+    get(other, reports(f, "daily-sales")).andExpect(status().isNotFound());                                                                    // someone else's outlet
+    get(f.a(), reports(f, "daily-sales?date=31-12-2026")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("BAD_DATE"));
+    get(f.a(), reports(f, "item-sales?from=2026-12-10&to=2026-12-01")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("BAD_RANGE"));
+    get(f.a(), reports(f, "item-sales?from=2024-01-01&to=2026-12-01")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("RANGE_TOO_LONG"));
+    get(f.a(), reports(f, "nothing/export")).andExpect(status().isNotFound());
+    get(f.a(), reports(f, "daily-sales")).andExpect(status().isOk()).andExpect(jsonPath("$.orders").value(0)).andExpect(jsonPath("$.sales.grandTotal").value("0.00"));   // an empty day is not an error
+  }
+
+  @Test void reportsExportAsExcelFriendlyCsv() throws Exception {
+    var f = fixture(); var o = v1Order(f); post(f.a(), "/api/v1/orders/" + o + "/bills", Map.of()).andExpect(status().isCreated());
+    var res = get(f.a(), reports(f, "item-sales/export")).andExpect(status().isOk()).andExpect(header().string("Content-Disposition", containsString("galla-item-sales.csv"))).andReturn().getResponse();
+    String csv = res.getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+    assertTrue(res.getContentType().startsWith("text/csv")); assertTrue(csv.startsWith("\uFEFFItem,Quantity,Amount\r\n"), csv); assertTrue(csv.contains("Item A,2,"), csv);
+    get(f.a(), reports(f, "daily-sales/export")).andExpect(status().isOk());
+    get(f.a(), reports(f, "item-sales/export?format=xlsx")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("BAD_FORMAT"));
+  }
 }

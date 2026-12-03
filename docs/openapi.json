@@ -362,6 +362,30 @@
         "required" : [ "cashierDiscountLimitPercent", "pricesIncludeTax", "roundOffMode", "serviceChargePercent" ],
         "type" : "object"
       },
+      "Bills" : {
+        "properties" : {
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "paidCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "unpaidCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "voidedAmount" : {
+            "type" : "string"
+          },
+          "voidedCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "CategoryIn" : {
         "properties" : {
           "name" : {
@@ -537,6 +561,55 @@
         "required" : [ "email", "name", "password", "role" ],
         "type" : "object"
       },
+      "DailySales" : {
+        "properties" : {
+          "bills" : {
+            "$ref" : "#/components/schemas/Bills"
+          },
+          "byOrderType" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TypeAmount"
+            },
+            "type" : "array"
+          },
+          "byPaymentMethod" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MethodAmount"
+            },
+            "type" : "array"
+          },
+          "cancelledOrders" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "collected" : {
+            "type" : "string"
+          },
+          "date" : {
+            "type" : "string"
+          },
+          "orders" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "outletId" : {
+            "type" : "string"
+          },
+          "outstanding" : {
+            "type" : "string"
+          },
+          "sales" : {
+            "$ref" : "#/components/schemas/Sales"
+          },
+          "topItems" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ItemSale"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "DaysRequest" : {
         "properties" : {
           "days" : {
@@ -582,6 +655,29 @@
           }
         },
         "required" : [ "code" ],
+        "type" : "object"
+      },
+      "DiscountRow" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "billNumber" : {
+            "type" : "string"
+          },
+          "date" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "FeedbackBody" : {
@@ -794,6 +890,22 @@
           },
           "name" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "HourRow" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "bills" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "hour" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -1014,6 +1126,20 @@
         },
         "type" : "object"
       },
+      "ItemSale" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ItemView" : {
         "properties" : {
           "id" : {
@@ -1210,6 +1336,17 @@
           },
           "internal" : {
             "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "MethodAmount" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "method" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -2077,6 +2214,29 @@
         },
         "type" : "object"
       },
+      "Sales" : {
+        "properties" : {
+          "discounts" : {
+            "type" : "string"
+          },
+          "grandTotal" : {
+            "type" : "string"
+          },
+          "roundOff" : {
+            "type" : "string"
+          },
+          "serviceCharge" : {
+            "type" : "string"
+          },
+          "subtotal" : {
+            "type" : "string"
+          },
+          "tax" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "SecondFactorRequest" : {
         "properties" : {
           "challenge" : {
@@ -2592,6 +2752,21 @@
         "required" : [ "tableId" ],
         "type" : "object"
       },
+      "TypeAmount" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "bills" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "UpdateRequest" : {
         "properties" : {
           "active" : {
@@ -2768,6 +2943,26 @@
           }
         },
         "required" : [ "reason" ],
+        "type" : "object"
+      },
+      "VoidRow" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "billNumber" : {
+            "type" : "string"
+          },
+          "date" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "voidedAt" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       }
     }
@@ -6028,6 +6223,317 @@
           }
         },
         "tags" : [ "public-config-controller" ]
+      }
+    },
+    "/api/v1/reports/daily-sales" : {
+      "get" : {
+        "operationId" : "daily",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "date",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DailySales"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reports-controller" ]
+      }
+    },
+    "/api/v1/reports/discounts" : {
+      "get" : {
+        "operationId" : "discounts",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DiscountRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reports-controller" ]
+      }
+    },
+    "/api/v1/reports/hourly" : {
+      "get" : {
+        "operationId" : "hourly",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "date",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/HourRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reports-controller" ]
+      }
+    },
+    "/api/v1/reports/item-sales" : {
+      "get" : {
+        "operationId" : "items_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ItemSale"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reports-controller" ]
+      }
+    },
+    "/api/v1/reports/payment-modes" : {
+      "get" : {
+        "operationId" : "modes",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/MethodAmount"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reports-controller" ]
+      }
+    },
+    "/api/v1/reports/voids" : {
+      "get" : {
+        "operationId" : "voids",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/VoidRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reports-controller" ]
+      }
+    },
+    "/api/v1/reports/{report}/export" : {
+      "get" : {
+        "operationId" : "export",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "report",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "date",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "format",
+          "required" : false,
+          "schema" : {
+            "default" : "csv",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reports-controller" ]
       }
     },
     "/api/v1/stations" : {

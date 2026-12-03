@@ -1,0 +1,81 @@
+package app.galla.reporting;
+import app.galla.common.Money;
+import app.galla.reporting.ReportsDtos.*;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class JdbcReportsRepository implements ReportsRepository {
+  private final JdbcClient db;
+  JdbcReportsRepository(JdbcClient db) { this.db = db; }
+  private static final String BILLS = " FROM bills b JOIN orders o ON o.id = b.order_id WHERE b.tenant_id = :t AND b.outlet_id = :o AND o.business_date BETWEEN :from AND :to ";
+  private static String money(BigDecimal v) { return Money.round(v == null ? BigDecimal.ZERO : v).toPlainString(); }
+  private static String qty(BigDecimal v) { return v.stripTrailingZeros().toPlainString(); }
+  private JdbcClient.StatementSpec range(String sql, UUID t, UUID o, LocalDate from, LocalDate to) {
+    return db.sql(sql).param("t", t).param("o", o).param("from", from).param("to", to);
+  }
+
+  @Override public Optional<OutletClock> outletClock(UUID t, UUID o) {
+    return db.sql("SELECT timezone, day_start_hour FROM outlets WHERE id = :o AND tenant_id = :t").param("o", o).param("t", t)
+        .query((r, i) -> new OutletClock(r.getString("timezone"), r.getInt("day_start_hour"))).optional();
+  }
+
+  @Override public Summary summary(UUID t, UUID o, LocalDate from, LocalDate to) {
+    return range("SELECT count(DISTINCT o.id) FILTER (WHERE b.status <> 'VOID') AS orders,"
+        + " count(*) FILTER (WHERE b.status <> 'VOID') AS bills, count(*) FILTER (WHERE b.status = 'PAID') AS paid, count(*) FILTER (WHERE b.status = 'VOID') AS voided,"
+        + " coalesce(sum(b.grand_total) FILTER (WHERE b.status = 'VOID'), 0) AS voided_amount,"
+        + " coalesce(sum(b.subtotal) FILTER (WHERE b.status <> 'VOID'), 0) AS subtotal, coalesce(sum(b.discount_total) FILTER (WHERE b.status <> 'VOID'), 0) AS discounts,"
+        + " coalesce(sum(b.service_charge_total) FILTER (WHERE b.status <> 'VOID'), 0) AS service_charge, coalesce(sum(b.tax_total) FILTER (WHERE b.status <> 'VOID'), 0) AS tax,"
+        + " coalesce(sum(b.round_off) FILTER (WHERE b.status <> 'VOID'), 0) AS round_off, coalesce(sum(b.grand_total) FILTER (WHERE b.status <> 'VOID'), 0) AS grand_total,"
+        + " coalesce(sum(b.amount_paid) FILTER (WHERE b.status <> 'VOID'), 0) AS amount_paid" + BILLS, t, o, from, to)
+        .query((r, i) -> new Summary(r.getInt("orders"), r.getInt("bills"), r.getInt("paid"), r.getInt("voided"), r.getBigDecimal("voided_amount"), r.getBigDecimal("subtotal"),
+            r.getBigDecimal("discounts"), r.getBigDecimal("service_charge"), r.getBigDecimal("tax"), r.getBigDecimal("round_off"), r.getBigDecimal("grand_total"), r.getBigDecimal("amount_paid"))).single();
+  }
+
+  @Override public int cancelledOrders(UUID t, UUID o, LocalDate from, LocalDate to) {
+    return range("SELECT count(*) FROM orders o WHERE o.tenant_id = :t AND o.outlet_id = :o AND o.business_date BETWEEN :from AND :to AND o.status = 'CANCELLED'", t, o, from, to)
+        .query(Integer.class).single();
+  }
+
+  @Override public List<MethodAmount> byMethod(UUID t, UUID o, LocalDate from, LocalDate to) {
+    return range("SELECT p.method, sum(p.amount) AS amount FROM payments p JOIN bills b ON b.id = p.bill_id JOIN orders o ON o.id = b.order_id"
+        + " WHERE b.tenant_id = :t AND b.outlet_id = :o AND o.business_date BETWEEN :from AND :to AND p.status = 'SUCCESS' AND b.status <> 'VOID' GROUP BY p.method ORDER BY sum(p.amount) DESC, p.method", t, o, from, to)
+        .query((r, i) -> new MethodAmount(r.getString("method"), money(r.getBigDecimal("amount")))).list();
+  }
+
+  @Override public List<TypeAmount> byType(UUID t, UUID o, LocalDate from, LocalDate to) {
+    return range("SELECT o.order_type, count(*) AS bills, sum(b.grand_total) AS amount" + BILLS + "AND b.status <> 'VOID' GROUP BY o.order_type ORDER BY sum(b.grand_total) DESC, o.order_type", t, o, from, to)
+        .query((r, i) -> new TypeAmount(r.getString("order_type"), r.getInt("bills"), money(r.getBigDecimal("amount")))).list();
+  }
+
+  @Override public List<ItemSale> items(UUID t, UUID o, LocalDate from, LocalDate to, int limit) {
+    return range("SELECT l.name, sum(l.quantity) AS quantity, sum(l.line_total) AS amount FROM bill_lines l JOIN bills b ON b.id = l.bill_id JOIN orders o ON o.id = b.order_id"
+        + " WHERE b.tenant_id = :t AND b.outlet_id = :o AND o.business_date BETWEEN :from AND :to AND l.line_type = 'ITEM' AND b.status <> 'VOID'"
+        + " GROUP BY l.name ORDER BY sum(l.line_total) DESC, l.name LIMIT :limit", t, o, from, to).param("limit", limit)
+        .query((r, i) -> new ItemSale(r.getString("name"), qty(r.getBigDecimal("quantity")), money(r.getBigDecimal("amount")))).list();
+  }
+
+  @Override public List<DiscountRow> discounts(UUID t, UUID o, LocalDate from, LocalDate to) {
+    return range("SELECT o.business_date, b.bill_number, b.discount_type, b.discount_value, b.discount_total, b.discount_reason" + BILLS
+        + "AND b.status <> 'VOID' AND b.discount_total > 0 ORDER BY o.business_date, b.bill_seq", t, o, from, to)
+        .query((r, i) -> new DiscountRow(r.getString("business_date"), r.getString("bill_number"), r.getString("discount_type"),
+            r.getBigDecimal("discount_value") == null ? null : money(r.getBigDecimal("discount_value")), money(r.getBigDecimal("discount_total")), r.getString("discount_reason"))).list();
+  }
+
+  @Override public List<VoidRow> voids(UUID t, UUID o, LocalDate from, LocalDate to) {
+    return range("SELECT o.business_date, b.bill_number, b.grand_total, b.void_reason, b.voided_at" + BILLS + "AND b.status = 'VOID' ORDER BY o.business_date, b.bill_seq", t, o, from, to)
+        .query((r, i) -> new VoidRow(r.getString("business_date"), r.getString("bill_number"), money(r.getBigDecimal("grand_total")), r.getString("void_reason"),
+            r.getTimestamp("voided_at") == null ? null : r.getTimestamp("voided_at").toInstant().toString())).list();
+  }
+
+  @Override public List<HourRow> hourly(UUID t, UUID o, LocalDate date, String tz) {
+    return range("SELECT CAST(extract(hour FROM b.generated_at AT TIME ZONE CAST(:tz AS text)) AS int) AS hour, count(*) AS bills, sum(b.grand_total) AS amount" + BILLS
+        + "AND b.status <> 'VOID' GROUP BY 1 ORDER BY 1", t, o, date, date).param("tz", tz)
+        .query((r, i) -> new HourRow(r.getInt("hour"), r.getInt("bills"), money(r.getBigDecimal("amount")))).list();
+  }
+}

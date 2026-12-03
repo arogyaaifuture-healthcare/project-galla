@@ -56,3 +56,16 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   try { b = await res.json() } catch { /* non-JSON error body */ }
   throw new ApiError(res.status, b.code ?? 'ERROR', b.detail ?? b.message ?? 'Something went wrong. Please try again.', b.fieldErrors ?? b.details ?? [])
 }
+
+/** Downloads a file (e.g. a CSV export) with the same sign-in and refresh handling as `api`. */
+export async function apiBlob(path: string): Promise<Blob> {
+  let res: Response
+  try {
+    res = await send(path, {})
+    if (res.status === 401 && token) { const s = await refreshSession(); if (s) res = await send(path, {}) }
+  } catch {
+    throw new ApiError(0, 'NETWORK', 'Cannot reach the server. Check your internet and try again.')
+  }
+  if (!res.ok) throw new ApiError(res.status, 'EXPORT', 'Could not download the file.')
+  return res.blob()
+}

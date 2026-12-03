@@ -126,4 +126,24 @@ class ApprovalFlowTest extends IntegrationBase {
   static final class StreamSupportHelper {
     static boolean anyMatch(JsonNode array, String tenantId) { for (var n : array) if (tenantId.equals(n.get("tenantId").asText())) return true; return false; }
   }
+
+  private String payload(String tenant, String template, String key) {
+    return jdbc.queryForObject("select payload->>? from notification_outbox where tenant_id=?::uuid and template_code=? order by created_at desc limit 1", String.class, key, tenant, template);
+  }
+
+  @Test void registrationMailsCarryTheDetails() throws Exception {
+    String email = "det" + N.incrementAndGet() + "@x.io"; String tenant = request(email);
+    for (String k : new String[] {"owner", "email", "submittedAt"}) assertFalse(payload(tenant, "REGISTRATION_ADMIN_ALERT", k).isBlank(), "admin alert has " + k);
+    assertEquals(email, payload(tenant, "REGISTRATION_ADMIN_ALERT", "email"));
+    assertEquals(tenant, payload(tenant, "REGISTRATION_ADMIN_ALERT", "tenantId"));
+    assertEquals(email, payload(tenant, "REGISTRATION_RECEIVED", "email"));
+    assertTrue(payload(tenant, "REGISTRATION_RECEIVED", "submittedAt").endsWith("IST"));
+    mvc.perform(post("/api/v1/platform/tenants/" + tenant + "/approve").header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("startTrial", true, "note", "Welcome aboard, call us if you need help")))).andExpect(status().isOk());
+    assertEquals("Welcome aboard, call us if you need help", payload(tenant, "REGISTRATION_APPROVED", "note"));
+    assertTrue(payload(tenant, "REGISTRATION_APPROVED", "decidedAt").endsWith("IST"));
+    String other = request("det" + N.incrementAndGet() + "@x.io");
+    mvc.perform(post("/api/v1/platform/tenants/" + other + "/reject").header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("reason", "GST number could not be checked")))).andExpect(status().isOk());
+    assertEquals("GST number could not be checked", payload(other, "REGISTRATION_REJECTED", "reason"));
+    assertTrue(payload(other, "REGISTRATION_REJECTED", "decidedAt").endsWith("IST"));
+  }
 }

@@ -3,6 +3,7 @@ import app.galla.audit.AuditEvent;
 import app.galla.audit.AuditLog;
 import app.galla.auth.AuthDtos.*;
 import app.galla.common.ApiException;
+import app.galla.notify.EmailTemplates;
 import app.galla.notify.NotificationService;
 import app.galla.security.TokenIssuer;
 import app.galla.subscription.RegistrationPolicy;
@@ -38,8 +39,9 @@ class DefaultAuthService implements AuthService {
     String email = r.email().trim().toLowerCase();
     TenantRepository.Created c = create(r, email, "PENDING_APPROVAL");
     audit.record(AuditEvent.tenantUser(c.tenantId(), c.ownerId(), "TENANT_REGISTERED", "tenant", c.tenantId(), Map.of("email", email, "status", "PENDING_APPROVAL")));
-    notifications.emailOwners(c.tenantId(), "REGISTRATION_RECEIVED", Map.of(), "reg-received:" + c.tenantId());
-    notifications.emailPlatformAdmins(c.tenantId(), "REGISTRATION_ADMIN_ALERT", Map.of("owner", r.ownerName().trim(), "email", email), "reg-admin:" + c.tenantId());
+    String submitted = EmailTemplates.when(clock.instant());
+    notifications.emailOwners(c.tenantId(), "REGISTRATION_RECEIVED", Map.of("owner", r.ownerName().trim(), "email", email, "submittedAt", submitted), "reg-received:" + c.tenantId());
+    notifications.emailPlatformAdmins(c.tenantId(), "REGISTRATION_ADMIN_ALERT", Map.of("owner", r.ownerName().trim(), "email", email, "submittedAt", submitted, "tenantId", c.tenantId().toString()), "reg-admin:" + c.tenantId());
     return new RegisterOutcome(null, new PendingRegistration("PENDING_APPROVAL", "Thank you. Your request is with us. We will email " + email + " as soon as your account is approved."));
   }
 

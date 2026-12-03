@@ -44,6 +44,20 @@ class SmtpEmailSenderTest {
     assertThrows(IllegalArgumentException.class, () -> EmailTemplates.render("NOPE", v));
   }
 
+  @Test void registrationEmailsShowTheDetailsAndSkipEmptyOnes() {
+    var admin = EmailTemplates.render("REGISTRATION_ADMIN_ALERT", Map.of("restaurant", "Spice Hub", "owner", "Asha Rao", "email", "asha@spice.test", "submittedAt", "3 Dec 2026, 15:13 IST", "tenantId", "t-1", "url", "https://app.galla.test"));
+    for (String x : new String[] {"Restaurant: Spice Hub", "Owner: Asha Rao", "Email: asha@spice.test", "Submitted on: 3 Dec 2026, 15:13 IST", "Restaurant ID: t-1"}) assertTrue(admin.body().contains(x), x);
+    var received = EmailTemplates.render("REGISTRATION_RECEIVED", Map.of("restaurant", "Spice Hub", "owner", "Asha Rao", "email", "asha@spice.test", "submittedAt", "3 Dec 2026, 15:13 IST", "url", "u"));
+    assertTrue(received.body().contains("waiting for approval from the Galla team")); assertTrue(received.body().contains("Sign-in email: asha@spice.test"));
+    var approved = EmailTemplates.render("REGISTRATION_APPROVED", Map.of("restaurant", "Spice Hub", "trialDays", "30", "note", "Welcome aboard", "decidedAt", "4 Dec 2026, 10:00 IST", "url", "u"));
+    assertTrue(approved.body().contains("Message from the Galla team: Welcome aboard")); assertTrue(approved.body().contains("free trial of 30 days")); assertTrue(approved.body().contains("Approved on 4 Dec 2026"));
+    var noNote = EmailTemplates.render("REGISTRATION_APPROVED", Map.of("restaurant", "Spice Hub", "trialDays", "0", "url", "u"));
+    assertFalse(noNote.body().contains("Message from the Galla team")); assertTrue(noNote.body().contains("Subscription page"));
+    var rejected = EmailTemplates.render("REGISTRATION_REJECTED", Map.of("restaurant", "Spice Hub", "reason", "GST number could not be checked", "decidedAt", "4 Dec 2026, 10:00 IST", "url", "u"));
+    assertTrue(rejected.body().contains("Reason: GST number could not be checked")); assertTrue(rejected.body().contains("Spice Hub"));
+    assertFalse(EmailTemplates.render("REGISTRATION_ADMIN_ALERT", Map.of("restaurant", "R", "owner", "O", "email", "e@x.io", "url", "u")).body().contains("Submitted on:"), "no empty label");
+  }
+
   @Test void richEmailCarriesBothTextAndBrandedHtml() throws Exception {
     var r = EmailTemplates.signInCode("Nitin <b>Kumar</b>", "123456", 10);
     sender().sendRich("boss@galla.test", r.subject(), r.body(), r.html());

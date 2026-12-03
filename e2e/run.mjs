@@ -303,7 +303,7 @@ await owner.getByLabel('GSTIN').fill('27ABCDE1234F1Z5'); await owner.getByLabel(
 
 // 8d. invoices, cancel and resume
 await owner.getByRole('button', { name: 'Subscription' }).click()
-await owner.getByRole('button', { name: 'View' }).click(); await expectText(owner, 'Invoice GL-INV-'); await owner.getByRole('button', { name: 'Close' }).click(); step('paid invoice is listed and can be opened')
+await owner.getByRole('button', { name: 'View' }).click(); await expectText(owner, 'Invoice GL-INV-'); await owner.getByRole('button', { name: 'Close', exact: true }).click(); step('paid invoice is listed and can be opened')
 await owner.getByRole('button', { name: 'Cancel plan' }).click(); await owner.getByRole('button', { name: 'Keep my plan' }).click()
 await owner.getByRole('button', { name: 'Cancel plan' }).waitFor(); step('cancel and resume work')
 

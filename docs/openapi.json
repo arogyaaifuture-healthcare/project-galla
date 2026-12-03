@@ -521,6 +521,74 @@
         },
         "type" : "object"
       },
+      "CloseIn" : {
+        "properties" : {
+          "businessDate" : {
+            "pattern" : "^\\d{4}-\\d{2}-\\d{2}$",
+            "type" : "string"
+          },
+          "countedCash" : {
+            "minLength" : 1,
+            "pattern" : "^\\d{1,9}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "force" : {
+            "type" : "boolean"
+          },
+          "openingCash" : {
+            "pattern" : "^\\d{1,9}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "countedCash", "outletId" ],
+        "type" : "object"
+      },
+      "Closing" : {
+        "properties" : {
+          "businessDate" : {
+            "type" : "string"
+          },
+          "cashVariance" : {
+            "type" : "string"
+          },
+          "closedAt" : {
+            "type" : "string"
+          },
+          "countedCash" : {
+            "type" : "string"
+          },
+          "emailQueued" : {
+            "type" : "boolean"
+          },
+          "expectedCash" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "openingCash" : {
+            "type" : "string"
+          },
+          "outletId" : {
+            "type" : "string"
+          },
+          "reopenCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "summary" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          }
+        },
+        "type" : "object"
+      },
       "CodeRequest" : {
         "properties" : {
           "code" : {
@@ -559,6 +627,36 @@
           }
         },
         "required" : [ "email", "name", "password", "role" ],
+        "type" : "object"
+      },
+      "Current" : {
+        "properties" : {
+          "businessDate" : {
+            "type" : "string"
+          },
+          "closingId" : {
+            "type" : "string"
+          },
+          "expectedCash" : {
+            "type" : "string"
+          },
+          "openingCash" : {
+            "type" : "string"
+          },
+          "outletId" : {
+            "type" : "string"
+          },
+          "readiness" : {
+            "$ref" : "#/components/schemas/Readiness"
+          },
+          "reopenCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "DailySales" : {
@@ -1193,6 +1291,7 @@
         },
         "type" : "object"
       },
+      "JsonNode" : { },
       "KotView" : {
         "properties" : {
           "createdAt" : {
@@ -1676,6 +1775,24 @@
             "pattern" : "^$|^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
             "type" : "string"
           },
+          "eodEmailEnabled" : {
+            "type" : "boolean"
+          },
+          "eodEmailRecipients" : {
+            "items" : {
+              "maxLength" : 120,
+              "minLength" : 0,
+              "pattern" : "^[^@\\s,]+@[^@\\s,]+\\.[^@\\s,]+$",
+              "type" : "string"
+            },
+            "maxItems" : 5,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "eodEmailTime" : {
+            "pattern" : "^$|^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "type" : "string"
+          },
           "fssai" : {
             "pattern" : "^$|^[0-9]{14}$",
             "type" : "string"
@@ -2121,6 +2238,23 @@
         },
         "type" : "object"
       },
+      "Readiness" : {
+        "properties" : {
+          "openOrders" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "openShifts" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "unpaidBills" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "ReasonIn" : {
         "properties" : {
           "reason" : {
@@ -2170,6 +2304,17 @@
         "type" : "object"
       },
       "RejectRequest" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 300,
+            "minLength" : 3,
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
+      },
+      "ReopenIn" : {
         "properties" : {
           "reason" : {
             "maxLength" : 300,
@@ -2894,6 +3039,18 @@
           "email" : {
             "type" : "string"
           },
+          "eodEmailEnabled" : {
+            "type" : "boolean"
+          },
+          "eodEmailRecipients" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "eodEmailTime" : {
+            "type" : "string"
+          },
           "fssai" : {
             "type" : "string"
           },
@@ -2975,7 +3132,7 @@
   "paths" : {
     "/api/v1/audit" : {
       "get" : {
-        "operationId" : "recent",
+        "operationId" : "recent_1",
         "parameters" : [ {
           "in" : "query",
           "name" : "limit",
@@ -3227,7 +3384,7 @@
     },
     "/api/v1/bills/{id}" : {
       "get" : {
-        "operationId" : "get_2",
+        "operationId" : "get_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -3358,6 +3515,189 @@
           }
         },
         "tags" : [ "catalog-controller" ]
+      }
+    },
+    "/api/v1/day-closing/close" : {
+      "post" : {
+        "operationId" : "close_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CloseIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Closing"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "day-close-controller" ]
+      }
+    },
+    "/api/v1/day-closing/current" : {
+      "get" : {
+        "operationId" : "current",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "date",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Current"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "day-close-controller" ]
+      }
+    },
+    "/api/v1/day-closing/recent" : {
+      "get" : {
+        "operationId" : "recent",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Closing"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "day-close-controller" ]
+      }
+    },
+    "/api/v1/day-closing/{id}" : {
+      "get" : {
+        "operationId" : "get_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Closing"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "day-close-controller" ]
+      }
+    },
+    "/api/v1/day-closing/{id}/reopen" : {
+      "post" : {
+        "operationId" : "reopen",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReopenIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Closing"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "day-close-controller" ]
+      }
+    },
+    "/api/v1/day-closing/{id}/resend-email" : {
+      "post" : {
+        "operationId" : "resend",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Closing"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "day-close-controller" ]
       }
     },
     "/api/v1/feedback" : {

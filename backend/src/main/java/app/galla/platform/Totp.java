@@ -15,7 +15,9 @@ public final class Totp {
   public static final int STEP_SECONDS = 30;
   private static final String B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
-  public static String newSecret() { byte[] b = new byte[20]; new SecureRandom().nextBytes(b); return base32(b); }
+  private static final SecureRandom RNG = new SecureRandom();
+
+  public static String newSecret() { byte[] b = new byte[20]; RNG.nextBytes(b); return base32(b); }
 
   static String base32(byte[] data) {
     StringBuilder sb = new StringBuilder(); int buffer = 0, bits = 0;

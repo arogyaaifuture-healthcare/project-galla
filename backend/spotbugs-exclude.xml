@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- Only HIGH-confidence findings fail the build. These patterns are by design in this codebase:
-     records and Spring-injected collaborators are intentionally shared references. -->
-<FindBugsFilter>
-  <Match><Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/></Match>
-</FindBugsFilter>

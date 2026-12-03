@@ -13,7 +13,6 @@ import org.springframework.stereotype.Component;
  */
 @Component
 class PlatformBootstrap implements ApplicationRunner {
-  private static final java.security.SecureRandom RNG = new java.security.SecureRandom();
   private static final Logger log = LoggerFactory.getLogger(PlatformBootstrap.class);
   private final PlatformUserRepository users; private final PasswordEncoder encoder; private final String email, password, superAdminEmail;
   PlatformBootstrap(PlatformUserRepository users, PasswordEncoder encoder, @Value("${galla.bootstrap.admin-email:}") String email, @Value("${galla.bootstrap.admin-password:}") String password,
@@ -25,7 +24,7 @@ class PlatformBootstrap implements ApplicationRunner {
       String e = superAdminEmail.trim().toLowerCase();
       if (users.findByEmail(e).isEmpty()) {
         // a random password nobody knows: this account can only sign in with the emailed code
-        byte[] junk = new byte[32]; RNG.nextBytes(junk);
+        byte[] junk = new byte[32]; new java.security.SecureRandom().nextBytes(junk);
         users.create(e, "Super Admin", encoder.encode(java.util.HexFormat.of().formatHex(junk)), "SUPER_ADMIN");
         log.info("Created the super admin {} (sign in with an emailed code)", e);
       }

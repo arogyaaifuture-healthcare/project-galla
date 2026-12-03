@@ -1,6 +1,7 @@
 package app.galla.platform;
 import app.galla.common.ApiException;
 import app.galla.notify.EmailSender;
+import app.galla.notify.EmailTemplates;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -40,8 +41,8 @@ public class PlatformOtpService {
     String code = String.format("%06d", rnd.nextInt(1_000_000));
     codes.replace(u.id(), hash(u.id().toString(), code), now.plus(TTL));
     try {
-      mail.send(u.email(), "Your Galla sign-in code",
-          "Hello " + u.name().replaceAll("[\\r\\n]+", " ") + ",\n\nYour Galla sign-in code is " + code + "\nIt works once and expires in 10 minutes.\n\nIf you did not ask for it, ignore this email: nobody can sign in without the code.\n\n— Galla");
+      var m = EmailTemplates.signInCode(u.name(), code, (int) TTL.toMinutes());
+      mail.sendRich(u.email(), m.subject(), m.body(), m.html());
     } catch (RuntimeException e) { log.error("Could not send the sign-in code email to {}: {}", u.email(), e.getMessage()); }
   }
 

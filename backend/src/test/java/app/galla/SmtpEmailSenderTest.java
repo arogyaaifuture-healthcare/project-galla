@@ -43,4 +43,34 @@ class SmtpEmailSenderTest {
     assertEquals("Your Galla free trial ends in 1 day", EmailTemplates.render("TRIAL_ENDING", v).subject());
     assertThrows(IllegalArgumentException.class, () -> EmailTemplates.render("NOPE", v));
   }
+
+  @Test void richEmailCarriesBothTextAndBrandedHtml() throws Exception {
+    var r = EmailTemplates.signInCode("Nitin <b>Kumar</b>", "123456", 10);
+    sender().sendRich("boss@galla.test", r.subject(), r.body(), r.html());
+    var msg = smtp.getReceivedMessages()[0];
+    assertEquals("Your Galla sign-in code", msg.getSubject());
+    assertTrue(msg.getContent() instanceof jakarta.mail.Multipart, "text + html alternatives");
+    String all = com.icegreen.greenmail.util.GreenMailUtil.getBody(msg);
+    assertTrue(all.contains("text/plain") || msg.getContentType().contains("multipart"), all);
+    var mp = (jakarta.mail.Multipart) msg.getContent(); StringBuilder text = new StringBuilder(), html = new StringBuilder();
+    collect(mp, text, html);
+    assertTrue(text.toString().contains("123456")); assertTrue(html.toString().contains("123456"));
+    assertTrue(html.toString().contains("Restaurant billing, made for India"), "branded header");
+    assertFalse(html.toString().contains("<b>Kumar</b>"), "a name is escaped, never injected as markup");
+    assertTrue(html.toString().contains("&lt;b&gt;Kumar&lt;/b&gt;"));
+  }
+  private static void collect(jakarta.mail.Multipart mp, StringBuilder text, StringBuilder html) throws Exception {
+    for (int i = 0; i < mp.getCount(); i++) {
+      var part = mp.getBodyPart(i); Object c = part.getContent();
+      if (c instanceof jakarta.mail.Multipart inner) collect(inner, text, html);
+      else if (part.isMimeType("text/plain")) text.append(c); else if (part.isMimeType("text/html")) html.append(c);
+    }
+  }
+  @Test void everyTemplateHasHtmlThatEscapesValuesAndOnlyLinksToWebAddresses() {
+    var evil = EmailTemplates.render("TRIAL_ENDING", Map.of("restaurant", "<script>alert(1)</script>", "days", "2", "date", "x", "url", "javascript:alert(1)"));
+    assertFalse(evil.html().contains("<script>")); assertFalse(evil.html().contains("javascript:alert"), "unsafe link is not turned into a button");
+    var ok = EmailTemplates.render("TRIAL_ENDING", Map.of("restaurant", "Spice Hub", "days", "2", "date", "1 Jan", "url", "https://app.galla.test"));
+    assertTrue(ok.html().contains("href=\"https://app.galla.test\"")); assertTrue(ok.html().contains("Open Galla"));
+    assertTrue(ok.html().contains("Your Galla free trial ends in 2 days"));
+  }
 }

@@ -50,6 +50,10 @@ jobs:
         with: { distribution: temurin, java-version: 21, cache: maven }
       - name: Docker API version for Testcontainers (Docker 29 needs >= 1.40)
         run: echo 'api.version=1.44' > ~/.docker-java.properties
+      - name: Download Maven dependencies (retries when Maven Central is flaky)
+        working-directory: backend
+        run: |
+          for i in 1 2 3 4 5; do mvn -B -q dependency:go-offline && exit 0; echo "Maven download failed (attempt $i), retrying in $((i*20))s"; sleep $((i*20)); done; exit 1
       - run: mvn -B verify
         working-directory: backend
       - name: Show the regenerated API contract (only when the contract test failed, so it can be committed)

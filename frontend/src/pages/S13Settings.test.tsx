@@ -81,4 +81,11 @@ describe('S13 bill preview', () => {
     const sheet = screen.getByLabelText('Printable bill')
     expect(sheet).toHaveTextContent('Paid by cash'); expect(sheet).toHaveTextContent('Change returned'); expect(sheet).not.toHaveTextContent('GSTIN'); expect(sheet).toHaveTextContent('Thank you, visit again!')
   })
+  it('prints the guest name together with the phone number, or the number alone', () => {
+    const base = { id: 'b', orderNo: 4, billNumber: 'B-1', generatedAt: '2026-12-01T10:00:00Z', pricesIncludeTax: true, subtotal: '100.00', discountTotal: '0.00', serviceChargeTotal: '0.00', taxTotal: '0.00', roundOff: '0.00', grandTotal: '100.00', taxSummary: [], lines: [], payments: [] }
+    const { rerender } = render(<BillSheet bill={{ ...base, customerName: 'Asha', customerPhone: '9876543210' } as unknown as Bill} restaurant="Spice Hub" />)
+    expect(screen.getByLabelText('Printable bill')).toHaveTextContent('Guest: Asha · 9876543210')
+    rerender(<BillSheet bill={{ ...base, customerName: null, customerPhone: '9876543210' } as unknown as Bill} restaurant="Spice Hub" />)
+    expect(screen.getByLabelText('Printable bill')).toHaveTextContent('Guest: 9876543210')
+  })
 })

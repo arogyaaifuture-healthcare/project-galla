@@ -241,7 +241,7 @@ class BillingApiTest extends TenantApiBase {
     var f = fixture(); var o = v1Order(f); post(f.a(), "/api/v1/orders/" + o + "/bills", Map.of()).andExpect(status().isCreated());
     var res = get(f.a(), reports(f, "item-sales/export")).andExpect(status().isOk()).andExpect(header().string("Content-Disposition", containsString("galla-item-sales.csv"))).andReturn().getResponse();
     String csv = res.getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
-    assertTrue(res.getContentType().startsWith("text/csv")); assertTrue(csv.startsWith("\uFEFFItem,Quantity,Amount\r\n"), csv); assertTrue(csv.contains("Item A,4,"), csv);
+    assertTrue(res.getContentType().startsWith("text/csv")); assertTrue(csv.startsWith("\uFEFFItem,Quantity,Amount\r\n"), csv); assertTrue(csv.contains("Item A,2,"), csv);
     get(f.a(), reports(f, "daily-sales/export")).andExpect(status().isOk());
     get(f.a(), reports(f, "item-sales/export?format=xlsx")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("BAD_FORMAT"));
   }

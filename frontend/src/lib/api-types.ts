@@ -1460,6 +1460,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/daily-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["daily"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/discounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["discounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/hourly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["hourly"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/item-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["items_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/payment-modes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["modes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/voids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["voids"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/{report}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stations": {
         parameters: {
             query?: never;
@@ -1922,6 +2034,17 @@ export interface components {
             /** Format: uuid */
             serviceChargeTaxProfileId?: string;
         };
+        Bills: {
+            /** Format: int32 */
+            count?: number;
+            /** Format: int32 */
+            paidCount?: number;
+            /** Format: int32 */
+            unpaidCount?: number;
+            voidedAmount?: string;
+            /** Format: int32 */
+            voidedCount?: number;
+        };
         CategoryIn: {
             name: string;
             /** Format: uuid */
@@ -1979,6 +2102,21 @@ export interface components {
             phone?: string;
             role: string;
         };
+        DailySales: {
+            bills?: components["schemas"]["Bills"];
+            byOrderType?: components["schemas"]["TypeAmount"][];
+            byPaymentMethod?: components["schemas"]["MethodAmount"][];
+            /** Format: int32 */
+            cancelledOrders?: number;
+            collected?: string;
+            date?: string;
+            /** Format: int32 */
+            orders?: number;
+            outletId?: string;
+            outstanding?: string;
+            sales?: components["schemas"]["Sales"];
+            topItems?: components["schemas"]["ItemSale"][];
+        };
         DaysRequest: {
             /** Format: int32 */
             days?: number;
@@ -1991,6 +2129,14 @@ export interface components {
         DisableRequest: {
             code: string;
             password?: string;
+        };
+        DiscountRow: {
+            amount?: string;
+            billNumber?: string;
+            date?: string;
+            reason?: string;
+            type?: string;
+            value?: string;
         };
         FeedbackBody: {
             category: string;
@@ -2069,6 +2215,13 @@ export interface components {
             modifiers?: components["schemas"]["ModifierView"][];
             name?: string;
         };
+        HourRow: {
+            amount?: string;
+            /** Format: int32 */
+            bills?: number;
+            /** Format: int32 */
+            hour?: number;
+        };
         ImportIn: {
             csv: string;
             dryRun?: boolean;
@@ -2140,6 +2293,11 @@ export interface components {
         };
         ItemPatch: {
             notes?: string;
+            quantity?: string;
+        };
+        ItemSale: {
+            amount?: string;
+            name?: string;
             quantity?: string;
         };
         ItemView: {
@@ -2218,6 +2376,10 @@ export interface components {
             /** Format: uuid */
             id?: string;
             internal?: boolean;
+        };
+        MethodAmount: {
+            amount?: string;
+            method?: string;
         };
         ModifierIn: {
             name: string;
@@ -2499,6 +2661,14 @@ export interface components {
             /** Format: int32 */
             row?: number;
         };
+        Sales: {
+            discounts?: string;
+            grandTotal?: string;
+            roundOff?: string;
+            serviceCharge?: string;
+            subtotal?: string;
+            tax?: string;
+        };
         SecondFactorRequest: {
             challenge: string;
             code: string;
@@ -2682,6 +2852,12 @@ export interface components {
             /** Format: uuid */
             tableId: string;
         };
+        TypeAmount: {
+            amount?: string;
+            /** Format: int32 */
+            bills?: number;
+            type?: string;
+        };
         UpdateRequest: {
             active?: boolean;
             name?: string;
@@ -2740,6 +2916,13 @@ export interface components {
         };
         VoidIn: {
             reason: string;
+        };
+        VoidRow: {
+            amount?: string;
+            billNumber?: string;
+            date?: string;
+            reason?: string;
+            voidedAt?: string;
         };
     };
     responses: never;
@@ -5293,6 +5476,176 @@ export interface operations {
                     "*/*": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    daily: {
+        parameters: {
+            query: {
+                outletId: string;
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DailySales"];
+                };
+            };
+        };
+    };
+    discounts: {
+        parameters: {
+            query: {
+                outletId: string;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DiscountRow"][];
+                };
+            };
+        };
+    };
+    hourly: {
+        parameters: {
+            query: {
+                outletId: string;
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HourRow"][];
+                };
+            };
+        };
+    };
+    items_1: {
+        parameters: {
+            query: {
+                outletId: string;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemSale"][];
+                };
+            };
+        };
+    };
+    modes: {
+        parameters: {
+            query: {
+                outletId: string;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MethodAmount"][];
+                };
+            };
+        };
+    };
+    voids: {
+        parameters: {
+            query: {
+                outletId: string;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VoidRow"][];
+                };
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query: {
+                outletId: string;
+                from?: string;
+                to?: string;
+                date?: string;
+                format?: string;
+            };
+            header?: never;
+            path: {
+                report: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };

@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["recent"];
+        get: operations["recent_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -139,7 +139,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_2"];
+        get: operations["get_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -190,6 +190,102 @@ export interface paths {
         get: operations["pos"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/day-closing/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["close_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/day-closing/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["current"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/day-closing/recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["recent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/day-closing/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/day-closing/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/day-closing/{id}/resend-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resend"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2092,6 +2188,29 @@ export interface components {
             status?: string;
             utr?: string;
         };
+        CloseIn: {
+            businessDate?: string;
+            countedCash: string;
+            force?: boolean;
+            openingCash?: string;
+            /** Format: uuid */
+            outletId: string;
+        };
+        Closing: {
+            businessDate?: string;
+            cashVariance?: string;
+            closedAt?: string;
+            countedCash?: string;
+            emailQueued?: boolean;
+            expectedCash?: string;
+            id?: string;
+            openingCash?: string;
+            outletId?: string;
+            /** Format: int32 */
+            reopenCount?: number;
+            status?: string;
+            summary?: components["schemas"]["JsonNode"];
+        };
         CodeRequest: {
             code: string;
         };
@@ -2101,6 +2220,17 @@ export interface components {
             password: string;
             phone?: string;
             role: string;
+        };
+        Current: {
+            businessDate?: string;
+            closingId?: string;
+            expectedCash?: string;
+            openingCash?: string;
+            outletId?: string;
+            readiness?: components["schemas"]["Readiness"];
+            /** Format: int32 */
+            reopenCount?: number;
+            status?: string;
         };
         DailySales: {
             bills?: components["schemas"]["Bills"];
@@ -2321,6 +2451,7 @@ export interface components {
             /** Format: uuid */
             variantId?: string;
         };
+        JsonNode: unknown;
         KotView: {
             /** Format: date-time */
             createdAt?: string;
@@ -2486,6 +2617,9 @@ export interface components {
             billHeader?: string;
             city?: string;
             email?: string;
+            eodEmailEnabled?: boolean;
+            eodEmailRecipients?: string[];
+            eodEmailTime?: string;
             fssai?: string;
             gstin?: string;
             name?: string;
@@ -2635,6 +2769,14 @@ export interface components {
             context?: string;
             show?: boolean;
         };
+        Readiness: {
+            /** Format: int32 */
+            openOrders?: number;
+            /** Format: int32 */
+            openShifts?: number;
+            /** Format: int32 */
+            unpaidBills?: number;
+        };
         ReasonIn: {
             reason: string;
         };
@@ -2648,6 +2790,9 @@ export interface components {
             restaurantName: string;
         };
         RejectRequest: {
+            reason: string;
+        };
+        ReopenIn: {
             reason: string;
         };
         ReplyBody: {
@@ -2900,6 +3045,9 @@ export interface components {
             city?: string;
             code?: string;
             email?: string;
+            eodEmailEnabled?: boolean;
+            eodEmailRecipients?: string[];
+            eodEmailTime?: string;
             fssai?: string;
             gstin?: string;
             /** Format: uuid */
@@ -2933,7 +3081,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    recent: {
+    recent_1: {
         parameters: {
             query?: {
                 limit?: number;
@@ -3149,7 +3297,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -3243,6 +3391,145 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PosCatalog"];
+                };
+            };
+        };
+    };
+    close_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Closing"];
+                };
+            };
+        };
+    };
+    current: {
+        parameters: {
+            query: {
+                outletId: string;
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Current"];
+                };
+            };
+        };
+    };
+    recent: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Closing"][];
+                };
+            };
+        };
+    };
+    get_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Closing"];
+                };
+            };
+        };
+    };
+    reopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReopenIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Closing"];
+                };
+            };
+        };
+    };
+    resend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Closing"];
                 };
             };
         };

@@ -245,4 +245,89 @@ class BillingApiTest extends TenantApiBase {
     get(f.a(), reports(f, "daily-sales/export")).andExpect(status().isOk());
     get(f.a(), reports(f, "item-sales/export?format=xlsx")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("BAD_FORMAT"));
   }
+
+  // ---- day close (plan 10, 11.7) ----
+  @Autowired app.galla.reporting.DayCloseService dayClose;
+  private int eodMails(Fx f) { return jdbc.queryForObject("select count(*) from notification_outbox where tenant_id=? and template_code='EOD_SUMMARY'", Integer.class, f.a().tenant()); }
+  private Map<String, Object> closeBody(Fx f, String counted, boolean force) { var m = new java.util.HashMap<String, Object>(); m.put("outletId", f.a().outlet()); m.put("countedCash", counted); m.put("openingCash", "2000"); m.put("force", force); return m; }
+
+  @Test void closingTheDayReconcilesCashEmailsTheSummaryAndLocksTheDate() throws Exception {
+    var f = fixture(); var owner = f.a(); var manager = staff(owner, "MANAGER"); var cashier = staff(owner, "CASHIER");
+    var o = v1Order(f); var bill = id(post(owner, "/api/v1/orders/" + o + "/bills", Map.of()).andExpect(status().isCreated()));
+    String total = body(get(owner, "/api/v1/bills/" + bill).andReturn()).get("grandTotal").asText();
+    post(owner, "/api/v1/bills/" + bill + "/payments", Map.of("method", "CASH", "amount", total)).andExpect(status().isCreated());
+    var running = takeaway(owner); add(owner, running, f.itemA(), "1");
+
+    get(cashier, "/api/v1/day-closing/current?outletId=" + owner.outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("OPEN")).andExpect(jsonPath("$.readiness.openOrders").value(1))
+        .andExpect(jsonPath("$.readiness.openShifts").value(0));
+    post(cashier, "/api/v1/day-closing/close", closeBody(f, "100", false)).andExpect(status().isForbidden());
+    post(manager, "/api/v1/day-closing/close", closeBody(f, "100", false)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("OPEN_ORDERS"));
+    post(manager, "/api/v1/day-closing/close", closeBody(f, "100", true)).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORCE_NOT_ALLOWED"));
+    assertEquals(0, eodMails(f), "nothing is emailed for a close that did not happen");
+    post(owner, "/api/v1/day-closing/close", closeBody(f, "abc", false)).andExpect(status().isUnprocessableEntity());
+    post(owner, "/api/v1/day-closing/close", closeBody(f, "-5", false)).andExpect(status().isUnprocessableEntity());
+    var future = closeBody(f, "100", true); future.put("businessDate", "2999-01-01"); post(owner, "/api/v1/day-closing/close", future).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("FUTURE_DATE"));
+    var badDate = closeBody(f, "100", true); badDate.put("businessDate", "yesterday"); post(owner, "/api/v1/day-closing/close", badDate).andExpect(status().isUnprocessableEntity());
+    var other = new java.util.HashMap<>(closeBody(f, "100", true)); other.put("outletId", UUID.randomUUID()); post(owner, "/api/v1/day-closing/close", other).andExpect(status().isNotFound());
+
+    java.math.BigDecimal counted = new java.math.BigDecimal("2000").add(new java.math.BigDecimal(total)).subtract(new java.math.BigDecimal("5"));
+    var res = body(post(owner, "/api/v1/day-closing/close", closeBody(f, counted.toPlainString(), true)).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("CLOSED"))
+        .andExpect(jsonPath("$.cashVariance").value("-5.00")).andExpect(jsonPath("$.openingCash").value("2000.00")).andExpect(jsonPath("$.emailQueued").value(true)).andReturn());
+    assertEquals(0, new java.math.BigDecimal("2000").add(new java.math.BigDecimal(total)).compareTo(new java.math.BigDecimal(res.get("expectedCash").asText())));
+    assertEquals(0, new java.math.BigDecimal(total).compareTo(new java.math.BigDecimal(res.at("/summary/sales/grandTotal").asText())));
+    assertEquals(1, res.at("/summary/bills/paidCount").asInt());
+    assertTrue(res.at("/summary/warnings").toString().contains("short by"), res.at("/summary/warnings").toString());
+    assertTrue(res.at("/summary/warnings").toString().contains("still open"), res.at("/summary/warnings").toString());
+    assertEquals(1, eodMails(f)); String closing = res.get("id").asText();
+    var vars = jdbc.queryForObject("select payload::text from notification_outbox where tenant_id=? and template_code='EOD_SUMMARY'", String.class, owner.tenant());
+    assertTrue(vars.contains("\"counted\""), vars);
+    var rendered = app.galla.notify.EmailTemplates.render("EOD_SUMMARY", new java.util.HashMap<>(om.readValue(vars, new com.fasterxml.jackson.core.type.TypeReference<Map<String, String>>() {})));
+    assertTrue(rendered.subject().startsWith("Day summary — "), rendered.subject()); assertTrue(rendered.body().contains("Cash drawer"), rendered.body()); assertTrue(rendered.body().contains("Item A"), rendered.body());
+
+    post(owner, "/api/v1/day-closing/close", closeBody(f, "1", true)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DAY_ALREADY_CLOSED"));
+    post(owner, "/api/v1/orders", Map.of("outletId", owner.outlet(), "orderType", "TAKEAWAY")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DAY_CLOSED"));
+    post(owner, "/api/v1/orders/" + running + "/bills", Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DAY_CLOSED"));
+    get(owner, "/api/v1/day-closing/current?outletId=" + owner.outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CLOSED")).andExpect(jsonPath("$.closingId").value(closing));
+    get(manager, "/api/v1/day-closing/recent?outletId=" + owner.outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+    get(manager, "/api/v1/day-closing/" + closing).andExpect(status().isOk()).andExpect(jsonPath("$.summary.outlet.name").exists());
+    get(cashier, "/api/v1/day-closing/recent?outletId=" + owner.outlet()).andExpect(status().isForbidden());
+    get(owner, "/api/v1/day-closing/" + UUID.randomUUID()).andExpect(status().isNotFound());
+
+    post(manager, "/api/v1/day-closing/" + closing + "/resend-email", Map.of()).andExpect(status().isOk());
+    assertEquals(2, eodMails(f), "a resend is a new email");
+    post(manager, "/api/v1/day-closing/" + closing + "/reopen", Map.of("reason", "Missed a bill")).andExpect(status().isForbidden());
+    post(owner, "/api/v1/day-closing/" + closing + "/reopen", Map.of("reason", "x")).andExpect(status().isUnprocessableEntity());
+    post(owner, "/api/v1/day-closing/" + closing + "/reopen", Map.of("reason", "Missed a bill")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("OPEN")).andExpect(jsonPath("$.reopenCount").value(1));
+    post(owner, "/api/v1/day-closing/" + closing + "/reopen", Map.of("reason", "Missed a bill")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_CLOSED"));
+    post(owner, "/api/v1/day-closing/" + closing + "/resend-email", Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_CLOSED"));
+    post(owner, "/api/v1/orders/" + running + "/bills", Map.of()).andExpect(status().isCreated());
+    post(owner, "/api/v1/day-closing/close", closeBody(f, "5000", false)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("OPEN_ORDERS"));   // a billed but unpaid order still counts as open
+  }
+
+  @Test void theEndOfDayEmailSettingsAreValidatedAndTheProvisionalSummaryIsQueuedOnce() throws Exception {
+    var f = fixture(); var owner = f.a(); var url = "/api/v1/outlets/" + owner.outlet();
+    long version = body(get(owner, url).andReturn()).get("version").asLong();
+    patch(owner, url, Map.of("eodEmailEnabled", true, "version", version)).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("EOD_TIME_REQUIRED"));
+    patch(owner, url, Map.of("eodEmailTime", "25:00", "version", version)).andExpect(status().isUnprocessableEntity());
+    patch(owner, url, Map.of("eodEmailRecipients", List.of("not-an-email"), "version", version)).andExpect(status().isUnprocessableEntity());
+    patch(owner, url, Map.of("eodEmailRecipients", List.of("a@x.io", "b@x.io", "c@x.io", "d@x.io", "e@x.io", "f@x.io"), "version", version)).andExpect(status().isUnprocessableEntity());
+    patch(owner, url, Map.of("eodEmailEnabled", true, "eodEmailTime", "04:00", "eodEmailRecipients", List.of("Boss@X.io", "ops@x.io"), "version", version)).andExpect(status().isOk())
+        .andExpect(jsonPath("$.eodEmailEnabled").value(true)).andExpect(jsonPath("$.eodEmailTime").value("04:00")).andExpect(jsonPath("$.eodEmailRecipients[0]").value("boss@x.io")).andExpect(jsonPath("$.eodEmailRecipients.length()").value(2));
+    var o = v1Order(f); post(owner, "/api/v1/orders/" + o + "/bills", Map.of()).andExpect(status().isCreated());
+
+    dayClose.sendProvisional();
+    assertEquals(2, eodMails(f), "one provisional summary for each address");
+    assertEquals(2, jdbc.queryForObject("select count(*) from notification_outbox where tenant_id=? and dedupe_key like 'eod-prov:%'", Integer.class, owner.tenant()));
+    assertEquals("true", jdbc.queryForObject("select payload->>'provisional' from notification_outbox where tenant_id=? and template_code='EOD_SUMMARY' limit 1", String.class, owner.tenant()));
+    dayClose.sendProvisional();
+    assertEquals(2, eodMails(f), "running the job again does not repeat the email");
+
+    post(owner, "/api/v1/day-closing/close", closeBody(f, "0", true)).andExpect(status().isCreated());
+    assertEquals(4, eodMails(f), "the real summary goes to the same two addresses");
+    assertEquals(2, jdbc.queryForObject("select count(*) from notification_outbox where tenant_id=? and template_code='EOD_SUMMARY' and recipient in ('boss@x.io','ops@x.io') and payload->>'provisional'='false'", Integer.class, owner.tenant()));
+    dayClose.sendProvisional();
+    assertEquals(4, eodMails(f), "no provisional email once the day is closed");
+    long v2 = body(get(owner, url).andReturn()).get("version").asLong();
+    patch(owner, url, Map.of("eodEmailRecipients", List.of(), "eodEmailEnabled", false, "eodEmailTime", "", "version", v2)).andExpect(status().isOk()).andExpect(jsonPath("$.eodEmailRecipients.length()").value(0)).andExpect(jsonPath("$.eodEmailTime").doesNotExist());
+  }
 }

@@ -34,7 +34,7 @@ class FoundationsTest extends IntegrationBase {
 
   @TestConfiguration static class Probe {
     @RestController static class KotProbe {
-      @PostMapping("/api/v1/day-closing/close") Map<String, Object> kot(@RequestBody Map<String, Object> body) throws InterruptedException {
+      @PostMapping("/api/v1/orders/probe/kots") Map<String, Object> kot(@RequestBody Map<String, Object> body) throws InterruptedException {
         Thread.sleep(50);
         if ("boom".equals(body.get("mode"))) { FAILS.incrementAndGet(); throw new IllegalStateException("boom"); }
         return Map.of("kot", RUNS.incrementAndGet());
@@ -51,7 +51,7 @@ class FoundationsTest extends IntegrationBase {
   }
   static final ThreadLocal<String> OUTLET = new ThreadLocal<>();
   MvcResult kot(String auth, String key, String body, int expected) throws Exception {
-    var rq = post("/api/v1/day-closing/close").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON).content(body);
+    var rq = post("/api/v1/orders/probe/kots").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON).content(body);
     if (key != null) rq.header("Idempotency-Key", key);
     return mvc.perform(rq).andExpect(status().is(expected)).andReturn();
   }
@@ -92,7 +92,7 @@ class FoundationsTest extends IntegrationBase {
   // ---------- idempotency
   @Test void keyIsRequiredOnGuardedPost() throws Exception {
     kot(owner(), null, "{\"a\":1}", 428); // no key
-    mvc.perform(post("/api/v1/day-closing/close").header("Authorization", owner()).header("Idempotency-Key", "x y").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_INVALID"));
+    mvc.perform(post("/api/v1/orders/probe/kots").header("Authorization", owner()).header("Idempotency-Key", "x y").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_INVALID"));
   }
   @Test void sameKeySameBodyReplaysWithoutRunningAgain() throws Exception {
     String a = owner(); int before = RUNS.get();
@@ -105,7 +105,7 @@ class FoundationsTest extends IntegrationBase {
   @Test void sameKeyDifferentBodyIs422() throws Exception {
     String a = owner();
     kot(a, "key-reuse-00001", "{\"a\":1}", 200);
-    mvc.perform(post("/api/v1/day-closing/close").header("Authorization", a).header("Idempotency-Key", "key-reuse-00001").contentType(MediaType.APPLICATION_JSON).content("{\"a\":2}"))
+    mvc.perform(post("/api/v1/orders/probe/kots").header("Authorization", a).header("Idempotency-Key", "key-reuse-00001").contentType(MediaType.APPLICATION_JSON).content("{\"a\":2}"))
         .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
   }
   @Test void keysAreScopedPerUser() throws Exception {
@@ -124,7 +124,7 @@ class FoundationsTest extends IntegrationBase {
     String a = owner(); int before = RUNS.get();
     ExecutorService ex = Executors.newFixedThreadPool(6);
     List<Future<Integer>> fs = new ArrayList<>();
-    for (int i = 0; i < 6; i++) fs.add(ex.submit(() -> mvc.perform(post("/api/v1/day-closing/close").header("Authorization", a).header("Idempotency-Key", "key-parallel-001").contentType(MediaType.APPLICATION_JSON).content("{\"a\":1}")).andReturn().getResponse().getStatus()));
+    for (int i = 0; i < 6; i++) fs.add(ex.submit(() -> mvc.perform(post("/api/v1/orders/probe/kots").header("Authorization", a).header("Idempotency-Key", "key-parallel-001").contentType(MediaType.APPLICATION_JSON).content("{\"a\":1}")).andReturn().getResponse().getStatus()));
     int ok = 0;
     for (var f : fs) { int st = f.get(); Assertions.assertTrue(st == 200 || st == 409, "status " + st); if (st == 200) ok++; }
     ex.shutdown();

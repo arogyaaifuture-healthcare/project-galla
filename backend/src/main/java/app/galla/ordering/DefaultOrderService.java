@@ -23,8 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 /** Order lifecycle (plan 5.1), KOT creation (5.2), table status (5.10) and transfer/merge (5.11). */
 @Service
 class DefaultOrderService implements OrderService {
-  private final OrderRepository repo; private final OverrideService override; private final AuditLog audit; private final Clock clock;
-  DefaultOrderService(OrderRepository repo, OverrideService override, AuditLog audit, Clock clock) { this.repo = repo; this.override = override; this.audit = audit; this.clock = clock; }
+  private final OrderRepository repo; private final OverrideService override; private final AuditLog audit; private final Clock clock; private final app.galla.reporting.DayCloseGuard dayClose;
+  DefaultOrderService(OrderRepository repo, OverrideService override, AuditLog audit, Clock clock, app.galla.reporting.DayCloseGuard dayClose) { this.repo = repo; this.override = override; this.audit = audit; this.clock = clock; this.dayClose = dayClose; }
 
   private void log(UUID t, UUID u, String action, UUID id, Map<String, Object> data) { audit.record(AuditEvent.tenantUser(t, u, action, "order", id, data)); }
   private static ApiException unprocessable(String code, String msg) { return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, code, msg); }
@@ -50,6 +50,7 @@ class DefaultOrderService implements OrderService {
       table = tr.id();
     } else if (in.tableId() != null) throw unprocessable("TABLE_NOT_ALLOWED", "Only dine-in orders have a table");
     var date = BusinessDate.of(clock.instant(), clk.timezone(), clk.dayStartHour());
+    dayClose.requireOpen(t, in.outletId(), date);
     var no = repo.nextOrderNo(in.outletId(), date);
     var id = repo.insertOrder(t, in.outletId(), no, date, in.orderType(), table, in.guestCount(), in.notes() == null || in.notes().isBlank() ? null : in.notes().trim(), user);
     log(t, user, "ORDER_CREATED", id, Map.of("orderNo", no, "type", in.orderType()));

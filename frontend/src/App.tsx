@@ -15,12 +15,13 @@ import OutletPage from './pages/OutletPage'
 import SupportAccessCard from './pages/SupportAccessCard'
 import PlatformConsole from './pages/PlatformConsole'
 import ChangePassword from './pages/ChangePassword'
+import DayClosePage from './pages/DayClosePage'
 import ReportsPage from './pages/ReportsPage'
 import HelpPage from './pages/HelpPage'
 import FeedbackPrompt from './pages/FeedbackPrompt'
 import Logo from './components/brand/Logo'
 import Landing from './pages/landing/Landing'
-type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'help'
+type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'dayclose' | 'help'
 
 function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
   if (!sub) return null
@@ -57,6 +58,7 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
           <button className={page === 'settings' ? 'on' : ''} onClick={() => setPage('settings')}>Settings</button>
           {boss && <button className={page === 'subscription' ? 'on' : ''} onClick={() => setPage('subscription')}>Subscription</button>}
           {boss && <button className={page === 'reports' ? 'on' : ''} onClick={() => setPage('reports')}>Reports</button>}
+          {boss && <button className={page === 'dayclose' ? 'on' : ''} onClick={() => setPage('dayclose')}>Day close</button>}
           <button className={page === 'help' ? 'on' : ''} onClick={() => setPage('help')}>Help</button>
           {boss && <button className={page === 'activity' ? 'on' : ''} onClick={() => setPage('activity')}>Activity</button>}
         </nav>
@@ -69,6 +71,7 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
         {page === 'subscription' && boss && <SubscriptionPage isOwner={session.user.role === 'OWNER'} />}
         {page === 'activity' && boss && <ActivityPage />}
         {page === 'reports' && boss && <ReportsPage />}
+        {page === 'dayclose' && boss && <DayClosePage isOwner={session.user.role === 'OWNER'} />}
         {page === 'help' && <HelpPage />}
         {boss && <FeedbackPrompt />}
       </>)}

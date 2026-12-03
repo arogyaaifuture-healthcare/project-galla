@@ -33,6 +33,13 @@ class DefaultNotificationService implements NotificationService {
     return n;
   }
 
+  @Override public int emailAddresses(UUID tenantId, java.util.Collection<String> recipients, String template, Map<String, String> vars, String dedupeBase) {
+    var all = new HashMap<>(vars); all.putIfAbsent("restaurant", outbox.tenantName(tenantId)); all.putIfAbsent("url", url);
+    int n = 0;
+    for (String to : new java.util.LinkedHashSet<>(recipients)) if (outbox.enqueueEmail(tenantId, to, template, all, dedupeBase + ":" + to.toLowerCase())) n++;
+    return n;
+  }
+
   @Override public int dispatchDue() {
     int sent = 0;
     for (var item : outbox.claimDueEmails(50)) {

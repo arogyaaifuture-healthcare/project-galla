@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../lib/api'
 import BillSheet from './pos/BillSheet'
 import type { Bill } from './pos/types'
-type Outlet = { id: string; name: string; addressLine1?: string; addressLine2?: string; city?: string; state?: string; postalCode?: string; phone?: string; email?: string; gstin?: string; fssai?: string; billHeader?: string; billFooter?: string; version: number }
+type Outlet = { id: string; name: string; addressLine1?: string; addressLine2?: string; city?: string; state?: string; postalCode?: string; phone?: string; email?: string; gstin?: string; fssai?: string; billHeader?: string; billFooter?: string; eodEmailEnabled?: boolean; eodEmailTime?: string | null; eodEmailRecipients?: string[]; version: number }
 const FIELDS: [keyof Outlet, string, string?][] = [
   ['name', 'Restaurant / outlet name'], ['addressLine1', 'Address line 1'], ['addressLine2', 'Address line 2'], ['city', 'City'], ['state', 'State'], ['postalCode', 'PIN code'],
   ['phone', 'Phone'], ['email', 'Email'], ['gstin', 'GSTIN', 'e.g. 27ABCDE1234F1Z5'], ['fssai', 'FSSAI licence number', '14 digits'], ['billHeader', 'Bill header'], ['billFooter', 'Bill footer'],
@@ -24,6 +24,8 @@ export default function OutletPage({ canEdit }: { canEdit: boolean }) {
     setError(null); setSaved(false); setBusy(true)
     const f = new FormData(e.currentTarget); const body: Record<string, unknown> = { version: o.version }
     for (const [k] of FIELDS) body[k] = String(f.get(k) ?? '').trim()
+    body.eodEmailEnabled = f.get('eodEmailEnabled') === 'on'; body.eodEmailTime = String(f.get('eodEmailTime') ?? '')
+    body.eodEmailRecipients = String(f.get('eodEmailRecipients') ?? '').split(/[\s,;]+/).filter(Boolean)
     try { setO(await api<Outlet>('/outlets/' + o.id, { method: 'PATCH', body: JSON.stringify(body) })); setSaved(true) }
     catch (err) {
       if (err instanceof ApiError && err.code === 'STALE_VERSION') setError('Someone else changed these settings. Reload the page and try again.')
@@ -39,6 +41,11 @@ export default function OutletPage({ canEdit }: { canEdit: boolean }) {
       <div className="outlet-grid">
       <form className="stack" onSubmit={save} key={o.version} onInput={(e) => setDraft(Object.fromEntries(new FormData(e.currentTarget) as unknown as Iterable<[string, string]>))}>
         {FIELDS.map(([k, l, ph]) => <label key={k}>{l}<input name={k} defaultValue={(o[k] as string | undefined) ?? ''} placeholder={ph} disabled={!canEdit} /></label>)}
+        <h3>End-of-day email</h3>
+        <p className="muted">When you close the day, the summary is emailed. If you forget to close, a provisional summary is sent at the time below.</p>
+        <label className="check"><input type="checkbox" name="eodEmailEnabled" defaultChecked={o.eodEmailEnabled ?? false} disabled={!canEdit} /> Send a provisional summary if the day is still open</label>
+        <label>Send at (local time)<input type="time" name="eodEmailTime" defaultValue={o.eodEmailTime ?? ''} disabled={!canEdit} /></label>
+        <label>Send to (up to 5 emails, separated by commas)<input name="eodEmailRecipients" defaultValue={(o.eodEmailRecipients ?? []).join(', ')} placeholder="Leave empty to email the owners" disabled={!canEdit} /></label>
         {canEdit && <button className="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>}
       </form>
       <div className="stack"><h3>Bill preview</h3><p className="muted">This is how your bill looks, with sample items. It updates as you type.</p>

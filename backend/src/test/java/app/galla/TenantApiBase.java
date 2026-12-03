@@ -45,7 +45,7 @@ abstract class TenantApiBase extends IntegrationBase {
   }
   protected ResultActions post(Acct a, String url, Object body) throws Exception {
     var rq = MockMvcRequestBuilders.post(url).header("Authorization", "Bearer " + a.token()).contentType(MediaType.APPLICATION_JSON).content(json(body));
-    if (url.matches("^/api/v1/orders/[^/]+/(kots|bills)$") || url.matches("^/api/v1/bills/[^/]+/payments$")) rq.header("Idempotency-Key", "t-" + UUID.randomUUID());   // money-affecting POSTs require one (plan section 3)
+    if (url.matches("^/api/v1/orders/[^/]+/(kots|bills)$") || url.matches("^/api/v1/bills/[^/]+/payments$") || url.equals("/api/v1/day-closing/close")) rq.header("Idempotency-Key", "t-" + UUID.randomUUID());   // money-affecting POSTs require one (plan section 3)
     return mvc.perform(rq);
   }
   protected ResultActions patch(Acct a, String url, Object body) throws Exception {

@@ -1,5 +1,6 @@
 package app.galla.outlet;
 import app.galla.outlet.OutletSettings.*;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.RowMapper;
@@ -7,9 +8,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 @Repository
 class JdbcOutletRepository implements OutletRepository {
-  private static final String COLS = "id, code, name, address_line1, address_line2, city, state, postal_code, phone, email, tax_registration_no, license_no, bill_header, bill_footer, version";
+  private static final String COLS = "id, code, name, address_line1, address_line2, city, state, postal_code, phone, email, tax_registration_no, license_no, bill_header, bill_footer, eod_email_enabled, to_char(eod_email_time, 'HH24:MI') AS eod_time, array_to_string(eod_email_recipients, ',') AS eod_recipients, version";
   private static final RowMapper<View> MAP = (r, i) -> new View(r.getObject("id", UUID.class), r.getString("code"), r.getString("name"), r.getString("address_line1"), r.getString("address_line2"), r.getString("city"),
-      r.getString("state"), r.getString("postal_code"), r.getString("phone"), r.getString("email"), r.getString("tax_registration_no"), r.getString("license_no"), r.getString("bill_header"), r.getString("bill_footer"), r.getLong("version"));
+      r.getString("state"), r.getString("postal_code"), r.getString("phone"), r.getString("email"), r.getString("tax_registration_no"), r.getString("license_no"), r.getString("bill_header"), r.getString("bill_footer"), r.getBoolean("eod_email_enabled"), r.getString("eod_time"),
+      r.getString("eod_recipients") == null || r.getString("eod_recipients").isEmpty() ? List.of() : List.of(r.getString("eod_recipients").split(",")), r.getLong("version"));
   private final JdbcClient db;
   JdbcOutletRepository(JdbcClient db) { this.db = db; }
   @Override public Optional<View> find(UUID t, UUID id) { return db.sql("SELECT " + COLS + " FROM outlets WHERE tenant_id=:t AND id=:id").param("t", t).param("id", id).query(MAP).optional(); }
@@ -26,10 +28,14 @@ class JdbcOutletRepository implements OutletRepository {
         license_no=CASE WHEN CAST(:fssai AS text) IS NULL THEN license_no ELSE NULLIF(:fssai,'') END,
         license_label=CASE WHEN CAST(:fssai AS text) IS NULL THEN license_label WHEN :fssai='' THEN NULL ELSE 'FSSAI' END,
         bill_header=CASE WHEN CAST(:hdr AS text) IS NULL THEN bill_header ELSE NULLIF(:hdr,'') END, bill_footer=CASE WHEN CAST(:ftr AS text) IS NULL THEN bill_footer ELSE NULLIF(:ftr,'') END,
+        eod_email_enabled=coalesce(CAST(:eodOn AS boolean), eod_email_enabled),
+        eod_email_time=CASE WHEN CAST(:eodTime AS text) IS NULL THEN eod_email_time ELSE CAST(NULLIF(:eodTime,'') AS time) END,
+        eod_email_recipients=CASE WHEN CAST(:eodTo AS text) IS NULL THEN eod_email_recipients ELSE coalesce(string_to_array(NULLIF(:eodTo,''), ','), '{}') END,
         version=version+1, updated_at=now()
       WHERE tenant_id=:t AND id=:id AND version=:v RETURNING """ + " " + COLS)
       .param("name", p.name() == null ? null : p.name().trim()).param("a1", p.addressLine1()).param("a2", p.addressLine2()).param("city", p.city()).param("state", p.state()).param("pin", p.postalCode())
-      .param("phone", p.phone()).param("email", p.email()).param("gstin", p.gstin()).param("fssai", p.fssai()).param("hdr", p.billHeader()).param("ftr", p.billFooter())
+      .param("phone", p.phone()).param("email", p.email()).param("gstin", p.gstin()).param("fssai", p.fssai()).param("eodOn", p.eodEmailEnabled()).param("eodTime", p.eodEmailTime()).param("eodTo", p.eodEmailRecipients() == null ? null : String.join(",", p.eodEmailRecipients().stream().map(x -> x.trim().toLowerCase()).toList()))
+      .param("hdr", p.billHeader()).param("ftr", p.billFooter())
       .param("t", t).param("id", id).param("v", p.version()).query(MAP).optional();
   }
 }

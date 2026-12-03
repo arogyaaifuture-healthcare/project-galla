@@ -26,8 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 /** Bill preview/generation (plan 5.3-5.8). All arithmetic is in BillCalculator; this class loads inputs, numbers the bill and stores it. */
 @Service
 class DefaultBillingService implements BillingService {
-  private final BillingRepository repo; private final OverrideService override; private final AuditLog audit; private final Clock clock;
-  DefaultBillingService(BillingRepository repo, OverrideService override, AuditLog audit, Clock clock) { this.repo = repo; this.override = override; this.audit = audit; this.clock = clock; }
+  private final BillingRepository repo; private final OverrideService override; private final AuditLog audit; private final Clock clock; private final app.galla.reporting.DayCloseGuard dayClose;
+  DefaultBillingService(BillingRepository repo, OverrideService override, AuditLog audit, Clock clock, app.galla.reporting.DayCloseGuard dayClose) { this.repo = repo; this.override = override; this.audit = audit; this.clock = clock; this.dayClose = dayClose; }
 
   private static ApiException unprocessable(String code, String msg) { return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, code, msg); }
 
@@ -97,6 +97,7 @@ class DefaultBillingService implements BillingService {
   @Override @Transactional public BillView generate(UUID t, UUID user, String role, UUID orderId, BillIn in, String token) {
     var order = repo.lockOrder(t, orderId).orElseThrow(() -> ApiException.notFound("Order"));
     requireBillable(order);
+    dayClose.requireOrderDayOpen(t, orderId);
     var c = compute(t, order, in); var r = c.result();
     UUID approver = null;
     if (c.discount() != null && "CASHIER".equals(role)) {

@@ -27,6 +27,42 @@ public final class EmailTemplates {
     return new Rendered("Your Galla sign-in code", text, EmailLayout.code("Your Galla sign-in code", "Hello " + who + ",", code, "Enter it on the Galla sign-in page. " + note));
   }
 
+
+  /** Lists travel in the payload as one string: rows are separated by control character 1, columns by control character 2. */
+  private static final String ROW = String.valueOf((char) 1), COL = String.valueOf((char) 2);
+  public static String rows(java.util.List<String[]> rows) {
+    var sb = new StringBuilder();
+    for (var r : rows) { if (sb.length() > 0) sb.append(ROW); sb.append(String.join(COL, java.util.Arrays.stream(r).map(c -> c == null ? "" : c.replaceAll("[\\x01\\x02\\r\\n]+", " ")).toList())); }
+    return sb.toString();
+  }
+  private static java.util.List<String[]> table(Map<String, String> vars, String key) {
+    String raw = vars.getOrDefault(key, "");
+    if (raw.isBlank()) return java.util.List.of();
+    return java.util.Arrays.stream(raw.split(ROW)).map(r -> r.split(COL, -1)).toList();
+  }
+  private static String eod(Map<String, String> vars, String hi, String foot) {
+    var sb = new StringBuilder(hi);
+    boolean prov = v(vars, "provisional").equals("true");
+    sb.append(prov ? "Provisional summary for " : "Day summary for ").append(v(vars, "outlet")).append(" — ").append(v(vars, "date")).append('\n');
+    if (prov) sb.append("The day has not been closed yet, so these numbers can still change.\n");
+    sb.append("\nSales: ₹").append(v(vars, "grandTotal")).append(" from ").append(v(vars, "bills")).append(" bills (").append(v(vars, "paid")).append(" paid, ").append(v(vars, "unpaid")).append(" unpaid)\n");
+    sb.append("Collected: ₹").append(v(vars, "collected")).append("   Still to collect: ₹").append(v(vars, "outstanding")).append('\n');
+    sb.append("Subtotal ₹").append(v(vars, "subtotal")).append(" · Discounts ₹").append(v(vars, "discounts")).append(" · Tax ₹").append(v(vars, "tax")).append('\n');
+    sb.append("Voided bills: ").append(v(vars, "voided")).append(" (₹").append(v(vars, "voidedAmount")).append("). Cancelled orders: ").append(v(vars, "cancelled")).append('\n');
+    var methods = table(vars, "methods");
+    if (!methods.isEmpty()) { sb.append("\nBy payment method\n"); for (var m : methods) sb.append("  ").append(m[0]).append(": ₹").append(m.length > 1 ? m[1] : "").append('\n'); }
+    var types = table(vars, "types");
+    if (!types.isEmpty()) { sb.append("\nBy order type\n"); for (var m : types) sb.append("  ").append(m[0]).append(": ₹").append(m.length > 2 ? m[2] : "").append(" (").append(m.length > 1 ? m[1] : "").append(" bills)\n"); }
+    var items = table(vars, "items");
+    if (!items.isEmpty()) { sb.append("\nTop items\n"); for (var m : items) sb.append("  ").append(m[0]).append(" × ").append(m.length > 1 ? m[1] : "").append(" — ₹").append(m.length > 2 ? m[2] : "").append('\n'); }
+    if (!v(vars, "counted").isEmpty()) {
+      sb.append("\nCash drawer\n  Opening ₹").append(v(vars, "opening")).append("\n  Expected ₹").append(v(vars, "expected")).append("\n  Counted ₹").append(v(vars, "counted")).append("\n  Difference ₹").append(v(vars, "variance")).append('\n');
+    }
+    var warnings = table(vars, "warnings");
+    if (!warnings.isEmpty()) { sb.append("\nPlease look at\n"); for (var m : warnings) sb.append("  • ").append(m[0]).append('\n'); }
+    return sb.append(foot).toString();
+  }
+
   private record Text(String subject, String body) {}
 
   private static Text renderText(String code, Map<String, String> vars) {
@@ -65,6 +101,7 @@ public final class EmailTemplates {
           hi + "We could not approve your request for " + name + ".\n\nReason: " + v(vars, "reason") + "\n"
               + (v(vars, "decidedAt").isEmpty() ? "" : "Decided on " + v(vars, "decidedAt") + "\n")
               + "\nIf you think this is a mistake, or you can fix what is missing, reply to this email or contact Galla support and we will look at it again." + foot);
+      case "EOD_SUMMARY" -> new Text((v(vars, "provisional").equals("true") ? "Provisional day summary — " : "Day summary — ") + v(vars, "outlet") + " — " + v(vars, "date"), eod(vars, hi, foot));
       default -> throw new IllegalArgumentException("Unknown email template " + code);
     };
   }

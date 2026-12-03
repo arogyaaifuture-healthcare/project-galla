@@ -22,4 +22,35 @@ describe('PlatformConsole', () => {
     expect(await screen.findByText('No payments waiting.')).toBeInTheDocument()
     expect(spy).toHaveBeenCalled()
   })
+
+  it('keeps overview data visible while refreshing after switching tabs', async () => {
+    const dashboard = {
+      restaurantsByStatus: { TRIALING: 1 }, suspendedByAdmin: 0, pendingApproval: 0,
+      pendingPayments: 0, collectedThisMonth: '0',
+    }
+    let dashboardCalls = 0
+    let resolveRefresh: ((response: Response) => void) | undefined
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url.endsWith('/platform/me')) return new Response(JSON.stringify({ role: 'SUPER_ADMIN' }), { status: 200 })
+      if (url.endsWith('/platform/claims?status=PENDING')) return new Response('[]', { status: 200 })
+      if (url.endsWith('/platform/dashboard')) {
+        dashboardCalls += 1
+        if (dashboardCalls === 2) return new Promise<Response>((resolve) => { resolveRefresh = resolve })
+        return new Response(JSON.stringify(dashboard), { status: 200 })
+      }
+      return new Response('[]', { status: 200 })
+    })
+    render(<PlatformConsole onLogout={() => {}} />)
+    await screen.findByText('No payments waiting.')
+    await userEvent.click(screen.getByRole('button', { name: 'Overview' }))
+    expect(await screen.findByText('On free trial')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Payments' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Overview' }))
+
+    expect(screen.getByText('On free trial')).toBeInTheDocument()
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
+    expect(dashboardCalls).toBe(2)
+    resolveRefresh?.(new Response(JSON.stringify(dashboard), { status: 200 }))
+  })
 })

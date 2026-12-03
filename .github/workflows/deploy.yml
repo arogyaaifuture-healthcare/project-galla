@@ -1,7 +1,8 @@
 name: deploy
-# main  -> dev   (automatically, only after the "ci" workflow succeeded on that commit)
+# main  -> prod  (automatically, only after the "ci" workflow succeeded on that commit)
 # v* tag -> prod (only if the tagged commit is on main and "ci" succeeded on it)
-# Deploys the API only; the web app is built by Cloudflare itself from the same branch.
+# Manual dispatch can deploy either dev or prod.
+# Deploys the API to EC2 and the production web Worker to Cloudflare.
 # Does nothing until the repository variable DEPLOY_ENABLED is "true" (see docs/DEPLOYMENT.md), so merging never fails for lack of a server.
 on:
   workflow_run: { workflows: [ci], types: [completed], branches: [main] }
@@ -11,7 +12,7 @@ on:
       target: { description: 'Environment to deploy the selected ref to', type: choice, options: [dev, prod], required: true }
 permissions: { contents: read, actions: read }
 concurrency:
-  group: deploy-${{ github.event_name == 'push' && 'prod' || (github.event.inputs.target || 'dev') }}
+  group: deploy-${{ github.event_name == 'workflow_dispatch' && github.event.inputs.target || 'prod' }}
   cancel-in-progress: false
 jobs:
   plan:
@@ -28,7 +29,7 @@ jobs:
           say() { echo "go=$1" >> "$GITHUB_OUTPUT"; echo "env=${2:-}" >> "$GITHUB_OUTPUT"; echo "sha=${3:-}" >> "$GITHUB_OUTPUT"; }
           if [ "$ENABLED" != "true" ]; then echo "DEPLOY_ENABLED is not true: skipping."; say false; exit 0; fi
           case "$EVENT" in
-            workflow_run) [ "$RUN_OK" = success ] || { echo "ci did not succeed: nothing to deploy."; say false; exit 0; }; ENV_NAME=dev; SHA="$RUN_SHA" ;;
+            workflow_run) [ "$RUN_OK" = success ] || { echo "ci did not succeed: nothing to deploy."; say false; exit 0; }; ENV_NAME=prod; SHA="$RUN_SHA" ;;
             push) ENV_NAME=prod; SHA="$GITHUB_SHA" ;;
             workflow_dispatch) ENV_NAME="$TARGET"; SHA="$GITHUB_SHA" ;;
           esac
@@ -67,3 +68,28 @@ jobs:
             for i in \$(seq 1 60); do curl -sf localhost:${PORT:-18080}/actuator/health | grep -q UP && { echo healthy; exit 0; }; sleep 3; done
             echo 'not healthy: rolling back'; docker compose logs --tail 40 api
             if [ -f app.jar.prev ]; then cp app.jar.prev app.jar; docker compose up -d --build; fi; exit 1"
+  ship_cloudflare:
+    needs: plan
+    if: needs.plan.outputs.go == 'true' && needs.plan.outputs.env == 'prod'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: prod
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.plan.outputs.sha }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - name: Install frontend and Wrangler dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+      - name: Deploy production Worker
+        working-directory: frontend
+        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ vars.CLOUDFLARE_ACCOUNT_ID }}' }
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Add CLOUDFLARE_API_TOKEN to the prod environment secrets."; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Add CLOUDFLARE_ACCOUNT_ID to the prod environment variables."; exit 1; }
+          npx wrangler deploy

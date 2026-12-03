@@ -20,22 +20,29 @@ const msg = (e: unknown) => (e instanceof ApiError ? (e.details[0]?.message ?? e
 
 export default function PlatformConsole({ onLogout }: { onLogout: () => void }) {
   const [tab, setTab] = useState<Tab>('payments'); const [role, setRole] = useState<string | null>(null)
+  const [visitedTabs, setVisitedTabs] = useState<Set<Tab>>(() => new Set(['payments']))
   useEffect(() => { api<{ role?: string }>('/platform/me').then((m) => { setRole(m?.role ?? null); if (m?.role === 'SUPPORT') setTab('tickets') }).catch(() => undefined) }, [])
   const tabs = (['overview', 'payments', 'invoices', 'restaurants', 'plans', 'settings', 'tickets', 'feedback', 'support', 'team', 'security'] as Tab[]).filter((t) => role !== 'SUPPORT' || SUPPORT_TABS.includes(t))
+  const selectTab = (next: Tab) => {
+    setTab(next)
+    setVisitedTabs((visited) => new Set(visited).add(next))
+  }
   return (
     <main className="app platform">
       <header className="bar"><span className="inline"><Logo size={30} /><span className="badge">PLATFORM</span></span><button className="btn" onClick={onLogout}>Sign out</button></header>
       <nav className="tabs" aria-label="Platform sections">
-        {tabs.map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
+        {tabs.map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => selectTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
       </nav>
-      {tab === 'overview' && <Overview />}{tab === 'payments' && <Payments />}{tab === 'invoices' && <Invoices />}{tab === 'tickets' && <Tickets />}{tab === 'feedback' && <Feedback />}{tab === 'settings' && <Settings />}{tab === 'plans' && <Plans />}{tab === 'restaurants' && <Restaurants />}{tab === 'support' && <Support />}{tab === 'team' && <Team />}{tab === 'security' && <Security />}
+      {visitedTabs.has('overview') && <div hidden={tab !== 'overview'}><Overview active={tab === 'overview'} /></div>}
+      {visitedTabs.has('payments') && <div hidden={tab !== 'payments'}><Payments active={tab === 'payments'} /></div>}
+      {tab === 'invoices' && <Invoices />}{tab === 'tickets' && <Tickets />}{tab === 'feedback' && <Feedback />}{tab === 'settings' && <Settings />}{tab === 'plans' && <Plans />}{tab === 'restaurants' && <Restaurants />}{tab === 'support' && <Support />}{tab === 'team' && <Team />}{tab === 'security' && <Security />}
     </main>)
 }
 
-function Payments() {
+function Payments({ active }: { active: boolean }) {
   const [rows, setRows] = useState<Claim[] | null>(null); const [error, setError] = useState<string | null>(null)
   const load = useCallback(() => { api<Claim[]>('/platform/claims?status=PENDING').then((r) => { setRows(r); setError(null) }).catch((e) => setError(msg(e))) }, [])
-  useEffect(load, [load])
+  useEffect(() => { if (active) load() }, [active, load])
   async function confirm(c: Claim) { if (!window.confirm(`Confirm ${rupees(c.amount)} from ${c.restaurant}? Only confirm if the money is in your account.`)) return
     try { await api(`/platform/claims/${c.id}/confirm`, { method: 'POST' }); load() } catch (e) { setError(msg(e)) } }
   async function reject(c: Claim) { const reason = window.prompt('Reason for rejecting (the restaurant will not see this yet):'); if (!reason) return
@@ -43,7 +50,9 @@ function Payments() {
   return (
     <section className="panel"><h2>Payments waiting for you</h2>
       {error && <div role="alert" className="alert">{error}</div>}
-      {!rows ? <p role="status">Loading…</p> : rows.length === 0 ? <p className="muted">No payments waiting.</p> : (
+      {!rows && !error && <p role="status">Loading…</p>}
+      {rows?.length === 0 && <p className="muted">No payments waiting.</p>}
+      {rows && rows.length > 0 && (
         <table className="tbl"><thead><tr><th>Restaurant</th><th>Invoice</th><th>Amount</th><th>UTR</th><th>Submitted</th><th /></tr></thead>
           <tbody>{rows.map((c) => <tr key={c.id}><td>{c.restaurant}</td><td>{c.invoiceNumber}</td><td>{rupees(c.amount)}</td><td>{c.utr}</td><td>{when(c.createdAt)}</td>
             <td className="actions"><button className="btn primary" onClick={() => void confirm(c)}>Confirm</button><button className="btn" onClick={() => void reject(c)}>Reject</button></td></tr>)}</tbody></table>)}
@@ -120,14 +129,15 @@ function Plans() {
 
 type Dash = { restaurantsByStatus: Record<string, number>; suspendedByAdmin: number; pendingApproval?: number; pendingPayments: number; collectedThisMonth: string; estimatedMrr?: Record<string, number | string>; trialsEnding?: { tenantId: string; name: string; trialEndsAt: string }[]; overdueInvoices?: { id: string; number: string; restaurant: string; total: string; dueAt: string }[]; openTickets?: number; averageRating30d?: number | null }
 const STATUS_LABEL: Record<string, string> = { TRIALING: 'On free trial', ACTIVE: 'Paying', PAST_DUE: 'Overdue (grace)', SUSPENDED: 'Locked (unpaid)', CANCELLED: 'Cancelled', NO_SUBSCRIPTION: 'No plan' }
-function Overview() {
+function Overview({ active }: { active: boolean }) {
   const [d, setD] = useState<Dash | null>(null); const [error, setError] = useState<string | null>(null)
-  useEffect(() => { api<Dash>('/platform/dashboard').then(setD).catch((e) => setError(msg(e))) }, [])
-  if (error) return <div role="alert" className="alert">{error}</div>
+  const load = useCallback(() => { api<Dash>('/platform/dashboard').then((data) => { setD(data); setError(null) }).catch((e) => setError(msg(e))) }, [])
+  useEffect(() => { if (active) load() }, [active, load])
+  if (error && !d) return <div role="alert" className="alert">{error}</div>
   if (!d) return <p role="status">Loading…</p>
   const mrr = Object.entries(d.estimatedMrr ?? {}).map(([c, v]) => (c === 'INR' ? rupees(String(v)) : `${v} ${c}`)).join(' · ') || rupees('0')
   return (
-    <section className="panel stack"><h2>Overview</h2>
+    <section className="panel stack">{error && <div role="alert" className="alert">{error}</div>}<h2>Overview</h2>
       {(d.pendingApproval ?? 0) > 0 && <p role="status" className="alert"><strong>{d.pendingApproval}</strong> restaurant{d.pendingApproval === 1 ? ' is' : 's are'} waiting for your approval. Open Restaurants and choose “Waiting for approval”.</p>}
       <p><strong>{d.pendingPayments}</strong> payment{d.pendingPayments === 1 ? '' : 's'} waiting for you · <strong>{rupees(d.collectedThisMonth)}</strong> collected this month</p>
       <p>Monthly recurring revenue: <strong>{mrr}</strong> · Open tickets: <strong>{d.openTickets ?? 0}</strong> · Average rating (30 days): <strong>{d.averageRating30d != null ? d.averageRating30d.toFixed(1) : '—'}</strong></p>

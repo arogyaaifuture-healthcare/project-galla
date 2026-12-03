@@ -108,6 +108,10 @@ describe('PosPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Record payment' }))
     expect(await screen.findByText(/Paid in full/)).toBeInTheDocument()
     expect(calls.find((c) => c.path === '/bills/b1/payments')!.body).toEqual({ method: 'CASH', amount: '42.00', tenderedAmount: '100' })
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    await userEvent.click(screen.getByRole('button', { name: 'Print bill' }))
+    expect(print).toHaveBeenCalledTimes(1)
+    print.mockRestore()
   })
 
   it('asks a cashier for a manager PIN when cancelling a sent item, then retries with the token', async () => {

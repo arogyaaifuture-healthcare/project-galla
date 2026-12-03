@@ -194,7 +194,8 @@ public class PlatformBillingService {
   public Map<String, Object> dashboard() {
     var counts = new java.util.TreeMap<String, Integer>();
     int suspendedByAdmin = 0, pendingApproval = 0;
-    for (var r : allRestaurants()) {
+    var restaurants = allRestaurants();
+    for (var r : restaurants) {
       if ("PENDING_APPROVAL".equals(r.get("tenantStatus"))) { pendingApproval++; continue; }
       if ("REJECTED".equals(r.get("tenantStatus"))) continue;
       if ("SUSPENDED".equals(r.get("tenantStatus"))) { suspendedByAdmin++; continue; }
@@ -207,7 +208,7 @@ public class PlatformBillingService {
     m.put("collectedThisMonth", invoices.paidTotalSince(monthStart).toPlainString());
     var soon = clock.instant().plus(java.time.Duration.ofDays(7));
     var ending = new ArrayList<Map<String, Object>>();
-    for (var r : allRestaurants()) {
+    for (var r : restaurants) {
       if (!"TRIALING".equals(r.get("effectiveStatus")) || !(r.get("trialEndsAt") instanceof Instant end) || end.isAfter(soon)) continue;
       ending.add(Map.of("tenantId", r.get("tenantId"), "name", r.get("name"), "trialEndsAt", end));
     }

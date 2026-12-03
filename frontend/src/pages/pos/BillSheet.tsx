@@ -15,7 +15,7 @@ export default function BillSheet({ bill, restaurant, outlet, preview = false }:
       <h2>{restaurant}</h2>
       {address.length > 0 && <p className="bill-address">{address.map((l, i) => <span key={i}>{i > 0 && <br />}{l}</span>)}{clean(o.phone) && <><br />Phone: {clean(o.phone)}</>}</p>}
       {(clean(o.gstin) || clean(o.fssai)) && <p className="bill-ids">{clean(o.gstin) && <>GSTIN: {clean(o.gstin)}</>}{clean(o.gstin) && clean(o.fssai) && <br />}{clean(o.fssai) && <>FSSAI: {clean(o.fssai)}</>}</p>}
-      <p>Bill {bill.billNumber} · Order #{bill.orderNo}<br />{new Date(bill.generatedAt).toLocaleString('en-IN')}{bill.customerName ? <><br />Guest: {bill.customerName}</> : null}</p>
+      <p>Bill {bill.billNumber} · Order #{bill.orderNo}<br />{new Date(bill.generatedAt).toLocaleString('en-IN')}{bill.customerName || bill.customerPhone ? <><br />Guest: {[bill.customerName, bill.customerPhone].filter(Boolean).join(' · ')}</> : null}</p>
       <table>
         <thead><tr><th align="left">Item</th><th>Qty</th><th align="right">Amount</th></tr></thead>
         <tbody>{bill.lines.map((l) => <tr key={l.lineNo}><td>{l.name}</td><td align="center">{l.type === 'ITEM' ? l.quantity : ''}</td><td align="right">{rupees(l.gross)}</td></tr>)}</tbody>

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import Landing from './Landing'
 import Logo from '../../components/brand/Logo'
@@ -11,6 +11,16 @@ describe('Landing', () => {
     expect(screen.getByRole('form', { name: 'Sign in' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'What you get' }).querySelectorAll('article')).toHaveLength(8)
     expect(screen.getByRole('region', { name: 'How a table goes with Galla' }).querySelectorAll('article')).toHaveLength(4)
+  })
+  it('marks the not-yet-built features as Soon and lights the card under the pointer', () => {
+    render(<Landing><span /></Landing>)
+    const cards = screen.getByRole('region', { name: 'What you get' }).querySelectorAll('article')
+    expect(screen.getAllByText('Soon')).toHaveLength(4)
+    expect(cards[0].querySelector('.feat-soon')).toBeNull()
+    fireEvent.pointerMove(cards[0], { clientX: 10, clientY: 10, pointerType: 'mouse' })
+    expect((cards[0] as HTMLElement).style.getPropertyValue('--mx')).not.toBe('')
+    fireEvent.pointerLeave(cards[0])
+    expect((cards[0] as HTMLElement).style.getPropertyValue('--mx')).toBe('')
   })
   it('keeps the decorative scene out of the accessibility tree', () => {
     const { container } = render(<Landing><span /></Landing>)

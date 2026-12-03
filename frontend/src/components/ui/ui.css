@@ -37,3 +37,9 @@
 .ui-banner.info{background:var(--info-soft);color:var(--info-text)}.ui-banner.warning{background:var(--warning-soft);color:var(--warning-text)}.ui-banner.danger{background:var(--danger-soft);color:var(--danger-text)}
 .ui-pin{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ui-pin .ui-btn{min-height:52px}
 @media (prefers-reduced-motion:reduce){.ui-skel,.ui-spin{animation:none}}
+
+/* password field with a show/hide eye */
+.pw{position:relative;display:block}
+.pw input{width:100%;padding-right:44px;box-sizing:border-box}
+.pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;display:grid;place-items:center;background:none;border:0;border-radius:8px;color:var(--muted,#8a8fa3);cursor:pointer}
+.pw-eye:hover,.pw-eye:focus-visible{color:var(--text,#fff);background:#ffffff14}

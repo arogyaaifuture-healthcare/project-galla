@@ -386,6 +386,65 @@
         },
         "type" : "object"
       },
+      "Board" : {
+        "properties" : {
+          "serverTime" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "stations" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Station"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "Card" : {
+        "properties" : {
+          "ageMinutes" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Item"
+            },
+            "type" : "array"
+          },
+          "kotId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kotNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "level" : {
+            "type" : "string"
+          },
+          "orderId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "orderNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "orderType" : {
+            "type" : "string"
+          },
+          "sentAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "tableName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "CategoryIn" : {
         "properties" : {
           "name" : {
@@ -1195,6 +1254,26 @@
             "type" : "integer"
           },
           "overrideToken" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Item" : {
+        "properties" : {
+          "modifiers" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "quantity" : {
             "type" : "string"
           }
         },
@@ -2384,6 +2463,32 @@
           },
           "secret" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Station" : {
+        "properties" : {
+          "cards" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Card"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lateMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "warnMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -3947,6 +4052,33 @@
           }
         },
         "tags" : [ "setup-controller" ]
+      }
+    },
+    "/api/v1/kitchen/board" : {
+      "get" : {
+        "operationId" : "board",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Board"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "kitchen-controller" ]
       }
     },
     "/api/v1/me" : {

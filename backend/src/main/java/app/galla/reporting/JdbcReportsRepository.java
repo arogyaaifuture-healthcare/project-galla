@@ -44,7 +44,7 @@ class JdbcReportsRepository implements ReportsRepository {
 
   @Override public List<OrderRow> orders(UUID t, UUID o, LocalDate from, LocalDate to, String status, String type, int limit) {
     return range("""
-        SELECT od.id, od.order_no, od.business_date, od.created_at, od.order_type, d.name AS table_name, od.status, u.name AS opened_by,
+        SELECT od.id, od.order_no, od.business_date, od.created_at, od.order_type, d.name AS table_name, od.status, u.full_name AS opened_by,
           (SELECT count(*) FROM order_items i WHERE i.order_id = od.id AND i.status = 'ACTIVE') AS items,
           COALESCE((SELECT sum(round(i.unit_price * i.quantity, 2)) FROM order_items i WHERE i.order_id = od.id AND i.status = 'ACTIVE'), 0) AS subtotal,
           (SELECT string_agg(b.bill_number, ', ' ORDER BY b.bill_seq) FROM bills b WHERE b.order_id = od.id AND b.status <> 'VOID') AS bills,

@@ -1732,6 +1732,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["orders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/payment-modes": {
         parameters: {
             query?: never;
@@ -2730,6 +2746,24 @@ export interface components {
             outletId: string;
             /** Format: uuid */
             tableId?: string;
+        };
+        OrderRow: {
+            billed?: string;
+            bills?: string;
+            createdAt?: string;
+            date?: string;
+            id?: string;
+            /** Format: int32 */
+            items?: number;
+            methods?: string;
+            openedBy?: string;
+            /** Format: int32 */
+            orderNo?: number;
+            orderType?: string;
+            paid?: string;
+            status?: string;
+            subtotal?: string;
+            table?: string;
         };
         OrderSummary: {
             /** Format: date */
@@ -6236,6 +6270,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ItemSale"][];
+                };
+            };
+        };
+    };
+    orders: {
+        parameters: {
+            query: {
+                outletId: string;
+                from?: string;
+                to?: string;
+                status?: string;
+                type?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderRow"][];
                 };
             };
         };

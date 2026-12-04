@@ -120,6 +120,29 @@
         },
         "type" : "object"
       },
+      "BillHeader" : {
+        "properties" : {
+          "documentTitle" : {
+            "type" : "string"
+          },
+          "fssai" : {
+            "type" : "string"
+          },
+          "gstin" : {
+            "type" : "string"
+          },
+          "legalName" : {
+            "type" : "string"
+          },
+          "printHsn" : {
+            "type" : "boolean"
+          },
+          "stateCode" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "BillIn" : {
         "properties" : {
           "customerName" : {
@@ -162,6 +185,9 @@
             "type" : "string"
           },
           "gross" : {
+            "type" : "string"
+          },
+          "hsn" : {
             "type" : "string"
           },
           "lineNo" : {
@@ -275,6 +301,9 @@
           },
           "grandTotal" : {
             "type" : "string"
+          },
+          "header" : {
+            "$ref" : "#/components/schemas/BillHeader"
           },
           "id" : {
             "format" : "uuid",

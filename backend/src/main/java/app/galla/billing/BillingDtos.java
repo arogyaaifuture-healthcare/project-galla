@@ -20,12 +20,14 @@ public final class BillingDtos {
   public record UpiQr(UUID paymentId, String qrPayload, String amount, Instant expiresAt, String confirmation, String accountLabel, String payeeName, String upiId) {}
 
   public record TaxPartView(String name, String ratePercent, String amount) {}
-  public record BillLineView(int lineNo, String type, UUID orderItemId, String name, String quantity, String unitPrice, String gross, String discount, String taxable, String tax, String total, List<TaxPartView> taxes) {}
+  public record BillLineView(int lineNo, String type, UUID orderItemId, String name, String quantity, String unitPrice, String gross, String discount, String taxable, String tax, String total, String hsn, List<TaxPartView> taxes) {}
+  /** Seller details snapshotted when the bill was generated; reprints use these, not today's settings. */
+  public record BillHeader(String documentTitle, String legalName, String gstin, String fssai, String stateCode, boolean printHsn) {}
   public record PaymentView(UUID id, String method, String amount, String tenderedAmount, String changeAmount, String status, String reference, Instant createdAt) {}
   /** A bill that has not been saved: the same numbers generate would store. */
   public record BillPreview(boolean pricesIncludeTax, String subtotal, String discountTotal, String serviceChargeTotal, String taxTotal, String totalBeforeRoundOff, String roundOff, String grandTotal,
       List<BillLineView> lines, List<TaxPartView> taxSummary) {}
   public record BillView(UUID id, UUID orderId, int orderNo, String billNumber, String status, Instant generatedAt, Instant paidAt, boolean pricesIncludeTax, String subtotal, String discountType, String discountValue,
       String discountTotal, String discountReason, String serviceChargeTotal, String taxTotal, String roundOff, String grandTotal, String amountPaid, String remaining, String customerName, String customerPhone,
-      String voidReason, List<BillLineView> lines, List<TaxPartView> taxSummary, List<PaymentView> payments) {}
+      String voidReason, List<BillLineView> lines, List<TaxPartView> taxSummary, List<PaymentView> payments, BillHeader header) {}
 }

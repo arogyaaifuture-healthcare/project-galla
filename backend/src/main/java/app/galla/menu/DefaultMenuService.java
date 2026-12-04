@@ -43,14 +43,21 @@ class DefaultMenuService implements MenuService {
     if (!repo.categoryInOutlet(t, in.outletId(), in.categoryId())) throw ApiException.notFound("Category");
     try {
       var i = repo.createItem(t, in.outletId(), in.categoryId(), in.name().trim(), new BigDecimal(in.basePrice()), in.foodType() == null ? "NA" : in.foodType(),
-          in.shortCode() == null || in.shortCode().isBlank() ? null : in.shortCode().trim());
+          in.shortCode() == null || in.shortCode().isBlank() ? null : in.shortCode().trim(), hsn(in.hsnSacCode()));
       audit.record(AuditEvent.tenantUser(t, user, "MENU_ITEM_CREATED", "menu_item", i.id(), Map.of("name", i.name(), "price", i.basePrice())));
       return i;
     } catch (DuplicateKeyException e) { throw ApiException.conflict("SHORT_CODE_EXISTS", "This short code is already used"); }
   }
+  /** Null = unchanged; blank clears; otherwise 2 to 8 digits (HSN for goods, SAC for services). */
+  private static String hsn(String v) {
+    if (v == null) return null;
+    var s = v.trim();
+    if (!s.isEmpty() && !s.matches("^[0-9]{2,8}$")) throw new ApiException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_HSN_CODE", "HSN/SAC code must be 2 to 8 digits");
+    return s;
+  }
   /** Optimistic locking: the client sends the version it saw; a stale edit gets 409 STALE_VERSION. */
   @Override @Transactional public ItemView updateItem(UUID t, UUID user, UUID id, ItemPatch p) {
-    var updated = repo.updateItem(t, id, p.version(), p.name() == null ? null : p.name().trim(), p.basePrice() == null ? null : new BigDecimal(p.basePrice()), p.available(), p.active());
+    var updated = repo.updateItem(t, id, p.version(), p.name() == null ? null : p.name().trim(), p.basePrice() == null ? null : new BigDecimal(p.basePrice()), p.available(), p.active(), hsn(p.hsnSacCode()));
     if (updated.isEmpty()) {
       if (!repo.itemExists(t, id)) throw ApiException.notFound("Item");
       throw ApiException.conflict("STALE_VERSION", "Someone else changed this item. Reload and try again.");

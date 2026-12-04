@@ -2166,6 +2166,14 @@ export interface components {
             /** Format: uuid */
             taxProfileId?: string;
         };
+        BillHeader: {
+            documentTitle?: string;
+            fssai?: string;
+            gstin?: string;
+            legalName?: string;
+            printHsn?: boolean;
+            stateCode?: string;
+        };
         BillIn: {
             customerName?: string;
             customerPhone?: string;
@@ -2177,6 +2185,7 @@ export interface components {
         BillLineView: {
             discount?: string;
             gross?: string;
+            hsn?: string;
             /** Format: int32 */
             lineNo?: number;
             name?: string;
@@ -2214,6 +2223,7 @@ export interface components {
             /** Format: date-time */
             generatedAt?: string;
             grandTotal?: string;
+            header?: components["schemas"]["BillHeader"];
             /** Format: uuid */
             id?: string;
             lines?: components["schemas"]["BillLineView"][];

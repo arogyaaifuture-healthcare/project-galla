@@ -70,7 +70,7 @@ class DefaultBillingService implements BillingService {
 
   private static BillLineView view(BillLine l) {
     return new BillLineView(l.lineNo(), l.type(), l.orderItemId(), l.name(), l.quantity().stripTrailingZeros().toPlainString(), Money.round(l.unitPrice()).toPlainString(), Money.round(l.gross()).toPlainString(),
-        Money.round(l.discount()).toPlainString(), Money.round(l.taxable()).toPlainString(), Money.round(l.tax()).toPlainString(), Money.round(l.total()).toPlainString(),
+        Money.round(l.discount()).toPlainString(), Money.round(l.taxable()).toPlainString(), Money.round(l.tax()).toPlainString(), Money.round(l.total()).toPlainString(), null,
         l.taxParts().stream().map(p -> new TaxPartView(p.name(), p.rate().stripTrailingZeros().toPlainString(), Money.round(p.amount()).toPlainString())).toList());
   }
   private static List<TaxPartView> summary(List<BillLine> lines) {

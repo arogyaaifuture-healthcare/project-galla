@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError, type Session } from '../lib/api'
 type Outlet = { id: string; name: string }
 type Category = { id: string; name: string; active: boolean; sortOrder: number }
-type Item = { id: string; categoryId: string; name: string; basePrice: string; foodType: string; available: boolean; version: number }
+type Item = { id: string; categoryId: string; name: string; basePrice: string; foodType: string; available: boolean; hsnSacCode?: string | null; version: number }
 const errText = (err: unknown, fallback: string) => (err instanceof ApiError ? (err.details[0]?.message ?? err.message) : fallback)
 type State = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; outlet: Outlet; cats: Category[]; items: Item[] }
 
@@ -33,7 +33,7 @@ export default function MenuPage({ session }: { session: Session }) {
     e.preventDefault(); if (st.kind !== 'ready') return
     const form = e.currentTarget; const f = new FormData(form)
     try {
-      await api('/menu/items', { method: 'POST', body: JSON.stringify({ outletId: st.outlet.id, categoryId: f.get('categoryId'), name: f.get('name'), basePrice: f.get('basePrice') }) })
+      await api('/menu/items', { method: 'POST', body: JSON.stringify({ outletId: st.outlet.id, categoryId: f.get('categoryId'), name: f.get('name'), basePrice: f.get('basePrice'), hsnSacCode: String(f.get('hsnSacCode') ?? '').trim() || undefined }) })
       form.reset(); setMsg(null); await load()
     } catch (err) { setMsg(err instanceof ApiError ? (err.details[0]?.message ?? err.message) : 'Could not add the item.') }
   }
@@ -46,7 +46,7 @@ export default function MenuPage({ session }: { session: Session }) {
   }
   async function saveItem(e: React.FormEvent<HTMLFormElement>, i: Item) {
     e.preventDefault(); const f = new FormData(e.currentTarget)
-    if (await patchItem(i, { name: String(f.get('name') ?? '').trim(), basePrice: String(f.get('basePrice') ?? '').trim() })) setEditing(null)
+    if (await patchItem(i, { name: String(f.get('name') ?? '').trim(), basePrice: String(f.get('basePrice') ?? '').trim(), hsnSacCode: String(f.get('hsnSacCode') ?? '').trim() })) setEditing(null)
   }
   /** Gives the categories explicit positions 0..n-1 (swapping two with equal numbers would change nothing), then moves one step. */
   async function move(index: number, dir: -1 | 1) {
@@ -73,6 +73,7 @@ export default function MenuPage({ session }: { session: Session }) {
             <select name="categoryId" aria-label="Category" required>{st.cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
             <input name="name" placeholder="Item name" aria-label="Item name" required maxLength={120} />
             <input name="basePrice" placeholder="Price" aria-label="Price" inputMode="decimal" pattern="\d{1,10}(\.\d{1,2})?" required />
+            <input name="hsnSacCode" placeholder="HSN/SAC (optional)" aria-label="HSN or SAC code" inputMode="numeric" pattern="\d{2,8}" maxLength={8} />
             <button className="btn primary">Add item</button></form>)}
         </div>)}
         {st.cats.length > 0 && <label>Search items<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="name" /></label>}
@@ -88,6 +89,7 @@ export default function MenuPage({ session }: { session: Session }) {
                   <form className="inline" onSubmit={(e) => void saveItem(e, i)} aria-label={`Edit ${i.name}`}>
                     <input name="name" aria-label="Edit name" defaultValue={i.name} required maxLength={120} />
                     <input name="basePrice" aria-label="Edit amount" defaultValue={i.basePrice} inputMode="decimal" pattern="\d{1,10}(\.\d{1,2})?" required />
+                    <input name="hsnSacCode" aria-label="Edit HSN or SAC code" defaultValue={i.hsnSacCode ?? ''} placeholder="HSN/SAC" inputMode="numeric" pattern="\d{2,8}" maxLength={8} />
                     <button className="btn primary">Save</button><button type="button" className="btn" onClick={() => setEditing(null)}>Cancel</button></form>)
                   : (<><span>{i.name}{!i.available && <em className="muted"> (unavailable)</em>}</span><span>₹{i.basePrice}</span>
                     {canEdit && <><label className="check"><input type="checkbox" aria-label={`Available: ${i.name}`} checked={i.available} onChange={(e) => void patchItem(i, { available: e.target.checked })} /> Available</label>

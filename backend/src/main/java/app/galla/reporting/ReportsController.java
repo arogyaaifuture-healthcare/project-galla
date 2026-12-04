@@ -25,6 +25,9 @@ public class ReportsController {
   @GetMapping("/voids") List<VoidRow> voids(@RequestParam UUID outletId, @RequestParam(required = false) String from, @RequestParam(required = false) String to) { return reports.voids(tenant(), outletId, from, to); }
   @GetMapping("/hourly") List<HourRow> hourly(@RequestParam UUID outletId, @RequestParam(required = false) String date) { return reports.hourly(tenant(), outletId, date); }
 
+  @GetMapping("/orders") List<OrderRow> orders(@RequestParam UUID outletId, @RequestParam(required = false) String from, @RequestParam(required = false) String to,
+      @RequestParam(required = false) String status, @RequestParam(required = false) String type) { return reports.orders(tenant(), outletId, from, to, status, type); }
+
   @GetMapping("/{report}/export")
   ResponseEntity<byte[]> export(@PathVariable String report, @RequestParam UUID outletId, @RequestParam(required = false) String from, @RequestParam(required = false) String to,
                                 @RequestParam(required = false) String date, @RequestParam(defaultValue = "csv") String format) {

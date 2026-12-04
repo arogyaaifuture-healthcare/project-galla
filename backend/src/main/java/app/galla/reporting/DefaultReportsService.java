@@ -48,6 +48,12 @@ class DefaultReportsService implements ReportsService {
   @Override public List<ItemSale> items(UUID t, UUID outlet, String from, String to) { var r = range(clockOf(t, outlet), from, to); return repo.items(t, outlet, r[0], r[1], 1000); }
   @Override public List<MethodAmount> paymentModes(UUID t, UUID outlet, String from, String to) { var r = range(clockOf(t, outlet), from, to); return repo.byMethod(t, outlet, r[0], r[1]); }
   @Override public List<DiscountRow> discounts(UUID t, UUID outlet, String from, String to) { var r = range(clockOf(t, outlet), from, to); return repo.discounts(t, outlet, r[0], r[1]); }
+  @Override public List<OrderRow> orders(UUID t, UUID outlet, String from, String to, String status, String type) {
+    if (status != null && !status.isBlank() && !java.util.Set.of("OPEN", "BILLED", "PAID", "CANCELLED").contains(status)) throw bad("BAD_STATUS", "Unknown order status");
+    if (type != null && !type.isBlank() && !java.util.Set.of("DINE_IN", "TAKEAWAY", "DELIVERY").contains(type)) throw bad("BAD_TYPE", "Unknown order type");
+    var r = range(clockOf(t, outlet), from, to);
+    return repo.orders(t, outlet, r[0], r[1], status == null || status.isBlank() ? null : status, type == null || type.isBlank() ? null : type, 500);
+  }
   @Override public List<VoidRow> voids(UUID t, UUID outlet, String from, String to) { var r = range(clockOf(t, outlet), from, to); return repo.voids(t, outlet, r[0], r[1]); }
   @Override public List<HourRow> hourly(UUID t, UUID outlet, String date) { var c = clockOf(t, outlet); return repo.hourly(t, outlet, day(c, date), c.timezone()); }
 

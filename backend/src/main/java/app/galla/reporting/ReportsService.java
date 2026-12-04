@@ -10,6 +10,7 @@ public interface ReportsService {
   List<DiscountRow> discounts(UUID tenant, UUID outlet, String from, String to);
   List<VoidRow> voids(UUID tenant, UUID outlet, String from, String to);
   List<HourRow> hourly(UUID tenant, UUID outlet, String date);
+  List<OrderRow> orders(UUID tenant, UUID outlet, String from, String to, String status, String type);
   /** One of item-sales, payment-modes, discounts, voids, hourly, daily-sales as CSV text. */
   String csv(UUID tenant, UUID outlet, String report, String from, String to, String date);
 }

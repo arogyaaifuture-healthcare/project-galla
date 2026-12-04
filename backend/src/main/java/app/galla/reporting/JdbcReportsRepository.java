@@ -42,6 +42,24 @@ class JdbcReportsRepository implements ReportsRepository {
         .query(Integer.class).single();
   }
 
+  @Override public List<OrderRow> orders(UUID t, UUID o, LocalDate from, LocalDate to, String status, String type, int limit) {
+    return range("""
+        SELECT od.id, od.order_no, od.business_date, od.created_at, od.order_type, d.name AS table_name, od.status, u.name AS opened_by,
+          (SELECT count(*) FROM order_items i WHERE i.order_id = od.id AND i.status = 'ACTIVE') AS items,
+          COALESCE((SELECT sum(round(i.unit_price * i.quantity, 2)) FROM order_items i WHERE i.order_id = od.id AND i.status = 'ACTIVE'), 0) AS subtotal,
+          (SELECT string_agg(b.bill_number, ', ' ORDER BY b.bill_seq) FROM bills b WHERE b.order_id = od.id AND b.status <> 'VOID') AS bills,
+          COALESCE((SELECT sum(b.grand_total) FROM bills b WHERE b.order_id = od.id AND b.status <> 'VOID'), 0) AS billed,
+          COALESCE((SELECT sum(p.amount) FROM payments p JOIN bills b ON b.id = p.bill_id WHERE b.order_id = od.id AND b.status <> 'VOID' AND p.status = 'SUCCESS'), 0) AS paid,
+          (SELECT string_agg(DISTINCT p.method, ', ') FROM payments p JOIN bills b ON b.id = p.bill_id WHERE b.order_id = od.id AND b.status <> 'VOID' AND p.status = 'SUCCESS') AS methods
+        FROM orders od LEFT JOIN dining_tables d ON d.id = od.table_id LEFT JOIN users u ON u.id = od.opened_by
+        WHERE od.tenant_id = :t AND od.outlet_id = :o AND od.business_date BETWEEN :from AND :to
+          AND (CAST(:st AS text) IS NULL OR od.status = CAST(:st AS text)) AND (CAST(:ty AS text) IS NULL OR od.order_type = CAST(:ty AS text))
+        ORDER BY od.created_at DESC LIMIT :lim""", t, o, from, to).param("st", status).param("ty", type).param("lim", limit)
+        .query((r, i) -> new OrderRow(r.getObject("id", UUID.class).toString(), r.getInt("order_no"), r.getDate("business_date").toLocalDate().toString(), r.getTimestamp("created_at").toInstant().toString(),
+            r.getString("order_type"), r.getString("table_name"), r.getString("status"), r.getString("opened_by"), r.getInt("items"), money(r.getBigDecimal("subtotal")),
+            r.getString("bills") == null ? "" : r.getString("bills"), money(r.getBigDecimal("billed")), money(r.getBigDecimal("paid")), r.getString("methods") == null ? "" : r.getString("methods"))).list();
+  }
+
   @Override public List<MethodAmount> byMethod(UUID t, UUID o, LocalDate from, LocalDate to) {
     return range("SELECT p.method, sum(p.amount) AS amount FROM payments p JOIN bills b ON b.id = p.bill_id JOIN orders o ON o.id = b.order_id"
         + " WHERE b.tenant_id = :t AND b.outlet_id = :o AND o.business_date BETWEEN :from AND :to AND p.status = 'SUCCESS' AND b.status <> 'VOID' GROUP BY p.method ORDER BY sum(p.amount) DESC, p.method", t, o, from, to)

@@ -34,3 +34,9 @@ fieldset { border: 1px solid var(--border); border-radius: var(--radius); paddin
 .kot-card.warn { border-left-color: #d97706; background: color-mix(in srgb, #d97706 10%, var(--card, #fff)); }
 .kot-card.late { border-left-color: #dc2626; background: color-mix(in srgb, #dc2626 12%, var(--card, #fff)); }
 .kot-card .note { color: #b45309; }
+
+/* Food pictures (emoji chosen from the item's name) */
+.food-icon { font-size: 1.7rem; line-height: 1; display: inline-block }
+.item-tile .food-icon { font-size: 2rem; margin-bottom: 2px }
+.chips .food-icon, .menu-icon { font-size: 1.1rem; margin-right: 6px; vertical-align: -2px }
+.menu-icon { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px; background: color-mix(in srgb, var(--primary) 12%, var(--surface)); margin-right: 10px }

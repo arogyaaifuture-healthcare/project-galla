@@ -62,8 +62,8 @@ class JdbcBillingRepository implements BillingRepository {
   }
   @Override public void insertLine(UUID t, UUID bill, BillCalculator.BillLine l) {
     var id = db.sql("""
-        INSERT INTO bill_lines(tenant_id,bill_id,line_no,line_type,order_item_id,name,quantity,unit_price,line_gross,discount_amount,taxable_amount,tax_amount,line_total)
-        VALUES (:t,:b,:n,:ty,:oi,:nm,:q,:up,:g,:d,:tx,:ta,:lt) RETURNING id""")
+        INSERT INTO bill_lines(tenant_id,bill_id,line_no,line_type,order_item_id,name,quantity,unit_price,line_gross,discount_amount,taxable_amount,tax_amount,line_total,hsn_sac_code)
+        VALUES (:t,:b,:n,:ty,:oi,:nm,:q,:up,:g,:d,:tx,:ta,:lt,(SELECT m.hsn_sac_code FROM order_items oi JOIN menu_items m ON m.id=oi.menu_item_id WHERE oi.id=:oi)) RETURNING id""")
         .param("t", t).param("b", bill).param("n", l.lineNo()).param("ty", l.type()).param("oi", l.orderItemId()).param("nm", l.name()).param("q", l.quantity()).param("up", l.unitPrice())
         .param("g", l.gross()).param("d", l.discount()).param("tx", l.taxable()).param("ta", l.tax()).param("lt", l.total()).query(UUID.class).single();
     for (var p : l.taxParts()) db.sql("INSERT INTO bill_line_taxes(bill_line_id,component_name,rate_percent,taxable_amount,tax_amount) VALUES (:l,:n,:r,:tx,:a)")
@@ -75,13 +75,13 @@ class JdbcBillingRepository implements BillingRepository {
   @Override public List<BillView> billsForOrder(UUID t, UUID order) { return load(t, "b.order_id=:x", order); }
   private List<BillView> load(UUID t, String where, UUID x) {
     var heads = db.sql("""
-        SELECT b.*, o.order_no FROM bills b JOIN orders o ON o.id=b.order_id WHERE b.tenant_id=:t""" + " AND " + where + " ORDER BY b.bill_seq").param("t", t).param("x", x)
+        SELECT b.*, o.order_no, (SELECT ou.print_hsn FROM outlets ou WHERE ou.id=b.outlet_id) AS print_hsn FROM bills b JOIN orders o ON o.id=b.order_id WHERE b.tenant_id=:t""" + " AND " + where + " ORDER BY b.bill_seq").param("t", t).param("x", x)
         .query((r, i) -> { var gt = r.getBigDecimal("grand_total"); var paid = r.getBigDecimal("amount_paid"); var vt = r.getBigDecimal("discount_value");
           var voided = "VOID".equals(r.getString("status"));
           return new Object[] {r.getObject("id", UUID.class), new BillView(r.getObject("id", UUID.class), r.getObject("order_id", UUID.class), r.getInt("order_no"), r.getString("bill_number"), r.getString("status"),
               r.getTimestamp("generated_at").toInstant(), ts(r.getTimestamp("paid_at")), r.getBoolean("prices_include_tax"), m(r.getBigDecimal("subtotal")), r.getString("discount_type"), vt == null ? null : plain(vt),
               m(r.getBigDecimal("discount_total")), r.getString("discount_reason"), m(r.getBigDecimal("service_charge_total")), m(r.getBigDecimal("tax_total")), m(r.getBigDecimal("round_off")), m(gt), m(paid),
-              m(voided ? BigDecimal.ZERO : gt.subtract(paid).max(BigDecimal.ZERO)), r.getString("customer_name"), r.getString("customer_phone"), r.getString("void_reason"), List.<BillLineView>of(), List.<TaxPartView>of(), List.<PaymentView>of())}; }).list();
+              m(voided ? BigDecimal.ZERO : gt.subtract(paid).max(BigDecimal.ZERO)), r.getString("customer_name"), r.getString("customer_phone"), r.getString("void_reason"), List.<BillLineView>of(), List.<TaxPartView>of(), List.<PaymentView>of(), null), new BillHeader(r.getString("document_title"), r.getString("seller_legal_name"), r.getString("seller_gstin"), r.getString("seller_fssai_licence_no"), r.getString("seller_state_code"), r.getBoolean("print_hsn"))}; }).list();
     var out = new ArrayList<BillView>();
     for (var h : heads) {
       var b = (BillView) h[1];
@@ -91,7 +91,7 @@ class JdbcBillingRepository implements BillingRepository {
       var taxes = new ArrayList<TaxPartView>();
       for (var e : summary.entrySet()) taxes.add(new TaxPartView(e.getKey().substring(0, e.getKey().lastIndexOf('|')), plain(e.getValue()[0]), m(e.getValue()[1])));
       out.add(new BillView(b.id(), b.orderId(), b.orderNo(), b.billNumber(), b.status(), b.generatedAt(), b.paidAt(), b.pricesIncludeTax(), b.subtotal(), b.discountType(), b.discountValue(), b.discountTotal(), b.discountReason(),
-          b.serviceChargeTotal(), b.taxTotal(), b.roundOff(), b.grandTotal(), b.amountPaid(), b.remaining(), b.customerName(), b.customerPhone(), b.voidReason(), lines, taxes, payments(t, b.id())));
+          b.serviceChargeTotal(), b.taxTotal(), b.roundOff(), b.grandTotal(), b.amountPaid(), b.remaining(), b.customerName(), b.customerPhone(), b.voidReason(), lines, taxes, payments(t, b.id()), (BillHeader) h[2]));
     }
     return out;
   }
@@ -102,7 +102,7 @@ class JdbcBillingRepository implements BillingRepository {
         .param("b", bill).param("t", t).query((r, i) -> { taxes.computeIfAbsent(r.getObject("bill_line_id", UUID.class), k -> new ArrayList<>()).add(new TaxPartView(r.getString("component_name"), plain(r.getBigDecimal("rate_percent")), m(r.getBigDecimal("tax_amount")))); return 0; }).list();
     return db.sql("SELECT * FROM bill_lines WHERE bill_id=:b AND tenant_id=:t ORDER BY line_no").param("b", bill).param("t", t)
         .query((r, i) -> new BillLineView(r.getInt("line_no"), r.getString("line_type"), r.getObject("order_item_id", UUID.class), r.getString("name"), plain(r.getBigDecimal("quantity")), m(r.getBigDecimal("unit_price")),
-            m(r.getBigDecimal("line_gross")), m(r.getBigDecimal("discount_amount")), m(r.getBigDecimal("taxable_amount")), m(r.getBigDecimal("tax_amount")), m(r.getBigDecimal("line_total")),
+            m(r.getBigDecimal("line_gross")), m(r.getBigDecimal("discount_amount")), m(r.getBigDecimal("taxable_amount")), m(r.getBigDecimal("tax_amount")), m(r.getBigDecimal("line_total")), r.getString("hsn_sac_code"),
             taxes.getOrDefault(r.getObject("id", UUID.class), List.of()))).list();
   }
   private List<PaymentView> payments(UUID t, UUID bill) {

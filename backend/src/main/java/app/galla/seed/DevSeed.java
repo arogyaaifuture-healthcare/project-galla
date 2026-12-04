@@ -42,7 +42,7 @@ class DevSeed implements ApplicationRunner {
     int sort = 0;
     for (var e : new java.util.TreeMap<>(menuData).entrySet()) {
       var cat = menu.createCategory(tenant, user, new CategoryIn(outlet, e.getKey(), sort++));
-      for (Dish d : e.getValue()) menu.createItem(tenant, user, new ItemIn(outlet, cat.id(), d.name(), d.price(), d.type(), d.code()));
+      for (Dish d : e.getValue()) menu.createItem(tenant, user, new ItemIn(outlet, cat.id(), d.name(), d.price(), d.type(), d.code(), null));
     }
     log.info("Dev seed created: sign in as {} / {} (development only)", EMAIL, PASSWORD);
   }

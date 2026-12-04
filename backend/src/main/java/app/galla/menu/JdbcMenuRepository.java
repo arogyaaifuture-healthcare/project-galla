@@ -15,8 +15,8 @@ class JdbcMenuRepository implements MenuRepository {
   JdbcMenuRepository(JdbcClient db) { this.db = db; }
   private static final RowMapper<CategoryView> CAT = (ResultSet r, int i) -> new CategoryView(r.getObject("id", UUID.class), r.getString("name"), r.getInt("sort_order"), r.getBoolean("active"));
   private static final RowMapper<ItemView> ITEM = (ResultSet r, int i) -> new ItemView(r.getObject("id", UUID.class), r.getObject("category_id", UUID.class), r.getString("name"),
-      r.getString("short_code"), r.getBigDecimal("base_price").toPlainString(), r.getString("food_type"), r.getBoolean("available"), r.getBoolean("active"), r.getLong("version"));
-  private static final String ITEM_COLS = "id, category_id, name, short_code, base_price, food_type, available, active, version";
+      r.getString("short_code"), r.getBigDecimal("base_price").toPlainString(), r.getString("food_type"), r.getBoolean("available"), r.getBoolean("active"), r.getString("hsn_sac_code"), r.getLong("version"));
+  private static final String ITEM_COLS = "id, category_id, name, short_code, base_price, food_type, available, active, hsn_sac_code, version";
 
   @Override public boolean outletBelongsToTenant(UUID t, UUID o) { return db.sql("SELECT 1 FROM outlets WHERE id=:o AND tenant_id=:t").param("o", o).param("t", t).query().listOfRows().size() == 1; }
   @Override public List<OutletView> outlets(UUID t) {
@@ -42,15 +42,15 @@ class JdbcMenuRepository implements MenuRepository {
     return db.sql("SELECT " + ITEM_COLS + " FROM menu_items WHERE tenant_id=:t AND outlet_id=:o AND active AND (CAST(:c AS uuid) IS NULL OR category_id=CAST(:c AS uuid)) ORDER BY sort_order, name")
         .param("t", t).param("o", o).param("c", cat).query(ITEM).list();
   }
-  @Override public ItemView createItem(UUID t, UUID o, UUID c, String name, BigDecimal price, String food, String shortCode) {
-    return db.sql("INSERT INTO menu_items(tenant_id,outlet_id,category_id,name,base_price,food_type,short_code) VALUES (:t,:o,:c,:n,:p,:f,:sc) RETURNING " + ITEM_COLS)
-        .param("t", t).param("o", o).param("c", c).param("n", name).param("p", price).param("f", food).param("sc", shortCode).query(ITEM).single();
+  @Override public ItemView createItem(UUID t, UUID o, UUID c, String name, BigDecimal price, String food, String shortCode, String hsn) {
+    return db.sql("INSERT INTO menu_items(tenant_id,outlet_id,category_id,name,base_price,food_type,short_code,hsn_sac_code) VALUES (:t,:o,:c,:n,:p,:f,:sc,:hsn) RETURNING " + ITEM_COLS)
+        .param("t", t).param("o", o).param("c", c).param("n", name).param("p", price).param("f", food).param("sc", shortCode).param("hsn", hsn).query(ITEM).single();
   }
-  @Override public Optional<ItemView> updateItem(UUID t, UUID id, long version, String name, BigDecimal price, Boolean available, Boolean active) {
+  @Override public Optional<ItemView> updateItem(UUID t, UUID id, long version, String name, BigDecimal price, Boolean available, Boolean active, String hsn) {
     return db.sql("""
-        UPDATE menu_items SET name=coalesce(:n,name), base_price=coalesce(:p,base_price), available=coalesce(:av,available), active=coalesce(:ac,active), version=version+1, updated_at=now()
+        UPDATE menu_items SET name=coalesce(:n,name), base_price=coalesce(:p,base_price), available=coalesce(:av,available), active=coalesce(:ac,active), hsn_sac_code=CASE WHEN CAST(:hsn AS text) IS NULL THEN hsn_sac_code ELSE NULLIF(:hsn,'') END, version=version+1, updated_at=now()
         WHERE id=:id AND tenant_id=:t AND version=:v RETURNING """ + " " + ITEM_COLS)
-        .param("n", name).param("p", price).param("av", available).param("ac", active).param("id", id).param("t", t).param("v", version).query(ITEM).optional();
+        .param("n", name).param("p", price).param("av", available).param("ac", active).param("hsn", hsn).param("id", id).param("t", t).param("v", version).query(ITEM).optional();
   }
   @Override public boolean itemExists(UUID t, UUID id) { return db.sql("SELECT 1 FROM menu_items WHERE id=:id AND tenant_id=:t").param("id", id).param("t", t).query().listOfRows().size() == 1; }
 }

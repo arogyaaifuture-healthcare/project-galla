@@ -485,4 +485,34 @@ class BillingApiTest extends TenantApiBase {
     get(fixture().a(), board).andExpect(status().isNotFound());
     mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(board)).andExpect(status().isUnauthorized());
   }
+
+  long outletVersion(Acct a) throws Exception { return body(get(a, "/api/v1/outlets/" + a.outlet()).andExpect(status().isOk()).andReturn()).get("version").asLong(); }
+
+  @Test void legalFieldsAreValidatedAndSnapshottedOnTheBill() throws Exception {
+    var f = fixture(); var a = f.a();
+    patch(a, "/api/v1/outlets/" + a.outlet(), Map.of("gstin", "27ABCDE1234F1Z5", "stateCode", "29", "version", outletVersion(a)))
+        .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("INVALID_GSTIN_FORMAT"));
+    patch(a, "/api/v1/outlets/" + a.outlet(), Map.of("gstin", "27ABCDE1234F1Z5", "pan", "ZZZZZ9999Z", "version", outletVersion(a)))
+        .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("INVALID_GSTIN_FORMAT"));
+    patch(a, "/api/v1/outlets/" + a.outlet(), Map.of("gstin", "27ABCDE1234F1Z5", "stateCode", "27", "pan", "ABCDE1234F", "legalName", "Spice Hub Pvt Ltd", "registrationType", "REGULAR",
+        "documentTitle", "TAX_INVOICE", "printHsn", true, "billLanguage", "hi", "version", outletVersion(a)))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.legalName").value("Spice Hub Pvt Ltd")).andExpect(jsonPath("$.printHsn").value(true)).andExpect(jsonPath("$.billLanguage").value("hi"));
+
+    var cat = id(post(a, "/api/v1/menu/categories", Map.of("outletId", a.outlet(), "name", "Hsn")).andExpect(status().isCreated()));
+    post(a, "/api/v1/menu/items", Map.of("outletId", a.outlet(), "categoryId", cat, "name", "Bad", "basePrice", "10.00", "hsnSacCode", "12"))
+        .andExpect(status().isCreated());
+    post(a, "/api/v1/menu/items", Map.of("outletId", a.outlet(), "categoryId", cat, "name", "Bad2", "basePrice", "10.00", "hsnSacCode", "1"))
+        .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("INVALID_HSN_CODE"));
+    var tea = id(post(a, "/api/v1/menu/items", Map.of("outletId", a.outlet(), "categoryId", cat, "name", "Tea", "basePrice", "30.00", "hsnSacCode", "996331")).andExpect(status().isCreated())
+        .andExpect(jsonPath("$.hsnSacCode").value("996331")));
+
+    var o = takeaway(a); add(a, o, tea, "1");
+    post(a, "/api/v1/orders/" + o + "/bills", Map.of()).andExpect(status().isCreated())
+        .andExpect(jsonPath("$.header.legalName").value("Spice Hub Pvt Ltd")).andExpect(jsonPath("$.header.gstin").value("27ABCDE1234F1Z5"))
+        .andExpect(jsonPath("$.header.documentTitle").value("TAX_INVOICE")).andExpect(jsonPath("$.header.printHsn").value(true)).andExpect(jsonPath("$.lines[0].hsn").value("996331"));
+    // later changes to the settings do not rewrite an existing bill
+    patch(a, "/api/v1/outlets/" + a.outlet(), Map.of("legalName", "Renamed Ltd", "version", outletVersion(a))).andExpect(status().isOk());
+    var bills = get(a, "/api/v1/orders/" + o + "/bills").andExpect(status().isOk()).andReturn();
+    assertEquals("Spice Hub Pvt Ltd", body(bills).get(0).at("/header/legalName").asText());
+  }
 }

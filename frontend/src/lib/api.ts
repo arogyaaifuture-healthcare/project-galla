@@ -15,6 +15,7 @@ export const setToken = (t: string | null) => { if (t !== token) cache.clear(); 
  *  Any successful change (POST/PUT/PATCH/DELETE) empties it, so a user always sees their own edits. Live data (orders, tables, menu availability, kitchen, reports, day close) is never cached, because other devices change it. */
 const CACHEABLE = ['/outlets', '/floor/areas', '/tax-profiles', '/stations', '/billing-settings', '/payment-accounts', '/users', '/subscription']
 const TTL_MS = 60_000
+const REVALIDATE_AFTER_MS = 5_000
 const cache = new Map<string, { at: number; value: Promise<unknown> }>()
 let caching = import.meta.env.MODE !== 'test'
 export const __setCaching = (on: boolean) => { caching = on; cache.clear() }
@@ -52,7 +53,11 @@ export function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!get) return call<T>(path, init).then((v) => { cache.clear(); return v })
   if (!caching || !cacheable(path)) return call<T>(path, init)
   const hit = cache.get(path)
-  if (hit && Date.now() - hit.at < TTL_MS) return (hit.value as Promise<T>).then((v) => (v === undefined ? v : (structuredClone(v) as T)))
+  if (hit && Date.now() - hit.at < TTL_MS) {
+    // Show the cached data at once, but quietly re-check with the server: a signed-out, disabled or locked-out user is still noticed straight away.
+    if (Date.now() - hit.at > REVALIDATE_AFTER_MS) { const fresh = call<unknown>(path, init); cache.set(path, { at: Date.now(), value: fresh }); fresh.catch(() => { if (cache.get(path)?.value === fresh) cache.delete(path) }) }
+    return (hit.value as Promise<T>).then((v) => (v === undefined ? v : (structuredClone(v) as T)))
+  }
   const value = call<T>(path, init)
   cache.set(path, { at: Date.now(), value })
   value.catch(() => { if (cache.get(path)?.value === value) cache.delete(path) })   // never keep a failure

@@ -37,27 +37,53 @@ export default function OrdersPage() {
   const total = shown.filter((r) => r.status !== 'CANCELLED').reduce((a, r) => a + Number(r.billed), 0)
 
   return (
-    <section className="panel"><h2>Orders</h2>
-      <p className="muted">Every order in the chosen days, with its bills and payments. Click an order to see what was ordered.</p>
-      <div className="inline">
+    <section className="panel orders-panel">
+      <header className="orders-header">
+        <h2>Orders</h2>
+        <p className="muted">Every order in the chosen days, with its bills and payments. Click an order to see what was ordered.</p>
+      </header>
+      <div className="orders-filters">
         <label>From<input type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label>
         <label>To<input type="date" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} /></label>
         <label>Status<select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All</option><option value="OPEN">Open</option><option value="BILLED">Billed</option><option value="PAID">Paid</option><option value="CANCELLED">Cancelled</option></select></label>
         <label>Type<select value={type} onChange={(e) => setType(e.target.value)}><option value="">All</option><option value="DINE_IN">Dine in</option><option value="TAKEAWAY">Takeaway</option><option value="DELIVERY">Delivery</option></select></label>
-        <label>Find<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="order no, bill, table, staff" /></label>
+        <label className="orders-search">Find<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Order no, bill, table, staff" /></label>
       </div>
       {error && <div role="alert" className="alert">{error}</div>}
-      {!rows && !error && <p role="status">Loading…</p>}
+      {!rows && !error && <p role="status" className="orders-loading">Loading orders…</p>}
       {rows && (shown.length === 0 ? <p className="muted">No orders for these filters.</p> : <>
-        <p className="muted">{shown.length} order{shown.length === 1 ? '' : 's'} · billed {rupees(total.toFixed(2))}{rows.length >= 500 ? ' · showing the latest 500, narrow the dates to see more' : ''}</p>
-        <table className="grid"><thead><tr><th>Order</th><th>Time</th><th>Type</th><th>Table</th><th>Status</th><th>Items</th><th>Bill</th><th>Billed</th><th>Paid</th><th>By</th></tr></thead>
-          <tbody>{shown.map((r) => <Fragment key={r.id}>
-            <tr><td><button className="link" aria-expanded={open === r.id} onClick={() => void toggle(r.id)}>#{r.orderNo}</button></td><td>{when(r.createdAt)}</td><td>{label(r.orderType)}</td><td>{r.table ?? '—'}</td><td>{label(r.status)}</td><td>{r.items}</td>
-              <td>{r.bills || '—'}</td><td>{rupees(r.billed)}</td><td>{rupees(r.paid)}{r.methods ? <small className="muted"> {r.methods.toLowerCase()}</small> : null}</td><td>{r.openedBy ?? '—'}</td></tr>
-            {open === r.id && <tr><td colSpan={10}>{!detail ? <span role="status">Loading…</span> : <>
-              <ul>{detail.items.map((i) => <li key={i.id} style={i.status === 'ACTIVE' ? undefined : { textDecoration: 'line-through' }}>{i.quantity} × {i.name} — {rupees((Number(i.unitPrice) * Number(i.quantity)).toFixed(2))}{i.status !== 'ACTIVE' ? ' (cancelled)' : ''}</li>)}</ul>
-              {detail.notes && <p className="muted">Note: {detail.notes}</p>}
-              {detail.kots.length > 0 && <p className="muted">Kitchen tickets: {detail.kots.map((k) => `#${k.kotNo} ${k.stationName} (${label(k.status)})`).join(', ')}</p>}</>}</td></tr>}
-          </Fragment>)}</tbody></table></>)}
+        <div className="orders-summary">
+          <p className="muted">{shown.length} order{shown.length === 1 ? '' : 's'} · billed {rupees(total.toFixed(2))}{rows.length >= 500 ? ' · showing the latest 500, narrow the dates to see more' : ''}</p>
+        </div>
+        <div className="orders-table-wrap">
+          <table className="grid orders-table">
+            <thead><tr><th>Order</th><th>Time</th><th>Type</th><th>Table</th><th>Status</th><th>Items</th><th>Bill</th><th>Billed</th><th>Paid</th><th>By</th></tr></thead>
+            <tbody>{shown.map((r) => <Fragment key={r.id}>
+              <tr className={`orders-row${open === r.id ? ' is-expanded' : ''}`}>
+                <td><button className="orders-toggle" aria-expanded={open === r.id} aria-label={`${open === r.id ? 'Hide' : 'Show'} items for order ${r.orderNo}`} onClick={() => void toggle(r.id)}><span className="orders-chevron" aria-hidden="true">›</span>#{r.orderNo}</button></td>
+                <td className="orders-time">{when(r.createdAt)}</td><td>{label(r.orderType)}</td><td>{r.table ?? '—'}</td>
+                <td><span className={`orders-status status-${r.status.toLowerCase()}`}>{label(r.status)}</span></td><td>{r.items}</td>
+                <td>{r.bills || '—'}</td><td className="orders-money">{rupees(r.billed)}</td><td className="orders-money">{rupees(r.paid)}{r.methods ? <small className="orders-method">{r.methods.toLowerCase()}</small> : null}</td><td>{r.openedBy ?? '—'}</td>
+              </tr>
+              {open === r.id && <tr className="orders-detail-row"><td colSpan={10}>
+                <div className="orders-detail">
+                  {!detail ? <span role="status" className="orders-loading">Loading order details…</span> : <>
+                    <div className="orders-detail-heading"><strong>Order #{detail.order.orderNo} items</strong><span className={`orders-status status-${detail.order.status.toLowerCase()}`}>{label(detail.order.status)}</span></div>
+                    {detail.items.length > 0 ? <div className="orders-items-wrap"><table className="orders-items-table">
+                      <thead><tr><th>Item</th><th>Qty</th><th>Unit price</th><th className="orders-align-right">Amount</th><th>Status</th></tr></thead>
+                      <tbody>{detail.items.map((i) => <tr key={i.id} className={i.status === 'ACTIVE' ? '' : 'is-cancelled'}>
+                        <td>{i.name}{i.notes && <small className="orders-item-note">{i.notes}</small>}</td><td>{i.quantity}</td><td>{rupees(i.unitPrice)}</td>
+                        <td className="orders-align-right">{rupees((Number(i.unitPrice) * Number(i.quantity)).toFixed(2))}</td><td>{label(i.status)}</td>
+                      </tr>)}</tbody>
+                    </table></div> : <p className="muted">No items recorded for this order.</p>}
+                    {detail.notes && <p className="orders-note"><strong>Order note:</strong> {detail.notes}</p>}
+                    {detail.kots.length > 0 && <p className="orders-note"><strong>Kitchen tickets:</strong> {detail.kots.map((k) => `#${k.kotNo} ${k.stationName} (${label(k.status)})`).join(', ')}</p>}
+                  </>}
+                </div>
+              </td></tr>}
+            </Fragment>)}</tbody>
+          </table>
+        </div>
+      </>)}
     </section>)
 }

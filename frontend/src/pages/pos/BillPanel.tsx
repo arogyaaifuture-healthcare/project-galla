@@ -3,6 +3,7 @@ import { api, ApiError, newIdempotencyKey } from '../../lib/api'
 import { rupees } from '../../lib/format'
 import { equalShares } from './money'
 import OverrideDialog from './OverrideDialog'
+import UpiPanel from './UpiPanel'
 import BillSheet, { type BillOutlet } from './BillSheet'
 import type { Bill, BillInput, BillPreview, OrderDetail } from './types'
 
@@ -54,7 +55,7 @@ export default function BillPanel({ order, outletId, restaurant, outletInfo, rol
 
   const refreshActive = async (id: string) => { setActive(await api<Bill>('/bills/' + id)); await loadBills(); onChanged() }
 
-  if (active) return <PaymentStep bill={active} restaurant={restaurant} outletInfo={outletInfo} role={role} onChanged={() => refreshActive(active.id)} onBack={() => { setActive(null); loadBills() }} onClose={onClose} />
+  if (active) return <PaymentStep bill={active} outletId={outletId} restaurant={restaurant} outletInfo={outletInfo} role={role} onChanged={() => refreshActive(active.id)} onBack={() => { setActive(null); loadBills() }} onClose={onClose} />
 
   return (
     <section className="panel stack" aria-label="Bill">
@@ -94,14 +95,15 @@ export default function BillPanel({ order, outletId, restaurant, outletInfo, rol
   )
 }
 
-function PaymentStep({ bill, restaurant, outletInfo, role, onChanged, onBack, onClose }: { bill: Bill; restaurant: string; outletInfo?: BillOutlet; role: string; onChanged: () => Promise<void>; onBack: () => void; onClose: () => void }) {
-  const [method, setMethod] = useState<'CASH' | 'CARD'>('CASH')
+function PaymentStep({ bill, outletId, restaurant, outletInfo, role, onChanged, onBack, onClose }: { bill: Bill; outletId: string; restaurant: string; outletInfo?: BillOutlet; role: string; onChanged: () => Promise<void>; onBack: () => void; onClose: () => void }) {
+  const [method, setMethod] = useState<'CASH' | 'CARD' | 'UPI'>('CASH')
   const [amount, setAmount] = useState(bill.remaining); const [tendered, setTendered] = useState('')
   const [ref, setRef] = useState(''); const [people, setPeople] = useState(2); const [showSplit, setShowSplit] = useState(false)
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false)
   useEffect(() => { setAmount(bill.remaining); setTendered('') }, [bill.remaining])
   const paid = bill.status === 'PAID'
-  const canVoid = bill.status !== 'VOID' && (role === 'OWNER' || (role === 'MANAGER' && !paid && bill.payments.length === 0))
+  const taken = bill.payments.filter((p) => p.status === 'SUCCESS' || p.status === 'REFUNDED')   // waiting, failed and expired UPI attempts are not payments
+  const canVoid = bill.status !== 'VOID' && (role === 'OWNER' || (role === 'MANAGER' && !paid && taken.length === 0))
   const change = method === 'CASH' && tendered && Number(tendered) >= Number(amount || 0) ? (Number(tendered) - Number(amount || 0)).toFixed(2) : null
   const shares = showSplit ? equalShares(bill.grandTotal, people) : []
 
@@ -125,12 +127,13 @@ function PaymentStep({ bill, restaurant, outletInfo, role, onChanged, onBack, on
     <section className="panel stack" aria-label="Payment">
       <h3>{bill.billNumber} · {rupees(bill.grandTotal)}</h3>
       {error && <div role="alert" className="alert">{error}</div>}
-      {bill.payments.length > 0 && <ul className="plain">{bill.payments.map((p) => <li key={p.id}>{p.method} {rupees(p.amount)}{p.changeAmount && Number(p.changeAmount) > 0 ? ` (change ${rupees(p.changeAmount)})` : ''}</li>)}</ul>}
+      {taken.length > 0 && <ul className="plain">{taken.map((p) => <li key={p.id}>{p.method} {rupees(p.amount)}{p.changeAmount && Number(p.changeAmount) > 0 ? ` (change ${rupees(p.changeAmount)})` : ''}</li>)}</ul>}
       {paid ? <div role="status" className="ok">Paid in full. Thank you!</div> : (<>
         <p>Still to pay: <strong>{rupees(bill.remaining)}</strong></p>
         <div className="seg" role="group" aria-label="Payment method">
-          {(['CASH', 'CARD'] as const).map((m) => <button key={m} type="button" className={method === m ? 'on' : ''} aria-pressed={method === m} onClick={() => setMethod(m)}>{m === 'CASH' ? 'Cash' : 'Card'}</button>)}
+          {(['CASH', 'CARD', 'UPI'] as const).map((m) => <button key={m} type="button" className={method === m ? 'on' : ''} aria-pressed={method === m} onClick={() => setMethod(m)}>{m === 'CASH' ? 'Cash' : m === 'CARD' ? 'Card' : 'UPI'}</button>)}
         </div>
+        {method === 'UPI' ? <UpiPanel billId={bill.id} outletId={outletId} remaining={bill.remaining} onDone={onChanged} /> : (<>
         <div className="row wrap">
           <label>Amount<input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" /></label>
           {method === 'CASH' ? <label>Cash given<input value={tendered} onChange={(e) => setTendered(e.target.value)} inputMode="decimal" /></label> : <label>Card slip / reference<input value={ref} onChange={(e) => setRef(e.target.value)} maxLength={60} /></label>}
@@ -144,6 +147,7 @@ function PaymentStep({ bill, restaurant, outletInfo, role, onChanged, onBack, on
           <div className="stack"><label>Number of people<input type="number" min={2} max={20} value={people} onChange={(e) => setPeople(Math.max(2, Math.min(20, Number(e.target.value) || 2)))} /></label>
             <div className="row wrap">{shares.map((s, i) => <button key={i} className="btn" type="button" onClick={() => setAmount(s)}>Person {i + 1}: {rupees(s)}</button>)}</div>
             <p className="muted">Tap a share, then record that person's payment. The last person gets the extra paise.</p></div>)}
+        </>)}
       </>)}
       <div className="row"><button className="btn" onClick={() => window.print()}>Print bill</button>{!paid && <button className="btn" onClick={onBack}>Back</button>}<button className="btn" onClick={onClose}>{paid ? 'Done' : 'Close'}</button>{canVoid && <button className="btn" disabled={busy} onClick={voidBill}>Void bill</button>}</div>
       <BillSheet bill={bill} restaurant={restaurant} outlet={outletInfo} />

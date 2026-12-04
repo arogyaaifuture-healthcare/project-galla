@@ -53,6 +53,8 @@ public final class EmailTemplates {
     if (!methods.isEmpty()) { sb.append("\nBy payment method\n"); for (var m : methods) sb.append("  ").append(m[0]).append(": ₹").append(m.length > 1 ? m[1] : "").append('\n'); }
     var types = table(vars, "types");
     if (!types.isEmpty()) { sb.append("\nBy order type\n"); for (var m : types) sb.append("  ").append(m[0]).append(": ₹").append(m.length > 2 ? m[2] : "").append(" (").append(m.length > 1 ? m[1] : "").append(" bills)\n"); }
+    var upi = table(vars, "upiBy");
+    if (!upi.isEmpty()) { sb.append("\nUPI confirmed by hand (match these with your UPI statement)\n"); for (var m : upi) sb.append("  ").append(m[0]).append(": ").append(m.length > 1 ? m[1] : "").append(" payments, ₹").append(m.length > 2 ? m[2] : "").append('\n'); }
     var items = table(vars, "items");
     if (!items.isEmpty()) { sb.append("\nTop items\n"); for (var m : items) sb.append("  ").append(m[0]).append(" × ").append(m.length > 1 ? m[1] : "").append(" — ₹").append(m.length > 2 ? m[2] : "").append('\n'); }
     if (!v(vars, "counted").isEmpty()) {
@@ -102,6 +104,9 @@ public final class EmailTemplates {
               + (v(vars, "decidedAt").isEmpty() ? "" : "Decided on " + v(vars, "decidedAt") + "\n")
               + "\nIf you think this is a mistake, or you can fix what is missing, reply to this email or contact Galla support and we will look at it again." + foot);
       case "EOD_SUMMARY" -> new Text((v(vars, "provisional").equals("true") ? "Provisional day summary — " : "Day summary — ") + v(vars, "outlet") + " — " + v(vars, "date"), eod(vars, hi, foot));
+      case "PAYMENT_ACCOUNT_CHANGED" -> new Text("A UPI account on your Galla changed",
+          hi + v(vars, "change") + ".\n\n" + line("Account", v(vars, "label")) + line("UPI ID", v(vars, "upiId")) + line("Payee name", v(vars, "payee")) + line("When", v(vars, "decidedAt"))
+              + "\nGuests pay this UPI ID, so make sure the change was made by you or someone you trust. If it was not, open Settings → Payment accounts and fix it now, and change your password." + foot);
       default -> throw new IllegalArgumentException("Unknown email template " + code);
     };
   }

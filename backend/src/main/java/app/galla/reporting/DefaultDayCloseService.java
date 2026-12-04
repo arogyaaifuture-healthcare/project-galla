@@ -55,7 +55,7 @@ class DefaultDayCloseService implements DayCloseService {
     BigDecimal opening = closed ? row.get().opening() : row.map(Row::opening).filter(x -> x.signum() > 0).orElseGet(() -> repo.lastCountedCash(t, outletId, d));
     BigDecimal expected = closed ? row.get().expected() : opening.add(repo.cashTaken(t, outletId, d));
     return new Current(outletId.toString(), d.toString(), closed ? "CLOSED" : "OPEN", row.map(r -> r.id().toString()).orElse(null), money(opening), money(expected),
-        new Readiness(repo.openOrders(t, outletId, d), repo.unpaidBills(t, outletId, d), repo.openShifts(t, outletId)), row.map(Row::reopenCount).orElse(0));
+        new Readiness(repo.openOrders(t, outletId, d), repo.unpaidBills(t, outletId, d), repo.openShifts(t, outletId), repo.pendingUpi(t, outletId, d)), row.map(Row::reopenCount).orElse(0));
   }
 
   private Summary summary(UUID t, Outlet o, LocalDate d, Cash cash, int openOrders) {
@@ -63,6 +63,8 @@ class DefaultDayCloseService implements DayCloseService {
     var warnings = new ArrayList<String>();
     if (openOrders > 0) warnings.add(openOrders + (openOrders == 1 ? " order is still open" : " orders are still open"));
     if (day.bills().unpaidCount() > 0) warnings.add(day.bills().unpaidCount() + (day.bills().unpaidCount() == 1 ? " bill is not paid" : " bills are not paid"));
+    int pendingUpi = repo.pendingUpi(t, o.id(), d);
+    if (pendingUpi > 0) warnings.add(pendingUpi + (pendingUpi == 1 ? " UPI payment was never confirmed" : " UPI payments were never confirmed"));
     var subtotal = new BigDecimal(day.sales().subtotal());
     if (subtotal.signum() > 0) {
       var share = new BigDecimal(day.sales().discounts()).multiply(BigDecimal.valueOf(100)).divide(subtotal, 1, RoundingMode.HALF_UP);
@@ -70,7 +72,8 @@ class DefaultDayCloseService implements DayCloseService {
     }
     if (cash != null && new BigDecimal(cash.variance()).signum() != 0) warnings.add("Cash is " + (new BigDecimal(cash.variance()).signum() < 0 ? "short" : "over") + " by ₹" + new BigDecimal(cash.variance()).abs().toPlainString());
     return new Summary(d.toString(), new OutletRef(o.id().toString(), o.name()), day.orders(), day.cancelledOrders(), day.bills(), day.sales(), day.collected(), day.outstanding(),
-        day.byPaymentMethod(), day.byOrderType(), day.topItems(), cash, warnings);
+        day.byPaymentMethod(), day.byOrderType(), day.topItems(),
+        repo.upiConfirmations(t, o.id(), d).stream().map(c -> new UpiConfirmation(c.cashier(), c.count(), money(c.amount()))).toList(), cash, warnings);
   }
 
   private Map<String, String> mailVars(Outlet o, Summary s, boolean provisional) {
@@ -83,6 +86,7 @@ class DefaultDayCloseService implements DayCloseService {
     v.put("methods", EmailTemplates.rows(s.byPaymentMethod().stream().map(m -> new String[] {m.method(), m.amount()}).toList()));
     v.put("types", EmailTemplates.rows(s.byOrderType().stream().map(m -> new String[] {m.type(), String.valueOf(m.bills()), m.amount()}).toList()));
     v.put("items", EmailTemplates.rows(s.topItems().stream().map(m -> new String[] {m.name(), m.quantity(), m.amount()}).toList()));
+    v.put("upiBy", EmailTemplates.rows((s.manualUpi() == null ? List.<UpiConfirmation>of() : s.manualUpi()).stream().map(m -> new String[] {m.cashier(), String.valueOf(m.count()), m.amount()}).toList()));
     v.put("warnings", EmailTemplates.rows(s.warnings().stream().map(w -> new String[] {w}).toList()));
     if (s.cash() != null) { v.put("opening", s.cash().opening()); v.put("expected", s.cash().expected()); v.put("counted", s.cash().counted()); v.put("variance", s.cash().variance()); }
     return v;

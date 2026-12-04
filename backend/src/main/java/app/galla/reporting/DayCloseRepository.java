@@ -24,6 +24,10 @@ public interface DayCloseRepository {
   int openOrders(UUID tenant, UUID outlet, LocalDate upTo);
   int unpaidBills(UUID tenant, UUID outlet, LocalDate date);
   int openShifts(UUID tenant, UUID outlet);
+  /** UPI payments of this business date still waiting for the cashier to confirm. */
+  int pendingUpi(UUID tenant, UUID outlet, LocalDate date);
+  record Confirmer(String cashier, int count, BigDecimal amount) {}
+  List<Confirmer> upiConfirmations(UUID tenant, UUID outlet, LocalDate date);
   /** Closes the date. Empty if it is already closed. */
   Optional<UUID> close(UUID tenant, UUID outlet, LocalDate date, BigDecimal opening, BigDecimal expected, BigDecimal counted, BigDecimal variance, String summaryJson, UUID user, Instant at, boolean forced);
   void markEmailQueued(UUID id, Instant at);

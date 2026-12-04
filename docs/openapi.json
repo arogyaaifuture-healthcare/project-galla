@@ -2361,6 +2361,161 @@
         },
         "type" : "object"
       },
+      "PrintIn" : {
+        "properties" : {
+          "duplicate" : {
+            "type" : "boolean"
+          },
+          "printerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PrintResult" : {
+        "properties" : {
+          "html" : {
+            "type" : "string"
+          },
+          "jobId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "mode" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PrinterIn" : {
+        "properties" : {
+          "agentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "codePage" : {
+            "pattern" : "CP437|CP850|CP858|CP1252",
+            "type" : "string"
+          },
+          "connection" : {
+            "pattern" : "BROWSER|AGENT",
+            "type" : "string"
+          },
+          "deviceAddress" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "pattern" : "^$|^(tcp://[A-Za-z0-9.\\-]+:[0-9]{2,5}|usb:.{1,100})$",
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "opensCashDrawer" : {
+            "type" : "boolean"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "paperWidthMm" : {
+            "pattern" : "58|80",
+            "type" : "string"
+          },
+          "purpose" : {
+            "pattern" : "BILL|KOT",
+            "type" : "string"
+          },
+          "stationId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "connection", "name", "outletId", "paperWidthMm", "purpose" ],
+        "type" : "object"
+      },
+      "PrinterPatch" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "agentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "codePage" : {
+            "pattern" : "CP437|CP850|CP858|CP1252",
+            "type" : "string"
+          },
+          "deviceAddress" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "pattern" : "^$|^(tcp://[A-Za-z0-9.\\-]+:[0-9]{2,5}|usb:.{1,100})$",
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 60,
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "opensCashDrawer" : {
+            "type" : "boolean"
+          },
+          "paperWidthMm" : {
+            "pattern" : "58|80",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PrinterView" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "agentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "codePage" : {
+            "type" : "string"
+          },
+          "connection" : {
+            "type" : "string"
+          },
+          "deviceAddress" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "opensCashDrawer" : {
+            "type" : "boolean"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "paperWidthMm" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "purpose" : {
+            "type" : "string"
+          },
+          "stationId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Prompt" : {
         "properties" : {
           "context" : {
@@ -3617,6 +3772,42 @@
         "tags" : [ "billing-controller" ]
       }
     },
+    "/api/v1/bills/{id}/print" : {
+      "post" : {
+        "operationId" : "bill",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PrintIn"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PrintResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "print-controller" ]
+      }
+    },
     "/api/v1/bills/{id}/upi-qr" : {
       "post" : {
         "operationId" : "upiQr",
@@ -4157,6 +4348,42 @@
           }
         },
         "tags" : [ "kitchen-controller" ]
+      }
+    },
+    "/api/v1/kots/{id}/print" : {
+      "post" : {
+        "operationId" : "kot",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PrintIn"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PrintResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "print-controller" ]
       }
     },
     "/api/v1/me" : {
@@ -4781,7 +5008,7 @@
         "tags" : [ "order-controller" ]
       },
       "post" : {
-        "operationId" : "create_1",
+        "operationId" : "create_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -5303,7 +5530,7 @@
         "tags" : [ "outlet-controller" ]
       },
       "patch" : {
-        "operationId" : "patch",
+        "operationId" : "patch_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -6986,6 +7213,126 @@
           }
         },
         "tags" : [ "platform-controller" ]
+      }
+    },
+    "/api/v1/printers" : {
+      "get" : {
+        "operationId" : "printers",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PrinterView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "print-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PrinterIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PrinterView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "print-controller" ]
+      }
+    },
+    "/api/v1/printers/{id}" : {
+      "patch" : {
+        "operationId" : "patch",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PrinterPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PrinterView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "print-controller" ]
+      }
+    },
+    "/api/v1/printers/{id}/test" : {
+      "post" : {
+        "operationId" : "test",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PrintResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "print-controller" ]
       }
     },
     "/api/v1/public/config" : {

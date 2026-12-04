@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { sendToPrinter } from '../../lib/printing'
 import { api, ApiError, newIdempotencyKey } from '../../lib/api'
 import { rupees } from '../../lib/format'
 import { equalShares } from './money'
@@ -100,6 +101,11 @@ function PaymentStep({ bill, outletId, restaurant, outletInfo, role, onChanged, 
   const [amount, setAmount] = useState(bill.remaining); const [tendered, setTendered] = useState('')
   const [ref, setRef] = useState(''); const [people, setPeople] = useState(2); const [showSplit, setShowSplit] = useState(false)
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false)
+  const [printMsg, setPrintMsg] = useState<string | null>(null)
+  async function sendPrint(duplicate: boolean) {
+    setBusy(true); setError(null); setPrintMsg(null)
+    try { setPrintMsg(await sendToPrinter('bills', bill.id, { duplicate })) } catch (e) { setError(msg(e)) } finally { setBusy(false) }
+  }
   useEffect(() => { setAmount(bill.remaining); setTendered('') }, [bill.remaining])
   const paid = bill.status === 'PAID'
   const taken = bill.payments.filter((p) => p.status === 'SUCCESS' || p.status === 'REFUNDED')   // waiting, failed and expired UPI attempts are not payments
@@ -149,7 +155,8 @@ function PaymentStep({ bill, outletId, restaurant, outletInfo, role, onChanged, 
             <p className="muted">Tap a share, then record that person's payment. The last person gets the extra paise.</p></div>)}
         </>)}
       </>)}
-      <div className="row"><button className="btn" onClick={() => window.print()}>Print bill</button>{!paid && <button className="btn" onClick={onBack}>Back</button>}<button className="btn" onClick={onClose}>{paid ? 'Done' : 'Close'}</button>{canVoid && <button className="btn" disabled={busy} onClick={voidBill}>Void bill</button>}</div>
+      {printMsg && <p role="status" className="muted">{printMsg}</p>}
+      <div className="row"><button className="btn" onClick={() => window.print()}>Print bill</button><button className="btn" disabled={busy} onClick={() => void sendPrint(false)}>Send to printer</button><button className="btn" disabled={busy} onClick={() => void sendPrint(true)}>Reprint (duplicate)</button>{!paid && <button className="btn" onClick={onBack}>Back</button>}<button className="btn" onClick={onClose}>{paid ? 'Done' : 'Close'}</button>{canVoid && <button className="btn" disabled={busy} onClick={voidBill}>Void bill</button>}</div>
       <BillSheet bill={bill} restaurant={restaurant} outlet={outletInfo} />
     </section>
   )

@@ -20,6 +20,7 @@ import KitchenPage from './pages/KitchenPage'
 import DayClosePage from './pages/DayClosePage'
 import ReportsPage from './pages/ReportsPage'
 import OrdersPage from './pages/OrdersPage'
+import PrintersCard from './pages/PrintersCard'
 import HelpPage from './pages/HelpPage'
 import FeedbackPrompt from './pages/FeedbackPrompt'
 import Logo from './components/brand/Logo'
@@ -83,7 +84,7 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
         {page === 'tools' && boss && <MenuTools />}
         {page === 'setup' && boss && <SetupPage />}
         {page === 'staff' && boss && <StaffPage myId={session.user.id} isOwner={session.user.role === 'OWNER'} />}
-        {page === 'settings' && <><OutletPage canEdit={boss} />{boss && <PaymentAccountsCard isOwner={session.user.role === 'OWNER'} />}{boss && <OverridePinCard />}{session.user.role === 'OWNER' && <SupportAccessCard />}</>}
+        {page === 'settings' && <><OutletPage canEdit={boss} />{boss && <PaymentAccountsCard isOwner={session.user.role === 'OWNER'} />}{boss && <PrintersCard />}{boss && <OverridePinCard />}{session.user.role === 'OWNER' && <SupportAccessCard />}</>}
         {page === 'subscription' && boss && <SubscriptionPage isOwner={session.user.role === 'OWNER'} />}
         {page === 'activity' && boss && <ActivityPage />}
         {page === 'orders' && boss && <OrdersPage />}

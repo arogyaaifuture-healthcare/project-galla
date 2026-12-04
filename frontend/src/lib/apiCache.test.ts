@@ -5,11 +5,12 @@ const ok = (b: unknown) => Promise.resolve(new Response(JSON.stringify(b), { sta
 describe('api cache', () => {
   beforeEach(() => __setCaching(true))
   afterEach(() => { __setCaching(false); vi.restoreAllMocks() })
-  it('serves repeated reads of reference data from memory and returns independent copies', async () => {
+  it('serves repeated reads from memory, re-checks once in the background, and returns independent copies', async () => {
     const f = vi.spyOn(globalThis, 'fetch').mockImplementation(() => ok([{ id: 'o1' }]))
     const a = await api<{ id: string }[]>('/outlets'); a[0].id = 'changed'
     const b = await api<{ id: string }[]>('/outlets')
-    expect(f).toHaveBeenCalledTimes(1); expect(b[0].id).toBe('o1')
+    const c = await api<{ id: string }[]>('/outlets')
+    expect(f).toHaveBeenCalledTimes(2); expect(b[0].id).toBe('o1'); expect(c[0].id).toBe('o1')   // 1 real load + 1 background re-check, not one per read
   })
   it('empties the cache after a change so the user sees their own edit', async () => {
     const f = vi.spyOn(globalThis, 'fetch').mockImplementation(() => ok({ ok: 1 }))

@@ -117,7 +117,7 @@ class BillingApiTest extends TenantApiBase {
     post(f.a(), url, Map.of("method", "CASH", "amount", "331.01")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("AMOUNT_EXCEEDS_REMAINING"));
     post(f.a(), url, Map.of("method", "CASH", "amount", "100.00", "tenderedAmount", "50.00")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("TENDERED_TOO_LOW"));
     post(f.a(), url, Map.of("method", "CARD", "amount", "100.00", "tenderedAmount", "100.00")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("TENDERED_CASH_ONLY"));
-    post(f.a(), url, Map.of("method", "UPI", "amount", "100.00")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("UPI_NOT_ENABLED"));
+    post(f.a(), url, Map.of("method", "UPI", "amount", "100.00")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("UPI_USE_QR"));
     post(f.a(), url, Map.of("method", "CASH", "amount", "100.00", "tenderedAmount", "500.00")).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("GENERATED")).andExpect(jsonPath("$.amountPaid").value("100.00"))
         .andExpect(jsonPath("$.remaining").value("231.00")).andExpect(jsonPath("$.payments[0].changeAmount").value("400.00"));
     post(f.a(), url, Map.of("method", "CARD", "amount", "115.50")).andExpect(status().isCreated()).andExpect(jsonPath("$.remaining").value("115.50"));
@@ -329,5 +329,118 @@ class BillingApiTest extends TenantApiBase {
     assertEquals(4, eodMails(f), "no provisional email once the day is closed");
     long v2 = body(get(owner, url).andReturn()).get("version").asLong();
     patch(owner, url, Map.of("eodEmailRecipients", List.of(), "eodEmailEnabled", false, "eodEmailTime", "", "version", v2)).andExpect(status().isOk()).andExpect(jsonPath("$.eodEmailRecipients.length()").value(0)).andExpect(jsonPath("$.eodEmailTime").doesNotExist());
+  }
+
+  // ---- payment accounts and manual UPI (plan 9.2, 21) ----
+  private org.springframework.test.web.servlet.ResultActions putJson(Acct a, String url, Object body) throws Exception {
+    return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url).header("Authorization", "Bearer " + a.token()).contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(json(body)));
+  }
+  private org.springframework.test.web.servlet.ResultActions deleteIt(Acct a, String url) throws Exception { return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(url).header("Authorization", "Bearer " + a.token())); }
+  @Autowired app.galla.billing.BillingRepository billingRepo;
+  private int accountMails(Fx f) { return jdbc.queryForObject("select count(*) from notification_outbox where tenant_id=? and template_code='PAYMENT_ACCOUNT_CHANGED'", Integer.class, f.a().tenant()); }
+  private String payStatus(String payment) { return jdbc.queryForObject("select status from payments where id=?::uuid", String.class, payment); }
+  private String addAccount(Fx f, String label, String vpa) throws Exception {
+    return body(post(f.a(), "/api/v1/payment-accounts", Map.of("outletId", f.a().outlet(), "label", label, "vpa", vpa, "payeeName", "Shop Name")).andExpect(status().isCreated()).andReturn()).get("id").asText();
+  }
+
+  @Test void onlyTheOwnerManagesPaymentAccountsAndEveryChangeIsAuditedAndEmailed() throws Exception {
+    var f = fixture(); var owner = f.a(); var manager = staff(owner, "MANAGER"); var cashier = staff(owner, "CASHIER");
+    var body = new java.util.HashMap<String, Object>(Map.of("outletId", owner.outlet(), "label", "Counter", "vpa", "shop@okbank", "payeeName", "Shop\u0007 Name"));
+    post(manager, "/api/v1/payment-accounts", body).andExpect(status().isForbidden());
+    post(cashier, "/api/v1/payment-accounts", body).andExpect(status().isForbidden());
+    body.put("vpa", "not a upi id"); post(owner, "/api/v1/payment-accounts", body).andExpect(status().isUnprocessableEntity());
+    body.put("vpa", "shop@okbank"); body.put("payeeName", " "); post(owner, "/api/v1/payment-accounts", body).andExpect(status().isUnprocessableEntity());
+    body.put("payeeName", "Shop\u0007 Name"); body.put("outletId", UUID.randomUUID()); post(owner, "/api/v1/payment-accounts", body).andExpect(status().isNotFound());
+    body.put("outletId", owner.outlet());
+    var first = body(post(owner, "/api/v1/payment-accounts", body).andExpect(status().isCreated()).andExpect(jsonPath("$.isDefault").value(true)).andExpect(jsonPath("$.qrMode").value("GENERATED")).andReturn());
+    assertEquals("Shop Name", first.get("payeeName").asText(), "control characters are removed");
+    assertEquals(1, accountMails(f)); String a1 = first.get("id").asText();
+    String a2 = addAccount(f, "Owner phone", "boss@ybl");
+    get(owner, "/api/v1/payment-accounts?outletId=" + owner.outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2)).andExpect(jsonPath("$[0].vpa").value("shop@okbank"));
+    get(manager, "/api/v1/payment-accounts?outletId=" + owner.outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2)).andExpect(jsonPath("$[0].vpa").doesNotExist()).andExpect(jsonPath("$[0].payeeName").doesNotExist()).andExpect(jsonPath("$[0].label").value("Counter"));
+    get(cashier, "/api/v1/payment-accounts?outletId=" + owner.outlet()).andExpect(status().isOk()).andExpect(jsonPath("$[1].vpa").doesNotExist());
+    get(owner, "/api/v1/payment-accounts?outletId=" + UUID.randomUUID()).andExpect(status().isNotFound());
+
+    post(manager, "/api/v1/payment-accounts/" + a2 + "/default", Map.of()).andExpect(status().isForbidden());
+    post(owner, "/api/v1/payment-accounts/" + a2 + "/default", Map.of()).andExpect(status().isOk()).andExpect(jsonPath("$.isDefault").value(true));
+    get(owner, "/api/v1/payment-accounts?outletId=" + owner.outlet()).andExpect(jsonPath("$[0].id").value(a2)).andExpect(jsonPath("$[1].isDefault").value(false));
+    int before = accountMails(f);
+    putJson(owner, "/api/v1/payment-accounts/" + a1, Map.of("vpa", "new.shop@okbank"))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.vpa").value("new.shop@okbank"));
+    assertEquals(before + 1, accountMails(f), "changing a UPI ID emails the owners");
+    assertTrue(jdbc.queryForObject("select payload->>'change' from notification_outbox where tenant_id=? and template_code='PAYMENT_ACCOUNT_CHANGED' order by created_at desc limit 1", String.class, owner.tenant()).contains("shop@okbank to new.shop@okbank"));
+    putJson(owner, "/api/v1/payment-accounts/" + a1, Map.of()).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("NOTHING_TO_CHANGE"));
+    putJson(owner, "/api/v1/payment-accounts/" + UUID.randomUUID(), Map.of("label", "x")).andExpect(status().isNotFound());
+    deleteIt(owner, "/api/v1/payment-accounts/" + a2).andExpect(status().isOk()).andExpect(jsonPath("$.active").value(false)).andExpect(jsonPath("$.isDefault").value(false));
+    post(owner, "/api/v1/payment-accounts/" + a2 + "/default", Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ACCOUNT_INACTIVE"));
+    get(manager, "/api/v1/payment-accounts?outletId=" + owner.outlet()).andExpect(jsonPath("$.length()").value(1));
+    for (var action : List.of("PAYMENT_ACCOUNT_ADDED", "PAYMENT_ACCOUNT_CHANGED", "PAYMENT_ACCOUNT_DEFAULT_CHANGED"))
+      assertTrue(jdbc.queryForObject("select count(*) from audit_logs where tenant_id=? and action=?", Integer.class, owner.tenant(), action) >= 1, action);
+  }
+
+  @Test void aUpiQrLocksTheBalanceAndOnlyAConfirmedPaymentCountsAsPaid() throws Exception {
+    var f = fixture(); var owner = f.a(); var cashier = staff(owner, "CASHIER");
+    var o = v1Order(f); var bill = id(post(owner, "/api/v1/orders/" + o + "/bills", Map.of()).andExpect(status().isCreated()));
+    post(cashier, "/api/v1/bills/" + bill + "/upi-qr", Map.of()).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("NO_PAYMENT_ACCOUNT"));
+    String acct = addAccount(f, "Counter", "shop@okbank");
+    post(owner, "/api/v1/bills/" + bill + "/upi-qr", Map.of("paymentAccountId", UUID.randomUUID())).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("NO_PAYMENT_ACCOUNT"));
+    post(owner, "/api/v1/bills/" + bill + "/payments", Map.of("method", "CASH", "amount", "100.00")).andExpect(status().isCreated());
+    String remaining = body(get(owner, "/api/v1/bills/" + bill).andReturn()).get("remaining").asText();
+
+    var q1 = body(post(cashier, "/api/v1/bills/" + bill + "/upi-qr", Map.of()).andExpect(status().isCreated()).andExpect(jsonPath("$.confirmation").value("MANUAL")).andExpect(jsonPath("$.upiId").value("shop@okbank")).andReturn());
+    assertEquals(0, new java.math.BigDecimal(remaining).compareTo(new java.math.BigDecimal(q1.get("amount").asText())), "the QR is for the balance, not the full bill");
+    assertTrue(q1.get("qrPayload").asText().startsWith("upi://pay?pa=shop%40okbank&pn=Shop%20Name&am=" + new java.math.BigDecimal(remaining).setScale(2).toPlainString()), q1.get("qrPayload").asText());
+    assertTrue(q1.get("qrPayload").asText().contains("&cu=INR&tn="), q1.get("qrPayload").asText());
+    var view = body(get(owner, "/api/v1/bills/" + bill).andReturn());
+    assertEquals("GENERATED", view.get("status").asText()); assertEquals("100.00", view.get("amountPaid").asText());
+    String p1 = q1.get("paymentId").asText(); assertEquals("PENDING", payStatus(p1));
+
+    var q2 = body(post(owner, "/api/v1/bills/" + bill + "/upi-qr", Map.of("paymentAccountId", acct)).andExpect(status().isCreated()).andReturn()); String p2 = q2.get("paymentId").asText();
+    assertEquals("FAILED", payStatus(p1), "a new QR replaces the old one"); assertEquals("PENDING", payStatus(p2));
+    post(cashier, "/api/v1/payments/" + p1 + "/confirm", Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PAYMENT_NOT_PENDING"));
+    get(owner, "/api/v1/day-closing/current?outletId=" + owner.outlet()).andExpect(jsonPath("$.readiness.pendingUpi").value(1));
+    post(cashier, "/api/v1/payments/" + p2 + "/confirm", Map.of("reference", "UTR123456")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PAID")).andExpect(jsonPath("$.remaining").value("0.00"));
+    assertEquals("SUCCESS", payStatus(p2)); assertNotNull(jdbc.queryForObject("select confirmed_by from payments where id=?::uuid", Object.class, p2));
+    assertEquals("UTR123456", jdbc.queryForObject("select reference from payments where id=?::uuid", String.class, p2));
+    assertEquals(acct, jdbc.queryForObject("select payment_account_id::text from payments where id=?::uuid", String.class, p2));
+    post(cashier, "/api/v1/payments/" + p2 + "/confirm", Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PAYMENT_NOT_PENDING"));
+    post(cashier, "/api/v1/bills/" + bill + "/upi-qr", Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("BILL_ALREADY_PAID"));
+    assertTrue(jdbc.queryForObject("select count(*) from audit_logs where tenant_id=? and action='PAYMENT_RECORDED' and after_data->>'method'='UPI'", Integer.class, owner.tenant()) >= 1);
+
+    var close = body(post(owner, "/api/v1/day-closing/close", closeBody(f, "5000", true)).andExpect(status().isCreated()).andReturn());
+    assertEquals(1, close.at("/summary/manualUpi").size()); assertEquals(1, close.at("/summary/manualUpi/0/count").asInt());
+    assertEquals(0, new java.math.BigDecimal(remaining).compareTo(new java.math.BigDecimal(close.at("/summary/manualUpi/0/amount").asText())));
+    var mailVars = om.readValue(jdbc.queryForObject("select payload::text from notification_outbox where tenant_id=? and template_code='EOD_SUMMARY' limit 1", String.class, owner.tenant()), new com.fasterxml.jackson.core.type.TypeReference<Map<String, String>>() {});
+    assertTrue(app.galla.notify.EmailTemplates.render("EOD_SUMMARY", new java.util.HashMap<>(mailVars)).body().contains("UPI confirmed by hand"));
+  }
+
+  @Test void upiQrsCanBeCancelledExpireAndDieWithAVoidedBill() throws Exception {
+    var f = fixture(); var owner = f.a(); var other = fixture().a();
+    addAccount(f, "Counter", "shop@okbank");
+    var o = v1Order(f); var bill = id(post(owner, "/api/v1/orders/" + o + "/bills", Map.of()).andExpect(status().isCreated()));
+
+    String p1 = body(post(owner, "/api/v1/bills/" + bill + "/upi-qr", Map.of()).andReturn()).get("paymentId").asText();
+    post(other, "/api/v1/payments/" + p1 + "/confirm", Map.of()).andExpect(status().isNotFound());
+    post(other, "/api/v1/payments/" + p1 + "/cancel", Map.of()).andExpect(status().isNotFound());
+    post(owner, "/api/v1/payments/" + p1 + "/cancel", Map.of()).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("GENERATED"));
+    assertEquals("FAILED", payStatus(p1));
+    post(owner, "/api/v1/payments/" + p1 + "/cancel", Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PAYMENT_NOT_PENDING"));
+
+    String p2 = body(post(owner, "/api/v1/bills/" + bill + "/upi-qr", Map.of()).andReturn()).get("paymentId").asText();
+    jdbc.update("update payments set expires_at = now() - interval '1 minute' where id = ?::uuid", p2);
+    post(owner, "/api/v1/payments/" + p2 + "/confirm", Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PAYMENT_EXPIRED"));
+    assertEquals("EXPIRED", payStatus(p2));
+    assertEquals("0.00", body(get(owner, "/api/v1/bills/" + bill).andReturn()).get("amountPaid").asText());
+
+    String p3 = body(post(owner, "/api/v1/bills/" + bill + "/upi-qr", Map.of()).andReturn()).get("paymentId").asText();
+    jdbc.update("update payments set expires_at = now() - interval '1 minute' where id = ?::uuid", p3);
+    assertTrue(billingRepo.expirePending(java.time.Instant.now().plusSeconds(1)) >= 1, "the job expires unconfirmed QRs");
+    assertEquals("EXPIRED", payStatus(p3));
+
+    String p4 = body(post(owner, "/api/v1/bills/" + bill + "/upi-qr", Map.of()).andReturn()).get("paymentId").asText();
+    post(owner, "/api/v1/bills/" + bill + "/void", Map.of("reason", "Wrong order entered")).andExpect(status().isOk());
+    assertEquals("FAILED", payStatus(p4), "voiding the bill cancels its waiting QR");
+    post(owner, "/api/v1/payments/" + p4 + "/confirm", Map.of()).andExpect(status().isConflict());
+    post(owner, "/api/v1/bills/" + bill + "/upi-qr", Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("BILL_VOID"));
   }
 }

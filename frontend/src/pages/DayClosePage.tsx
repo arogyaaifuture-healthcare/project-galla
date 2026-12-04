@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError, newIdempotencyKey } from '../lib/api'
 import { rupees } from '../lib/format'
 
-type Readiness = { openOrders: number; unpaidBills: number; openShifts: number }
+type Readiness = { openOrders: number; unpaidBills: number; openShifts: number; pendingUpi?: number }
 type Current = { outletId: string; businessDate: string; status: 'OPEN' | 'CLOSED'; closingId?: string | null; openingCash: string; expectedCash: string; readiness: Readiness; reopenCount: number }
 type Closing = { id: string; businessDate: string; status: string; openingCash: string; expectedCash?: string | null; countedCash?: string | null; cashVariance?: string | null; closedAt?: string | null; reopenCount: number; emailQueued: boolean;
   summary?: { sales?: { grandTotal: string }; bills?: { count: number }; warnings?: string[] } | null }
@@ -74,6 +74,7 @@ export default function DayClosePage({ isOwner }: { isOwner: boolean }) {
           <ul>
             <li className={r.openOrders > 0 ? 'bad' : ''}>{r.openOrders === 0 ? 'No open orders.' : `${r.openOrders} order${r.openOrders === 1 ? ' is' : 's are'} still open (not paid or cancelled).`}</li>
             <li>{r.unpaidBills === 0 ? 'Every bill is paid.' : `${r.unpaidBills} bill${r.unpaidBills === 1 ? ' is' : 's are'} not paid yet.`}</li>
+            {(r.pendingUpi ?? 0) > 0 && <li className="bad">{r.pendingUpi} UPI payment{r.pendingUpi === 1 ? ' is' : 's are'} waiting to be confirmed. Confirm or cancel them on the bill.</li>}
             <li className={r.openShifts > 0 ? 'bad' : ''}>{r.openShifts === 0 ? 'No cashier shift is open.' : `${r.openShifts} cashier shift${r.openShifts === 1 ? ' is' : 's are'} still open. Close them first.`}</li>
           </ul>
           {r.openOrders > 0 && isOwner && <label className="check"><input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} /> Close anyway (the open orders can no longer be billed unless you reopen the day)</label>}

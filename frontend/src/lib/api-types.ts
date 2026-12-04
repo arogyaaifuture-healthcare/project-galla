@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bills/{id}/upi-qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["upiQr"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bills/{id}/void": {
         parameters: {
             query?: never;
@@ -619,7 +635,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         post: operations["create_1"];
         delete?: never;
@@ -818,6 +834,86 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["patch"];
+        trace?: never;
+    };
+    "/api/v1/payment-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
+        put?: never;
+        post: operations["add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update"];
+        post?: never;
+        delete: operations["deactivate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-accounts/{id}/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["makeDefault"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirm_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/platform/2fa": {
@@ -1985,7 +2081,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update"];
+        patch: operations["update_1"];
         trace?: never;
     };
     "/api/v1/users/{id}/reset-password": {
@@ -2214,6 +2310,9 @@ export interface components {
         CodeRequest: {
             code: string;
         };
+        ConfirmIn: {
+            reference?: string;
+        };
         CreateRequest: {
             email: string;
             name: string;
@@ -2363,6 +2462,14 @@ export interface components {
             errors?: components["schemas"]["RowError"][];
             /** Format: int32 */
             rows?: number;
+        };
+        In: {
+            label: string;
+            makeDefault?: boolean;
+            /** Format: uuid */
+            outletId: string;
+            payeeName: string;
+            vpa: string;
         };
         InvoiceBody: {
             cycle: string;
@@ -2611,23 +2718,10 @@ export interface components {
             pin: string;
         };
         Patch: {
-            addressLine1?: string;
-            addressLine2?: string;
-            billFooter?: string;
-            billHeader?: string;
-            city?: string;
-            email?: string;
-            eodEmailEnabled?: boolean;
-            eodEmailRecipients?: string[];
-            eodEmailTime?: string;
-            fssai?: string;
-            gstin?: string;
-            name?: string;
-            phone?: string;
-            postalCode?: string;
-            state?: string;
-            /** Format: int64 */
-            version: number;
+            active?: boolean;
+            label?: string;
+            payeeName?: string;
+            vpa?: string;
         };
         PaymentBody: {
             amount: string;
@@ -2774,6 +2868,8 @@ export interface components {
             openOrders?: number;
             /** Format: int32 */
             openShifts?: number;
+            /** Format: int32 */
+            pendingUpi?: number;
             /** Format: int32 */
             unpaidBills?: number;
         };
@@ -3008,6 +3104,22 @@ export interface components {
             name?: string;
             role?: string;
         };
+        UpiQr: {
+            accountLabel?: string;
+            amount?: string;
+            confirmation?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            payeeName?: string;
+            /** Format: uuid */
+            paymentId?: string;
+            qrPayload?: string;
+            upiId?: string;
+        };
+        UpiQrIn: {
+            /** Format: uuid */
+            paymentAccountId?: string;
+        };
         UserActionBody: {
             reason: string;
         };
@@ -3038,26 +3150,16 @@ export interface components {
             price?: string;
         };
         View: {
-            addressLine1?: string;
-            addressLine2?: string;
-            billFooter?: string;
-            billHeader?: string;
-            city?: string;
-            code?: string;
-            email?: string;
-            eodEmailEnabled?: boolean;
-            eodEmailRecipients?: string[];
-            eodEmailTime?: string;
-            fssai?: string;
-            gstin?: string;
+            active?: boolean;
             /** Format: uuid */
             id?: string;
-            name?: string;
-            phone?: string;
-            postalCode?: string;
-            state?: string;
-            /** Format: int64 */
-            version?: number;
+            isDefault?: boolean;
+            label?: string;
+            /** Format: uuid */
+            outletId?: string;
+            payeeName?: string;
+            qrMode?: string;
+            vpa?: string;
         };
         VoidBody: {
             reason: string;
@@ -3341,6 +3443,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BillView"];
+                };
+            };
+        };
+    };
+    upiQr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpiQrIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UpiQr"];
                 };
             };
         };
@@ -4159,7 +4287,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_3: {
         parameters: {
             query: {
                 outletId: string;
@@ -4575,6 +4703,170 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["View"];
+                };
+            };
+        };
+    };
+    list_2: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["View"][];
+                };
+            };
+        };
+    };
+    add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["In"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["View"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Patch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["View"];
+                };
+            };
+        };
+    };
+    deactivate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["View"];
+                };
+            };
+        };
+    };
+    makeDefault: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["View"];
+                };
+            };
+        };
+    };
+    cancelPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BillView"];
+                };
+            };
+        };
+    };
+    confirm_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BillView"];
                 };
             };
         };
@@ -6487,7 +6779,7 @@ export interface operations {
             };
         };
     };
-    update: {
+    update_1: {
         parameters: {
             query?: never;
             header?: never;

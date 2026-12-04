@@ -53,6 +53,15 @@ class JdbcDayCloseRepository implements DayCloseRepository {
   @Override public int openShifts(UUID t, UUID o) {
     return db.sql("SELECT count(*) FROM cashier_shifts WHERE tenant_id = :t AND outlet_id = :o AND status = 'OPEN'").param("t", t).param("o", o).query(Integer.class).single();
   }
+  @Override public int pendingUpi(UUID t, UUID o, LocalDate d) {
+    return db.sql("SELECT count(*) FROM payments p JOIN bills b ON b.id = p.bill_id JOIN orders od ON od.id = b.order_id WHERE b.tenant_id = :t AND b.outlet_id = :o AND od.business_date = :d AND p.method = 'UPI' AND p.status = 'PENDING' AND b.status <> 'VOID'")
+        .param("t", t).param("o", o).param("d", d).query(Integer.class).single();
+  }
+  @Override public List<Confirmer> upiConfirmations(UUID t, UUID o, LocalDate d) {
+    return db.sql("SELECT coalesce(u.full_name, 'Unknown') AS cashier, count(*) AS n, sum(p.amount) AS amount FROM payments p JOIN bills b ON b.id = p.bill_id JOIN orders od ON od.id = b.order_id LEFT JOIN users u ON u.id = p.confirmed_by"
+        + " WHERE b.tenant_id = :t AND b.outlet_id = :o AND od.business_date = :d AND p.method = 'UPI' AND p.status = 'SUCCESS' AND p.confirmation = 'MANUAL' AND b.status <> 'VOID' GROUP BY coalesce(u.full_name, 'Unknown') ORDER BY sum(p.amount) DESC, 1")
+        .param("t", t).param("o", o).param("d", d).query((r, i) -> new Confirmer(r.getString("cashier"), r.getInt("n"), r.getBigDecimal("amount"))).list();
+  }
   @Override public Optional<UUID> close(UUID t, UUID o, LocalDate d, BigDecimal opening, BigDecimal expected, BigDecimal counted, BigDecimal variance, String summary, UUID user, Instant at, boolean forced) {
     return db.sql("""
         INSERT INTO day_closings(tenant_id, outlet_id, business_date, status, opening_cash, expected_cash, counted_cash, cash_variance, summary, closed_by, closed_at, forced)

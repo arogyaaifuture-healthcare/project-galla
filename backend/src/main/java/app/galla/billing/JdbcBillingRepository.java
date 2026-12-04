@@ -115,6 +115,27 @@ class JdbcBillingRepository implements BillingRepository {
     return db.sql("SELECT id,order_id,outlet_id,status,grand_total,bill_number FROM bills WHERE id=:id AND tenant_id=:t FOR UPDATE").param("id", id).param("t", t)
         .query((r, i) -> new BillRow(r.getObject("id", UUID.class), r.getObject("order_id", UUID.class), r.getObject("outlet_id", UUID.class), r.getString("status"), r.getBigDecimal("grand_total"), r.getString("bill_number"))).optional();
   }
+  @Override public Optional<UpiAccount> usableAccount(UUID t, UUID outlet, UUID accountId) {
+    return db.sql("SELECT id, label, vpa, payee_name FROM outlet_payment_accounts WHERE tenant_id=:t AND outlet_id=:o AND active AND vpa IS NOT NULL AND qr_mode='GENERATED' AND (CAST(:a AS uuid) IS NULL AND is_default OR id=CAST(:a AS uuid))")
+        .param("t", t).param("o", outlet).param("a", accountId).query((r, i) -> new UpiAccount(r.getObject("id", UUID.class), r.getString("label"), r.getString("vpa"), r.getString("payee_name"))).optional();
+  }
+  @Override public UUID insertPendingUpi(UUID t, UUID outlet, UUID bill, BigDecimal amount, String qr, java.time.Instant expires, UUID account, UUID by) {
+    return db.sql("""
+        INSERT INTO payments(id,tenant_id,outlet_id,bill_id,method,amount,status,confirmation,qr_payload,expires_at,payment_account_id,created_by)
+        VALUES (gen_random_uuid(),:t,:o,:b,'UPI',:a,'PENDING','MANUAL',:q,:e,:acc,:by) RETURNING id""")
+        .param("t", t).param("o", outlet).param("b", bill).param("a", amount).param("q", qr).param("e", java.sql.Timestamp.from(expires)).param("acc", account).param("by", by).query(UUID.class).single();
+  }
+  @Override public int failPending(UUID t, UUID bill) { return db.sql("UPDATE payments SET status='FAILED' WHERE bill_id=:b AND tenant_id=:t AND method='UPI' AND status='PENDING'").param("b", bill).param("t", t).update(); }
+  @Override public Optional<PendingPayment> payment(UUID t, UUID id) {
+    return db.sql("SELECT id, bill_id, outlet_id, method, amount, status, expires_at FROM payments WHERE id=:id AND tenant_id=:t").param("id", id).param("t", t)
+        .query((r, i) -> new PendingPayment(r.getObject("id", UUID.class), r.getObject("bill_id", UUID.class), r.getObject("outlet_id", UUID.class), r.getString("method"), r.getBigDecimal("amount"), r.getString("status"),
+            r.getTimestamp("expires_at") == null ? null : r.getTimestamp("expires_at").toInstant())).optional();
+  }
+  @Override public void confirmUpi(UUID t, UUID payment, UUID by, String reference) {
+    db.sql("UPDATE payments SET status='SUCCESS', confirmed_by=:by, confirmed_at=now(), reference=coalesce(:r, reference) WHERE id=:id AND tenant_id=:t AND status='PENDING'").param("by", by).param("r", reference).param("id", payment).param("t", t).update();
+  }
+  @Override public void setPaymentStatus(UUID t, UUID payment, String status) { db.sql("UPDATE payments SET status=:s WHERE id=:id AND tenant_id=:t").param("s", status).param("id", payment).param("t", t).update(); }
+  @Override public int expirePending(java.time.Instant now) { return db.sql("UPDATE payments SET status='EXPIRED' WHERE method='UPI' AND status='PENDING' AND expires_at < :now").param("now", java.sql.Timestamp.from(now)).update(); }
   @Override public BigDecimal paidSoFar(UUID t, UUID bill) { return db.sql("SELECT COALESCE(sum(amount),0) FROM payments WHERE bill_id=:b AND tenant_id=:t AND status='SUCCESS'").param("b", bill).param("t", t).query(BigDecimal.class).single(); }
   @Override public UUID insertPayment(UUID t, NewPayment p) {
     return db.sql("""
@@ -126,6 +147,7 @@ class JdbcBillingRepository implements BillingRepository {
   @Override public void markPaid(UUID t, UUID bill, BigDecimal paid) { db.sql("UPDATE bills SET status='PAID', paid_at=now(), amount_paid=:p, version=version+1 WHERE id=:b AND tenant_id=:t").param("p", paid).param("b", bill).param("t", t).update(); }
   @Override public void setAmountPaid(UUID t, UUID bill, BigDecimal paid) { db.sql("UPDATE bills SET amount_paid=:p, version=version+1 WHERE id=:b AND tenant_id=:t").param("p", paid).param("b", bill).param("t", t).update(); }
   @Override public void voidBill(UUID t, UUID bill, UUID by, String reason) {
+    failPending(t, bill);
     db.sql("UPDATE bill_lines SET active=false WHERE bill_id=:b AND tenant_id=:t").param("b", bill).param("t", t).update();
     db.sql("UPDATE bills SET status='VOID', voided_by=:u, voided_at=now(), void_reason=:r, version=version+1 WHERE id=:b AND tenant_id=:t").param("u", by).param("r", reason).param("b", bill).param("t", t).update();
   }

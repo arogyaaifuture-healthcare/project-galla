@@ -23,7 +23,7 @@ class DefaultPaymentService implements PaymentService {
     var bill = repo.lockBill(t, billId).orElseThrow(() -> ApiException.notFound("Bill"));
     if ("VOID".equals(bill.status())) throw ApiException.conflict("BILL_VOID", "A void bill cannot take payments");
     if ("PAID".equals(bill.status())) throw ApiException.conflict("BILL_ALREADY_PAID", "This bill is already fully paid");
-    if ("UPI".equals(in.method())) throw unprocessable("UPI_NOT_ENABLED", "UPI collection is not switched on for this restaurant yet");
+    if ("UPI".equals(in.method())) throw unprocessable("UPI_USE_QR", "Take UPI payments with the UPI QR on the bill: the guest scans it and you confirm when the money arrives");
     var amount = Money.round(new BigDecimal(in.amount()));
     if (amount.signum() <= 0) throw unprocessable("AMOUNT_INVALID", "Amount must be greater than zero");
     var paid = repo.paidSoFar(t, billId);

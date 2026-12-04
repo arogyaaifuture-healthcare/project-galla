@@ -15,6 +15,18 @@ public interface BillingRepository {
   record BillRow(UUID id, UUID orderId, UUID outletId, String status, BigDecimal grandTotal, String billNumber) {}
   record NewPayment(UUID outletId, UUID billId, String method, BigDecimal amount, BigDecimal tendered, BigDecimal change, String reference, UUID by) {}
 
+  record UpiAccount(UUID id, String label, String vpa, String payeeName) {}
+  record PendingPayment(UUID id, UUID billId, UUID outletId, String method, BigDecimal amount, String status, java.time.Instant expiresAt) {}
+  /** The chosen account, or the outlet's default one if {@code accountId} is null. Empty if it is missing, switched off, belongs to another outlet or has no UPI ID. */
+  Optional<UpiAccount> usableAccount(UUID tenant, UUID outlet, UUID accountId);
+  UUID insertPendingUpi(UUID tenant, UUID outlet, UUID bill, BigDecimal amount, String qrPayload, java.time.Instant expiresAt, UUID account, UUID by);
+  /** Marks any waiting UPI payment of the bill as failed (a new QR replaces it). Returns how many. */
+  int failPending(UUID tenant, UUID bill);
+  Optional<PendingPayment> payment(UUID tenant, UUID id);
+  void confirmUpi(UUID tenant, UUID payment, UUID by, String reference);
+  void setPaymentStatus(UUID tenant, UUID payment, String status);
+  /** Turns waiting UPI payments past their time into EXPIRED. Returns how many. */
+  int expirePending(java.time.Instant now);
   Optional<Settings> settings(UUID tenant, UUID outlet);
   Optional<OrderRow> lockOrder(UUID tenant, UUID order);
   Optional<OrderRow> order(UUID tenant, UUID order);

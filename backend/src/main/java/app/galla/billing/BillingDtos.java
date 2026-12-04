@@ -14,6 +14,11 @@ public final class BillingDtos {
   public record PaymentIn(@NotNull @Pattern(regexp = "CASH|CARD|UPI|OTHER") String method, @NotBlank @Pattern(regexp = MONEY, message = "Amount must have at most 2 decimals") String amount,
       @Pattern(regexp = MONEY, message = "Tendered amount must have at most 2 decimals") String tenderedAmount, @Size(max = 60) String reference) {}
 
+  public record UpiQrIn(UUID paymentAccountId) {}
+  public record ConfirmIn(@Size(max = 60) String reference) {}
+  /** What the cashier's screen needs: the link to draw as a QR (amount locked to the balance), who gets paid, and when it stops being valid. */
+  public record UpiQr(UUID paymentId, String qrPayload, String amount, Instant expiresAt, String confirmation, String accountLabel, String payeeName, String upiId) {}
+
   public record TaxPartView(String name, String ratePercent, String amount) {}
   public record BillLineView(int lineNo, String type, UUID orderItemId, String name, String quantity, String unitPrice, String gross, String discount, String taxable, String tax, String total, List<TaxPartView> taxes) {}
   public record PaymentView(UUID id, String method, String amount, String tenderedAmount, String changeAmount, String status, String reference, Instant createdAt) {}

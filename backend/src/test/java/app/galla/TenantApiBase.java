@@ -51,10 +51,6 @@ abstract class TenantApiBase extends IntegrationBase {
   protected ResultActions patch(Acct a, String url, Object body) throws Exception {
     return mvc.perform(MockMvcRequestBuilders.patch(url).header("Authorization", "Bearer " + a.token()).contentType(MediaType.APPLICATION_JSON).content(json(body)));
   }
-  protected ResultActions put(Acct a, String url, Object body) throws Exception {
-    return mvc.perform(MockMvcRequestBuilders.put(url).header("Authorization", "Bearer " + a.token()).contentType(MediaType.APPLICATION_JSON).content(json(body)));
-  }
-  protected ResultActions delete(Acct a, String url) throws Exception { return mvc.perform(MockMvcRequestBuilders.delete(url).header("Authorization", "Bearer " + a.token())); }
   protected ResultActions get(Acct a, String url) throws Exception { return mvc.perform(MockMvcRequestBuilders.get(url).header("Authorization", "Bearer " + a.token())); }
   /** The id of a created thing: top-level "id", or "order.id" for an order detail. */
   protected UUID id(ResultActions r) throws Exception { var b = body(r.andReturn()); var n = b.has("id") ? b.get("id") : b.at("/order/id"); return UUID.fromString(n.asText()); }

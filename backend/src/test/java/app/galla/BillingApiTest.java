@@ -332,6 +332,10 @@ class BillingApiTest extends TenantApiBase {
   }
 
   // ---- payment accounts and manual UPI (plan 9.2, 21) ----
+  private ResultActions putJson(Acct a, String url, Object body) throws Exception {
+    return mvc.perform(MockMvcRequestBuilders.put(url).header("Authorization", "Bearer " + a.token()).contentType(MediaType.APPLICATION_JSON).content(json(body)));
+  }
+  private ResultActions deleteIt(Acct a, String url) throws Exception { return mvc.perform(MockMvcRequestBuilders.delete(url).header("Authorization", "Bearer " + a.token())); }
   @Autowired app.galla.billing.BillingRepository billingRepo;
   private int accountMails(Fx f) { return jdbc.queryForObject("select count(*) from notification_outbox where tenant_id=? and template_code='PAYMENT_ACCOUNT_CHANGED'", Integer.class, f.a().tenant()); }
   private String payStatus(String payment) { return jdbc.queryForObject("select status from payments where id=?::uuid", String.class, payment); }
@@ -361,13 +365,13 @@ class BillingApiTest extends TenantApiBase {
     post(owner, "/api/v1/payment-accounts/" + a2 + "/default", Map.of()).andExpect(status().isOk()).andExpect(jsonPath("$.isDefault").value(true));
     get(owner, "/api/v1/payment-accounts?outletId=" + owner.outlet()).andExpect(jsonPath("$[0].id").value(a2)).andExpect(jsonPath("$[1].isDefault").value(false));
     int before = accountMails(f);
-    put(owner, "/api/v1/payment-accounts/" + a1, Map.of("vpa", "new.shop@okbank"))
+    putJson(owner, "/api/v1/payment-accounts/" + a1, Map.of("vpa", "new.shop@okbank"))
         .andExpect(status().isOk()).andExpect(jsonPath("$.vpa").value("new.shop@okbank"));
     assertEquals(before + 1, accountMails(f), "changing a UPI ID emails the owners");
     assertTrue(jdbc.queryForObject("select payload->>'change' from notification_outbox where tenant_id=? and template_code='PAYMENT_ACCOUNT_CHANGED' order by created_at desc limit 1", String.class, owner.tenant()).contains("shop@okbank to new.shop@okbank"));
-    put(owner, "/api/v1/payment-accounts/" + a1, Map.of()).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("NOTHING_TO_CHANGE"));
-    put(owner, "/api/v1/payment-accounts/" + UUID.randomUUID(), Map.of("label", "x")).andExpect(status().isNotFound());
-    delete(owner, "/api/v1/payment-accounts/" + a2).andExpect(status().isOk()).andExpect(jsonPath("$.active").value(false)).andExpect(jsonPath("$.isDefault").value(false));
+    putJson(owner, "/api/v1/payment-accounts/" + a1, Map.of()).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("NOTHING_TO_CHANGE"));
+    putJson(owner, "/api/v1/payment-accounts/" + UUID.randomUUID(), Map.of("label", "x")).andExpect(status().isNotFound());
+    deleteIt(owner, "/api/v1/payment-accounts/" + a2).andExpect(status().isOk()).andExpect(jsonPath("$.active").value(false)).andExpect(jsonPath("$.isDefault").value(false));
     post(owner, "/api/v1/payment-accounts/" + a2 + "/default", Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ACCOUNT_INACTIVE"));
     get(manager, "/api/v1/payment-accounts?outletId=" + owner.outlet()).andExpect(jsonPath("$.length()").value(1));
     for (var action : List.of("PAYMENT_ACCOUNT_ADDED", "PAYMENT_ACCOUNT_CHANGED", "PAYMENT_ACCOUNT_DEFAULT_CHANGED"))

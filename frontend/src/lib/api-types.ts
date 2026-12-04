@@ -404,6 +404,22 @@ export interface paths {
         patch: operations["patchTable"];
         trace?: never;
     };
+    "/api/v1/kitchen/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -2237,6 +2253,29 @@ export interface components {
             /** Format: int32 */
             voidedCount?: number;
         };
+        Board: {
+            /** Format: date-time */
+            serverTime?: string;
+            stations?: components["schemas"]["Station"][];
+        };
+        Card: {
+            /** Format: int64 */
+            ageMinutes?: number;
+            items?: components["schemas"]["Item"][];
+            /** Format: uuid */
+            kotId?: string;
+            /** Format: int32 */
+            kotNo?: number;
+            level?: string;
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: int32 */
+            orderNo?: number;
+            orderType?: string;
+            /** Format: date-time */
+            sentAt?: string;
+            tableName?: string;
+        };
         CategoryIn: {
             name: string;
             /** Format: uuid */
@@ -2515,6 +2554,12 @@ export interface components {
             /** Format: int32 */
             expiresIn?: number;
             overrideToken?: string;
+        };
+        Item: {
+            modifiers?: string[];
+            name?: string;
+            notes?: string;
+            quantity?: string;
         };
         ItemGroupsIn: {
             groupIds: string[];
@@ -2917,6 +2962,16 @@ export interface components {
         Setup: {
             otpauthUri?: string;
             secret?: string;
+        };
+        Station: {
+            cards?: components["schemas"]["Card"][];
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            lateMinutes?: number;
+            name?: string;
+            /** Format: int32 */
+            warnMinutes?: number;
         };
         StationIn: {
             name: string;
@@ -3844,6 +3899,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TableView"];
+                };
+            };
+        };
+    };
+    board: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Board"];
                 };
             };
         };

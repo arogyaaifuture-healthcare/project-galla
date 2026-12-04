@@ -332,10 +332,10 @@ class BillingApiTest extends TenantApiBase {
   }
 
   // ---- payment accounts and manual UPI (plan 9.2, 21) ----
-  private ResultActions putJson(Acct a, String url, Object body) throws Exception {
-    return mvc.perform(MockMvcRequestBuilders.put(url).header("Authorization", "Bearer " + a.token()).contentType(MediaType.APPLICATION_JSON).content(json(body)));
+  private org.springframework.test.web.servlet.ResultActions putJson(Acct a, String url, Object body) throws Exception {
+    return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url).header("Authorization", "Bearer " + a.token()).contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(json(body)));
   }
-  private ResultActions deleteIt(Acct a, String url) throws Exception { return mvc.perform(MockMvcRequestBuilders.delete(url).header("Authorization", "Bearer " + a.token())); }
+  private org.springframework.test.web.servlet.ResultActions deleteIt(Acct a, String url) throws Exception { return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(url).header("Authorization", "Bearer " + a.token())); }
   @Autowired app.galla.billing.BillingRepository billingRepo;
   private int accountMails(Fx f) { return jdbc.queryForObject("select count(*) from notification_outbox where tenant_id=? and template_code='PAYMENT_ACCOUNT_CHANGED'", Integer.class, f.a().tenant()); }
   private String payStatus(String payment) { return jdbc.queryForObject("select status from payments where id=?::uuid", String.class, payment); }

@@ -15,7 +15,7 @@ export const setToken = (t: string | null) => { if (t !== token) cache.clear(); 
  *  Any successful change (POST/PUT/PATCH/DELETE) empties it, so a user always sees their own edits. Live data (orders, tables, menu availability, kitchen, reports, day close) is never cached, because other devices change it. */
 const CACHEABLE = ['/outlets', '/floor/areas', '/tax-profiles', '/stations', '/billing-settings', '/payment-accounts', '/users', '/subscription']
 const TTL_MS = 60_000
-const REVALIDATE_AFTER_MS = 5_000
+const REVALIDATE_AFTER_MS = 1_000
 const cache = new Map<string, { at: number; value: Promise<unknown> }>()
 let caching = import.meta.env.MODE !== 'test'
 export const __setCaching = (on: boolean) => { caching = on; cache.clear() }

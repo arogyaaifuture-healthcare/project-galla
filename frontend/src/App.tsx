@@ -41,6 +41,15 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
   const [locked, setLocked] = useState(false)
   const [sub, setSub] = useState<Sub | null>(null)
   useEffect(() => { const f = () => setLocked(true); window.addEventListener('galla:inactive', f); return () => window.removeEventListener('galla:inactive', f) }, [])
+  // Warm the cache right after sign-in so the first visit to each tab is instant. Failures are ignored: the tab just loads normally.
+  useEffect(() => {
+    void api<{ id: string }[]>('/outlets').then((l) => {
+      const o = l[0]?.id; if (!o) return
+      const warm = ['/floor/areas?outletId=' + o,
+        ...(boss ? ['/tax-profiles', '/stations?outletId=' + o, '/billing-settings?outletId=' + o, '/payment-accounts?outletId=' + o, '/users', '/outlets/' + o] : ['/outlets/' + o])]
+      for (const p of warm) void api(p).catch(() => undefined)
+    }).catch(() => undefined)
+  }, [boss])
   useEffect(() => { if (boss) api<Sub>('/subscription').then(setSub).catch(() => setSub(null)) }, [boss, page])
 
   return (

@@ -127,7 +127,7 @@ public final class PrintLayouts {
     centered(b, "GALLA TEST PRINT", cols, true, true);
     centered(b, printerName, cols, false, false);
     b.add(new Rule());
-    text(b, "If you can read this, the printer works.", Align.LEFT, false, false);
+    text(b, "Printer is working.", Align.LEFT, false, false);
     text(b, "0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ".substring(0, Math.min(cols, 36)), Align.LEFT, false, false);
     b.add(new Qr("https://galla.org.in")); b.add(new Feed(3)); b.add(new Cut());
     return new PrintDocument("TEST", cols, List.copyOf(b));

@@ -48,7 +48,7 @@ class PrintingGoldenTest {
   @Test void kotHasNoPricesAndDuplicatesAreStamped() {
     var k = new KotData(14, "Tandoor", "T4", 37, "21:12", List.of(new KotItem("2", "Paneer Tikka", List.of("Extra spicy"), "no onion"), new KotItem("4", "Butter Naan", List.of(), null)), "Ravi", true);
     var l = lines(PrintLayouts.kot(k, 48));
-    assertEquals(List.of("** DUPLICATE **", "KOT #14                                                 Station: Tandoor", "Table: T4                                               Order #37 21:12", "-".repeat(48),
+    assertEquals(List.of("** DUPLICATE **", "KOT #14                         Station: Tandoor", "Table: T4                        Order #37 21:12", "-".repeat(48),
         "2 x Paneer Tikka", "    + Extra spicy", "    NOTE: no onion", "4 x Butter Naan", "-".repeat(48), "Captain: Ravi"), l);
   }
   @Test void longNamesWrapOnWordBoundariesWithIndent() {

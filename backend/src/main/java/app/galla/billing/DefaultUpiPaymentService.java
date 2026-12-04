@@ -45,7 +45,8 @@ class DefaultUpiPaymentService implements UpiPaymentService {
     return p;
   }
 
-  @Override @Transactional public BillView confirm(UUID t, UUID user, UUID paymentId, String reference) {
+  /** An ApiException must not roll back: finding the QR expired has to stay saved as EXPIRED. Every other refusal happens before anything is written. */
+  @Override @Transactional(noRollbackFor = ApiException.class) public BillView confirm(UUID t, UUID user, UUID paymentId, String reference) {
     var p = lockedPending(t, paymentId, true);
     var bill = repo.lockBill(t, p.billId()).orElseThrow(() -> ApiException.notFound("Bill"));
     if ("VOID".equals(bill.status())) throw ApiException.conflict("BILL_VOID", "This bill was cancelled");

@@ -45,7 +45,7 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
   useEffect(() => {
     void api<{ id: string }[]>('/outlets').then((l) => {
       const o = l[0]?.id; if (!o) return
-      const warm = ['/menu/categories?outletId=' + o, '/menu/items?outletId=' + o, '/catalog/pos?outletId=' + o, '/floor/areas?outletId=' + o, '/floor/tables?outletId=' + o,
+      const warm = ['/floor/areas?outletId=' + o,
         ...(boss ? ['/tax-profiles', '/stations?outletId=' + o, '/billing-settings?outletId=' + o, '/payment-accounts?outletId=' + o, '/users', '/outlets/' + o] : ['/outlets/' + o])]
       for (const p of warm) void api(p).catch(() => undefined)
     }).catch(() => undefined)

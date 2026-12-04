@@ -11,9 +11,9 @@ export class ApiError extends Error {
 let token: string | null = null
 export const setToken = (t: string | null) => { if (t !== token) cache.clear(); token = t }
 
-/** Short-lived GET cache for slow-changing reference data (menu, floor, setup). Switching tabs then shows data at once instead of "Loading…".
- *  Any successful change (POST/PUT/PATCH/DELETE) empties it, so a user always sees their own edits. Live data (orders, kitchen, reports, day close) is never cached. */
-const CACHEABLE = ['/outlets', '/menu/', '/catalog/pos', '/floor/', '/tax-profiles', '/stations', '/billing-settings', '/payment-accounts', '/users', '/subscription']
+/** Short-lived GET cache for slow-changing reference data (outlet, areas, tax, setup). Switching tabs then shows data at once instead of "Loading…".
+ *  Any successful change (POST/PUT/PATCH/DELETE) empties it, so a user always sees their own edits. Live data (orders, tables, menu availability, kitchen, reports, day close) is never cached, because other devices change it. */
+const CACHEABLE = ['/outlets', '/floor/areas', '/tax-profiles', '/stations', '/billing-settings', '/payment-accounts', '/users', '/subscription']
 const TTL_MS = 60_000
 const cache = new Map<string, { at: number; value: Promise<unknown> }>()
 let caching = import.meta.env.MODE !== 'test'

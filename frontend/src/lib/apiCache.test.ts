@@ -13,7 +13,7 @@ describe('api cache', () => {
   })
   it('empties the cache after a change so the user sees their own edit', async () => {
     const f = vi.spyOn(globalThis, 'fetch').mockImplementation(() => ok({ ok: 1 }))
-    await api('/menu/items?outletId=x'); await api('/menu/items', { method: 'POST', body: '{}' }); await api('/menu/items?outletId=x')
+    await api('/tax-profiles'); await api('/tax-profiles', { method: 'POST', body: '{}' }); await api('/tax-profiles')
     expect(f).toHaveBeenCalledTimes(3)
   })
   it('never caches live data or failures', async () => {

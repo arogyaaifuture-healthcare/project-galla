@@ -443,4 +443,46 @@ class BillingApiTest extends TenantApiBase {
     post(owner, "/api/v1/payments/" + p4 + "/confirm", Map.of()).andExpect(status().isConflict());
     post(owner, "/api/v1/bills/" + bill + "/upi-qr", Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("BILL_VOID"));
   }
+
+  // ---- kitchen board (plan S8) ----
+  @Test void theKitchenBoardShowsOpenKotsOldestFirstWithAgeColoursAndDropsPaidOrders() throws Exception {
+    var f = fixture(); var owner = f.a(); var kitchen = staff(owner, "KITCHEN"); var captain = staff(owner, "CAPTAIN"); var rider = staff(owner, "RIDER"); var board = "/api/v1/kitchen/board?outletId=" + owner.outlet();
+    get(kitchen, board).andExpect(status().isOk()).andExpect(jsonPath("$.stations.length()").value(0));
+    var o1 = takeaway(owner); add(owner, o1, f.itemA(), "2"); add(owner, o1, f.itemB(), "1");
+    get(kitchen, board).andExpect(jsonPath("$.stations.length()").value(0));   // a draft line has not been sent, so the kitchen does not see it
+    post(owner, "/api/v1/orders/" + o1 + "/kots", Map.of()).andExpect(status().isCreated());
+    var o2 = takeaway(owner); add(owner, o2, f.itemB(), "1"); post(owner, "/api/v1/orders/" + o2 + "/kots", Map.of()).andExpect(status().isCreated());
+    jdbc.update("update kots set created_at = now() - interval '15 minutes' where order_id = ?", o1);
+
+    var b = body(get(captain, board).andExpect(status().isOk()).andReturn());
+    assertEquals(1, b.get("stations").size()); var cards = b.at("/stations/0/cards");
+    assertEquals(2, cards.size()); assertEquals("No station", b.at("/stations/0/name").asText());
+    assertEquals(o1.toString(), cards.get(0).get("orderId").asText(), "the oldest card is first");
+    assertEquals("WARN", cards.get(0).get("level").asText()); assertTrue(cards.get(0).get("ageMinutes").asLong() >= 15);
+    assertEquals("NORMAL", cards.get(1).get("level").asText());
+    assertEquals(2, cards.get(0).get("items").size()); assertEquals("2", cards.get(0).at("/items/0/quantity").asText()); assertTrue(cards.get(0).at("/items/0/name").asText().startsWith("Item A"));
+    assertEquals("TAKEAWAY", cards.get(0).get("orderType").asText());
+    jdbc.update("update kots set created_at = now() - interval '25 minutes' where order_id = ?", o1);
+    assertEquals("LATE", body(get(kitchen, board).andReturn()).at("/stations/0/cards/0/level").asText());
+
+    var bill = id(post(owner, "/api/v1/orders/" + o1 + "/bills", Map.of()).andExpect(status().isCreated()));
+    assertEquals(2, body(get(kitchen, board).andReturn()).at("/stations/0/cards").size(), "a billed but unpaid order is still being served");
+    String total = body(get(owner, "/api/v1/bills/" + bill).andReturn()).get("grandTotal").asText();
+    post(owner, "/api/v1/bills/" + bill + "/payments", Map.of("method", "CASH", "amount", total)).andExpect(status().isCreated());
+    var after = body(get(kitchen, board).andReturn()).at("/stations/0/cards");
+    assertEquals(1, after.size()); assertEquals(o2.toString(), after.get(0).get("orderId").asText(), "a paid order leaves the board");
+
+    var stn = UUID.randomUUID();
+    jdbc.update("insert into kitchen_stations(id, tenant_id, outlet_id, name, sla_warn_minutes, sla_late_minutes) values (?,?,?,?,1,2)", stn, owner.tenant(), owner.outlet(), "Tandoor");
+    jdbc.update("update kots set station_id = ?, created_at = now() - interval '90 seconds' where order_id = ?", stn, o2);
+    var st = body(get(kitchen, board).andReturn()).at("/stations/0");
+    assertEquals("Tandoor", st.get("name").asText()); assertEquals(1, st.get("warnMinutes").asInt()); assertEquals("WARN", st.at("/cards/0/level").asText());
+    jdbc.update("update orders set status = 'CANCELLED' where id = ?", o2);
+    get(kitchen, board).andExpect(jsonPath("$.stations.length()").value(0));   // a cancelled order leaves the board
+
+    get(rider, board).andExpect(status().isForbidden());
+    get(kitchen, "/api/v1/kitchen/board?outletId=" + UUID.randomUUID()).andExpect(status().isNotFound());
+    get(fixture().a(), board).andExpect(status().isNotFound());
+    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(board)).andExpect(status().isUnauthorized());
+  }
 }

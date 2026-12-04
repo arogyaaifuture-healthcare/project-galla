@@ -1,7 +1,6 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../lib/api'
 import { rupees, when } from '../lib/format'
-import './OrdersPage.css'
 
 type Row = { id: string; orderNo: number; date: string; createdAt: string; orderType: string; table: string | null; status: string; openedBy: string | null; items: number; subtotal: string; bills: string; billed: string; paid: string; methods: string }
 type Item = { id: string; name: string; quantity: string; unitPrice: string; status: string; notes?: string | null }

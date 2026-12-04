@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { foodIcon } from '../../lib/foodIcon'
 import { api, ApiError, newIdempotencyKey } from '../../lib/api'
 import { rupees } from '../../lib/format'
 import BillPanel from './BillPanel'
@@ -64,9 +65,9 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
     <div className="order-screen">
       <section className="panel stack menu-side" aria-label="Menu">
         <div className="row wrap"><button className="btn" onClick={onBack}>← Tables</button><input aria-label="Search the menu" placeholder="Search name or code" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <div className="chips" role="group" aria-label="Categories"><button className={category === 'all' ? 'on' : ''} onClick={() => setCategory('all')}>All</button>{cat?.categories.map((c) => <button key={c.id} className={category === c.id ? 'on' : ''} onClick={() => setCategory(c.id)}>{c.name}</button>)}</div>
+        <div className="chips" role="group" aria-label="Categories"><button className={category === 'all' ? 'on' : ''} onClick={() => setCategory('all')}>All</button>{cat?.categories.map((c) => <button key={c.id} className={category === c.id ? 'on' : ''} onClick={() => setCategory(c.id)}><span className="food-icon" aria-hidden="true">{foodIcon(c.name)}</span>{c.name}</button>)}</div>
         {!cat ? <p role="status">Loading menu…</p> : items.length === 0 ? <p className="muted">No items match.</p> : (
-          <div className="item-grid">{items.map((i) => <button key={i.id} className="item-tile" disabled={closed || busy || !i.available} onClick={() => tap(i)}>{dot(i.foodType)}<strong>{i.name}</strong><span>{i.variants.length ? 'from ' + rupees(Math.min(...i.variants.map((v) => Number(v.price))).toFixed(2)) : rupees(i.basePrice)}</span>{!i.available && <em>Not available</em>}</button>)}</div>)}
+          <div className="item-grid">{items.map((i) => <button key={i.id} className="item-tile" disabled={closed || busy || !i.available} onClick={() => tap(i)}><span className="food-icon" aria-hidden="true">{foodIcon(i.name, i.foodType)}</span>{dot(i.foodType)}<strong>{i.name}</strong><span>{i.variants.length ? 'from ' + rupees(Math.min(...i.variants.map((v) => Number(v.price))).toFixed(2)) : rupees(i.basePrice)}</span>{!i.available && <em>Not available</em>}</button>)}</div>)}
       </section>
       <section className="panel stack cart" aria-label="Order">
         <h3>#{o.orderNo} · {o.tableName ? 'Table ' + o.tableName : o.orderType === 'TAKEAWAY' ? 'Takeaway' : 'Delivery'} <small className="muted">{o.status === 'BILLED' ? 'Bill generated' : o.status.toLowerCase()}</small></h3>

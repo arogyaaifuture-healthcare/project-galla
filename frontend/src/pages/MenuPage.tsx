@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { foodIcon } from '../lib/foodIcon'
 import { api, ApiError, type Session } from '../lib/api'
 type Outlet = { id: string; name: string }
 type Category = { id: string; name: string; active: boolean; sortOrder: number }
@@ -81,7 +82,7 @@ export default function MenuPage({ session }: { session: Session }) {
           : st.cats.map((c, n) => { const mine = st.items.filter((i) => i.categoryId === c.id && (!needle || i.name.toLowerCase().includes(needle)))
             if (needle && mine.length === 0) return null
             return (
-            <section key={c.id} className="panel"><div className="inline"><h3>{c.name}</h3>
+            <section key={c.id} className="panel"><div className="inline"><h3><span className="menu-icon" aria-hidden="true">{foodIcon(c.name)}</span>{c.name}</h3>
               {canEdit && !needle && <><button className="btn" aria-label={`Move ${c.name} up`} disabled={n === 0} onClick={() => void move(n, -1)}>↑</button>
                 <button className="btn" aria-label={`Move ${c.name} down`} disabled={n === st.cats.length - 1} onClick={() => void move(n, 1)}>↓</button></>}</div>
               {mine.length === 0 ? <p className="muted">No items in this category.</p>
@@ -91,7 +92,7 @@ export default function MenuPage({ session }: { session: Session }) {
                     <input name="basePrice" aria-label="Edit amount" defaultValue={i.basePrice} inputMode="decimal" pattern="\d{1,10}(\.\d{1,2})?" required />
                     <input name="hsnSacCode" aria-label="Edit HSN or SAC code" defaultValue={i.hsnSacCode ?? ''} placeholder="HSN/SAC" inputMode="numeric" pattern="\d{2,8}" maxLength={8} />
                     <button className="btn primary">Save</button><button type="button" className="btn" onClick={() => setEditing(null)}>Cancel</button></form>)
-                  : (<><span>{i.name}{!i.available && <em className="muted"> (unavailable)</em>}</span><span>₹{i.basePrice}</span>
+                  : (<><span><span className="menu-icon" aria-hidden="true">{foodIcon(i.name, i.foodType)}</span>{i.name}{!i.available && <em className="muted"> (unavailable)</em>}</span><span>₹{i.basePrice}</span>
                     {canEdit && <><label className="check"><input type="checkbox" aria-label={`Available: ${i.name}`} checked={i.available} onChange={(e) => void patchItem(i, { available: e.target.checked })} /> Available</label>
                       <button className="btn" aria-label={`Edit ${i.name}`} onClick={() => setEditing(i.id)}>Edit</button></>}</>)}</li>)}</ul>}
             </section>) })}

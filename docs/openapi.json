@@ -1783,6 +1783,55 @@
         "required" : [ "orderType", "outletId" ],
         "type" : "object"
       },
+      "OrderRow" : {
+        "properties" : {
+          "billed" : {
+            "type" : "string"
+          },
+          "bills" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string"
+          },
+          "date" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "items" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "methods" : {
+            "type" : "string"
+          },
+          "openedBy" : {
+            "type" : "string"
+          },
+          "orderNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "orderType" : {
+            "type" : "string"
+          },
+          "paid" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "subtotal" : {
+            "type" : "string"
+          },
+          "table" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "OrderSummary" : {
         "properties" : {
           "businessDate" : {
@@ -7106,6 +7155,64 @@
                 "schema" : {
                   "items" : {
                     "$ref" : "#/components/schemas/ItemSale"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reports-controller" ]
+      }
+    },
+    "/api/v1/reports/orders" : {
+      "get" : {
+        "operationId" : "orders",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "type",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/OrderRow"
                   },
                   "type" : "array"
                 }

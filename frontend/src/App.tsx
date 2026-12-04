@@ -19,11 +19,12 @@ import ChangePassword from './pages/ChangePassword'
 import KitchenPage from './pages/KitchenPage'
 import DayClosePage from './pages/DayClosePage'
 import ReportsPage from './pages/ReportsPage'
+import OrdersPage from './pages/OrdersPage'
 import HelpPage from './pages/HelpPage'
 import FeedbackPrompt from './pages/FeedbackPrompt'
 import Logo from './components/brand/Logo'
 import Landing from './pages/landing/Landing'
-type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'dayclose' | 'kitchen' | 'help'
+type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'kitchen' | 'help'
 
 function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
   if (!sub) return null
@@ -70,6 +71,7 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
           {boss && <button className={page === 'staff' ? 'on' : ''} onClick={() => setPage('staff')}>Staff</button>}
           <button className={page === 'settings' ? 'on' : ''} onClick={() => setPage('settings')}>Settings</button>
           {boss && <button className={page === 'subscription' ? 'on' : ''} onClick={() => setPage('subscription')}>Subscription</button>}
+          {boss && <button className={page === 'orders' ? 'on' : ''} onClick={() => setPage('orders')}>Orders</button>}
           {boss && <button className={page === 'reports' ? 'on' : ''} onClick={() => setPage('reports')}>Reports</button>}
           {boss && <button className={page === 'dayclose' ? 'on' : ''} onClick={() => setPage('dayclose')}>Day close</button>}
           <button className={page === 'help' ? 'on' : ''} onClick={() => setPage('help')}>Help</button>
@@ -84,6 +86,7 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
         {page === 'settings' && <><OutletPage canEdit={boss} />{boss && <PaymentAccountsCard isOwner={session.user.role === 'OWNER'} />}{boss && <OverridePinCard />}{session.user.role === 'OWNER' && <SupportAccessCard />}</>}
         {page === 'subscription' && boss && <SubscriptionPage isOwner={session.user.role === 'OWNER'} />}
         {page === 'activity' && boss && <ActivityPage />}
+        {page === 'orders' && boss && <OrdersPage />}
         {page === 'reports' && boss && <ReportsPage />}
         {page === 'dayclose' && boss && <DayClosePage isOwner={session.user.role === 'OWNER'} />}
         {page === 'help' && <HelpPage />}

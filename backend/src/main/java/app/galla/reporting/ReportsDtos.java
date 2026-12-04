@@ -11,6 +11,8 @@ public final class ReportsDtos {
   public record ItemSale(String name, String quantity, String amount) {}
   public record DailySales(String date, String outletId, int orders, int cancelledOrders, Bills bills, Sales sales, String collected, String outstanding,
                            List<MethodAmount> byPaymentMethod, List<TypeAmount> byOrderType, List<ItemSale> topItems) {}
+  /** One order in the owner's history. bills and methods are comma-joined; billed is the live (non-void) bill total. */
+  public record OrderRow(String id, int orderNo, String date, String createdAt, String orderType, String table, String status, String openedBy, int items, String subtotal, String bills, String billed, String paid, String methods) {}
   public record DiscountRow(String date, String billNumber, String type, String value, String amount, String reason) {}
   public record VoidRow(String date, String billNumber, String amount, String reason, String voidedAt) {}
   public record HourRow(int hour, int bills, String amount) {}

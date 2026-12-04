@@ -515,4 +515,22 @@ class BillingApiTest extends TenantApiBase {
     var bills = get(a, "/api/v1/orders/" + o + "/bills").andExpect(status().isOk()).andReturn();
     assertEquals("Spice Hub Pvt Ltd", body(bills).get(0).at("/header/legalName").asText());
   }
+
+  @Test void ordersHistoryListsOrdersWithBillsAndPaymentsForOwnerAndManagerOnly() throws Exception {
+    var f = fixture(); var a = f.a(); var cashier = staff(a, "CASHIER"); var manager = staff(a, "MANAGER");
+    var o1 = v1Order(f); var bill1 = body(post(a, "/api/v1/orders/" + o1 + "/bills", Map.of()).andExpect(status().isCreated()).andReturn());
+    post(a, "/api/v1/bills/" + bill1.get("id").asText() + "/payments", Map.of("method", "CASH", "amount", bill1.get("grandTotal").asText())).andExpect(status().isCreated());
+    var open = takeaway(a); add(a, open, f.itemA(), "1");
+    var cancelled = takeaway(a); post(a, "/api/v1/orders/" + cancelled + "/cancel", Map.of("reason", "Guest left")).andReturn();
+
+    var all = body(get(a, reports(f, "orders")).andExpect(status().isOk()).andReturn());
+    assertEquals(3, all.size());
+    var billed = body(get(manager, reports(f, "orders?status=PAID")).andExpect(status().isOk()).andReturn());
+    assertEquals(1, billed.size()); assertEquals(o1.toString(), billed.get(0).get("id").asText()); assertEquals("CASH", billed.get(0).get("methods").asText());
+    assertTrue(billed.get(0).get("bills").asText().startsWith("B-")); assertEquals("TAKEAWAY", body(get(a, reports(f, "orders?status=OPEN")).andReturn()).get(0).get("orderType").asText());
+    assertEquals(1, body(get(a, reports(f, "orders?status=CANCELLED")).andReturn()).size());
+    get(a, reports(f, "orders?status=NOPE")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("BAD_STATUS"));
+    get(a, reports(f, "orders?type=NOPE")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("BAD_TYPE"));
+    get(cashier, reports(f, "orders")).andExpect(status().isForbidden());
+  }
 }

@@ -533,4 +533,44 @@ class BillingApiTest extends TenantApiBase {
     get(a, reports(f, "orders?type=NOPE")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("BAD_TYPE"));
     get(cashier, reports(f, "orders")).andExpect(status().isForbidden());
   }
+
+  @Test void printersAndPrintingWorkForBrowserAndAgentPrinters() throws Exception {
+    var f = fixture(); var a = f.a(); var captain = staff(a, "CAPTAIN"); var cashier = staff(a, "CASHIER");
+    var o = v1Order(f); var bill = body(post(a, "/api/v1/orders/" + o + "/bills", Map.of()).andExpect(status().isCreated()).andReturn());
+    var billId = bill.get("id").asText();
+    // nothing configured yet: the browser prints an 80 mm page
+    var r = body(post(cashier, "/api/v1/bills/" + billId + "/print", Map.of()).andExpect(status().isOk()).andReturn());
+    assertEquals("HTML", r.get("mode").asText()); assertTrue(r.get("html").asText().contains(bill.get("billNumber").asText())); assertTrue(r.get("html").asText().contains("size:80mm auto"));
+    post(captain, "/api/v1/bills/" + billId + "/print", Map.of()).andExpect(status().isForbidden());
+    get(cashier, "/api/v1/printers?outletId=" + a.outlet()).andExpect(status().isForbidden());
+
+    // validations
+    post(a, "/api/v1/printers", Map.of("outletId", a.outlet(), "name", "Counter", "purpose", "BILL", "paperWidthMm", "70", "connection", "BROWSER")).andExpect(status().isUnprocessableEntity());
+    post(a, "/api/v1/printers", Map.of("outletId", a.outlet(), "name", "Counter", "purpose", "BILL", "paperWidthMm", "80", "connection", "AGENT")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("AGENT_REQUIRED"));
+    post(a, "/api/v1/printers", Map.of("outletId", a.outlet(), "name", "Counter", "purpose", "BILL", "paperWidthMm", "80", "connection", "BROWSER", "deviceAddress", "lpt1")).andExpect(status().isUnprocessableEntity());
+
+    var browser = id(post(a, "/api/v1/printers", Map.of("outletId", a.outlet(), "name", "Front desk", "purpose", "BILL", "paperWidthMm", "58", "connection", "BROWSER")).andExpect(status().isCreated()));
+    var t1 = body(post(a, "/api/v1/printers/" + browser + "/test", Map.of()).andExpect(status().isOk()).andReturn());
+    assertEquals("HTML", t1.get("mode").asText()); assertTrue(t1.get("html").asText().contains("GALLA TEST PRINT") && t1.get("html").asText().contains("size:58mm auto"));
+    assertTrue(body(post(cashier, "/api/v1/bills/" + billId + "/print", Map.of("duplicate", true)).andReturn()).get("html").asText().contains("** DUPLICATE **"));
+
+    // an agent printer queues ESC/POS bytes as a job
+    var agent = UUID.randomUUID(); jdbc.update("insert into print_agents(id,tenant_id,outlet_id,name,token_hash) values (?,?,?,?,?)", agent, a.tenant(), a.outlet(), "Counter PC", "hash-" + agent);
+    var agentPrinter = id(post(a, "/api/v1/printers", Map.of("outletId", a.outlet(), "name", "Thermal", "purpose", "BILL", "paperWidthMm", "80", "connection", "AGENT", "agentId", agent, "deviceAddress", "tcp://192.168.1.50:9100")).andExpect(status().isCreated()));
+    patch(a, "/api/v1/printers/" + browser, Map.of("active", false)).andExpect(status().isOk());
+    var job = body(post(cashier, "/api/v1/bills/" + billId + "/print", Map.of()).andExpect(status().isOk()).andReturn());
+    assertEquals("JOB", job.get("mode").asText());
+    assertEquals(1, jdbc.queryForObject("select count(*) from print_jobs where id=? and printer_id=? and doc_type='BILL' and status='PENDING' and get_byte(payload,0)=27 and get_byte(payload,1)=64", Integer.class, UUID.fromString(job.get("jobId").asText()), agentPrinter));
+    post(cashier, "/api/v1/bills/" + billId + "/print", Map.of("printerId", browser)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PRINTER_INACTIVE"));
+
+    // kitchen tickets
+    var kotPrinter = id(post(a, "/api/v1/printers", Map.of("outletId", a.outlet(), "name", "Kitchen", "purpose", "KOT", "paperWidthMm", "80", "connection", "BROWSER")).andExpect(status().isCreated()));
+    post(cashier, "/api/v1/bills/" + billId + "/print", Map.of("printerId", kotPrinter)).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("WRONG_PRINTER"));
+    var o2 = takeaway(a); add(a, o2, f.itemA(), "2"); post(a, "/api/v1/orders/" + o2 + "/kots", Map.of()).andExpect(status().isCreated());
+    var kot = jdbc.queryForObject("select id from kots where order_id=?", UUID.class, o2);
+    var k = body(post(captain, "/api/v1/kots/" + kot + "/print", Map.of()).andExpect(status().isOk()).andReturn());
+    assertEquals("HTML", k.get("mode").asText()); assertTrue(k.get("html").asText().contains("KOT #") && k.get("html").asText().contains("2 x "));
+    post(captain, "/api/v1/kots/" + UUID.randomUUID() + "/print", Map.of()).andExpect(status().isNotFound());
+    assertEquals(3, body(get(a, "/api/v1/printers?outletId=" + a.outlet()).andExpect(status().isOk()).andReturn()).size());
+  }
 }

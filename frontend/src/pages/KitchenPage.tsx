@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../lib/api'
+import { sendToPrinter } from '../lib/printing'
 
 type Item = { name: string; quantity: string; notes?: string | null; modifiers: string[] }
 type Card = { kotId: string; kotNo: number; orderNo: number; orderType: string; tableName?: string | null; ageMinutes: number; level: 'NORMAL' | 'WARN' | 'LATE'; items: Item[] }
@@ -17,7 +18,9 @@ export default function KitchenPage() {
   const [board, setBoard] = useState<Board | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [updated, setUpdated] = useState<Date | null>(null)
+  const [printNote, setPrintNote] = useState<string | null>(null)
   const alive = useRef(true)
+  async function printKot(id: string) { setPrintNote(null); try { setPrintNote(await sendToPrinter('kots', id, { duplicate: true })) } catch (e) { setError(msg(e)) } }
 
   const load = useCallback(async (o: string) => {
     try { const b = await api<Board>('/kitchen/board?outletId=' + o); if (!alive.current) return; setBoard(b); setUpdated(new Date()); setError(null) }
@@ -44,11 +47,12 @@ export default function KitchenPage() {
             {s.cards.map((c) => (
               <article key={c.kotId} className={'kot-card ' + c.level.toLowerCase()} aria-label={`KOT ${c.kotNo}`}>
                 <header className="row between"><strong>KOT #{c.kotNo} · {where(c)}</strong><span>{c.ageMinutes} min{levelText[c.level]}</span></header>
-                <p className="muted">Order {c.orderNo}</p>
+                <p className="muted">Order {c.orderNo} · <button className="link" onClick={() => void printKot(c.kotId)}>Print ticket</button></p>
                 <ul className="plain">{c.items.map((i, n) => (
                   <li key={n}><strong>{i.quantity} ×</strong> {i.name}{i.modifiers.length > 0 ? ` (${i.modifiers.join(', ')})` : ''}{i.notes ? <em className="note"> — {i.notes}</em> : null}</li>))}</ul>
               </article>))}
           </div>))}</div>)}
+      {printNote && <p role="status" className="muted">{printNote}</p>}
       {updated && <p className="muted">Updated {updated.toLocaleTimeString()} · refreshes every {REFRESH_MS / 1000} seconds</p>}
     </section>)
 }

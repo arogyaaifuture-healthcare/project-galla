@@ -2,6 +2,11 @@
 
 Not yet run on a real Oracle account; if a screen differs, follow the same intent. `____` = fill in. Never paste secrets into chat or commit them.
 
+## If your VM is the 1 GB shape (VM.Standard.E2.1.Micro, AMD)
+It works for **dev only**: `setup-server.sh` adds 2 GB swap and shrinks Java/Postgres automatically, and `vm-deploy.sh` downloads a jar built by GitHub (nothing is compiled on the VM). It will be slow under load; for production create an **Ampere A1.Flex (up to 4 OCPU / 24 GB, also free)** instance when capacity is available.
+**No Public IP?** Instance → *Attached VNICs* → click the VNIC → *IPv4 addresses* → ⋮ → *Edit* → **Ephemeral public IP** → Update. (If the option is missing, the subnet is private: create the VM again in a *public* subnet.) SSH needs port 22 open in the subnet's security list (the default public subnet already allows it).
+The jar must exist first: after merging, wait for the GitHub *ci* workflow on `main` to finish, then *release-jar* creates the `dev-latest` release (Actions tab; or run *release-jar* manually).
+
 ## A. Create the VM (Oracle Console → Compute → Instances → Create instance)
 
 | Field | Value |
@@ -34,8 +39,8 @@ curl -fsSL https://raw.githubusercontent.com/arogyaaifuture-healthcare/project-g
 bash setup-server.sh dev "<TUNNEL TOKEN>" "<your super admin email>"
 bash vm-deploy.sh dev
 ```
-(If `setup-server.sh` says Docker was just installed, log out, log in again and re-run it.) The first build takes about 5–10 minutes; the last line should say `healthy`.
-After the GitHub automatic-deploy setup in `docs/DEPLOYMENT.md`, merges to `main` deploy the API to prod after CI passes. For a manual dev deploy, run `bash vm-deploy.sh dev`.
+(If `setup-server.sh` says Docker was just installed, log out, log in again and re-run it.) It downloads the jar and starts everything; the last line should say `healthy` (first start can take 1–3 minutes).
+After the GitHub automatic-deploy setup in `docs/DEPLOYMENT.md`, merges to `main` deploy the API to prod after CI passes. For a manual dev deploy run `bash vm-deploy.sh dev`; for a manual production release `bash vm-deploy.sh prod v1.0.0` (after `setup-server.sh prod "<prod token>" "<email>"`).
 
 ## D. Connect the website
 Cloudflare → Workers & Pages → `galla` → Settings → **Variables and Secrets** → add text variable `API_ORIGIN` = `https://api-dev.galla.org.in` → Deploy. Then open the site and sign in.

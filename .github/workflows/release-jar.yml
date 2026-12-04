@@ -1,0 +1,32 @@
+name: release-jar
+# Publishes the tested API jar as a GitHub release asset that the server downloads (deploy/vm-deploy.sh):
+#   main passed ci -> release "dev-latest" (replaced each time)      v* tag -> release with that tag
+on:
+  workflow_run: { workflows: [ci], types: [completed], branches: [main] }
+  push: { tags: ['v*'] }
+  workflow_dispatch:
+permissions: { contents: write, actions: read }
+concurrency: { group: release-jar, cancel-in-progress: false }
+jobs:
+  jar:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ github.event.workflow_run.head_sha || github.sha }}' }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21', cache: maven }
+      - name: Build
+        working-directory: backend
+        run: mvn -B -q -DskipTests package && cp "$(ls target/galla-api-*.jar | grep -v original | head -1)" "$RUNNER_TEMP/app.jar"
+      - name: Publish
+        env: { GH_TOKEN: '${{ github.token }}', EVENT: '${{ github.event_name }}', REF_NAME: '${{ github.ref_name }}', SHA: '${{ github.event.workflow_run.head_sha || github.sha }}' }
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = push ]; then
+            gh release create "$REF_NAME" "$RUNNER_TEMP/app.jar" --title "$REF_NAME" --notes "Release $REF_NAME ($SHA)" --verify-tag
+          else
+            gh release delete dev-latest --cleanup-tag -y || true
+            gh release create dev-latest "$RUNNER_TEMP/app.jar" --prerelease --target "$SHA" --title "dev-latest" --notes "Latest main that passed CI: $SHA"
+          fi

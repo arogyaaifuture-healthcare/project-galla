@@ -9,10 +9,15 @@ case "$ENV_NAME" in
   *) echo "environment must be dev or prod"; exit 1 ;;
 esac
 command -v docker >/dev/null || { curl -fsSL https://get.docker.com | sudo sh; sudo usermod -aG docker "$USER"; echo "Docker installed. Log out and in once, then run this script again."; exit 0; }
+MEM_MB=$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo)
+if [ "$MEM_MB" -lt 3000 ] && ! swapon --show | grep -q .; then   # small VM (e.g. the 1 GB Always Free AMD shape): add 2 GB swap
+  sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile >/dev/null && sudo swapon /swapfile && echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab >/dev/null
+fi
 DIR=/opt/galla/$ENV_NAME; sudo mkdir -p "$DIR" /opt/galla/backups; sudo chown -R "$USER" /opt/galla
 if [ ! -f "$DIR/.env" ]; then
   umask 077
   printf 'GALLA_ENV=%s\nGALLA_PROFILE=%s\nAPI_PORT=%s\nDB_PASSWORD=%s\nTUNNEL_TOKEN=%s\n' "$ENV_NAME" "$PROFILE" "$PORT" "$(openssl rand -hex 24)" "$TOKEN" > "$DIR/.env"
+  [ "$MEM_MB" -lt 3000 ] && printf 'API_MEM=640m\nPG_SHARED=48MB\nPG_CONN=40\n' >> "$DIR/.env"
   {
     echo "GALLA_PUBLIC_URL=$URL"
     echo "GALLA_JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')"

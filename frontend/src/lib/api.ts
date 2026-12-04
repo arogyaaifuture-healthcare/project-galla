@@ -9,7 +9,16 @@ export class ApiError extends Error {
   }
 }
 let token: string | null = null
-export const setToken = (t: string | null) => { token = t }
+export const setToken = (t: string | null) => { if (t !== token) cache.clear(); token = t }
+
+/** Short-lived GET cache for slow-changing reference data (menu, floor, setup). Switching tabs then shows data at once instead of "Loading…".
+ *  Any successful change (POST/PUT/PATCH/DELETE) empties it, so a user always sees their own edits. Live data (orders, kitchen, reports, day close) is never cached. */
+const CACHEABLE = ['/outlets', '/menu/', '/catalog/pos', '/floor/', '/tax-profiles', '/stations', '/billing-settings', '/payment-accounts', '/users', '/subscription']
+const TTL_MS = 60_000
+const cache = new Map<string, { at: number; value: Promise<unknown> }>()
+let caching = import.meta.env.MODE !== 'test'
+export const __setCaching = (on: boolean) => { caching = on; cache.clear() }
+const cacheable = (path: string) => CACHEABLE.some((p) => path === p || path.startsWith(p))
 // The refresh cookie is HttpOnly, so the page cannot see it. A harmless hint says whether trying is worthwhile,
 // which avoids a pointless 401 (and a console error) on every first visit.
 const HINT = 'galla_has_session'
@@ -38,7 +47,19 @@ export function refreshSession(): Promise<Session | null> {
 export const newIdempotencyKey = () => (globalThis.crypto?.randomUUID?.() ?? `k-${Date.now()}-${Math.random().toString(36).slice(2)}`)
 export async function logoutSession() { setSessionHint(false); try { await fetch(BASE + '/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' }) } catch { /* offline: cookie expires on its own */ } }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+export function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const get = !init.method || init.method === 'GET'
+  if (!get) return call<T>(path, init).then((v) => { cache.clear(); return v })
+  if (!caching || !cacheable(path)) return call<T>(path, init)
+  const hit = cache.get(path)
+  if (hit && Date.now() - hit.at < TTL_MS) return (hit.value as Promise<T>).then((v) => (v === undefined ? v : (structuredClone(v) as T)))
+  const value = call<T>(path, init)
+  cache.set(path, { at: Date.now(), value })
+  value.catch(() => { if (cache.get(path)?.value === value) cache.delete(path) })   // never keep a failure
+  return value.then((v) => (v === undefined ? v : (structuredClone(v) as T)))
+}
+
+async function call<T>(path: string, init: RequestInit): Promise<T> {
   let res: Response
   try {
     res = await send(path, init)

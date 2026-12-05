@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import KitchenPage from './KitchenPage'
 import * as lib from '../lib/api'
@@ -78,5 +78,71 @@ describe('KitchenPage order', () => {
     const order = screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))
     expect(order).toEqual(['KOT 3', 'KOT 2', 'KOT 1'])
     expect(screen.getByRole('separator')).toHaveTextContent('Ready · completed')
+  })
+})
+
+const two = () => ({ serverTime: 'x', stations: [
+  { id: 's1', name: 'Tandoor', warnMinutes: 10, lateMinutes: 20, cards: [card({ kotId: 'a', kotNo: 1, orderId: 'o1', orderNo: 11, items: [{ id: 'a1', status: 'READY', name: 'Naan', quantity: '2', modifiers: [] }] })] },
+  { id: 's2', name: 'Curry', warnMinutes: 10, lateMinutes: 20, cards: [card({ kotId: 'b', kotNo: 2, orderId: 'o1', orderNo: 11, items: [{ id: 'b1', status: 'READY', name: 'Dal', quantity: '1', modifiers: [] }] }),
+    card({ kotId: 'c', kotNo: 3, orderId: 'o2', orderNo: 12, orderType: 'TAKEAWAY', tableName: null, items: [{ id: 'c1', status: 'NEW', name: 'Rice', quantity: '3', modifiers: [] }, { id: 'c2', status: 'PREPARING', name: 'Rice', quantity: '1', modifiers: [] }] })] }] })
+describe('KitchenPage S24 extras', () => {
+  const mock = (calls: string[] = []) => vi.spyOn(lib, 'api').mockImplementation((p: string, o?: RequestInit) => {
+    if (p === '/outlets') return Promise.resolve([{ id: 'o1' }] as never)
+    if (p.startsWith('/order-items') || p.startsWith('/kots/')) { calls.push(p + ' ' + String(o?.body ?? '')); return Promise.resolve({} as never) }
+    return Promise.resolve(two() as never)
+  })
+  it('filters by station and by order type, and can show all stations again', async () => {
+    mock(); render(<KitchenPage />)
+    await screen.findByLabelText('KOT 1')
+    fireEvent.click(screen.getByRole('button', { name: 'Curry' }))
+    expect(screen.queryByLabelText('KOT 1')).toBeNull(); expect(screen.getByLabelText('KOT 3')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Takeaway' }))
+    expect(screen.queryByLabelText('KOT 2')).toBeNull(); expect(screen.getByLabelText('KOT 3')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'All stations' })); fireEvent.click(screen.getByRole('button', { name: 'All orders' }))
+    expect(screen.getByLabelText('KOT 1')).toBeInTheDocument()
+  })
+  it('adds up what is still to be made across tickets', async () => {
+    mock(); render(<KitchenPage />)
+    const box = (await screen.findByText('To make now')).closest('details')!
+    expect(box).toHaveTextContent('4 × Rice')
+  })
+  it('shows no timer on a finished ticket', async () => {
+    mock(); render(<KitchenPage />)
+    expect(await screen.findByLabelText('KOT 1')).toHaveTextContent('Done')
+    expect(screen.getByLabelText('KOT 1')).not.toHaveTextContent(/\d+ min/)
+  })
+  it('recalls a whole ticket one step', async () => {
+    const calls: string[] = []; mock(calls); render(<KitchenPage canAct />)
+    await screen.findByLabelText('KOT 1')
+    fireEvent.click(within(screen.getByLabelText('KOT 1')).getByRole('button', { name: 'Recall ticket' }))
+    await act(async () => { await Promise.resolve() })
+    expect(calls).toEqual(['/order-items/a1/kitchen-status {"to":"PREPARING"}'])
+  })
+  it('bumps and recalls the selected ticket from the keyboard', async () => {
+    const calls: string[] = []; mock(calls); render(<KitchenPage canAct />)
+    await screen.findByLabelText('KOT 3')
+    fireEvent.keyDown(window, { key: 'ArrowDown' })
+    const first = screen.getAllByRole('article').find((a) => a.getAttribute('data-selected') === 'true')!
+    expect(first).toBeTruthy()
+    fireEvent.keyDown(window, { key: 'b' }); await act(async () => { await Promise.resolve() })
+    expect(calls.some((c) => c.startsWith('/kots/') && c.endsWith('/bump {}'))).toBe(true)
+  })
+  it('shows an order from every station together in Expo and serves it when all is ready', async () => {
+    const calls: string[] = []; mock(calls); render(<KitchenPage canAct />)
+    await screen.findByLabelText('KOT 1')
+    fireEvent.click(screen.getByRole('button', { name: 'Expo' }))
+    const o = screen.getByLabelText('Order 11')
+    expect(o).toHaveTextContent('All ready — pick up'); expect(o).toHaveTextContent('Naan'); expect(o).toHaveTextContent('Dal')
+    expect(screen.getByLabelText('Order 12')).not.toHaveTextContent('All ready')
+    fireEvent.click(within(o).getByRole('button', { name: 'Serve all' })); await act(async () => { await Promise.resolve(); await Promise.resolve() })
+    expect(calls).toEqual(['/order-items/a1/kitchen-status {"to":"SERVED"}', '/order-items/b1/kitchen-status {"to":"SERVED"}'])
+    expect(screen.getAllByRole('article')[0]).toHaveAccessibleName('Order 12')
+  })
+  it('keeps sound off until tapped, remembers the choice', async () => {
+    mock(); render(<KitchenPage />)
+    expect(await screen.findByRole('button', { name: /Tap to enable sound/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Sound on/ }))
+    expect(screen.getByRole('button', { name: /Sound off/ })).toBeInTheDocument()
+    expect(localStorage.getItem('galla_kds_sound')).toBe('0'); localStorage.clear()
   })
 })

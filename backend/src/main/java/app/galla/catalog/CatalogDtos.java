@@ -22,7 +22,8 @@ public final class CatalogDtos {
   public record ItemGroupsIn(@NotNull @Size(max = 20) List<UUID> groupIds) {}
 
   public record PosCategory(UUID id, String name) {}
-  public record PosItem(UUID id, UUID categoryId, String name, String shortCode, String basePrice, String foodType, boolean available, UUID taxProfileId, UUID stationId, List<VariantView> variants, List<UUID> groupIds) {}
+  public record PosItem(UUID id, UUID categoryId, String name, String shortCode, String basePrice, String foodType, boolean available, UUID taxProfileId, UUID stationId, List<VariantView> variants, List<UUID> groupIds,
+      /** How many times this item was ordered in the last 30 days; the order screen uses it for its Popular view and Most Ordered badge. */ int soldRecently) {}
   /** Everything the order screen needs in one response; etag changes whenever any of it changes. */
   public record PosCatalog(String etag, List<PosCategory> categories, List<PosItem> items, List<GroupView> groups) {}
 

@@ -3350,6 +3350,8 @@ export interface components {
             id?: string;
             name?: string;
             shortCode?: string;
+            /** Format: int32 */
+            soldRecently?: number;
             /** Format: uuid */
             stationId?: string;
             /** Format: uuid */

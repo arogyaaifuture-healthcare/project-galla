@@ -2626,6 +2626,10 @@
           "shortCode" : {
             "type" : "string"
           },
+          "soldRecently" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "stationId" : {
             "format" : "uuid",
             "type" : "string"

@@ -5,31 +5,40 @@ import { rupees } from '../../lib/format'
 import BillPanel from './BillPanel'
 import ItemPicker from './ItemPicker'
 import OverrideDialog from './OverrideDialog'
+import { ArrowIcon, BellIcon, Brand, CardIcon, CartIcon, ChefIcon, ChevronIcon, CrownIcon, GridIcon, LeafIcon, PlusIcon, SearchIcon, StarIcon, TrashIcon, UserIcon } from './p2'
 import type { OrderDetail, PosCatalog, PosItem, Table } from './types'
+import './pos2.css'
 
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
 const dot = (t: string) => <span className={'dot ' + t.toLowerCase()} aria-label={t === 'VEG' ? 'Veg' : t === 'NON_VEG' ? 'Non-veg' : t === 'EGG' ? 'Egg' : ''} />
+type Filter = 'popular' | 'veg' | 'nonveg' | 'egg' | 'az'
+const READY = 'Ready — pick up'
 
-/** S2 order screen: menu on the left, the running order on the right. Draft lines are editable; sent lines are locked (cancel needs a reason, and a manager PIN for non-managers). */
+/** S2 order screen: categories on the left, the menu in the middle, "Your Order" on the right. Draft lines are editable; sent lines are locked (cancel needs a reason, and a manager PIN for non-managers). */
 export default function OrderScreen({ orderId, outletId, restaurant, outletInfo, role, tables, onBack }: { orderId: string; outletId: string; restaurant: string; outletInfo?: import('./BillSheet').BillOutlet; role: string; tables: Table[]; onBack: () => void }) {
   const [order, setOrder] = useState<OrderDetail | null>(null)
   const [cat, setCat] = useState<PosCatalog | null>(null)
-  const [category, setCategory] = useState<string>('all'); const [q, setQ] = useState('')
+  const [category, setCategory] = useState<string>('all'); const [q, setQ] = useState(''); const [filter, setFilter] = useState<Filter>('popular')
+  const [more, setMore] = useState(false); const [bell, setBell] = useState(false)
   const [picking, setPicking] = useState<PosItem | null>(null)
   const [billing, setBilling] = useState(false)
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false)
   const [pin, setPin] = useState<null | { reason: string; run: (token: string) => void }>(null)
-  const [moving, setMoving] = useState(false)
   const canBill = ['OWNER', 'MANAGER', 'CASHIER'].includes(role)
 
   const load = useCallback(() => api<OrderDetail>('/orders/' + orderId).then(setOrder).catch((e) => setError(msg(e))), [orderId])
   useEffect(() => { load() }, [load])
   useEffect(() => { api<PosCatalog>('/catalog/pos?outletId=' + outletId).then(setCat).catch((e) => setError(msg(e))) }, [outletId])
 
+  const mostOrdered = useMemo(() => { const top = [...(cat?.items ?? [])].sort((a, b) => (b.soldRecently ?? 0) - (a.soldRecently ?? 0))[0]; return top && (top.soldRecently ?? 0) > 0 ? top.id : null }, [cat])
   const items = useMemo(() => {
     const s = q.trim().toLowerCase()
-    return (cat?.items ?? []).filter((i) => (category === 'all' || i.categoryId === category) && (!s || i.name.toLowerCase().includes(s) || (i.shortCode ?? '').toLowerCase() === s))
-  }, [cat, category, q])
+    const typeOf: Partial<Record<Filter, string>> = { veg: 'VEG', nonveg: 'NON_VEG', egg: 'EGG' }
+    const list = (cat?.items ?? []).filter((i) => (category === 'all' || i.categoryId === category) && (!s || i.name.toLowerCase().includes(s) || (i.shortCode ?? '').toLowerCase() === s) && (!typeOf[filter] || i.foodType === typeOf[filter]))
+    if (filter === 'popular') return [...list].sort((a, b) => (b.soldRecently ?? 0) - (a.soldRecently ?? 0))
+    if (filter === 'az') return [...list].sort((a, b) => a.name.localeCompare(b.name))
+    return list
+  }, [cat, category, q, filter])
 
   async function act<T>(fn: () => Promise<T>): Promise<T | undefined> {
     setBusy(true); setError(null)
@@ -42,6 +51,8 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
   const send = () => act(async () => setOrder(await post('/kots', {}, { 'Idempotency-Key': newIdempotencyKey() })))
   const setQty = (id: string, quantity: string) => act(async () => setOrder(await api<OrderDetail>(`/orders/${orderId}/items/${id}`, { method: 'PATCH', body: JSON.stringify({ quantity }) })))
   const removeDraft = (id: string) => act(async () => setOrder(await api<OrderDetail>(`/orders/${orderId}/items/${id}`, { method: 'DELETE' })))
+  const clearDrafts = (ids: string[]) => act(async () => { let last: OrderDetail | undefined; for (const id of ids) last = await api<OrderDetail>(`/orders/${orderId}/items/${id}`, { method: 'DELETE' }); if (last) setOrder(last) })
+  const moveTo = (tableId: string) => act(async () => setOrder(await post('/transfer', { tableId })))
 
   async function cancelWith(path: string, reason: string, label: string, token?: string) {
     setBusy(true); setError(null)
@@ -55,38 +66,85 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
   const cancelOrder = () => { const r = window.prompt('Why is this order being cancelled?'); if (r && r.trim()) void cancelWith('/cancel', r.trim(), 'The kitchen already has this order.') }
 
   if (!order) return <section className="panel">{error ? <div role="alert" className="alert">{error}</div> : <p role="status">Loading order…</p>}<button className="btn" onClick={onBack}>Back</button></section>
-  const o = order.order; const drafts = order.items.filter((i) => i.status === 'ACTIVE' && !i.kotId)
+  const o = order.order; const drafts = order.items.filter((i) => i.status === 'ACTIVE' && !i.kotId); const lines = order.items.filter((i) => i.status === 'ACTIVE')
   const closed = o.status === 'PAID' || o.status === 'CANCELLED'
   const free = tables.filter((t) => t.status === 'FREE' && t.active && t.id !== o.tableId)
+  const ready = lines.filter((i) => i.kitchenStatus === 'READY')
+  const label = o.tableName ? 'Table ' + o.tableName : o.orderType === 'TAKEAWAY' ? 'Takeaway' : 'Delivery'
 
   if (billing) return <BillPanel order={order} outletId={outletId} restaurant={restaurant} outletInfo={outletInfo} role={role} onClose={() => { setBilling(false); void load() }} onChanged={() => void load()} />
 
+  const chip = (f: Filter, text: string, icon: string) => <button key={f} className={'p2-chip' + (filter === f ? ' on' : '')} aria-pressed={filter === f} onClick={() => setFilter(f)}>{f === 'popular' ? <StarIcon /> : <span aria-hidden="true">{icon}</span>}{text}</button>
+
   return (
-    <div className="order-screen">
-      <section className="panel stack menu-side" aria-label="Menu">
-        <div className="row wrap"><button className="btn" onClick={onBack}>← Tables</button><input aria-label="Search the menu" placeholder="Search name or code" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <div className="chips" role="group" aria-label="Categories"><button className={category === 'all' ? 'on' : ''} onClick={() => setCategory('all')}>All</button>{cat?.categories.map((c) => <button key={c.id} className={category === c.id ? 'on' : ''} onClick={() => setCategory(c.id)}><span className="food-icon" aria-hidden="true">{foodIcon(c.name)}</span>{c.name}</button>)}</div>
-        {!cat ? <p role="status">Loading menu…</p> : items.length === 0 ? <p className="muted">No items match.</p> : (
-          <div className="item-grid">{items.map((i) => <button key={i.id} className="item-tile" disabled={closed || busy || !i.available} onClick={() => tap(i)}><span className="food-icon" aria-hidden="true">{foodIcon(i.name, i.foodType)}</span>{dot(i.foodType)}<strong>{i.name}</strong><span>{i.variants.length ? 'from ' + rupees(Math.min(...i.variants.map((v) => Number(v.price))).toFixed(2)) : rupees(i.basePrice)}</span>{!i.available && <em>Not available</em>}</button>)}</div>)}
-      </section>
-      <section className="panel stack cart" aria-label="Order">
-        <h3>#{o.orderNo} · {o.tableName ? 'Table ' + o.tableName : o.orderType === 'TAKEAWAY' ? 'Takeaway' : 'Delivery'} <small className="muted">{o.status === 'BILLED' ? 'Bill generated' : o.status.toLowerCase()}</small></h3>
-        {error && <div role="alert" className="alert">{error}</div>}
-        {order.items.filter((i) => i.status === 'ACTIVE').length === 0 ? <p className="muted">Tap items on the left to add them.</p> : (
-          <ul className="lines">{order.items.filter((i) => i.status === 'ACTIVE').map((i) => (
-            <li key={i.id}><div className="row"><span className="grow"><strong>{i.name}</strong>{i.modifiers.length > 0 && <small className="muted"> · {i.modifiers.map((m) => m.name).join(', ')}</small>}{i.notes && <small className="muted"> · “{i.notes}”</small>}</span><span>{rupees(i.lineTotal)}</span></div>
-              <div className="row">{i.kotId ? <><span className="muted">{i.quantity} × · KOT {i.kotNo}{i.kitchenStatus === 'PREPARING' ? ' · Preparing' : i.kitchenStatus === 'READY' ? ' · Ready — pick up' : i.kitchenStatus === 'SERVED' ? ' · Served' : ''}</span><span className="grow" />{!closed && <button className="btn small" disabled={busy} onClick={() => cancelLine(i.id, i.name)}>Cancel item</button>}</> :
-                <><button className="btn small" aria-label={'Less ' + i.name} disabled={busy || Number(i.quantity) <= 1} onClick={() => setQty(i.id, String(Number(i.quantity) - 1))}>−</button><span aria-label={'Quantity of ' + i.name}>{i.quantity}</span><button className="btn small" aria-label={'More ' + i.name} disabled={busy} onClick={() => setQty(i.id, String(Number(i.quantity) + 1))}>+</button><span className="grow" /><button className="btn small" aria-label={'Remove ' + i.name} disabled={busy} onClick={() => removeDraft(i.id)}>Remove</button></>}</div></li>))}</ul>)}
-        <div className="row between"><span>Subtotal</span><strong>{rupees(o.subtotal)}</strong></div>
-        {!closed && <div className="row wrap">
-          <button className="btn primary" disabled={busy || drafts.length === 0 || o.status !== 'OPEN'} onClick={send}>Send to kitchen{drafts.length ? ` (${drafts.length})` : ''}</button>
-          {canBill && <button className="btn primary" disabled={busy || o.itemCount === 0} onClick={() => setBilling(true)}>Bill</button>}
-          {o.orderType === 'DINE_IN' && o.status === 'OPEN' && <button className="btn" disabled={busy || free.length === 0} onClick={() => setMoving((m) => !m)}>Move table</button>}
-          {o.status === 'OPEN' && <button className="btn" disabled={busy} onClick={cancelOrder}>Cancel order</button>}
-        </div>}
-        {moving && <div className="chips" role="group" aria-label="Move to table">{free.map((t) => <button key={t.id} onClick={() => act(async () => { setOrder(await post('/transfer', { tableId: t.id })); setMoving(false) })}>{t.name}</button>)}</div>}
-        {closed && <p role="status" className="ok">This order is {o.status.toLowerCase()}.</p>}
-      </section>
+    <div className="pos2">
+      <header className="p2-head">
+        <div className="p2-brand"><Brand /><div><strong>Restaurant POS</strong><small>Good Food&nbsp; •&nbsp; Good Mood</small></div></div>
+        <label className="p2-search"><SearchIcon /><input aria-label="Search the menu" placeholder="Search for item..." value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <div className="p2-head-right">
+          {o.orderType === 'DINE_IN' && !closed && o.status === 'OPEN' && free.length > 0
+            ? <label className="p2-table"><span className="p2-led" aria-hidden="true" /><span className="sr-only">Move this order to another table</span>
+                <select aria-label="Table" value="" disabled={busy} onChange={(e) => { if (e.target.value) void moveTo(e.target.value) }}><option value="">{label}</option>{free.map((t) => <option key={t.id} value={t.id}>Move to Table {t.name}</option>)}</select><ChevronIcon /></label>
+            : <span className="p2-table static"><span className="p2-led" aria-hidden="true" /><span>{label}</span></span>}
+          <div className="p2-bell-wrap"><button className="p2-round" aria-label={ready.length ? `${ready.length} ready to pick up` : 'Notifications'} aria-expanded={bell} onClick={() => setBell((b) => !b)}><BellIcon />{ready.length > 0 && <span className="p2-badge">{ready.length}</span>}</button>
+            {bell && <div className="p2-pop" role="status">{ready.length === 0 ? 'Nothing is waiting for pickup.' : <><strong>Ready — pick up</strong><ul>{ready.map((i) => <li key={i.id}>{i.quantity} × {i.name}</li>)}</ul></>}</div>}</div>
+          <span className="p2-round avatar" aria-hidden="true"><UserIcon /></span>
+        </div>
+      </header>
+
+      <div className="p2-body">
+        <nav className="p2-rail" aria-label="Categories">
+          <button className={'p2-cat all' + (category === 'all' ? ' on' : '')} aria-pressed={category === 'all'} onClick={() => setCategory('all')}><GridIcon /><span>All Items</span></button>
+          {cat?.categories.map((c) => <button key={c.id} className={'p2-cat' + (category === c.id ? ' on' : '')} aria-pressed={category === c.id} onClick={() => setCategory(c.id)}><span className="p2-cat-icon" aria-hidden="true">{foodIcon(c.name)}</span><span>{c.name}</span></button>)}
+          <div className="p2-tagline"><ChefIcon /><em>Delicious Food<br />Always!</em><span className="leaf"><LeafIcon /></span></div>
+        </nav>
+
+        <section className="p2-main" aria-label="Menu">
+          <div className="p2-chips" role="group" aria-label="Show">
+            {chip('popular', 'Popular', '')}{chip('veg', 'Veg', '🌿')}{chip('nonveg', 'Non-Veg', '🍗')}
+            <div className="p2-more"><button className={'p2-chip' + (filter === 'egg' || filter === 'az' ? ' on' : '')} aria-haspopup="true" aria-expanded={more} onClick={() => setMore((m) => !m)}>More<ChevronIcon /></button>
+              {more && <div className="p2-pop menu" role="group" aria-label="More filters"><button onClick={() => { setFilter('egg'); setMore(false) }}>🥚 Egg</button><button onClick={() => { setFilter('az'); setMore(false) }}>🔤 A to Z</button></div>}</div>
+          </div>
+          {error && <div role="alert" className="alert">{error}</div>}
+          {!cat ? <p role="status">Loading menu…</p> : items.length === 0 ? <p className="muted">No items match.</p> : (
+            <div className="p2-grid">{items.map((i) => (
+              <button key={i.id} className={'p2-card' + (i.id === mostOrdered ? ' top' : '')} disabled={closed || busy || !i.available} onClick={() => tap(i)}>
+                {i.id === mostOrdered && <span className="p2-ribbon"><CrownIcon />Most Ordered</span>}
+                <span className="p2-plate" aria-hidden="true">{foodIcon(i.name, i.foodType)}</span>
+                <span className="p2-card-foot"><span className="p2-card-text"><strong>{dot(i.foodType)}{i.name}</strong><span className="p2-price">{i.variants.length ? 'from ' + rupees(Math.min(...i.variants.map((v) => Number(v.price))).toFixed(2)) : rupees(i.basePrice)}</span>{!i.available && <em>Not available</em>}</span><span className="p2-plus" aria-hidden="true"><PlusIcon /></span></span>
+              </button>))}</div>)}
+        </section>
+
+        <aside className="p2-order" aria-label="Order">
+          <div className="p2-order-head"><CartIcon /><h3>Your Order</h3><span className="p2-count" aria-label={`${lines.length} lines`}>{lines.length}</span></div>
+          <div className="p2-order-body">
+            <p className="p2-meta">#{o.orderNo} · {label} · {o.status === 'BILLED' ? 'Bill generated' : o.status.toLowerCase()}</p>
+            {lines.length === 0 ? <p className="muted">Tap items to add them.</p> : (
+              <ul className="p2-lines">{lines.map((i) => (
+                <li key={i.id}><span className="p2-thumb" aria-hidden="true">{foodIcon(i.name)}</span>
+                  <div className="p2-line-main"><strong>{i.name}</strong>
+                    {(i.modifiers.length > 0 || i.notes) && <small className="muted">{i.modifiers.map((m) => m.name).join(', ')}{i.modifiers.length > 0 && i.notes ? ' · ' : ''}{i.notes ? `“${i.notes}”` : ''}</small>}
+                    <span className="p2-line-price">{rupees(i.lineTotal)}</span>
+                    {i.kotId && <small className="muted">{i.quantity} × · KOT {i.kotNo}{i.kitchenStatus === 'PREPARING' ? ' · Preparing' : i.kitchenStatus === 'READY' ? ' · ' + READY : i.kitchenStatus === 'SERVED' ? ' · Served' : ''}</small>}</div>
+                  {i.kotId ? (!closed && <button className="p2-link" disabled={busy} onClick={() => cancelLine(i.id, i.name)}>Cancel item</button>) : (
+                    <div className="p2-stepper"><button aria-label={'Less ' + i.name} disabled={busy || Number(i.quantity) <= 1} onClick={() => setQty(i.id, String(Number(i.quantity) - 1))}>−</button><span aria-label={'Quantity of ' + i.name}>{i.quantity}</span><button aria-label={'More ' + i.name} disabled={busy} onClick={() => setQty(i.id, String(Number(i.quantity) + 1))}>+</button>
+                      <button className="p2-x" aria-label={'Remove ' + i.name} disabled={busy} onClick={() => removeDraft(i.id)}>×</button></div>)}
+                </li>))}</ul>)}
+          </div>
+          <div className="p2-order-foot">
+            <div className="p2-sub"><span>Subtotal</span><strong>{rupees(o.subtotal)}</strong></div>
+            <div className="p2-total"><span>Total</span><strong>{rupees(o.subtotal)}</strong></div>
+            <small className="muted">Tax and charges are added on the bill.</small>
+            {!closed && <>
+              <button className="p2-clear" disabled={busy || drafts.length === 0} onClick={() => void clearDrafts(drafts.map((d) => d.id))}><TrashIcon />Clear Order</button>
+              {drafts.length > 0 && <button className={'p2-send' + (canBill ? '' : ' solo')} disabled={busy || o.status !== 'OPEN'} onClick={send}>Send to kitchen ({drafts.length})</button>}
+              {canBill && <button className="p2-pay" disabled={busy || o.itemCount === 0} onClick={() => setBilling(true)}><CardIcon />Proceed to Pay<ArrowIcon /></button>}
+              <div className="p2-foot-links"><button className="p2-link" onClick={onBack}>← Tables</button>{o.status === 'OPEN' && <button className="p2-link" disabled={busy} onClick={cancelOrder}>Cancel order</button>}</div>
+            </>}
+            {closed && <><p role="status" className="ok">This order is {o.status.toLowerCase()}.</p><button className="p2-link" onClick={onBack}>← Tables</button></>}
+          </div>
+        </aside>
+      </div>
       {picking && cat && <ItemPicker item={picking} groups={cat.groups} onAdd={(v) => addItem(picking, v)} onCancel={() => setPicking(null)} />}
       {pin && <OverrideDialog outletId={outletId} reason={pin.reason} onToken={pin.run} onCancel={() => setPin(null)} />}
     </div>

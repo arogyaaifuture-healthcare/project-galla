@@ -54,7 +54,6 @@
 .p2-foot-links{display:flex;justify-content:space-between}
 @media (max-width:1100px){.p2-body{grid-template-columns:150px minmax(0,1fr)}.p2-order{grid-column:1/-1;position:static}}
 @media (max-width:700px){.p2-body{grid-template-columns:1fr}.p2-rail{display:flex;overflow:auto}.p2-tagline{display:none}}
-
 .p2-body {
   grid-template-columns: 190px minmax(0,1fr) 340px;
   grid-template-rows: auto minmax(0,1fr);

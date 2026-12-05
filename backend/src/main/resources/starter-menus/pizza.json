@@ -1,0 +1,163 @@
+{
+ "key": "pizza",
+ "title": "Pizza shop",
+ "description": "Classic, flavour and supreme pizzas in Regular / Medium / Large, toppings, garlic bread and a dessert. All vegetarian.",
+ "note": "Prices were typed in from a printed menu that says all prices include taxes. If yours do too, set Menu prices to 'Prices already include tax' in Setup. Cold drink and water bottle are sold at MRP, so add them with your own prices.",
+ "categories": [
+  {
+   "name": "Classic Range",
+   "items": [
+    [
+     "Margherita",
+     "VEG",
+     "Regular:89|Medium:165|Large:239",
+     "Single cheese topping"
+    ],
+    [
+     "Spicy Veggie",
+     "VEG",
+     "Regular:99|Medium:179|Large:259",
+     "Onion, tomato, green chilli and cheese"
+    ],
+    [
+     "Fresh Veggie",
+     "VEG",
+     "Regular:99|Medium:179|Large:259",
+     "Onion, capsicum and cheese"
+    ]
+   ]
+  },
+  {
+   "name": "Flavours Range",
+   "items": [
+    [
+     "Double Cheese",
+     "VEG",
+     "Regular:119|Medium:205|Large:279",
+     "Single cheese topped with extra cheese"
+    ],
+    [
+     "Simply Veggie",
+     "VEG",
+     "Regular:119|Medium:205|Large:279",
+     "Onion, tomato, capsicum and cheese"
+    ],
+    [
+     "Super Veggie",
+     "VEG",
+     "Regular:119|Medium:205|Large:279",
+     "Onion, tomato, jalapeno and cheese"
+    ],
+    [
+     "Peppy Paneer",
+     "VEG",
+     "Regular:139|Medium:215|Large:329",
+     "Paneer, crisp capsicum, red paprika and cheese"
+    ],
+    [
+     "Country Special",
+     "VEG",
+     "Regular:139|Medium:215|Large:329",
+     "Onion, tomato, crisp capsicum, golden corn, mushroom and cheese"
+    ]
+   ]
+  },
+  {
+   "name": "Supreme Range",
+   "items": [
+    [
+     "Tandoori Paneer",
+     "VEG",
+     "Regular:159|Medium:295|Large:399",
+     "Onion, capsicum, red paprika, paneer, tandoori sauce and cheese"
+    ],
+    [
+     "Veg Extra Veganza",
+     "VEG",
+     "Regular:159|Medium:295|Large:399",
+     "Green capsicum, red capsicum, black olive, jalapeno, baby corn and cheese"
+    ],
+    [
+     "Ultimate Veggie",
+     "VEG",
+     "Regular:159|Medium:295|Large:399",
+     "Onion, capsicum, mushroom, tomato, sweet corn, jalapeno and cheese"
+    ],
+    [
+     "Veggie Supreme",
+     "VEG",
+     "Regular:159|Medium:295|Large:399",
+     "Onion, capsicum, mushroom, tomato, black olive, baby corn and cheese"
+    ],
+    [
+     "Makhani Paneer",
+     "VEG",
+     "Regular:159|Medium:295|Large:399",
+     "Paneer, onion, capsicum, red paprika and delicious makhani gravy"
+    ],
+    [
+     "Spicy Tango",
+     "VEG",
+     "Regular:159|Medium:295|Large:399",
+     "Capsicum, red paprika, sweet corn, jalapeno and cheese"
+    ],
+    [
+     "Deluxe Spicy Veggie",
+     "VEG",
+     "Regular:159|Medium:295|Large:399",
+     "Onion, red capsicum, paneer, golden corn, black olive, jalapeno, green chilli and cheese"
+    ]
+   ]
+  },
+  {
+   "name": "Toppings",
+   "items": [
+    [
+     "Extra Cheese Topping",
+     "VEG",
+     "Regular:30|Medium:40|Large:50"
+    ],
+    [
+     "Choice of Best Topping",
+     "VEG",
+     "Regular:20|Medium:30|Large:40"
+    ]
+   ]
+  },
+  {
+   "name": "Breads & Dessert",
+   "items": [
+    [
+     "Garlic Bread Sticks",
+     "VEG",
+     "75"
+    ],
+    [
+     "Garlic Bread with Cheese",
+     "VEG",
+     "99"
+    ],
+    [
+     "Garlic Bread Spicy Supreme",
+     "VEG",
+     "109"
+    ],
+    [
+     "Garlic Bread Supreme",
+     "VEG",
+     "109"
+    ],
+    [
+     "Stuffed Garlic Bread",
+     "VEG",
+     "109"
+    ],
+    [
+     "Choco Lava Cake",
+     "VEG",
+     "75"
+    ]
+   ]
+  }
+ ]
+}

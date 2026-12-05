@@ -1,0 +1,642 @@
+{
+ "key": "dhaba",
+ "title": "Dhaba / Indian restaurant",
+ "description": "Tandoor starters, rotis, Chinese, momos, rolls, thalis, curries, rice, biryani and fries. Half / Full portions are sizes of one item.",
+ "note": "Prices were typed in from a printed menu. Check every price before you open, and set tax and kitchen station on the items.",
+ "categories": [
+  {
+   "name": "Tandoor Starters",
+   "items": [
+    [
+     "Paneer Tikka",
+     "VEG",
+     "Half:120|Full:220"
+    ],
+    [
+     "Paneer Tikka Masala",
+     "VEG",
+     "Half:130|Full:240"
+    ],
+    [
+     "Mushroom Tikka",
+     "VEG",
+     "120"
+    ],
+    [
+     "Soya Chap Masala",
+     "VEG",
+     "80"
+    ],
+    [
+     "Soya Malai Chap",
+     "VEG",
+     "120"
+    ],
+    [
+     "Hara Bhara Kebab",
+     "VEG",
+     "110"
+    ],
+    [
+     "Tandoori Chicken",
+     "NON_VEG",
+     "Quarter:150|Half:260|Full:500"
+    ],
+    [
+     "Afghani Chicken",
+     "NON_VEG",
+     "Quarter:160|Half:280|Full:530"
+    ],
+    [
+     "Chicken Barra",
+     "NON_VEG",
+     "Quarter:160|Half:280|Full:530"
+    ],
+    [
+     "Chicken Tikka Masala",
+     "NON_VEG",
+     "Quarter:150|Half:260|Full:500"
+    ],
+    [
+     "Chicken Malai Tikka",
+     "NON_VEG",
+     "Quarter:180|Half:330|Full:580"
+    ],
+    [
+     "Chicken Tikka Angara",
+     "NON_VEG",
+     "Quarter:180|Half:330|Full:580"
+    ],
+    [
+     "Chicken Seekh Kebab",
+     "NON_VEG",
+     "Quarter:100|Half:190|Full:360"
+    ],
+    [
+     "Chicken Tangri Kebab",
+     "NON_VEG",
+     "Half:200|Full:380"
+    ],
+    [
+     "Chicken Kalmi Kabab",
+     "NON_VEG",
+     "400"
+    ],
+    [
+     "Mutton Barra Chap",
+     "NON_VEG",
+     "600"
+    ],
+    [
+     "Murg Mussallam",
+     "NON_VEG",
+     "750"
+    ],
+    [
+     "Chef's Mood Chicken Kebab",
+     "NON_VEG",
+     "600"
+    ]
+   ]
+  },
+  {
+   "name": "Roti & Naan",
+   "items": [
+    [
+     "Tawa Roti",
+     "VEG",
+     "10"
+    ],
+    [
+     "Tandoori Roti",
+     "VEG",
+     "10"
+    ],
+    [
+     "Rumali Roti",
+     "VEG",
+     "10"
+    ],
+    [
+     "Khamiri Roti",
+     "VEG",
+     "30"
+    ],
+    [
+     "Plain Paratha",
+     "VEG",
+     "30"
+    ],
+    [
+     "Plain Naan",
+     "VEG",
+     "40"
+    ],
+    [
+     "Butter Naan",
+     "VEG",
+     "45"
+    ],
+    [
+     "Lachha Paratha",
+     "VEG",
+     "45"
+    ],
+    [
+     "Aloo Paratha",
+     "VEG",
+     "45"
+    ],
+    [
+     "Paneer Paratha",
+     "VEG",
+     "60"
+    ],
+    [
+     "Mix Paratha",
+     "VEG",
+     "60"
+    ],
+    [
+     "Stuffed Paneer Naan",
+     "VEG",
+     "60"
+    ],
+    [
+     "Double Egg Paratha",
+     "EGG",
+     "70"
+    ],
+    [
+     "Stuffed Keema Naan",
+     "NON_VEG",
+     "90"
+    ],
+    [
+     "Stuffed Keema Paratha",
+     "NON_VEG",
+     "90"
+    ]
+   ]
+  },
+  {
+   "name": "Chinese",
+   "items": [
+    [
+     "Veg Chowmein",
+     "VEG",
+     "Half:60|Full:100"
+    ],
+    [
+     "Veg Hakka Noodle",
+     "VEG",
+     "Half:70|Full:110"
+    ],
+    [
+     "Veg Manchurian",
+     "VEG",
+     "Half:90|Full:160"
+    ],
+    [
+     "Veg Cheese Manchurian",
+     "VEG",
+     "Half:95|Full:180"
+    ],
+    [
+     "Chilli Potato",
+     "VEG",
+     "Half:60|Full:100"
+    ],
+    [
+     "Chilli Paneer",
+     "VEG",
+     "Half:120|Full:180"
+    ],
+    [
+     "Honey Chilli Potato",
+     "VEG",
+     "Half:100|Full:180"
+    ],
+    [
+     "Veg Cheese Ball",
+     "VEG",
+     "Half:50|Full:80"
+    ],
+    [
+     "Paneer Cheese Ball",
+     "VEG",
+     "Half:80|Full:120"
+    ],
+    [
+     "Veg Spring Roll",
+     "VEG",
+     "Half:100|Full:150"
+    ],
+    [
+     "Egg Noodle",
+     "EGG",
+     "Half:70|Full:120"
+    ],
+    [
+     "Chicken Chowmein",
+     "NON_VEG",
+     "Half:100|Full:180"
+    ],
+    [
+     "Egg Chicken Chowmein",
+     "NON_VEG",
+     "Half:110|Full:180"
+    ],
+    [
+     "Chicken Manchurian",
+     "NON_VEG",
+     "Half:120|Full:210"
+    ],
+    [
+     "Chicken Cheese Manchurian",
+     "NON_VEG",
+     "Half:120|Full:210"
+    ],
+    [
+     "Chicken Cheese Ball",
+     "NON_VEG",
+     "Half:90|Full:160"
+    ],
+    [
+     "Chilli Chicken",
+     "NON_VEG",
+     "Half:110|Full:200"
+    ],
+    [
+     "Chilli Garlic Fish",
+     "NON_VEG",
+     "Half:110|Full:200"
+    ]
+   ]
+  },
+  {
+   "name": "Momos",
+   "items": [
+    [
+     "Veg Momo",
+     "VEG",
+     "Half:60|Full:100"
+    ],
+    [
+     "Paneer Momo",
+     "VEG",
+     "Half:60|Full:100"
+    ],
+    [
+     "Chicken Steam Momo",
+     "NON_VEG",
+     "Half:80|Full:120"
+    ]
+   ]
+  },
+  {
+   "name": "Wraps & Rolls",
+   "items": [
+    [
+     "Veg Roll",
+     "VEG",
+     "50"
+    ],
+    [
+     "Soya Chap Roll",
+     "VEG",
+     "80"
+    ],
+    [
+     "Veg Kabab Roll",
+     "VEG",
+     "80"
+    ],
+    [
+     "Paneer Roll",
+     "VEG",
+     "100"
+    ],
+    [
+     "Veg Spring Roll (Wrap)",
+     "VEG",
+     "100"
+    ],
+    [
+     "Egg Roll",
+     "EGG",
+     "50"
+    ],
+    [
+     "Double Egg Roll",
+     "EGG",
+     "70"
+    ],
+    [
+     "Chicken Roll",
+     "NON_VEG",
+     "120"
+    ],
+    [
+     "Chicken Seekh Roll",
+     "NON_VEG",
+     "120"
+    ],
+    [
+     "Chicken Egg Roll",
+     "NON_VEG",
+     "140"
+    ],
+    [
+     "Chicken Double Egg Roll",
+     "NON_VEG",
+     "150"
+    ],
+    [
+     "Chicken Tikka Roll",
+     "NON_VEG",
+     "150"
+    ],
+    [
+     "Chicken Tikka Egg Roll",
+     "NON_VEG",
+     "170"
+    ]
+   ]
+  },
+  {
+   "name": "Thali & Tiffin",
+   "items": [
+    [
+     "Veg Thali",
+     "VEG",
+     "120",
+     "Roti, dal, mix veg, paneer dish, rice, salad"
+    ],
+    [
+     "Egg Thali",
+     "EGG",
+     "150",
+     "Roti, dal, mix veg, 2 egg curry, rice, salad"
+    ],
+    [
+     "Chicken Thali",
+     "NON_VEG",
+     "199",
+     "Roti, dal / veg / raita, 2 chicken dishes, biryani, salad. For 1 person"
+    ],
+    [
+     "Chinese-Oriental Platter",
+     "NA",
+     "199",
+     "Mix fried rice / noodle, chilli chicken / paneer, mix garlic veg and egg, starter: 2 momo / spring roll. For 1 person"
+    ]
+   ]
+  },
+  {
+   "name": "Non-Veg Curry",
+   "items": [
+    [
+     "Kadhai Chicken",
+     "NON_VEG",
+     "Quarter:180|Half:290|Full:550"
+    ],
+    [
+     "Handi Chicken",
+     "NON_VEG",
+     "Quarter:190|Half:310|Full:590"
+    ],
+    [
+     "Rara Chicken",
+     "NON_VEG",
+     "Quarter:190|Half:310|Full:590"
+    ],
+    [
+     "Matki Chicken (1 KG)",
+     "NON_VEG",
+     "1200"
+    ],
+    [
+     "Chicken Curry",
+     "NON_VEG",
+     "Quarter:150|Half:260|Full:490"
+    ],
+    [
+     "Chicken Korma",
+     "NON_VEG",
+     "Quarter:150|Half:260|Full:490"
+    ],
+    [
+     "Butter Chicken",
+     "NON_VEG",
+     "Quarter:180|Half:290|Full:550"
+    ],
+    [
+     "Chicken Stew",
+     "NON_VEG",
+     "Quarter:150|Half:260|Full:500"
+    ],
+    [
+     "Chicken Masala",
+     "NON_VEG",
+     "Quarter:180|Half:290|Full:550"
+    ],
+    [
+     "Chicken Changezi",
+     "NON_VEG",
+     "Quarter:150|Half:260|Full:500"
+    ],
+    [
+     "Kitchen's Special Chicken Dish",
+     "NON_VEG",
+     "500"
+    ],
+    [
+     "Egg Curry",
+     "EGG",
+     "90"
+    ],
+    [
+     "Veg and 3 Egg Curry",
+     "EGG",
+     "110"
+    ],
+    [
+     "Mutton Curry / Masala",
+     "NON_VEG",
+     "Quarter:280|Half:490|Full:900"
+    ],
+    [
+     "Mutton Korma",
+     "NON_VEG",
+     "Quarter:280|Half:490|Full:900"
+    ],
+    [
+     "Mutton Nahari",
+     "NON_VEG",
+     "Quarter:300|Half:550|Full:1050"
+    ],
+    [
+     "Mutton Lal Mash / Champaran",
+     "NON_VEG",
+     "Quarter:280|Half:490|Full:900"
+    ],
+    [
+     "Mutton Handi",
+     "NON_VEG",
+     "Quarter:320|Half:570|Full:1100"
+    ],
+    [
+     "Matki Mutton (1 KG)",
+     "NON_VEG",
+     "1600"
+    ]
+   ]
+  },
+  {
+   "name": "Veg Curry",
+   "items": [
+    [
+     "Dal Makhani",
+     "VEG",
+     "Half:110|Full:190"
+    ],
+    [
+     "Dal Fry",
+     "VEG",
+     "Half:80|Full:150"
+    ],
+    [
+     "Mix Veg or Seasonal Veg",
+     "VEG",
+     "Half:100|Full:190"
+    ],
+    [
+     "Shahi Paneer",
+     "VEG",
+     "Half:100|Full:190"
+    ],
+    [
+     "Kadhai Paneer",
+     "VEG",
+     "Half:120|Full:220"
+    ],
+    [
+     "Paneer Butter Masala",
+     "VEG",
+     "Half:150|Full:280"
+    ],
+    [
+     "Soya Chap Malai / Masala",
+     "VEG",
+     "Half:100|Full:190"
+    ],
+    [
+     "Chole / Rajma",
+     "VEG",
+     "Half:60|Full:100"
+    ],
+    [
+     "Kitchen's Special Veg Dish",
+     "VEG",
+     "250"
+    ]
+   ]
+  },
+  {
+   "name": "Rice & Biryani",
+   "items": [
+    [
+     "Plain Rice",
+     "VEG",
+     "Half:60|Full:100"
+    ],
+    [
+     "Zeera Rice",
+     "VEG",
+     "Half:70|Full:120"
+    ],
+    [
+     "Veg Fried Rice",
+     "VEG",
+     "Half:80|Full:140"
+    ],
+    [
+     "Veg Biryani",
+     "VEG",
+     "Half:100|Full:190"
+    ],
+    [
+     "Egg Fried Rice",
+     "EGG",
+     "120"
+    ],
+    [
+     "Chicken Fried Rice",
+     "NON_VEG",
+     "160"
+    ],
+    [
+     "Egg Chicken / Mixed Fried Rice",
+     "NON_VEG",
+     "200"
+    ],
+    [
+     "Chicken Biryani",
+     "NON_VEG",
+     "Half:130|Full:250"
+    ],
+    [
+     "Mutton Biryani",
+     "NON_VEG",
+     "Half:300|Full:590"
+    ]
+   ]
+  },
+  {
+   "name": "Fry & Snacks",
+   "items": [
+    [
+     "French Fries",
+     "VEG",
+     "Half:60|Full:100"
+    ],
+    [
+     "Spring Roll",
+     "VEG",
+     "Half:80|Full:150"
+    ],
+    [
+     "Veg Pakora",
+     "VEG",
+     "Half:130|Full:250"
+    ],
+    [
+     "Egg Pakora",
+     "EGG",
+     "Half:50|Full:90"
+    ],
+    [
+     "Chicken Pakora",
+     "NON_VEG",
+     "Half:130|Full:250"
+    ],
+    [
+     "Chicken Fry",
+     "NON_VEG",
+     "Half:250|Full:480"
+    ],
+    [
+     "Chicken Lollipop",
+     "NON_VEG",
+     "Half:250|Full:480"
+    ],
+    [
+     "Golden Fried Prawn",
+     "NON_VEG",
+     "Half:200|Full:400"
+    ]
+   ]
+  }
+ ]
+}

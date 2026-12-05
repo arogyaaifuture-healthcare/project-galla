@@ -96,6 +96,26 @@
         },
         "type" : "object"
       },
+      "ApplyResult" : {
+        "properties" : {
+          "categoriesCreated" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "itemsCreated" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "itemsSkipped" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "key" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ApproveBody" : {
         "properties" : {
           "note" : {
@@ -3391,6 +3411,37 @@
             "type" : "string"
           },
           "totalRatePercent" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "TemplateView" : {
+        "properties" : {
+          "categories" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "categoryNames" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "items" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "title" : {
             "type" : "string"
           }
         },
@@ -8524,6 +8575,61 @@
           }
         },
         "tags" : [ "reports-controller" ]
+      }
+    },
+    "/api/v1/starter-menus" : {
+      "get" : {
+        "operationId" : "list_5",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/TemplateView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "starter-controller" ]
+      }
+    },
+    "/api/v1/starter-menus/{key}/apply" : {
+      "post" : {
+        "operationId" : "apply",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApplyResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "starter-controller" ]
       }
     },
     "/api/v1/stations" : {

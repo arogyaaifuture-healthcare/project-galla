@@ -24,6 +24,7 @@ import PrintersCard from './pages/PrintersCard'
 import HelpPage from './pages/HelpPage'
 import FeedbackPrompt from './pages/FeedbackPrompt'
 import Logo from './components/brand/Logo'
+import DayClosedBanner from './components/DayClosedBanner'
 import Landing from './pages/landing/Landing'
 type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'kitchen' | 'help'
 
@@ -63,6 +64,7 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
           {session.user.role === 'OWNER' && <SubscriptionPage isOwner />}</section>
       ) : (<>
         <Banner sub={sub} goPay={() => setPage('subscription')} />
+        {['OWNER', 'MANAGER', 'CASHIER'].includes(session.user.role) && <DayClosedBanner page={page} canReopen={boss} goDayClose={() => setPage('dayclose')} />}
         <nav className="tabs" aria-label="Sections">
           {sells && <button className={page === 'pos' ? 'on' : ''} onClick={() => setPage('pos')}>Tables</button>}
           {sees && <button className={page === 'kitchen' ? 'on' : ''} onClick={() => setPage('kitchen')}>Kitchen</button>}

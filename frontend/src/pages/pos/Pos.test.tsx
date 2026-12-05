@@ -14,6 +14,17 @@ const order = (over: Record<string, unknown> = {}, items: unknown[] = [], kots: 
 const line = (id: string, over: Record<string, unknown> = {}) => ({ id, name: 'Butter Naan', quantity: '1', unitPrice: '40.00', lineTotal: '40.00', notes: null, status: 'ACTIVE', kotId: null, kotNo: null, modifiers: [], ...over })
 const catalog = { etag: '"x"', categories: [{ id: 'c1', name: 'Breads' }], groups: [] as Group[], items: [{ id: 'i1', categoryId: 'c1', name: 'Butter Naan', shortCode: 'BN', basePrice: '40.00', foodType: 'VEG', available: true, variants: [], groupIds: [] }] }
 const preview = { pricesIncludeTax: false, subtotal: '40.00', discountTotal: '0.00', serviceChargeTotal: '0.00', taxTotal: '2.00', totalBeforeRoundOff: '42.00', roundOff: '0.00', grandTotal: '42.00', lines: [], taxSummary: [{ name: 'CGST', ratePercent: '2.5', amount: '1.00' }, { name: 'SGST', ratePercent: '2.5', amount: '1.00' }] }
+const emptySales = {
+  date: '2026-12-06',
+  sales: { grandTotal: '0.00' },
+  bills: { count: 0, paidCount: 0, unpaidCount: 0, voidedCount: 0 },
+  collected: '0.00',
+  outstanding: '0.00',
+  byPaymentMethod: [],
+  byOrderType: [],
+  topItems: [],
+}
+const emptyKitchen = { serverTime: '2026-12-06T04:00:00Z', stations: [] }
 const bill = (over: Record<string, unknown> = {}) => ({ ...preview, id: 'b1', orderId: 'ord9', orderNo: 7, billNumber: 'B-2026-27-000001', status: 'GENERATED', generatedAt: '2026-11-30T10:00:00Z', discountReason: null, amountPaid: '0.00', remaining: '42.00', customerName: null,
   lines: [{ lineNo: 1, orderItemId: 'l1', type: 'ITEM', name: 'Butter Naan', quantity: '1', unitPrice: '40.00', gross: '40.00', discount: '0.00', tax: '2.00', total: '42.00', taxes: [] }], payments: [], ...over })
 
@@ -33,6 +44,9 @@ const floor: [RegExp, () => Response][] = [
   [/^GET \/outlets$/, () => json([{ id: 'o1', name: 'Spice Hub', currencySymbol: '₹' }])],
   [/^GET \/floor\/areas/, () => json([{ id: 'a1', name: 'Hall', sortOrder: 0, active: true }])],
   [/^GET \/floor\/tables/, () => json([{ id: 't1', areaId: 'a1', name: 'T1', capacity: 4, active: true, status: 'FREE', orderId: null }, { id: 't2', areaId: 'a1', name: 'T2', capacity: 2, active: true, status: 'OCCUPIED', orderId: 'ord9' }])],
+  [/^GET \/reports\/daily-sales/, () => json(emptySales)],
+  [/^GET \/reports\/hourly/, () => json([])],
+  [/^GET \/kitchen\/board/, () => json(emptyKitchen)],
   [/^GET \/orders\?/, () => json([])],
 ]
 
@@ -62,13 +76,219 @@ describe('ItemPicker', () => {
 })
 
 describe('PosPage', () => {
+  it('shows the owner dashboard summary and starts takeaway and delivery orders', async () => {
+    const calls = server([
+      [/^GET \/reports\/daily-sales/, () => json({
+        date: '2026-12-06',
+        sales: { grandTotal: '260.00' },
+        bills: { count: 3, paidCount: 2, unpaidCount: 1, voidedCount: 1 },
+        collected: '220.00',
+        outstanding: '40.00',
+        byPaymentMethod: [
+          { method: 'CASH', amount: '150.00' },
+          { method: 'UPI', amount: '70.00' },
+        ],
+        byOrderType: [
+          { type: 'DINE_IN', bills: 1, amount: '100.00' },
+          { type: 'TAKEAWAY', bills: 1, amount: '100.00' },
+          { type: 'DELIVERY', bills: 1, amount: '60.00' },
+        ],
+        topItems: [
+          { name: 'Masala Dosa', quantity: '3', amount: '180.00' },
+          { name: 'Paneer Tikka', quantity: '2', amount: '50.00' },
+          { name: 'Masala Chai', quantity: '1', amount: '20.00' },
+          { name: 'Lassi', quantity: '1', amount: '10.00' },
+        ],
+      })],
+      [/^GET \/reports\/hourly/, () => json([{ hour: 13, bills: 2, amount: '260.00' }])],
+      [/^GET \/kitchen\/board/, () => json({
+        serverTime: new Date().toISOString(),
+        stations: [{
+          id: 'station-1',
+          name: 'Tandoor',
+          warnMinutes: 10,
+          lateMinutes: 20,
+          cards: [
+            { kotId: 'kot-late', kotNo: 10, orderId: 'ord-late', orderNo: 10, orderType: 'DINE_IN', tableName: 'T2', ageMinutes: 25, level: 'LATE', items: [{ id: 'item-late', name: 'Dosa', status: 'PREPARING' }] },
+            { kotId: 'kot-ready', kotNo: 11, orderId: 'ord-ready', orderNo: 11, orderType: 'TAKEAWAY', tableName: null, ageMinutes: 8, level: 'DONE', items: [{ id: 'item-ready', name: 'Soup', status: 'READY' }] },
+          ],
+        }],
+      })],
+      [/^GET \/orders\?.*status=OPEN$/, () => json([{ id: 'take1', orderNo: 5, orderType: 'TAKEAWAY', tableId: null, tableName: null, status: 'OPEN', subtotal: '90.00', itemCount: 2, createdAt: new Date(Date.now() - 25 * 60000).toISOString() }])],
+      [/^GET \/orders\?.*status=BILLED$/, () => json([])],
+      ...floor,
+      [/^POST \/orders$/, () => json(order(), 201)],
+      [/^GET \/orders\/ord1$/, () => json(order())],
+      [/^GET \/catalog\/pos/, () => json(catalog)],
+    ])
+    render(<PosPage role="OWNER" restaurant="Spice Hub" />)
+
+    expect(await screen.findByText('₹260.00')).toBeInTheDocument()
+    const sales = screen.getByRole('article', { name: "Today's sales" })
+    expect(sales).toHaveTextContent('₹260.00')
+    const cashAndBills = screen.getByRole('region', { name: 'Cash and bills' })
+    expect(cashAndBills).toHaveTextContent('Collected')
+    expect(cashAndBills).toHaveTextContent('₹220.00')
+    expect(cashAndBills).toHaveTextContent('Outstanding')
+    expect(cashAndBills).toHaveTextContent('₹40.00')
+    expect(cashAndBills).toHaveTextContent('2 paid · 1 unpaid · 1 voided')
+    expect(cashAndBills).toHaveTextContent('Cash ₹150.00')
+    expect(cashAndBills).toHaveTextContent('UPI ₹70.00')
+    expect(screen.getByRole('article', { name: 'Open orders' })).toHaveTextContent('1')
+    expect(screen.getByRole('article', { name: 'Free tables' })).toHaveTextContent('1')
+    expect(screen.getByRole('article', { name: 'Busy tables' })).toHaveTextContent('50% occupied')
+    const topItems = screen.getByRole('region', { name: 'Top items today' })
+    expect(topItems).toHaveTextContent('Masala Dosa')
+    expect(topItems).toHaveTextContent('Paneer Tikka')
+    expect(topItems).toHaveTextContent('Masala Chai')
+    expect(topItems).not.toHaveTextContent('Lassi')
+    const topItemsPages = screen.getByRole('navigation', { name: 'Top items pages' })
+    expect(topItemsPages).toHaveTextContent('1–3 of 4')
+    expect(within(topItemsPages).getByRole('button', { name: 'Previous top items' })).toBeDisabled()
+
+    await userEvent.click(within(topItemsPages).getByRole('button', { name: 'Next top items' }))
+    expect(topItems).toHaveTextContent('Lassi')
+    expect(topItems).not.toHaveTextContent('Masala Dosa')
+    expect(within(topItems).getByText('4')).toBeInTheDocument()
+    expect(topItemsPages).toHaveTextContent('4–4 of 4')
+    expect(within(topItemsPages).getByRole('button', { name: 'Next top items' })).toBeDisabled()
+    await userEvent.click(within(topItemsPages).getByRole('button', { name: 'Previous top items' }))
+    expect(topItems).toHaveTextContent('Masala Dosa')
+    const channelMix = screen.getByRole('region', { name: 'Order channel mix' })
+    expect(channelMix).toHaveTextContent('Dine-in')
+    expect(channelMix).toHaveTextContent('Takeaway')
+    expect(channelMix).toHaveTextContent('Delivery')
+    expect(channelMix).toHaveTextContent('₹60.00')
+    const hourly = screen.getByRole('region', { name: 'Hourly sales trend' })
+    expect(hourly).toHaveTextContent('Peak: 1pm · ₹260.00')
+    const attention = screen.getByRole('region', { name: 'Needs attention' })
+    expect(attention).toHaveTextContent('25m')
+    expect(attention).toHaveTextContent('Late')
+    expect(attention).toHaveTextContent('Ready to serve')
+
+    await userEvent.click(screen.getByRole('button', { name: 'New takeaway' }))
+    await userEvent.click(await screen.findByRole('button', { name: '← Tables' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'New delivery' }))
+    await screen.findByRole('button', { name: '← Tables' })
+    expect(calls.filter((call) => call.method === 'POST' && call.path === '/orders').map((call) => call.body)).toEqual([
+      { outletId: 'o1', orderType: 'TAKEAWAY' },
+      { outletId: 'o1', orderType: 'DELIVERY' },
+    ])
+  })
+
+  it('paginates takeaway and delivery orders without changing their order actions', async () => {
+    const orders = Array.from({ length: 6 }, (_, index) => ({
+      id: `loose-${index + 1}`, orderNo: index + 1, orderType: index % 2 ? 'DELIVERY' : 'TAKEAWAY',
+      tableId: null, tableName: null, status: 'OPEN', subtotal: `${(index + 1) * 10}.00`, itemCount: 1,
+    }))
+    const billed = { id: 'billed-7', orderNo: 7, orderType: 'DELIVERY', tableId: null, tableName: null, status: 'BILLED', subtotal: '70.00', itemCount: 2 }
+    server([
+      [/^GET \/orders\?.*status=OPEN$/, () => json(orders)],
+      [/^GET \/orders\?.*status=BILLED$/, () => json([billed])],
+      [/^GET \/orders\/billed-7$/, () => json(order({ id: 'billed-7', orderNo: 7, orderType: 'DELIVERY', status: 'BILLED' }))],
+      [/^GET \/catalog\/pos/, () => json(catalog)],
+      ...floor,
+    ])
+    render(<PosPage role="CASHIER" restaurant="Spice Hub" />)
+
+    expect(await screen.findByRole('button', { name: /#1 · Takeaway/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /#3 · Takeaway/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /#4 · Delivery/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /#5 · Takeaway/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /#6 · Delivery/ })).not.toBeInTheDocument()
+    const pagination = screen.getByRole('navigation', { name: 'Takeaway and delivery order pages' })
+    expect(screen.getByRole('region', { name: 'Takeaway and delivery orders' })).toHaveTextContent('6 open · 1 bill pending')
+    expect(pagination).toHaveTextContent('1–5 of 7')
+
+    await userEvent.click(within(pagination).getByRole('button', { name: 'Next orders' }))
+    expect(screen.getByRole('button', { name: /#6 · Delivery/ })).toBeInTheDocument()
+    const billedOrder = await screen.findByRole('button', { name: /#7 · Delivery/ })
+    expect(pagination).toHaveTextContent('6–7 of 7')
+    expect(billedOrder).toHaveTextContent('Bill pending')
+    await userEvent.click(billedOrder)
+    expect(await screen.findByRole('button', { name: '← Tables' })).toBeInTheDocument()
+  })
+
+  it('shows clear empty states when live sales, orders, and kitchen have no records', async () => {
+    server([...floor])
+    render(<PosPage role="OWNER" restaurant="Spice Hub" />)
+
+    expect(await screen.findByText(/No item sales recorded today/)).toBeInTheDocument()
+    const platforms = screen.getByRole('group', { name: 'Online order platform availability' })
+    expect(platforms).toHaveTextContent('Zomato')
+    expect(platforms).toHaveTextContent('Swiggy')
+    expect(platforms).toHaveTextContent('Coming soon')
+    const takeaway = screen.getByRole('region', { name: 'Takeaway and delivery orders' })
+    expect(takeaway).toHaveTextContent(/No active takeaway or delivery orders/)
+    const attention = screen.getByRole('region', { name: 'Needs attention' })
+    expect(attention).toHaveTextContent('No open orders to monitor right now.')
+    expect(attention).toHaveTextContent('No active kitchen tickets right now.')
+    expect(screen.getByRole('region', { name: 'Hourly sales trend' })).toHaveTextContent(
+      'No billed sales recorded today yet.',
+    )
+  })
+
+  it('explains when no active floor area exists for the selected outlet', async () => {
+    const floorWithoutAreas = floor.filter(([path]) => !path.source.includes('floor'))
+    server([
+      ...floorWithoutAreas,
+      [/^GET \/floor\/areas/, () => json([])],
+      [/^GET \/floor\/tables/, () => json([])],
+    ])
+    render(<PosPage role="OWNER" restaurant="Spice Hub" />)
+
+    expect(await screen.findByText('No active dining areas')).toBeInTheDocument()
+    expect(screen.getByText(/No active dining areas for Spice Hub/)).toBeInTheDocument()
+  })
+
+  it('paginates tables and resets pagination when the area filter changes', async () => {
+    const areas = [
+      { id: 'a1', name: 'Hall', sortOrder: 0, active: true },
+      { id: 'a2', name: 'Patio', sortOrder: 1, active: true },
+    ]
+    const tables = Array.from({ length: 7 }, (_, index) => ({
+      id: `table-${index + 1}`,
+      areaId: index === 6 ? 'a2' : 'a1',
+      name: `T${index + 1}`,
+      capacity: 4,
+      active: true,
+      status: 'FREE',
+      orderId: null,
+    }))
+    const floorWithoutAreaData = floor.filter(([path]) => !path.source.includes('floor'))
+    server([
+      ...floorWithoutAreaData,
+      [/^GET \/floor\/areas/, () => json(areas)],
+      [/^GET \/floor\/tables/, () => json(tables)],
+    ])
+    render(<PosPage role="OWNER" restaurant="Spice Hub" />)
+
+    const tablePanel = await screen.findByRole('region', { name: 'Tables' })
+    const pages = await within(tablePanel).findByRole('navigation', { name: 'Table pages' })
+    expect(pages).toHaveTextContent('1–4 of 7')
+    expect(within(pages).getByRole('button', { name: 'Previous tables' })).toBeDisabled()
+    expect(within(tablePanel).getByRole('button', { name: 'Table T4, Free, 4 seats' })).toBeInTheDocument()
+    expect(within(tablePanel).queryByRole('button', { name: 'Table T5, Free, 4 seats' })).not.toBeInTheDocument()
+
+    await userEvent.click(within(pages).getByRole('button', { name: 'Next tables' }))
+    expect(pages).toHaveTextContent('5–7 of 7')
+    expect(within(pages).getByRole('button', { name: 'Next tables' })).toBeDisabled()
+    expect(within(tablePanel).getByRole('button', { name: 'Table T7, Free, 4 seats' })).toBeInTheDocument()
+
+    await userEvent.click(within(tablePanel).getByRole('button', { name: 'Patio' }))
+    expect(within(tablePanel).getByRole('button', { name: 'Table T7, Free, 4 seats' })).toBeInTheDocument()
+    expect(within(tablePanel).queryByRole('navigation', { name: 'Table pages' })).not.toBeInTheDocument()
+  })
+
   it('switches to the order panel without leaving the ordering screen', async () => {
-    server([...floor,
+    const calls = server([...floor,
       [/^POST \/orders$/, () => json(order(), 201)],
       [/^GET \/orders\/ord1$/, () => json(order())],
       [/^GET \/catalog\/pos/, () => json(catalog)],
     ])
     render(<PosPage role="CASHIER" restaurant="Spice Hub" />)
+    expect(screen.queryByRole('article', { name: "Today's sales" })).not.toBeInTheDocument()
+    expect(calls.some((call) => call.path.startsWith('/reports/'))).toBe(false)
     await userEvent.click(await screen.findByRole('button', { name: /Table T1, Free/ }))
 
     expect(screen.queryByRole('button', { name: 'Notifications' })).not.toBeInTheDocument()
@@ -169,7 +389,8 @@ describe('PosPage', () => {
     server([...floor.filter(([r]) => !/orders/.test(String(r))), [/^GET \/orders\?.*status=OPEN/, () => json([{ id: 'ow', orderNo: 3, orderType: 'TAKEAWAY', tableId: null, tableName: null, status: 'OPEN', subtotal: '90.00', itemCount: 2 }])], [/^GET \/orders\?/, () => json([])],
       [/^POST \/orders$/, () => json({ code: 'TABLE_OCCUPIED', message: 'This table already has a running order' }, 409)]])
     render(<PosPage role="OWNER" restaurant="Spice Hub" />)
-    expect(await screen.findByText(/#3 · Takeaway · 2 items/)).toBeInTheDocument()
+    const takeaway = await screen.findByRole('button', { name: /#3.*Takeaway/ })
+    expect(takeaway).toHaveTextContent(/2 items/)
     await userEvent.click(screen.getByRole('button', { name: /Table T1, Free/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent('already has a running order')
   })

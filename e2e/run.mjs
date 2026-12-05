@@ -153,7 +153,7 @@ await owner.getByRole('button', { name: 'Cancel order' }).click(); await owner.g
 
 // 8c3. phase-1 scenarios 1-7, 9, 13 and 14 against the real API (a second tenant is used for the cross-tenant check)
 const call = (token) => async (method, path, body, headers = {}) => {
-  const idem = /\/(kots|bills|payments|void)$/.test(path) ? { 'Idempotency-Key': crypto.randomUUID() } : {}
+  const idem = /\/(kots|bills|payments|void|close|upi-qr|confirm)$/.test(path) ? { 'Idempotency-Key': crypto.randomUUID() } : {}
   const r = await fetch(`${BASE}/api/v1${path}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...idem, ...headers }, body: body ? JSON.stringify(body) : undefined })
   let j = null; try { j = await r.json() } catch { /* empty body */ }
   return { s: r.status, j }
@@ -370,6 +370,35 @@ await platformCodeLogin(admin)
 await admin.getByLabel(/Code from your authenticator app/).fill('000000'); await admin.getByRole('button', { name: 'Verify' }).click(); await expectText(admin, 'That code is not correct')
 await admin.getByLabel(/Code from your authenticator app/).fill(totp(secret, nowStep() + 1)); await admin.getByRole('button', { name: 'Verify' }).click()
 await admin.getByRole('button', { name: 'Overview' }).waitFor(); step('sign-in now asks for the emailed code and then the app code')
+
+// 8. (plan 14.2 no. 8 and 22) restaurant UPI: only the owner adds accounts, the cashier shows a QR for the balance, "Payment received" makes the bill paid
+must((await C('POST', '/payment-accounts', { outletId, label: 'Counter', vpa: 'shop@okbank', payeeName: 'Spice Hub' })).s === 403, 'a cashier cannot add a payment account')
+const o8 = await mk(O, null, tikka); const b8 = await bill(O, o8.order)
+const noAcct = await C('POST', `/bills/${b8.j.id}/upi-qr`, {}); must(noAcct.s === 422 && noAcct.j.code === 'NO_PAYMENT_ACCOUNT', `a QR needs a payment account (${noAcct.s})`)
+must((await O('POST', '/payment-accounts', { outletId, label: 'Counter', vpa: 'shop@okbank', payeeName: 'Spice Hub' })).s === 201, 'owner adds a payment account')
+await pay(O, b8.j.id, '50.00')
+const q8 = await C('POST', `/bills/${b8.j.id}/upi-qr`, {}); must(q8.s === 201, `QR created ${q8.s}`)
+must(q8.j.qrPayload.startsWith('upi://pay?pa=shop%40okbank'), 'the QR carries the restaurant UPI id')
+const left = (await O('GET', `/bills/${b8.j.id}`)).j.remaining
+must(Number(q8.j.amount) === Number(left) && Number(left) < Number(b8.j.grandTotal), 'the QR is for the balance, not the whole bill')
+must((await O('GET', `/bills/${b8.j.id}`)).j.status !== 'PAID', 'a pending QR does not count as paid')
+must((await C('POST', `/payments/${q8.j.paymentId}/confirm`, {})).s === 200, 'Payment received confirms it')
+must((await O('GET', `/bills/${b8.j.id}`)).j.status === 'PAID', 'the bill is paid after confirmation')
+must((await C('POST', `/payments/${q8.j.paymentId}/confirm`, {})).s === 409, 'a payment cannot be confirmed twice')
+step('scenarios 8 and 22: payment account, QR for the balance, Payment received marks the bill paid')
+
+// 11. day close: blocked by an open order, closes with a cash variance, refuses new work, reopens for the owner only
+const o11 = await mk(O, null, chai)
+const blocked = await M('POST', '/day-closing/close', { outletId, countedCash: '100', openingCash: '0', force: false }); must(blocked.s === 409 && blocked.j.code === 'OPEN_ORDERS', `open orders block the close (${blocked.s})`)
+const closed = await O('POST', '/day-closing/close', { outletId, countedCash: '100', openingCash: '0', force: true }); must(closed.s === 201, `owner closes the day ${closed.s}`)
+must(closed.j.status === 'CLOSED' || closed.j.id, 'the closing is recorded')
+const closingId = closed.j.id ?? closed.j.closingId
+const refused = await O('POST', '/orders', { outletId, orderType: 'TAKEAWAY' }); must(refused.s === 409 && refused.j.code === 'DAY_CLOSED', `a closed day takes no new orders (${refused.s})`)
+must((await M('POST', `/day-closing/${closingId}/reopen`, { reason: 'Missed a bill' })).s === 403, 'a manager cannot reopen the day')
+must((await O('POST', `/day-closing/${closingId}/reopen`, { reason: 'Missed a bill' })).s === 200, 'the owner reopens the day')
+must((await O('POST', '/orders', { outletId, orderType: 'TAKEAWAY' })).s === 201, 'orders work again after reopening')
+await O('POST', `/orders/${o11.order}/cancel`, { reason: 'e2e cleanup' })
+step('scenario 11: open orders block the close, the close is forced by the owner, a closed day refuses orders, only the owner reopens')
 
 // 9. phone-size layout has no sideways scroll
 await owner.setViewportSize({ width: 390, height: 800 })

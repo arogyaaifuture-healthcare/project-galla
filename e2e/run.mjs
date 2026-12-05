@@ -38,6 +38,11 @@ const platformCodeLogin = async (page) => {
   await page.getByLabel('6-digit code from your email').fill(code); await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 }
 const expectText = async (page, text, t = 15000) => page.waitForFunction((needle) => document.body.innerText.includes(needle), text, { timeout: t })
+const shellNavButton = (page, nav, name) => page.getByRole('navigation', { name: nav }).getByRole('button', { name, exact: true })
+const restaurantSignOut = async (page) => {
+  await page.getByRole('button', { name: 'Profile and account information' }).click()
+  await page.getByRole('button', { name: 'Sign out' }).click()
+}
 
 const owner = await browser.newPage({ viewport: { width: 1100, height: 800 } }); watch(owner, 'restaurant')
 const admin = await (await browser.newContext({ viewport: { width: 1100, height: 800 } })).newPage(); watch(admin, 'platform')
@@ -64,14 +69,14 @@ await owner.getByLabel('Email').fill(email); await owner.getByLabel('Password', 
 await expectText(owner, 'Free trial: 30 days left'); step('after approval the restaurant signs in with a 30-day trial')
 
 // 2. menu
-await owner.getByRole('button', { name: 'Menu', exact: true }).click()
+await shellNavButton(owner, 'Main', 'Menu').click()
 await owner.getByLabel('Category name').fill('Starters'); await owner.getByRole('button', { name: 'Add category' }).click()
-await owner.getByRole('heading', { name: 'Starters' }).waitFor()
+await owner.getByRole('button', { name: /^Starters \d+$/ }).waitFor()
 await owner.getByLabel('Item name').fill('Paneer Tikka'); await owner.getByLabel('Price').fill('120.50'); await owner.getByRole('button', { name: 'Add item' }).click()
 await expectText(owner, '₹120.50'); await owner.screenshot({ path: 'shots/1-menu.png' }); step('menu category and item added')
 
 // 3. activity log shows what happened
-await owner.getByRole('button', { name: 'Activity' }).click(); await expectText(owner, 'Menu item created'); step('activity log records actions')
+await shellNavButton(owner, 'Workspace', 'Activity').click(); await expectText(owner, 'Menu item created'); step('activity log records actions')
 
 // 4. super admin sets UPI id and price
 await admin.getByRole('button', { name: 'Settings' }).click()
@@ -82,7 +87,7 @@ step('super admin sets UPI id and prices')
 
 // 5. trial ends -> restaurant is locked until it pays
 sql(`update subscriptions set trial_ends_at = now() - interval '10 days' where tenant_id = (select tenant_id from users where email='${email}')`)
-await owner.getByRole('button', { name: 'Sign out' }).click()
+await restaurantSignOut(owner)
 await owner.getByLabel('Email').fill(email); await owner.getByLabel('Password', { exact: true }).fill(PW); await owner.getByRole('button', { name: 'Sign in', exact: true }).click()
 await expectText(owner, 'Subscription ended'); step('after the trial the restaurant is locked')
 
@@ -99,17 +104,17 @@ await expectText(admin, 'Spice Hub'); await admin.screenshot({ path: 'shots/3-ad
 await admin.getByRole('button', { name: 'Confirm' }).click(); await expectText(admin, 'No payments waiting.'); step('super admin confirms the payment')
 
 // 8. access is back
-await owner.getByRole('button', { name: 'Sign out' }).click()
+await restaurantSignOut(owner)
 await owner.getByLabel('Email').fill(email); await owner.getByLabel('Password', { exact: true }).fill(PW); await owner.getByRole('button', { name: 'Sign in', exact: true }).click()
-await owner.getByRole('button', { name: 'Menu', exact: true }).click()
+await shellNavButton(owner, 'Main', 'Menu').click()
 await expectText(owner, 'Paneer Tikka'); step('access restored after payment')
 
 // 8b. a reload keeps the owner signed in (refresh cookie), staff can be added, and a disabled cashier loses access at once
-await owner.reload(); await owner.getByRole('button', { name: 'Menu', exact: true }).click()
+await owner.reload(); await shellNavButton(owner, 'Main', 'Menu').click()
 await expectText(owner, 'Paneer Tikka'); step('reload restores the session from the refresh cookie')
 
 // 8c. point of sale: set up tax, station, table, then run a dine-in order and count the clicks
-await owner.getByRole('button', { name: 'Setup', exact: true }).click()
+await shellNavButton(owner, 'Primary', 'Setup').click()
 await expectText(owner, 'Billing settings', 8000).catch(() => {})
 const taxForm = owner.getByRole('form', { name: 'Add tax profile' })
 await taxForm.getByLabel('Name', { exact: true }).fill('GST 5%'); await taxForm.getByRole('button', { name: 'Save profile' }).click(); await expectText(owner, '2.5% ')
@@ -118,7 +123,7 @@ await owner.getByRole('form', { name: 'Add area' }).getByLabel('Area name').fill
 await owner.getByRole('form', { name: 'Add table' }).getByLabel('Table name').fill('T1'); await owner.getByRole('form', { name: 'Add table' }).getByRole('button', { name: 'Add table' }).click(); await expectText(owner, 'Hall: T1')
 await owner.getByLabel('Cashier may discount up to %').fill('5'); await owner.getByRole('button', { name: 'Save billing settings' }).click(); await expectText(owner, 'Billing settings saved')
 step('owner sets up tax, kitchen station, area, table and billing settings')
-await owner.getByRole('button', { name: 'Menu tools' }).click()
+await shellNavButton(owner, 'Primary', 'Menu tools').click()
 const assigned = async (action) => { await Promise.all([owner.waitForResponse((r) => r.url().includes('/assignment') && r.ok()), action]); await owner.waitForResponse((r) => r.url().includes('/catalog/pos') && r.ok()) }
 await assigned(owner.getByLabel('Tax for Paneer Tikka').selectOption({ label: 'GST 5%' }))
 await assigned(owner.getByLabel('Station for Paneer Tikka').selectOption({ label: 'Tandoor' }))
@@ -126,9 +131,9 @@ await owner.getByLabel('CSV file').setInputFiles({ name: 'menu.csv', mimeType: '
 await owner.getByRole('button', { name: 'Import', exact: true }).click(); await expectText(owner, 'Nothing was imported'); await expectText(owner, 'Row 3: Price must be')
 await owner.getByLabel('…or paste it here').fill('category,name,price,tax_profile\nDrinks,Masala Chai,30,GST 5%\n'); await owner.getByRole('button', { name: 'Import', exact: true }).click(); await expectText(owner, 'Imported 1 items')
 step('tax and station assigned to an item; CSV import rejects a bad file whole and imports a good one')
-await owner.getByRole('button', { name: 'Settings', exact: true }).click(); await owner.getByLabel(/New PIN/).fill('4821'); await owner.getByRole('button', { name: 'Save PIN' }).click(); await expectText(owner, 'Approval PIN saved.')
+await shellNavButton(owner, 'Main', 'Settings').click(); await owner.getByLabel(/New PIN/).fill('4821'); await owner.getByRole('button', { name: 'Save PIN' }).click(); await expectText(owner, 'Approval PIN saved.')
 let clicks = 0; const click = async (l) => { clicks++; await l.click() }
-await click(owner.getByRole('button', { name: 'Tables', exact: true }))
+await click(shellNavButton(owner, 'Primary', 'Tables'))
 await click(owner.getByRole('button', { name: /Table T1, Free/ }))
 await click(owner.getByRole('button', { name: /Paneer Tikka/ }).first())
 await click(owner.getByRole('button', { name: /Send to kitchen/ })); await expectText(owner, 'KOT 1')
@@ -261,7 +266,7 @@ step('scenario 9: table transfer and merge')
 
 // 13. double-click on the submit buttons creates one record each
 const o13 = await mk(O, t2, tikka)
-await owner.getByRole('button', { name: 'Tables', exact: true }).click(); await owner.getByRole('button', { name: /Table T2/ }).click()
+await shellNavButton(owner, 'Primary', 'Tables').click(); await owner.getByRole('button', { name: /Table T2/ }).click()
 await owner.getByRole('button', { name: 'Proceed to Pay' }).click()
 await owner.getByRole('button', { name: 'Generate bill' }).dblclick(); await expectText(owner, 'Still to pay')
 must(Number(sql(`select count(*) from bills where order_id='${o13.order}'`)) === 1, 'one bill after a double-click')
@@ -281,7 +286,7 @@ for (const [m, path] of [['GET', `/orders/${o2.order}`], ['GET', `/orders/${o2.o
 }
 step('scenario 14: another restaurant gets 404 on every order and bill URL')
 
-await owner.getByRole('button', { name: 'Staff' }).click()
+await shellNavButton(owner, 'Primary', 'Staff').click()
 const cashierMail = `cashier${stamp}@e2e.test`
 await owner.getByLabel('Name', { exact: true }).fill('Ravi'); await owner.getByLabel('Email').fill(cashierMail)
 await owner.getByLabel('Role').selectOption('CASHIER'); await owner.getByLabel('Temporary password').fill('cashier-pass-12')
@@ -289,20 +294,20 @@ await owner.getByRole('button', { name: 'Add staff member' }).click(); await own
 const cashier = await (await browser.newContext({ viewport: { width: 1100, height: 800 } })).newPage(); watch(cashier, 'cashier')
 await cashier.goto(BASE); await cashier.getByLabel('Sign in as').selectOption('CASHIER')
 await cashier.getByLabel('Email').fill(cashierMail); await cashier.getByLabel('Password', { exact: true }).fill('cashier-pass-12'); await cashier.getByRole('button', { name: 'Sign in', exact: true }).click()
-await cashier.getByRole('button', { name: 'Menu', exact: true }).waitFor({ timeout: 15000 }).catch(async (e) => { console.log('cashier screen:', (await cashier.locator('body').innerText()).slice(0, 600)); throw e })
-await cashier.getByRole('button', { name: 'Menu', exact: true }).click(); await expectText(cashier, 'Paneer Tikka')
+await shellNavButton(cashier, 'Main', 'Menu').waitFor({ timeout: 15000 }).catch(async (e) => { console.log('cashier screen:', (await cashier.locator('body').innerText()).slice(0, 600)); throw e })
+await shellNavButton(cashier, 'Main', 'Menu').click(); await expectText(cashier, 'Paneer Tikka')
 if (await cashier.getByRole('button', { name: 'Staff' }).count()) errors.push('cashier: can see the Staff tab'); step('cashier signs in and has no staff controls')
 await owner.getByRole('row').filter({ has: owner.getByText(cashierMail, { exact: true }) }).getByRole('button', { name: 'Disable' }).click(); await expectText(owner, 'Disabled')
-await cashier.getByRole('button', { name: 'Settings' }).click()
+await shellNavButton(cashier, 'Main', 'Settings').click()
 await cashier.getByRole('button', { name: 'Sign in', exact: true }).waitFor({ timeout: 15000 }); step('disabled cashier is thrown out on the next click')
 
 // 8c. restaurant details validate GSTIN and save
-await owner.getByRole('button', { name: 'Settings' }).click()
+await shellNavButton(owner, 'Main', 'Settings').click()
 await owner.getByLabel('GSTIN').fill('NOT-A-GSTIN'); await owner.getByRole('button', { name: 'Save', exact: true }).click(); await expectText(owner, 'GSTIN must be 15 characters')
 await owner.getByLabel('GSTIN').fill('27ABCDE1234F1Z5'); await owner.getByLabel('City').fill('Pune'); await owner.getByRole('button', { name: 'Save', exact: true }).click(); await expectText(owner, 'Saved.'); step('restaurant details validate and save')
 
 // 8d. invoices, cancel and resume
-await owner.getByRole('button', { name: 'Subscription' }).click()
+await shellNavButton(owner, 'Primary', 'Subscription').click()
 await owner.getByRole('button', { name: 'View' }).click(); await expectText(owner, 'Invoice GL-INV-'); await owner.getByRole('button', { name: 'Close', exact: true }).click(); step('paid invoice is listed and can be opened')
 await owner.getByRole('button', { name: 'Cancel plan' }).click(); await owner.getByRole('button', { name: 'Keep my plan' }).click()
 await owner.getByRole('button', { name: 'Cancel plan' }).waitFor(); step('cancel and resume work')
@@ -312,10 +317,10 @@ await admin.getByRole('button', { name: 'Plans' }).click()
 await admin.getByLabel('Code (letters, numbers, _)').fill('PRO'); await admin.getByLabel('Name', { exact: true }).fill('Pro')
 await admin.getByLabel('Monthly ₹').last().fill('1500'); await admin.getByLabel('Yearly ₹').last().fill('15000')
 await admin.getByRole('button', { name: 'Add plan' }).click(); await expectText(admin, 'Pro added.'); step('super admin adds a second plan')
-await owner.reload(); await owner.getByRole('button', { name: 'Subscription' }).click()
+await owner.reload(); await shellNavButton(owner, 'Primary', 'Subscription').click()
 await owner.getByRole('button', { name: 'Switch to Pro' }).click(); await expectText(owner, 'You will move to Pro from your next invoice')
 await owner.getByRole('button', { name: /Stay on/ }).click(); await owner.getByRole('button', { name: 'Switch to Pro' }).waitFor(); step('owner chooses a plan and can undo it')
-await owner.getByRole('button', { name: 'Settings' }).click(); await owner.getByRole('button', { name: 'Allow support access' }).click(); await expectText(owner, 'Support can view until')
+await shellNavButton(owner, 'Main', 'Settings').click(); await owner.getByRole('button', { name: 'Allow support access' }).click(); await expectText(owner, 'Support can view until')
 await admin.getByRole('button', { name: 'Support' }).click(); await admin.getByRole('button', { name: 'View', exact: true }).first().click()
 await admin.getByRole('article', { name: /Support view of/ }).waitFor({ timeout: 8000 }).catch(async (e) => { console.log('ADMIN SCREEN:', (await admin.locator('main').innerText()).replace(/\n+/g, ' | ').slice(0, 1200), '| ACTIVE TAB:', await admin.locator('nav.tabs button.on').allInnerTexts(), '| URL:', admin.url()); throw e }); step('support sees the restaurant only after the owner allows it')
 await owner.getByRole('button', { name: 'Stop now' }).click(); await owner.getByRole('button', { name: 'Stop now' }).waitFor({ state: 'detached' }); step('owner stops support access')
@@ -346,15 +351,15 @@ await neha.getByRole('heading', { name: 'Choose a new password' }).waitFor({ tim
 if (await neha.getByRole('button', { name: 'Menu' }).count()) errors.push('onboarded: app reachable before the password was changed')
 await neha.getByLabel('Temporary password').fill(temp); await neha.getByLabel(/^New password/).fill('brand-new-password-1'); await neha.getByLabel('Repeat new password').fill('brand-new-password-1')
 await neha.getByRole('button', { name: 'Change password' }).click(); await expectText(neha, 'Free trial: 30 days left'); step('owner must change the temporary password before using the app')
-await neha.getByRole('button', { name: 'Help' }).click()
+await shellNavButton(neha, 'Main', 'Help').click()
 await neha.getByLabel('Subject').fill('Printer will not print'); await neha.getByLabel('What happened?').fill('Nothing comes out of the kitchen printer'); await neha.getByRole('button', { name: 'Send to Galla support' }).click()
 await expectText(neha, 'Printer will not print'); step('restaurant raises a support ticket')
 await admin.getByRole('button', { name: 'Tickets' }).click(); await admin.getByRole('row', { name: /Printer will not print/ }).getByRole('button', { name: 'Open' }).click()
 await admin.getByLabel('Message').fill('We are on it, please restart the printer'); await admin.getByRole('button', { name: 'Send', exact: true }).click(); await expectText(admin, 'We are on it')
 await admin.getByLabel('Message').fill('secret-internal-note'); await admin.getByLabel(/Internal note/).check(); await admin.getByRole('button', { name: 'Send', exact: true }).click(); await expectText(admin, 'internal note')
-await neha.getByRole('button', { name: 'Help' }).click(); await neha.getByRole('button', { name: 'Open' }).click(); await expectText(neha, 'We are on it')
-if ((await neha.locator('main').innerText()).includes('secret-internal-note')) errors.push('onboarded: internal note leaked to the restaurant'); step('support replies reach the restaurant and internal notes stay hidden')
-await neha.getByRole('button', { name: 'Subscription' }).click(); await neha.getByRole('button', { name: 'Pay now' }).click(); await neha.getByAltText('UPI payment QR code').waitFor()
+await shellNavButton(neha, 'Main', 'Help').click(); await neha.getByRole('button', { name: 'Open' }).click(); await expectText(neha, 'We are on it')
+if (await neha.getByText('secret-internal-note', { exact: true }).count()) errors.push('onboarded: internal note leaked to the restaurant'); step('support replies reach the restaurant and internal notes stay hidden')
+await shellNavButton(neha, 'Primary', 'Subscription').click(); await neha.getByRole('button', { name: 'Pay now' }).click(); await neha.getByAltText('UPI payment QR code').waitFor()
 await admin.getByRole('button', { name: 'Invoices' }).click(); await admin.getByRole('row', { name: /Onboarded Cafe/ }).getByRole('button', { name: 'Record payment' }).click()
 await admin.getByLabel(/^Reference/).fill('BANK-REF-12345'); await admin.getByRole('form', { name: 'Record a payment' }).getByRole('button', { name: 'Record payment' }).click(); await expectText(admin, 'Payment recorded for'); step('super admin records a payment by hand and the invoice is settled')
 await admin.getByRole('button', { name: 'Feedback' }).click(); await expectText(admin, 'Last 30 days'); step('feedback summary loads')

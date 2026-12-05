@@ -62,6 +62,40 @@ describe('ItemPicker', () => {
 })
 
 describe('PosPage', () => {
+  it('switches to the order panel without leaving the ordering screen', async () => {
+    server([...floor,
+      [/^POST \/orders$/, () => json(order(), 201)],
+      [/^GET \/orders\/ord1$/, () => json(order())],
+      [/^GET \/catalog\/pos/, () => json(catalog)],
+    ])
+    render(<PosPage role="CASHIER" restaurant="Spice Hub" />)
+    await userEvent.click(await screen.findByRole('button', { name: /Table T1, Free/ }))
+
+    expect(screen.queryByRole('button', { name: 'Notifications' })).not.toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'View order, 0 items' }))
+    expect(screen.getByRole('button', { name: 'Return to menu' })).toBeInTheDocument()
+    expect(screen.getByText('Select items from menu to add in order')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Proceed to Pay' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Return to menu' }))
+    expect(screen.getByRole('button', { name: 'View order, 0 items' })).toBeInTheDocument()
+  })
+
+  it('paginates the ordering menu across pages', async () => {
+    const manyCatalog = { ...catalog, items: Array.from({ length: 10 }, (_, index) => ({ id: `i${index + 1}`, categoryId: 'c1', name: `Item ${index + 1}`, shortCode: null, basePrice: '20.00', foodType: 'VEG', available: true, variants: [], groupIds: [] })) }
+    server([...floor,
+      [/^POST \/orders$/, () => json(order(), 201)],
+      [/^GET \/orders\/ord1$/, () => json(order())],
+      [/^GET \/catalog\/pos/, () => json(manyCatalog)],
+    ])
+    render(<PosPage role="CASHIER" restaurant="Spice Hub" />)
+    await userEvent.click(await screen.findByRole('button', { name: /Table T1, Free/ }))
+    await screen.findByRole('button', { name: /Item 9/ })
+    expect(screen.queryByRole('button', { name: /Item 10/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(await screen.findByRole('button', { name: /Item 10/ })).toBeInTheDocument()
+    expect(screen.getByText('Showing 10–10 of 10')).toBeInTheDocument()
+  })
+
   it('opens a free table, adds an item, sends it to the kitchen with an idempotency key', async () => {
     let o = order()
     const calls = server([...floor,

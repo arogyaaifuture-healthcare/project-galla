@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
-import { foodIcon } from '../lib/foodIcon'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, ApiError, type Session } from '../lib/api'
 import StarterMenuCard from './StarterMenuCard'
+import FoodImage from '../components/FoodImage'
+import Pagination from '../components/Pagination'
+import { foodIcon } from '../lib/foodIcon'
 type Outlet = { id: string; name: string }
 type Category = { id: string; name: string; active: boolean; sortOrder: number }
 type Item = { id: string; categoryId: string; name: string; basePrice: string; foodType: string; available: boolean; hsnSacCode?: string | null; version: number }
@@ -12,7 +14,11 @@ export default function MenuPage({ session }: { session: Session }) {
   const [st, setSt] = useState<State>({ kind: 'loading' })
   const [msg, setMsg] = useState<string | null>(null)
   const [q, setQ] = useState(''); const [editing, setEditing] = useState<string | null>(null)
+  const [selectedCategory, setSelectedCategory] = useState('all')
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
+  const [page, setPage] = useState(1)
   const canEdit = session.user.role === 'OWNER' || session.user.role === 'MANAGER'
+  const pageSize = 9
   const load = useCallback(async () => {
     setSt({ kind: 'loading' })
     try {
@@ -61,43 +67,97 @@ export default function MenuPage({ session }: { session: Session }) {
     } catch (err) { setMsg(errText(err, 'Could not reorder the categories.')); await load() }
   }
   const needle = q.trim().toLowerCase()
+  const filteredItems = useMemo(() => st.kind !== 'ready' ? [] : st.items.filter((item) =>
+    (selectedCategory === 'all' || item.categoryId === selectedCategory) &&
+    (!needle || item.name.toLowerCase().includes(needle))), [st, selectedCategory, needle])
+  const pageCount = Math.max(1, Math.ceil(filteredItems.length / pageSize))
+  const currentPage = Math.min(page, pageCount)
+  const pageItems = filteredItems.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+  const activeCategory = st.kind === 'ready' ? st.cats.find((category) => category.id === selectedCategory) : undefined
 
   return (
-    <div className="stack">
-      <h2>Menu</h2>
+    <div className="manager-menu">
       {msg && <div role="alert" className="alert">{msg}</div>}
       {st.kind === 'loading' && <p role="status">Loading menu…</p>}
       {st.kind === 'error' && <div role="alert" className="alert">{st.message} <button className="btn" onClick={() => void load()}>Retry</button></div>}
       {st.kind === 'ready' && (<>
-        {canEdit && <StarterMenuCard outletId={st.outlet.id} hasItems={st.items.length > 0} onApplied={() => void load()} />}
-        {canEdit && (<div className="row">
-          <form onSubmit={addCategory} className="inline"><input name="name" placeholder="New category" aria-label="Category name" required maxLength={80} /><button className="btn">Add category</button></form>
-          {st.cats.length > 0 && (<form onSubmit={addItem} className="inline">
-            <select name="categoryId" aria-label="Category" required>{st.cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-            <input name="name" placeholder="Item name" aria-label="Item name" required maxLength={120} />
-            <input name="basePrice" placeholder="Price" aria-label="Price" inputMode="decimal" pattern="\d{1,10}(\.\d{1,2})?" required />
-            <input name="hsnSacCode" placeholder="HSN/SAC (optional)" aria-label="HSN or SAC code" inputMode="numeric" pattern="\d{2,8}" maxLength={8} />
-            <button className="btn primary">Add item</button></form>)}
-        </div>)}
-        {st.cats.length > 0 && <label>Search items<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="name" /></label>}
-        {st.cats.length === 0 ? <p className="panel">No menu yet.{canEdit ? ' Add your first category above.' : ' Ask your manager to add items.'}</p>
-          : st.cats.map((c, n) => { const mine = st.items.filter((i) => i.categoryId === c.id && (!needle || i.name.toLowerCase().includes(needle)))
-            if (needle && mine.length === 0) return null
-            return (
-            <section key={c.id} className="panel"><div className="inline"><h3><span className="menu-icon" aria-hidden="true">{foodIcon(c.name)}</span>{c.name}</h3>
-              {canEdit && !needle && <><button className="btn" aria-label={`Move ${c.name} up`} disabled={n === 0} onClick={() => void move(n, -1)}>↑</button>
-                <button className="btn" aria-label={`Move ${c.name} down`} disabled={n === st.cats.length - 1} onClick={() => void move(n, 1)}>↓</button></>}</div>
-              {mine.length === 0 ? <p className="muted">No items in this category.</p>
-                : <ul className="items">{mine.map((i) => <li key={i.id}>{editing === i.id ? (
-                  <form className="inline" onSubmit={(e) => void saveItem(e, i)} aria-label={`Edit ${i.name}`}>
-                    <input name="name" aria-label="Edit name" defaultValue={i.name} required maxLength={120} />
-                    <input name="basePrice" aria-label="Edit amount" defaultValue={i.basePrice} inputMode="decimal" pattern="\d{1,10}(\.\d{1,2})?" required />
-                    <input name="hsnSacCode" aria-label="Edit HSN or SAC code" defaultValue={i.hsnSacCode ?? ''} placeholder="HSN/SAC" inputMode="numeric" pattern="\d{2,8}" maxLength={8} />
-                    <button className="btn primary">Save</button><button type="button" className="btn" onClick={() => setEditing(null)}>Cancel</button></form>)
-                  : (<><span><span className="menu-icon" aria-hidden="true">{foodIcon(i.name, i.foodType)}</span>{i.name}{!i.available && <em className="muted"> (unavailable)</em>}</span><span>₹{i.basePrice}</span>
-                    {canEdit && <><label className="check"><input type="checkbox" aria-label={`Available: ${i.name}`} checked={i.available} onChange={(e) => void patchItem(i, { available: e.target.checked })} /> Available</label>
-                      <button className="btn" aria-label={`Edit ${i.name}`} onClick={() => setEditing(i.id)}>Edit</button></>}</>)}</li>)}</ul>}
-            </section>) })}
+        <header className="manager-menu-heading">
+          <div className="manager-menu-title"><span className="manager-menu-mark" aria-hidden="true">🍽️</span><div><h2>Menu</h2><p>Manage your restaurant menu easily</p></div></div>
+          <label className="manager-menu-search"><span className="sr-only">Search menu items</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg><input type="search" aria-label="Search items" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} placeholder="Search item..." /></label>
+          <div className="p2-view-switch" role="group" aria-label="Menu layout">
+            <button className={viewMode === 'grid' ? 'on' : ''} aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')}>▦ Grid</button>
+            <button className={viewMode === 'list' ? 'on' : ''} aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')}>☷ List</button>
+          </div>
+        </header>
+        <div className="manager-menu-content">
+          <div className="manager-menu-workspace">
+            <section className="manager-menu-hero" aria-label="Delicious menu, serve happiness">
+              <img src="/foods/hero-reference.jpg" alt="Delicious Menu — Serve Happiness" />
+            </section>
+            {st.cats.length === 0 ? <p className="panel">No menu yet.{canEdit ? ' Add your first category from Quick Actions.' : ' Ask your manager to add items.'}</p> : (
+              <div className="manager-menu-layout">
+            <aside className="manager-menu-sidebar" aria-label="Categories">
+              <h3><span aria-hidden="true">▦</span> Categories</h3>
+              <button className={selectedCategory === 'all' ? 'manager-category on' : 'manager-category'} aria-pressed={selectedCategory === 'all'} onClick={() => { setSelectedCategory('all'); setPage(1) }}><span aria-hidden="true">🍽️</span> All items <small>{st.items.length}</small></button>
+              {st.cats.map((category, index) => (
+                <div className="manager-category-row" key={category.id}>
+                  <button className={selectedCategory === category.id ? 'manager-category on' : 'manager-category'} aria-pressed={selectedCategory === category.id} onClick={() => { setSelectedCategory(category.id); setPage(1) }}>
+                    <span aria-hidden="true">{foodIcon(category.name)}</span><span>{category.name}</span><small>{st.items.filter((item) => item.categoryId === category.id).length}</small>
+                  </button>
+                  {canEdit && <span className="manager-category-move">
+                    <button className="btn small" aria-label={`Move ${category.name} up`} disabled={index === 0} onClick={() => void move(index, -1)}>↑</button>
+                    <button className="btn small" aria-label={`Move ${category.name} down`} disabled={index === st.cats.length - 1} onClick={() => void move(index, 1)}>↓</button>
+                  </span>}
+                </div>
+              ))}
+            </aside>
+            <section className="manager-menu-center" aria-label="Menu items">
+              <div className="manager-menu-section-heading"><div><span aria-hidden="true">−</span><h3>{activeCategory?.name ?? 'All items'}</h3></div><span className="manager-menu-count">{filteredItems.length} item{filteredItems.length === 1 ? '' : 's'}</span></div>
+              {filteredItems.length === 0 ? <p className="muted panel">{needle ? 'No items match this search.' : 'No items in this category.'}</p> : (
+                <div className={`manager-menu-grid ${viewMode}`}>
+                  {pageItems.map((item) => {
+                    const category = st.cats.find((entry) => entry.id === item.categoryId)
+                    return <article key={item.id} className="manager-menu-card">
+                      {editing === item.id ? (
+                        <form className="manager-menu-edit" onSubmit={(e) => void saveItem(e, item)} aria-label={`Edit ${item.name}`}>
+                          <input name="name" aria-label="Edit name" defaultValue={item.name} required maxLength={120} />
+                          <input name="basePrice" aria-label="Edit amount" defaultValue={item.basePrice} inputMode="decimal" pattern="\d{1,10}(\.\d{1,2})?" required />
+                          <input name="hsnSacCode" aria-label="Edit HSN or SAC code" defaultValue={item.hsnSacCode ?? ''} placeholder="HSN/SAC" inputMode="numeric" pattern="\d{2,8}" maxLength={8} />
+                          <button className="btn primary">Save</button><button type="button" className="btn" onClick={() => setEditing(null)}>Cancel</button>
+                        </form>
+                      ) : <>
+                        <div className="manager-menu-card-photo"><FoodImage name={item.name} category={category?.name} foodType={item.foodType} className="manager-item-photo" /></div>
+                        <div className="manager-menu-card-info"><strong>{item.name}</strong><span>₹{item.basePrice}</span>{!item.available && <em className="muted"> (unavailable)</em>}</div>
+                        <div className="manager-menu-card-actions">
+                          {canEdit && <label className="check"><input type="checkbox" aria-label={`Available: ${item.name}`} checked={item.available} onChange={(e) => void patchItem(item, { available: e.target.checked })} /> Available</label>}
+                          {canEdit && <button className="btn small" aria-label={`Edit ${item.name}`} onClick={() => setEditing(item.id)}>Edit</button>}
+                        </div>
+                      </>}
+                    </article>
+                  })}
+                </div>
+              )}
+              <Pagination page={currentPage} pageSize={pageSize} totalItems={filteredItems.length} label="Menu items" onPageChange={setPage} />
+            </section>
+              </div>
+            )}
+          </div>
+          <aside className="manager-menu-quick" aria-label="Quick actions">
+            <h3><span aria-hidden="true">🛒</span> Quick Actions</h3>
+            {canEdit && <StarterMenuCard outletId={st.outlet.id} hasItems={st.items.length > 0} onApplied={() => void load()} />}
+            {canEdit && <form className="manager-quick-form" onSubmit={addCategory}>
+              <h4>Add category</h4><input name="name" placeholder="Category name" aria-label="Category name" required maxLength={80} /><button className="btn primary">Add category</button>
+            </form>}
+            {canEdit && st.cats.length > 0 && <form className="manager-quick-form" onSubmit={addItem}>
+              <h4>Add menu item</h4>
+              <select name="categoryId" aria-label="Category" required>{st.cats.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select>
+              <input name="name" placeholder="Item name" aria-label="Item name" required maxLength={120} />
+              <input name="basePrice" placeholder="Price" aria-label="Price" inputMode="decimal" pattern="\d{1,10}(\.\d{1,2})?" required />
+              <input name="hsnSacCode" placeholder="HSN/SAC (optional)" aria-label="HSN or SAC code" inputMode="numeric" pattern="\d{2,8}" maxLength={8} />
+              <button className="btn primary">Add item</button>
+            </form>}
+          </aside>
+        </div>
       </>)}
     </div>)
 }

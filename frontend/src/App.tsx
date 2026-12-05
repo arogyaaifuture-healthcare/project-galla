@@ -23,7 +23,7 @@ import OrdersPage from './pages/OrdersPage'
 import PrintersCard from './pages/PrintersCard'
 import HelpPage from './pages/HelpPage'
 import FeedbackPrompt from './pages/FeedbackPrompt'
-import Logo from './components/brand/Logo'
+import Shell, { useReadyCount, type NavItem } from './components/Shell'
 import DayClosedBanner from './components/DayClosedBanner'
 import Landing from './pages/landing/Landing'
 type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'kitchen' | 'help'
@@ -53,33 +53,40 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
       for (const p of warm) void api(p).catch(() => undefined)
     }).catch(() => undefined)
   }, [boss])
+  const [restaurant, setRestaurant] = useState('')
+  useEffect(() => { void api<{ name: string }[]>('/outlets').then((l) => setRestaurant(l[0]?.name ?? '')).catch(() => undefined) }, [])
+  const ready = useReadyCount(sees)
+  const mainNav: NavItem[] = [
+    ...(sells ? [{ id: 'pos', label: 'Dashboard', icon: '🏠' }] : []),
+    ...(sees ? [{ id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }] : []),
+    { id: 'menu', label: 'Menu', icon: '🍴' },
+    ...(boss ? [{ id: 'orders', label: 'Orders', icon: '🧾' }, { id: 'reports', label: 'Reports', icon: '📊' }, { id: 'dayclose', label: 'Day Close', icon: '📅' }] : []),
+    { id: 'settings', label: 'Settings', icon: '⚙️' },
+    { id: 'help', label: 'Help', icon: '❓' }]
+  const topNav: NavItem[] = [
+    ...(sells ? [{ id: 'pos', label: 'Tables', icon: '🪑' }] : []),
+    ...(sees ? [{ id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }] : []),
+    { id: 'menu', label: 'Menu', icon: '🍴' },
+    ...(boss ? [{ id: 'tools', label: 'Menu tools', icon: '🛠️' }, { id: 'setup', label: 'Setup', icon: '🎛️' }, { id: 'staff', label: 'Staff', icon: '👥' }] : []),
+    { id: 'settings', label: 'Settings', icon: '⚙️' },
+    ...(boss ? [{ id: 'subscription', label: 'Subscription', icon: '👑' }] : [])]
+  const secondaryNav: NavItem[] = [
+    { id: 'menu', label: 'Menu', icon: '🍽️' },
+    ...(boss ? [{ id: 'orders', label: 'Orders', icon: '🧾' }, { id: 'reports', label: 'Reports', icon: '📊' }, { id: 'dayclose', label: 'Day close', icon: '📅' }] : []),
+    { id: 'help', label: 'Help', icon: '❓' },
+    ...(boss ? [{ id: 'activity', label: 'Activity', icon: '📜' }] : [])]
   useEffect(() => { if (boss) api<Sub>('/subscription').then(setSub).catch(() => setSub(null)) }, [boss, page])
 
   return (
-    <main className={'app' + (page === 'pos' ? ' wide' : '')}>
-      <header className="bar"><Logo size={30} /><span className="muted">{session.user.name} · {session.user.role.toLowerCase()}</span><button className="btn" onClick={onLogout}>Sign out</button></header>
+    <Shell main={mainNav} topNav={topNav} secondaryNav={secondaryNav} page={page} onPage={(id) => setPage(id as Page)} userName={session.user.name} role={session.user.role} restaurant={restaurant}
+      trial={boss && sub?.status === 'TRIALING' ? { days: sub.daysLeft, onPlan: () => setPage('subscription') } : null} ready={ready} onLogout={onLogout}>
       {locked ? (
         <section className="panel stack" role="alert"><h2>Subscription ended</h2>
           <p>Your free trial or subscription has ended. {session.user.role === 'OWNER' ? 'Pay to continue.' : 'Please ask the restaurant owner to pay.'}</p>
           {session.user.role === 'OWNER' && <SubscriptionPage isOwner />}</section>
       ) : (<>
-        <Banner sub={sub} goPay={() => setPage('subscription')} />
+        <Banner sub={sub?.status === 'TRIALING' ? null : sub} goPay={() => setPage('subscription')} />
         {['OWNER', 'MANAGER', 'CASHIER'].includes(session.user.role) && <DayClosedBanner page={page} canReopen={boss} goDayClose={() => setPage('dayclose')} />}
-        <nav className="tabs" aria-label="Sections">
-          {sells && <button className={page === 'pos' ? 'on' : ''} onClick={() => setPage('pos')}>Tables</button>}
-          {sees && <button className={page === 'kitchen' ? 'on' : ''} onClick={() => setPage('kitchen')}>Kitchen</button>}
-          <button className={page === 'menu' ? 'on' : ''} onClick={() => setPage('menu')}>Menu</button>
-          {boss && <button className={page === 'tools' ? 'on' : ''} onClick={() => setPage('tools')}>Menu tools</button>}
-          {boss && <button className={page === 'setup' ? 'on' : ''} onClick={() => setPage('setup')}>Setup</button>}
-          {boss && <button className={page === 'staff' ? 'on' : ''} onClick={() => setPage('staff')}>Staff</button>}
-          <button className={page === 'settings' ? 'on' : ''} onClick={() => setPage('settings')}>Settings</button>
-          {boss && <button className={page === 'subscription' ? 'on' : ''} onClick={() => setPage('subscription')}>Subscription</button>}
-          {boss && <button className={page === 'orders' ? 'on' : ''} onClick={() => setPage('orders')}>Orders</button>}
-          {boss && <button className={page === 'reports' ? 'on' : ''} onClick={() => setPage('reports')}>Reports</button>}
-          {boss && <button className={page === 'dayclose' ? 'on' : ''} onClick={() => setPage('dayclose')}>Day close</button>}
-          <button className={page === 'help' ? 'on' : ''} onClick={() => setPage('help')}>Help</button>
-          {boss && <button className={page === 'activity' ? 'on' : ''} onClick={() => setPage('activity')}>Activity</button>}
-        </nav>
         {page === 'pos' && sells && <PosPage role={session.user.role} restaurant="" />}
         {page === 'kitchen' && sees && <KitchenPage canAct={['OWNER', 'MANAGER', 'KITCHEN'].includes(session.user.role)} />}
         {page === 'menu' && <MenuPage session={session} />}
@@ -95,7 +102,7 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
         {page === 'help' && <HelpPage />}
         {boss && <FeedbackPrompt />}
       </>)}
-    </main>)
+    </Shell>)
 }
 
 export default function App() {

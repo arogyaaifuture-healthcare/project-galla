@@ -9,7 +9,7 @@
   --danger:#E03131; --danger-text:#C92A2A; --danger-soft:#FFF5F5;
   --info:#1C7ED6; --info-text:#1864AB; --info-soft:#E7F5FF;
   --veg:#2F9E44; --nonveg:#E03131; --egg:#F59F00;
-  --font: Inter, system-ui, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font: "Avenir Next", Avenir, Inter, system-ui, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --radius: 10px; --radius-lg: 16px; --shadow: 0 8px 24px rgba(0,0,0,.12);
   color-scheme: light;
 }

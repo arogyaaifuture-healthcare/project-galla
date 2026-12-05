@@ -57,19 +57,28 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
   useEffect(() => { void api<{ name: string }[]>('/outlets').then((l) => setRestaurant(l[0]?.name ?? '')).catch(() => undefined) }, [])
   const ready = useReadyCount(sees)
   const mainNav: NavItem[] = [
-    ...(sells ? [{ id: 'pos', label: 'Tables', icon: '🍽️' }] : []),
+    ...(sells ? [{ id: 'pos', label: 'Dashboard', icon: '🏠' }] : []),
     ...(sees ? [{ id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }] : []),
-    ...(boss ? [{ id: 'orders', label: 'Orders', icon: '🧾' }, { id: 'reports', label: 'Reports', icon: '📊' }, { id: 'dayclose', label: 'Day close', icon: '📅' }] : []),
+    { id: 'menu', label: 'Menu', icon: '🍴' },
+    ...(boss ? [{ id: 'orders', label: 'Orders', icon: '🧾' }, { id: 'reports', label: 'Reports', icon: '📊' }, { id: 'dayclose', label: 'Day Close', icon: '📅' }] : []),
+    { id: 'settings', label: 'Settings', icon: '⚙️' },
     { id: 'help', label: 'Help', icon: '❓' }]
-  const pillNav: NavItem[] = [
+  const topNav: NavItem[] = [
+    ...(sells ? [{ id: 'pos', label: 'Tables', icon: '🪑' }] : []),
+    ...(sees ? [{ id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }] : []),
     { id: 'menu', label: 'Menu', icon: '🍴' },
     ...(boss ? [{ id: 'tools', label: 'Menu tools', icon: '🛠️' }, { id: 'setup', label: 'Setup', icon: '🎛️' }, { id: 'staff', label: 'Staff', icon: '👥' }] : []),
     { id: 'settings', label: 'Settings', icon: '⚙️' },
-    ...(boss ? [{ id: 'subscription', label: 'Subscription', icon: '👑' }, { id: 'activity', label: 'Activity', icon: '📜' }] : [])]
+    ...(boss ? [{ id: 'subscription', label: 'Subscription', icon: '👑' }] : [])]
+  const secondaryNav: NavItem[] = [
+    { id: 'menu', label: 'Menu', icon: '🍽️' },
+    ...(boss ? [{ id: 'orders', label: 'Orders', icon: '🧾' }, { id: 'reports', label: 'Reports', icon: '📊' }, { id: 'dayclose', label: 'Day close', icon: '📅' }] : []),
+    { id: 'help', label: 'Help', icon: '❓' },
+    ...(boss ? [{ id: 'activity', label: 'Activity', icon: '📜' }] : [])]
   useEffect(() => { if (boss) api<Sub>('/subscription').then(setSub).catch(() => setSub(null)) }, [boss, page])
 
   return (
-    <Shell main={mainNav} pills={pillNav} page={page} onPage={(id) => setPage(id as Page)} userName={session.user.name} role={session.user.role} restaurant={restaurant}
+    <Shell main={mainNav} topNav={topNav} secondaryNav={secondaryNav} page={page} onPage={(id) => setPage(id as Page)} userName={session.user.name} role={session.user.role} restaurant={restaurant}
       trial={boss && sub?.status === 'TRIALING' ? { days: sub.daysLeft, onPlan: () => setPage('subscription') } : null} ready={ready} onLogout={onLogout}>
       {locked ? (
         <section className="panel stack" role="alert"><h2>Subscription ended</h2>

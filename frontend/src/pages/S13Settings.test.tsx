@@ -35,6 +35,23 @@ describe('S13 menu settings', () => {
     await userEvent.type(screen.getByLabelText('Search items'), 'chai')
     expect(screen.queryByText('Paneer Tikka')).not.toBeInTheDocument(); expect(screen.getByText('Masala Chai')).toBeInTheDocument()
   })
+  it('paginates menu cards and shows the remaining items on the next page', async () => {
+    const manyItems = Array.from({ length: 10 }, (_, index) => ({ id: `i${index + 1}`, categoryId: 'c1', name: `Item ${index + 1}`, basePrice: '20.00', foodType: 'VEG', available: true, version: 1 }))
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      const u = String(url)
+      if (u.endsWith('/outlets')) return json([{ id: 'o1', name: 'Spice Hub' }])
+      if (u.includes('/menu/categories')) return json([cats[0]])
+      if (u.includes('/menu/items')) return json(manyItems)
+      return json([])
+    })
+    render(<MenuPage session={session('OWNER')} />)
+    await screen.findByText('Item 1')
+    expect(screen.getByText('Item 9')).toBeInTheDocument()
+    expect(screen.queryByText('Item 10')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(await screen.findByText('Item 10')).toBeInTheDocument()
+    expect(screen.getByText('Showing 10–10 of 10')).toBeInTheDocument()
+  })
   it('switches an item unavailable with the version it saw', async () => {
     const patches = mock(); render(<MenuPage session={session('MANAGER')} />)
     await userEvent.click(await screen.findByLabelText('Available: Paneer Tikka'))

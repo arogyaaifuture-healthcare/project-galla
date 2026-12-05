@@ -1395,6 +1395,10 @@
       },
       "Item" : {
         "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
           "modifiers" : {
             "items" : {
               "type" : "string"
@@ -1408,6 +1412,9 @@
             "type" : "string"
           },
           "quantity" : {
+            "type" : "string"
+          },
+          "status" : {
             "type" : "string"
           }
         },
@@ -1493,6 +1500,9 @@
         "properties" : {
           "id" : {
             "format" : "uuid",
+            "type" : "string"
+          },
+          "kitchenStatus" : {
             "type" : "string"
           },
           "kotId" : {
@@ -1791,6 +1801,15 @@
           },
           "price" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Moved" : {
+        "properties" : {
+          "items" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -2945,6 +2964,16 @@
           }
         },
         "required" : [ "status" ],
+        "type" : "object"
+      },
+      "StatusChange" : {
+        "properties" : {
+          "to" : {
+            "pattern" : "NEW|PREPARING|READY|SERVED",
+            "type" : "string"
+          }
+        },
+        "required" : [ "to" ],
         "type" : "object"
       },
       "SubscriptionView" : {
@@ -4572,6 +4601,33 @@
         "tags" : [ "kitchen-controller" ]
       }
     },
+    "/api/v1/kots/{id}/bump" : {
+      "post" : {
+        "operationId" : "bump",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Moved"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "kitchen-action-controller" ]
+      }
+    },
     "/api/v1/kots/{id}/print" : {
       "post" : {
         "operationId" : "kot",
@@ -5191,6 +5247,43 @@
           }
         },
         "tags" : [ "catalog-controller" ]
+      }
+    },
+    "/api/v1/order-items/{id}/kitchen-status" : {
+      "post" : {
+        "operationId" : "status_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StatusChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Moved"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "kitchen-action-controller" ]
       }
     },
     "/api/v1/orders" : {

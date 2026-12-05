@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../lib/api'
+import EverydayBillingCard from './EverydayBillingCard'
 
 type TaxProfile = { id: string; name: string; active: boolean; totalRatePercent: string; components: { name: string; ratePercent: string }[] }
 type Billing = { pricesIncludeTax: boolean; roundOffMode: 'NONE' | 'NEAREST_1'; serviceChargePercent: string; serviceChargeTaxProfileId: string | null; cashierDiscountLimitPercent: string }
@@ -9,7 +10,7 @@ type Table = { id: string; areaId: string; name: string; capacity: number; activ
 const msg = (e: unknown) => (e instanceof ApiError ? (e.details.length ? e.details.map((d) => d.message).join(' ') : e.message) : 'Something went wrong. Please try again.')
 
 /** Floor and kitchen setup: tax profiles, kitchen stations, dining areas and tables. */
-export default function SetupPage() {
+export default function SetupPage({ isOwner = false }: { isOwner?: boolean }) {
   const [outletId, setOutletId] = useState<string | null>(null)
   const [tax, setTax] = useState<TaxProfile[]>([]); const [stations, setStations] = useState<Station[]>([]); const [areas, setAreas] = useState<Area[]>([]); const [tables, setTables] = useState<Table[]>([])
   const [comps, setComps] = useState([{ name: 'CGST', rate: '2.5' }, { name: 'SGST', rate: '2.5' }])
@@ -31,7 +32,7 @@ export default function SetupPage() {
   async function patch(path: string, body: unknown) { if (!outletId) return; setError(null); try { await api(path, { method: 'PATCH', body: JSON.stringify(body) }); await load(outletId) } catch (x) { setError(msg(x)) } }
   async function saveBilling(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); if (!outletId || !billing) return; setError(null); setNote(null)
-    try { setBilling(await api<Billing>('/billing-settings?outletId=' + outletId, { method: 'PUT', body: JSON.stringify(billing) })); setNote('Billing settings saved. They apply to new bills.') } catch (x) { setError(msg(x)) }
+    try { setBilling(await api<Billing>('/billing-settings?outletId=' + outletId, { method: 'PUT', body: JSON.stringify({ pricesIncludeTax: billing.pricesIncludeTax, roundOffMode: billing.roundOffMode, serviceChargePercent: billing.serviceChargePercent, serviceChargeTaxProfileId: billing.serviceChargeTaxProfileId, cashierDiscountLimitPercent: billing.cashierDiscountLimitPercent }) })); setNote('Billing settings saved. They apply to new bills.') } catch (x) { setError(msg(x)) }
   }
   const areaName = (id: string) => areas.find((a) => a.id === id)?.name ?? ''
 
@@ -48,6 +49,7 @@ export default function SetupPage() {
           <label>Cashier may discount up to %<input value={billing.cashierDiscountLimitPercent} inputMode="decimal" onChange={(e) => setBilling({ ...billing, cashierDiscountLimitPercent: e.target.value })} /></label>
           <button className="btn primary">Save billing settings</button>
         </form></section>}
+      {outletId && <EverydayBillingCard outletId={outletId} isOwner={isOwner} taxProfiles={tax} />}
       <section className="panel stack" aria-label="Tax profiles"><h2>Tax</h2>
         <p className="muted">A tax profile is a set of tax parts (for example CGST 2.5 + SGST 2.5). Give each menu item a profile under Menu. Rates are yours to set; old bills keep the rates they were made with.</p>
         {tax.length === 0 ? <p className="muted">No tax profiles yet. Items without a profile are billed without tax.</p> : (

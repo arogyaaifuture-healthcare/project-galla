@@ -7,7 +7,7 @@ public interface SetupService {
   TaxProfileView createTaxProfile(UUID tenant, UUID user, TaxProfileIn in);
   TaxProfileView updateTaxProfile(UUID tenant, UUID user, UUID id, TaxProfilePatch patch);
   BillingSettings billingSettings(UUID tenant, UUID outlet);
-  BillingSettings saveBillingSettings(UUID tenant, UUID user, UUID outlet, BillingSettings in);
+  BillingSettings saveBillingSettings(UUID tenant, UUID user, String role, UUID outlet, BillingSettings in);
   List<StationView> stations(UUID tenant, UUID outlet);
   StationView createStation(UUID tenant, UUID user, StationIn in);
   StationView updateStation(UUID tenant, UUID user, UUID id, StationPatch patch);

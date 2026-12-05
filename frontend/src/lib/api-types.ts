@@ -749,7 +749,7 @@ export interface paths {
         };
         get: operations["list_4"];
         put?: never;
-        post: operations["create_3"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -948,6 +948,22 @@ export interface paths {
         patch: operations["patch_2"];
         trace?: never;
     };
+    "/api/v1/outlets/{outletId}/role-permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["permissions"];
+        put: operations["savePermissions"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payment-accounts": {
         parameters: {
             query?: never;
@@ -972,7 +988,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update"];
+        put: operations["update_1"];
         post?: never;
         delete: operations["deactivate"];
         options?: never;
@@ -1757,7 +1773,7 @@ export interface paths {
         };
         get: operations["list_2"];
         put?: never;
-        post: operations["create_2"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1821,7 +1837,7 @@ export interface paths {
         };
         get: operations["printers"];
         put?: never;
-        post: operations["create_1"];
+        post: operations["create_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1869,6 +1885,38 @@ export interface paths {
         };
         get: operations["config"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reason-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reasonCodes"];
+        put?: never;
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reason-codes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2337,7 +2385,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update_1"];
+        patch: operations["update_2"];
         trace?: never;
     };
     "/api/v1/users/{id}/reset-password": {
@@ -2521,11 +2569,22 @@ export interface components {
         };
         BillingSettings: {
             cashierDiscountLimitPercent: string;
+            creditSalesEnabled?: boolean;
+            ncTaxMode?: string;
+            openItemMaxPrice?: string;
+            openItemsEnabled?: boolean;
+            packagingFlatCharge?: string;
+            packagingMode?: string;
+            packagingOrderTypes?: string[];
+            /** Format: uuid */
+            packagingTaxProfileId?: string;
             pricesIncludeTax: boolean;
             roundOffMode: string;
             serviceChargePercent: string;
             /** Format: uuid */
             serviceChargeTaxProfileId?: string;
+            shiftsRequired?: boolean;
+            tipsEnabled?: boolean;
         };
         Bills: {
             /** Format: int32 */
@@ -3136,6 +3195,20 @@ export interface components {
             message?: string;
             status?: string;
         };
+        PermissionIn: {
+            allowed: boolean;
+            permission: string;
+            role: string;
+        };
+        PermissionView: {
+            allowed?: boolean;
+            custom?: boolean;
+            permission?: string;
+            role?: string;
+        };
+        PermissionsIn: {
+            permissions: components["schemas"]["PermissionIn"][];
+        };
         PinIn: {
             pin: string;
         };
@@ -3310,6 +3383,23 @@ export interface components {
             pendingUpi?: number;
             /** Format: int32 */
             unpaidBills?: number;
+        };
+        ReasonCodeIn: {
+            code: string;
+            kind: string;
+            label: string;
+        };
+        ReasonCodePatch: {
+            active?: boolean;
+            label?: string;
+        };
+        ReasonCodeView: {
+            active?: boolean;
+            code?: string;
+            /** Format: uuid */
+            id?: string;
+            kind?: string;
+            label?: string;
         };
         ReasonIn: {
             reason: string;
@@ -4931,7 +5021,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -5328,6 +5418,54 @@ export interface operations {
             };
         };
     };
+    permissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PermissionView"][];
+                };
+            };
+        };
+    };
+    savePermissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PermissionView"][];
+                };
+            };
+        };
+    };
     list_3: {
         parameters: {
             query: {
@@ -5374,7 +5512,7 @@ export interface operations {
             };
         };
     };
-    update: {
+    update_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -6680,7 +6818,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -6794,7 +6932,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -6884,6 +7022,78 @@ export interface operations {
                     "*/*": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    reasonCodes: {
+        parameters: {
+            query?: {
+                kind?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReasonCodeView"][];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReasonCodeView"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonCodePatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReasonCodeView"];
                 };
             };
         };
@@ -7658,7 +7868,7 @@ export interface operations {
             };
         };
     };
-    update_1: {
+    update_2: {
         parameters: {
             query?: never;
             header?: never;

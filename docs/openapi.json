@@ -459,6 +459,39 @@
             "pattern" : "^(100(\\.0{1,2})?|\\d{1,2}(\\.\\d{1,2})?)$",
             "type" : "string"
           },
+          "creditSalesEnabled" : {
+            "type" : "boolean"
+          },
+          "ncTaxMode" : {
+            "pattern" : "ZERO_TAX|TAX_ON_LIST_PRICE",
+            "type" : "string"
+          },
+          "openItemMaxPrice" : {
+            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "openItemsEnabled" : {
+            "type" : "boolean"
+          },
+          "packagingFlatCharge" : {
+            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "packagingMode" : {
+            "pattern" : "NONE|FLAT_PER_ORDER|PER_ITEM",
+            "type" : "string"
+          },
+          "packagingOrderTypes" : {
+            "items" : {
+              "pattern" : "DINE_IN|TAKEAWAY|DELIVERY",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "packagingTaxProfileId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
           "pricesIncludeTax" : {
             "type" : "boolean"
           },
@@ -473,6 +506,12 @@
           "serviceChargeTaxProfileId" : {
             "format" : "uuid",
             "type" : "string"
+          },
+          "shiftsRequired" : {
+            "type" : "boolean"
+          },
+          "tipsEnabled" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "cashierDiscountLimitPercent", "pricesIncludeTax", "roundOffMode", "serviceChargePercent" ],
@@ -2232,6 +2271,54 @@
         },
         "type" : "object"
       },
+      "PermissionIn" : {
+        "properties" : {
+          "allowed" : {
+            "type" : "boolean"
+          },
+          "permission" : {
+            "pattern" : "OPEN_ITEM",
+            "type" : "string"
+          },
+          "role" : {
+            "pattern" : "OWNER|MANAGER|CASHIER|CAPTAIN|KITCHEN|RIDER|INVENTORY",
+            "type" : "string"
+          }
+        },
+        "required" : [ "allowed", "permission", "role" ],
+        "type" : "object"
+      },
+      "PermissionView" : {
+        "properties" : {
+          "allowed" : {
+            "type" : "boolean"
+          },
+          "custom" : {
+            "type" : "boolean"
+          },
+          "permission" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PermissionsIn" : {
+        "properties" : {
+          "permissions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PermissionIn"
+            },
+            "maxItems" : 40,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "permissions" ],
+        "type" : "object"
+      },
       "PinIn" : {
         "properties" : {
           "pin" : {
@@ -2719,6 +2806,60 @@
           "unpaidBills" : {
             "format" : "int32",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "ReasonCodeIn" : {
+        "properties" : {
+          "code" : {
+            "minLength" : 1,
+            "pattern" : "^[A-Z0-9_]{2,30}$",
+            "type" : "string"
+          },
+          "kind" : {
+            "pattern" : "NC|REFUND|CASH_MOVEMENT|CREDIT_ADJUSTMENT",
+            "type" : "string"
+          },
+          "label" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "kind", "label" ],
+        "type" : "object"
+      },
+      "ReasonCodePatch" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "label" : {
+            "maxLength" : 80,
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ReasonCodeView" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -5323,7 +5464,7 @@
         "tags" : [ "order-controller" ]
       },
       "post" : {
-        "operationId" : "create_3",
+        "operationId" : "create_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -5880,6 +6021,74 @@
         "tags" : [ "outlet-controller" ]
       }
     },
+    "/api/v1/outlets/{outletId}/role-permissions" : {
+      "get" : {
+        "operationId" : "permissions",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PermissionView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "policy-controller" ]
+      },
+      "put" : {
+        "operationId" : "savePermissions",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PermissionsIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PermissionView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "policy-controller" ]
+      }
+    },
     "/api/v1/payment-accounts" : {
       "get" : {
         "operationId" : "list_3",
@@ -5963,7 +6172,7 @@
         "tags" : [ "payment-account-controller" ]
       },
       "put" : {
-        "operationId" : "update",
+        "operationId" : "update_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -7560,7 +7769,7 @@
         "tags" : [ "print-agent-controller" ]
       },
       "post" : {
-        "operationId" : "create_2",
+        "operationId" : "create_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -7703,7 +7912,7 @@
         "tags" : [ "print-controller" ]
       },
       "post" : {
-        "operationId" : "create_1",
+        "operationId" : "create_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -7810,6 +8019,98 @@
           }
         },
         "tags" : [ "public-config-controller" ]
+      }
+    },
+    "/api/v1/reason-codes" : {
+      "get" : {
+        "operationId" : "reasonCodes",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "kind",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReasonCodeView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "policy-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReasonCodeIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReasonCodeView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "policy-controller" ]
+      }
+    },
+    "/api/v1/reason-codes/{id}" : {
+      "put" : {
+        "operationId" : "update",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReasonCodePatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReasonCodeView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "policy-controller" ]
       }
     },
     "/api/v1/reports/cashier-payments" : {
@@ -8829,7 +9130,7 @@
     },
     "/api/v1/users/{id}" : {
       "patch" : {
-        "operationId" : "update_1",
+        "operationId" : "update_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",

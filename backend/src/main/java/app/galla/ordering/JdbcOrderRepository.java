@@ -75,13 +75,13 @@ class JdbcOrderRepository implements OrderRepository {
         .param("o", order).param("t", t).query((r, i) -> {
           mods.computeIfAbsent(r.getObject("order_item_id", UUID.class), k -> new ArrayList<>()).add(new ModifierView(r.getString("name_snapshot"), Money.round(r.getBigDecimal("price")).toPlainString())); return 0; }).list();
     return db.sql("""
-        SELECT i.id, i.menu_item_id, i.variant_id, i.name_snapshot, i.quantity, i.unit_price, i.notes, i.status, i.kot_id, k.kot_no, i.station_id
+        SELECT i.id, i.menu_item_id, i.variant_id, i.name_snapshot, i.quantity, i.unit_price, i.notes, i.status, i.kot_id, k.kot_no, i.station_id, i.kitchen_status
         FROM order_items i LEFT JOIN kots k ON k.id=i.kot_id WHERE i.order_id=:o AND i.tenant_id=:t ORDER BY i.created_at, i.id""").param("o", order).param("t", t)
         .query((r, i) -> {
           var id = r.getObject("id", UUID.class); var q = r.getBigDecimal("quantity"); var p = r.getBigDecimal("unit_price");
           return new ItemView(id, r.getObject("menu_item_id", UUID.class), r.getObject("variant_id", UUID.class), r.getString("name_snapshot"), plain(q), Money.round(p).toPlainString(),
               Money.round(p.multiply(q)).toPlainString(), r.getString("notes"), r.getString("status"), r.getObject("kot_id", UUID.class), (Integer) r.getObject("kot_no"),
-              r.getObject("station_id", UUID.class), mods.getOrDefault(id, List.of()));
+              r.getObject("station_id", UUID.class), mods.getOrDefault(id, List.of()), r.getString("kitchen_status"));
         }).list();
   }
   @Override public List<KotView> kots(UUID t, UUID order) {

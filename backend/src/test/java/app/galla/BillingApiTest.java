@@ -486,6 +486,40 @@ class BillingApiTest extends TenantApiBase {
     mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(board)).andExpect(status().isUnauthorized());
   }
 
+  @Test void kitchenStaffMoveLinesThroughTheirStatusesAndBumpTickets() throws Exception {
+    var f = fixture(); var owner = f.a(); var kitchen = staff(owner, "KITCHEN"); var cashier = staff(owner, "CASHIER"); var board = "/api/v1/kitchen/board?outletId=" + owner.outlet();
+    var o = takeaway(owner); add(owner, o, f.itemA(), "2"); add(owner, o, f.itemB(), "1");
+    var draft = body(get(owner, "/api/v1/orders/" + o).andReturn()).at("/items/0/id").asText();
+    post(kitchen, "/api/v1/order-items/" + draft + "/kitchen-status", Map.of("to", "PREPARING")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ITEM_NOT_SENT"));
+    post(owner, "/api/v1/orders/" + o + "/kots", Map.of()).andExpect(status().isCreated());
+    var items = body(get(kitchen, board).andReturn()).at("/stations/0/cards/0/items");
+    assertEquals(2, items.size()); assertEquals("NEW", items.get(0).get("status").asText());
+    var first = items.get(0).get("id").asText(); var second = items.get(1).get("id").asText();
+    var kot = body(get(kitchen, board).andReturn()).at("/stations/0/cards/0/kotId").asText();
+
+    post(kitchen, "/api/v1/order-items/" + first + "/kitchen-status", Map.of("to", "SERVED")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ILLEGAL_KITCHEN_TRANSITION"));
+    post(cashier, "/api/v1/order-items/" + first + "/kitchen-status", Map.of("to", "PREPARING")).andExpect(status().isForbidden());
+    post(kitchen, "/api/v1/order-items/" + first + "/kitchen-status", Map.of("to", "COOKED")).andExpect(status().isUnprocessableEntity());
+    post(kitchen, "/api/v1/order-items/" + UUID.randomUUID() + "/kitchen-status", Map.of("to", "PREPARING")).andExpect(status().isNotFound());
+    post(fixture().a(), "/api/v1/order-items/" + first + "/kitchen-status", Map.of("to", "PREPARING")).andExpect(status().isNotFound());
+
+    post(kitchen, "/api/v1/order-items/" + first + "/kitchen-status", Map.of("to", "PREPARING")).andExpect(status().isOk());
+    assertEquals("PREPARING", body(get(owner, "/api/v1/orders/" + o).andReturn()).at("/items/0/kitchenStatus").asText(), "the order screen sees it too");
+    post(kitchen, "/api/v1/order-items/" + second + "/kitchen-status", Map.of("to", "READY")).andExpect(status().isOk());
+    post(kitchen, "/api/v1/order-items/" + second + "/kitchen-status", Map.of("to", "PREPARING")).andExpect(status().isOk());   // recall
+    post(kitchen, "/api/v1/order-items/" + second + "/kitchen-status", Map.of("to", "READY")).andExpect(status().isOk());
+    assertNotEquals("DONE", body(get(kitchen, board).andReturn()).at("/stations/0/cards/0/level").asText(), "a line is still being prepared");
+
+    post(kitchen, "/api/v1/kots/" + kot + "/bump", Map.of()).andExpect(status().isOk()).andExpect(jsonPath("$.items").value(2));
+    var after = body(get(kitchen, board).andReturn()).at("/stations/0/cards/0");
+    assertEquals("DONE", after.get("level").asText());
+    post(kitchen, "/api/v1/kots/" + kot + "/bump", Map.of()).andExpect(status().isOk());
+    post(kitchen, "/api/v1/kots/" + kot + "/bump", Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOTHING_TO_BUMP"));
+    post(cashier, "/api/v1/kots/" + kot + "/bump", Map.of()).andExpect(status().isForbidden());
+    post(kitchen, "/api/v1/kots/" + UUID.randomUUID() + "/bump", Map.of()).andExpect(status().isNotFound());
+    assertEquals(6, jdbc.queryForObject("select count(*) from audit_logs where tenant_id = ? and action in ('KITCHEN_STATUS','KOT_BUMPED')", Integer.class, owner.tenant()), "four line moves and two bumps are audited");
+  }
+
   long outletVersion(Acct a) throws Exception { return body(get(a, "/api/v1/outlets/" + a.outlet()).andExpect(status().isOk()).andReturn()).get("version").asLong(); }
 
   @Test void legalFieldsAreValidatedAndSnapshottedOnTheBill() throws Exception {

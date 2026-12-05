@@ -17,7 +17,7 @@ public final class OrderDtos {
 
   public record ModifierView(String name, String price) {}
   public record ItemView(UUID id, UUID menuItemId, UUID variantId, String name, String quantity, String unitPrice, String lineTotal, String notes, String status, UUID kotId, Integer kotNo,
-      UUID stationId, List<ModifierView> modifiers) {}
+      UUID stationId, List<ModifierView> modifiers, String kitchenStatus) {}
   public record KotView(UUID id, int kotNo, UUID stationId, String stationName, String status, Instant createdAt, List<UUID> itemIds) {}
   public record OrderSummary(UUID id, UUID outletId, int orderNo, LocalDate businessDate, String orderType, UUID tableId, String tableName, String status, Integer guestCount, String subtotal, int itemCount, Instant createdAt) {}
   public record OrderDetail(OrderSummary order, String notes, long version, List<ItemView> items, List<KotView> kots) {}

@@ -81,7 +81,7 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
           {boss && <button className={page === 'activity' ? 'on' : ''} onClick={() => setPage('activity')}>Activity</button>}
         </nav>
         {page === 'pos' && sells && <PosPage role={session.user.role} restaurant="" />}
-        {page === 'kitchen' && sees && <KitchenPage />}
+        {page === 'kitchen' && sees && <KitchenPage canAct={['OWNER', 'MANAGER', 'KITCHEN'].includes(session.user.role)} />}
         {page === 'menu' && <MenuPage session={session} />}
         {page === 'tools' && boss && <MenuTools />}
         {page === 'setup' && boss && <SetupPage />}

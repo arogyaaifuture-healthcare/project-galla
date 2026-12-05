@@ -575,7 +575,7 @@ class BillingApiTest extends TenantApiBase {
   }
 
   private org.springframework.test.web.servlet.ResultActions agentCall(String token, String url, Object body) throws Exception {
-    var rq = MockMvcRequestBuilders.post(url).contentType("application/json").content(om.writeValueAsString(body == null ? Map.of() : body));
+    var rq = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(url).contentType("application/json").content(om.writeValueAsString(body == null ? Map.of() : body));
     if (token != null) rq = rq.header("X-Agent-Token", token);
     return mvc.perform(rq);
   }

@@ -71,7 +71,10 @@ await expectText(owner, 'Free trial: 30 days left'); step('after approval the re
 // 2. menu
 await shellNavButton(owner, 'Main', 'Menu').click()
 await owner.getByLabel('Category name').fill('Starters'); await owner.getByRole('button', { name: 'Add category' }).click()
-await owner.getByRole('button', { name: /^Starters \d+$/ }).waitFor()
+const startersCategory = owner.getByRole('button', { name: /^Starters \d+$/ })
+await startersCategory.waitFor({ state: 'visible' }); await startersCategory.click()
+await owner.getByRole('heading', { name: 'Starters', exact: true }).waitFor({ state: 'visible' })
+await owner.getByLabel('Category', { exact: true }).selectOption({ label: 'Starters' })
 await owner.getByLabel('Item name').fill('Paneer Tikka'); await owner.getByLabel('Price').fill('120.50'); await owner.getByRole('button', { name: 'Add item' }).click()
 await expectText(owner, '₹120.50'); await owner.screenshot({ path: 'shots/1-menu.png' }); step('menu category and item added')
 

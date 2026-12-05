@@ -561,6 +561,24 @@
         },
         "type" : "object"
       },
+      "CashierPayment" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "cashier" : {
+            "type" : "string"
+          },
+          "method" : {
+            "type" : "string"
+          },
+          "payments" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "CategoryIn" : {
         "properties" : {
           "name" : {
@@ -7699,6 +7717,50 @@
           }
         },
         "tags" : [ "public-config-controller" ]
+      }
+    },
+    "/api/v1/reports/cashier-payments" : {
+      "get" : {
+        "operationId" : "cashierPayments",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CashierPayment"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reports-controller" ]
       }
     },
     "/api/v1/reports/daily-sales" : {

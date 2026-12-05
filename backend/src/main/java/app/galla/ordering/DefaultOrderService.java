@@ -23,8 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 /** Order lifecycle (plan 5.1), KOT creation (5.2), table status (5.10) and transfer/merge (5.11). */
 @Service
 class DefaultOrderService implements OrderService {
-  private final OrderRepository repo; private final OverrideService override; private final AuditLog audit; private final Clock clock; private final app.galla.reporting.DayCloseGuard dayClose;
-  DefaultOrderService(OrderRepository repo, OverrideService override, AuditLog audit, Clock clock, app.galla.reporting.DayCloseGuard dayClose) { this.repo = repo; this.override = override; this.audit = audit; this.clock = clock; this.dayClose = dayClose; }
+  private final OrderRepository repo; private final OverrideService override; private final AuditLog audit; private final Clock clock; private final app.galla.reporting.DayCloseGuard dayClose; private final org.springframework.context.ApplicationEventPublisher events;
+  DefaultOrderService(OrderRepository repo, OverrideService override, AuditLog audit, Clock clock, app.galla.reporting.DayCloseGuard dayClose, org.springframework.context.ApplicationEventPublisher events) { this.events = events; this.repo = repo; this.override = override; this.audit = audit; this.clock = clock; this.dayClose = dayClose; }
 
   private void log(UUID t, UUID u, String action, UUID id, Map<String, Object> data) { audit.record(AuditEvent.tenantUser(t, u, action, "order", id, data)); }
   private static ApiException unprocessable(String code, String msg) { return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, code, msg); }
@@ -126,12 +126,14 @@ class DefaultOrderService implements OrderService {
     if (drafts.isEmpty()) throw ApiException.conflict("NO_DRAFT_ITEMS", "There is nothing new to send to the kitchen");
     var byStation = new LinkedHashMap<UUID, List<UUID>>();
     for (var d : drafts) byStation.computeIfAbsent(d.stationId(), k -> new ArrayList<>()).add(d.id());
-    var numbers = new ArrayList<Integer>();
+    var numbers = new ArrayList<Integer>(); var kotIds = new ArrayList<UUID>();
     for (var e : byStation.entrySet()) {
       int no = repo.nextKotNo(o.outletId(), o.businessDate());
-      repo.assignKot(t, e.getValue(), repo.insertKot(t, o.outletId(), order, no, o.businessDate(), e.getKey(), user));
-      numbers.add(no);
+      var kot = repo.insertKot(t, o.outletId(), order, no, o.businessDate(), e.getKey(), user);
+      repo.assignKot(t, e.getValue(), kot);
+      kotIds.add(kot); numbers.add(no);
     }
+    events.publishEvent(new KotsSent(t, user, List.copyOf(kotIds)));
     log(t, user, "KOT_SENT", order, Map.of("kots", numbers.toString(), "lines", drafts.size()));
     return detail(t, order);
   }

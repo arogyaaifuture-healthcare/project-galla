@@ -1,23 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { api, ApiError } from '../lib/api'
 import { sendToPrinter } from '../lib/printing'
-
-type Status = 'NEW' | 'PREPARING' | 'READY' | 'SERVED'
-type Item = { id: string; name: string; quantity: string; notes?: string | null; modifiers: string[]; status: Status }
-type Card = { kotId: string; kotNo: number; orderNo: number; orderType: string; tableName?: string | null; ageMinutes: number; level: 'NORMAL' | 'WARN' | 'LATE' | 'DONE'; items: Item[] }
-type Station = { id?: string | null; name: string; warnMinutes: number; lateMinutes: number; cards: Card[] }
-type Board = { serverTime: string; stations: Station[] }
+import ExpoView from './kitchen/ExpoView'
+import { arrange, BACK, expoOrders, isDone, levelIcon, levelText, NEXT, recallTargets, statusText, toMake, where, type Board, type Card, type ExpoOrder, type Item, type Status } from './kitchen/model'
+import { chime, enableSound, soundRunning } from './kitchen/sound'
+import './kitchen.css'
 
 const REFRESH_MS = 5000
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Could not load the kitchen board.')
-const where = (c: Card) => (c.orderType === 'DINE_IN' ? `Table ${c.tableName ?? '?'}` : c.orderType === 'TAKEAWAY' ? 'Takeaway' : 'Delivery')
-const levelText = { NORMAL: '', WARN: ' · getting late', LATE: ' · late', DONE: ' · ready' } as const
-/** The next step for a line, and the quick path for a NEW line (plan 25.13: forward by one, NEW straight to READY, back by one). */
-const NEXT: Record<Status, { to: Status; label: string } | null> = { NEW: { to: 'PREPARING', label: 'Start' }, PREPARING: { to: 'READY', label: 'Ready' }, READY: { to: 'SERVED', label: 'Served' }, SERVED: null }
-const BACK: Record<Status, Status | null> = { NEW: null, PREPARING: 'NEW', READY: 'PREPARING', SERVED: 'READY' }
-const statusText: Record<Status, string> = { NEW: 'New', PREPARING: 'Preparing', READY: 'Ready', SERVED: 'Served' }
+const TYPES = [['ALL', 'All orders'], ['DINE_IN', 'Dine-in'], ['TAKEAWAY', 'Takeaway'], ['DELIVERY', 'Delivery']] as const
+const pref = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d } catch { return d } }
+const setPref = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* private mode */ } }
 
-/** Plan S8: what the kitchen has to cook, by station. Read-only; refreshes itself every few seconds. */
+/** Plan S8 / S24: what the kitchen has to cook, by station. Item statuses, bump, recall, expo, filters, keys and sounds; refreshes itself every few seconds. */
 export default function KitchenPage({ canAct = false }: { canAct?: boolean }) {
   const [outlet, setOutlet] = useState<string | null>(null)
   const [board, setBoard] = useState<Board | null>(null)
@@ -25,10 +20,18 @@ export default function KitchenPage({ canAct = false }: { canAct?: boolean }) {
   const [updated, setUpdated] = useState<Date | null>(null)
   const [printNote, setPrintNote] = useState<string | null>(null)
   const alive = useRef(true)
+  const [view, setView] = useState<'tickets' | 'expo'>('tickets')
+  const [picked, setPicked] = useState<string[]>(() => { try { return JSON.parse(pref('galla_kds_stations', '[]')) as string[] } catch { return [] } })
+  const [type, setType] = useState<string>(() => pref('galla_kds_type', 'ALL'))
+  const [soundOn, setSoundOn] = useState(() => pref('galla_kds_sound', '1') === '1')
+  const [audioOk, setAudioOk] = useState(false)
+  const [selected, setSelected] = useState<string | null>(null)
   async function move(call: () => Promise<unknown>) {
     setError(null)
     try { await call(); if (outlet) await load(outlet) } catch (e) { setError(msg(e)); if (outlet) await load(outlet) }
   }
+  const recallCard = (c: Card) => move(async () => { for (const i of recallTargets(c)) await api(`/order-items/${i.id}/kitchen-status`, { method: 'POST', body: JSON.stringify({ to: BACK[i.status] }) }) })
+  const serveAll = (o: ExpoOrder) => move(async () => { for (const t of o.tickets) for (const i of t.items) if (i.status === 'READY') await api(`/order-items/${i.id}/kitchen-status`, { method: 'POST', body: JSON.stringify({ to: 'SERVED' }) }) })
   const setItem = (i: Item, to: Status) => move(() => api(`/order-items/${i.id}/kitchen-status`, { method: 'POST', body: JSON.stringify({ to }) }))
   const bump = (c: Card) => move(() => api(`/kots/${c.kotId}/bump`, { method: 'POST', body: '{}' }))
   async function printKot(id: string) { setPrintNote(null); try { setPrintNote(await sendToPrinter('kots', id, { duplicate: true })) } catch (e) { setError(msg(e)) } }
@@ -46,24 +49,98 @@ export default function KitchenPage({ canAct = false }: { canAct?: boolean }) {
     return () => clearInterval(t)
   }, [outlet, load])
 
+  const shown = useMemo(() => (board?.stations ?? [])
+    .filter((st) => picked.length === 0 || picked.includes(st.id ?? 'none'))
+    .map((st) => ({ ...st, cards: arrange(st.cards.filter((c) => type === 'ALL' || c.orderType === type)) })), [board, picked, type])
+  const stations = shown
+  const flat = useMemo(() => shown.flatMap((st) => st.cards), [shown])
+  const tally = useMemo(() => { const t = { NEW: 0, PREPARING: 0, READY: 0, SERVED: 0 }; for (const c of flat) for (const i of c.items) t[i.status]++; return t }, [flat])
+  const make = useMemo(() => toMake(flat), [flat])
+  const expo = useMemo(() => expoOrders(shown), [shown])
+  const toggleStation = (id: string) => setPicked((p) => { const n = p.includes(id) ? p.filter((x) => x !== id) : [...p, id]; setPref('galla_kds_stations', JSON.stringify(n)); return n })
+  const pickType = (t: string) => { setType(t); setPref('galla_kds_type', t) }
+  const toggleSound = () => { if (!soundOn) { setAudioOk(enableSound()); setSoundOn(true); setPref('galla_kds_sound', '1') } else { setSoundOn(false); setPref('galla_kds_sound', '0') } }
+
+  // Chime when a new ticket arrives and a different tone when one turns late. The first load never chimes.
+  const seen = useRef<Map<string, string> | null>(null)
+  useEffect(() => {
+    if (!board) return
+    const now = new Map<string, string>(); for (const st of board.stations) for (const c of st.cards) now.set(c.kotId, c.level)
+    const before = seen.current; seen.current = now
+    if (!before || !soundOn) return
+    let fresh = false, late = false
+    now.forEach((lvl, id) => { if (!before.has(id)) fresh = true; else if (lvl === 'LATE' && before.get(id) !== 'LATE') late = true })
+    if (late) chime('late'); else if (fresh) chime('new')
+  }, [board, soundOn])
+  // Keys: arrows select a ticket, B or Space bumps it, R recalls it. Ignored while typing or pressing a button.
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null
+      if (t && (['INPUT', 'SELECT', 'TEXTAREA'].includes(t.tagName) || t.isContentEditable)) return
+      const idx = flat.findIndex((c) => c.kotId === selected)
+      if (['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft'].includes(e.key)) {
+        if (flat.length === 0) return; e.preventDefault()
+        const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1
+        setSelected(flat[idx < 0 ? 0 : (idx + step + flat.length) % flat.length].kotId); return
+      }
+      if (!canAct || idx < 0 || (t && t.tagName === 'BUTTON')) return
+      const c = flat[idx]
+      if ((e.key === 'b' || e.key === 'B' || e.key === ' ') && c.items.some((i) => i.status !== 'SERVED')) { e.preventDefault(); void bump(c) }
+      else if ((e.key === 'r' || e.key === 'R') && recallTargets(c).length) { e.preventDefault(); void recallCard(c) }
+    }
+    window.addEventListener('keydown', on); return () => window.removeEventListener('keydown', on)
+  })
+  // Slide tickets to their new place when the order of the list changes (FLIP). Skipped when the browser can't animate or the person asked for less motion.
+  const els = useRef(new Map<string, HTMLElement>()); const spots = useRef(new Map<string, number>())
+  useLayoutEffect(() => {
+    const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    els.current.forEach((el, id) => {
+      const top = el.offsetTop; const was = spots.current.get(id)
+      if (was !== undefined && was !== top && !calm && typeof el.animate === 'function') el.animate([{ transform: `translateY(${was - top}px)` }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' })
+      spots.current.set(id, top)
+    })
+  })
+
+  const needTap = soundOn && !audioOk && !soundRunning()
   return (
-    <section className="panel stack kitchen-board" aria-label="Kitchen"><h2 className="kitchen-title">Kitchen</h2>
+    <section className="panel stack kitchen-board" aria-label="Kitchen">
+      <header className="kb-head">
+        <span className="kb-hat" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round"><path d="M14 22a7 7 0 0 1 2.5-13.4A8.5 8.5 0 0 1 24 4a8.5 8.5 0 0 1 7.5 4.6A7 7 0 0 1 34 22v14H14z" /><path d="M14 30h20" /></svg></span>
+        <div><h2 className="kitchen-title">Kitchen</h2><p className="muted">Oldest order first. Finished orders drop to the bottom.</p></div>
+        <ul className="kb-stats" aria-label="Kitchen summary"><li className="new"><strong>{tally.NEW}</strong>Waiting</li><li className="prep"><strong>{tally.PREPARING}</strong>Cooking</li><li className="ready"><strong>{tally.READY}</strong>To serve</li></ul>
+      </header>
+      <div className="kb-bar">
+        <div className="kb-tabs" role="group" aria-label="View"><button aria-pressed={view === 'tickets'} className={view === 'tickets' ? 'on' : ''} onClick={() => setView('tickets')}>Tickets</button><button aria-pressed={view === 'expo'} className={view === 'expo' ? 'on' : ''} onClick={() => setView('expo')}>Expo</button></div>
+        <div className="kb-chips" role="group" aria-label="Order type">{TYPES.map(([k, l]) => <button key={k} aria-pressed={type === k} className={type === k ? 'on' : ''} onClick={() => pickType(k)}>{l}</button>)}</div>
+        <button className={'kb-sound' + (soundOn ? ' on' : '')} aria-pressed={soundOn} onClick={toggleSound}>{soundOn ? '🔔 Sound on' : '🔕 Sound off'}</button>
+        {needTap && <button className="kb-sound tap" onClick={() => setAudioOk(enableSound())}>Tap to enable sound</button>}
+      </div>
+      {board && board.stations.length > 1 && (
+        <div className="kb-chips" role="group" aria-label="Stations">
+          <button aria-pressed={picked.length === 0} className={picked.length === 0 ? 'on' : ''} onClick={() => { setPicked([]); setPref('galla_kds_stations', '[]') }}>All stations</button>
+          {board.stations.map((st) => { const id = st.id ?? 'none'; const on = picked.includes(id); return <button key={id} aria-pressed={on} className={on ? 'on' : ''} onClick={() => toggleStation(id)}>{st.name}</button> })}</div>)}
       {error && <div role="alert" className="alert">{error}{board ? ' Showing the last update.' : ''}</div>}
       {!board && !error && <p role="status" className="kitchen-loading">Loading kitchen tickets…</p>}
       {board && board.stations.length === 0 && <p className="muted">Nothing to cook right now. New orders appear here as soon as they are sent to the kitchen.</p>}
-      {board && board.stations.length > 0 && (
-        <div className="kitchen-cols">{board.stations.map((s) => (
+      {board && board.stations.length > 0 && view === 'tickets' && make.length > 0 && (
+        <details className="kb-make" open><summary>To make now <span>{make.reduce((n, m) => n + m.qty, 0)} items</span></summary>
+          <ul>{make.map((m) => <li key={m.name}><strong>{m.qty} ×</strong> {m.name}</li>)}</ul></details>)}
+      {board && board.stations.length > 0 && view === 'expo' && <ExpoView orders={expo} canAct={canAct} onServeAll={(o) => void serveAll(o)} />}
+      {board && board.stations.length > 0 && view === 'tickets' && (
+        <div className="kitchen-cols">{stations.map((s) => (
           <section key={s.id ?? 'none'} className="kitchen-col" aria-label={`Station ${s.name}`}>
             <header className="kitchen-station-head">
               <h3>{s.name}</h3>
               <span className="kitchen-count">{s.cards.length} ticket{s.cards.length === 1 ? '' : 's'}</span>
             </header>
             {s.cards.length === 0 && <p className="kitchen-empty muted">No tickets waiting at this station.</p>}
-            {s.cards.map((c) => (
-              <article key={c.kotId} className={'kot-card ' + c.level.toLowerCase()} aria-label={`KOT ${c.kotNo}`}>
+            {s.cards.map((c, n) => (
+              <Fragment key={c.kotId}>
+              {isDone(c) && (n === 0 || !isDone(s.cards[n - 1])) && <div className="kitchen-divider" role="separator"><span>Ready · completed</span></div>}
+              <article ref={(el) => { if (el) els.current.set(c.kotId, el); else els.current.delete(c.kotId) }} className={'kot-card ' + (isDone(c) ? 'done' : c.level.toLowerCase()) + (isDone(c) ? ' finished' : '') + (selected === c.kotId ? ' selected' : '')} aria-label={`KOT ${c.kotNo}`} data-selected={selected === c.kotId} onClick={() => setSelected(c.kotId)}>
                 <header className="kot-header">
                   <strong className="kot-title">KOT #{c.kotNo} · {where(c)}</strong>
-                  <span className={`kot-age ${c.level.toLowerCase()}`}>{c.ageMinutes} min{levelText[c.level]}</span>
+                  <span className={`kot-age ${isDone(c) ? 'done' : c.level.toLowerCase()}`}><span aria-hidden="true">{levelIcon[isDone(c) ? 'DONE' : c.level]} </span>{isDone(c) || c.level === 'DONE' ? 'Done' : `${c.ageMinutes} min${levelText[c.level]}`}</span>
                 </header>
                 <div className="kot-meta">
                   <span className="kot-order">Order <strong>#{c.orderNo}</strong></span>
@@ -82,9 +159,13 @@ export default function KitchenPage({ canAct = false }: { canAct?: boolean }) {
                       {canAct && BACK[i.status] && <button className="link recall-action" onClick={() => void setItem(i, BACK[i.status]!)} aria-label={`Recall ${i.name}`}>Recall</button>}
                     </div>
                   </li>))}</ul>
-                {canAct && c.items.some((i) => i.status !== 'SERVED') && <button className="btn primary bump-ticket" onClick={() => void bump(c)}>Bump ticket</button>}
-              </article>))}
+                <div className="kot-foot">
+                  {canAct && c.items.some((i) => i.status !== 'SERVED') && <button className="btn primary bump-ticket" onClick={() => void bump(c)}>Bump ticket</button>}
+                  {canAct && recallTargets(c).length > 0 && <button className="btn recall-ticket" onClick={() => void recallCard(c)}>Recall ticket</button>}
+                </div>
+              </article></Fragment>))}
           </section>))}</div>)}
+      {board && board.stations.length > 0 && view === 'tickets' && canAct && <p className="muted kb-keys">Keys: arrows select a ticket · B or Space bumps it · R recalls it</p>}
       {printNote && <p role="status" className="muted">{printNote}</p>}
       {updated && <p className="muted">Updated {updated.toLocaleTimeString()} · refreshes every {REFRESH_MS / 1000} seconds</p>}
     </section>)

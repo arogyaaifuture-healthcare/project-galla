@@ -16,14 +16,18 @@ Every acceptance item in `TECHNICAL_PLAN.md` for Phase 0 and Phase 1 has a passi
 - Landing page marks not-yet-built features (offline, WhatsApp, inventory, reports) as "Soon".
 - Phase 2 is delivered in slices, one PR each, never touching workflow/deploy files.
 
-## Phase 2 (plan section "Phase 2 — Printing, UPI, reports, day close")
-Order of the plan's task list, with status:
-1. `PrintDocument` + HTML renderer + ESC/POS encoder (golden tests) — not started
-2. printers/agents settings, print agent app, KOT auto-print — not started (needs real hardware to accept)
-3. payment accounts (own UPI ID / QR upload) + UPI manual QR — partly there (platform QR for subscriptions); restaurant guest UPI returns `UPI_NOT_ENABLED`
-4. reports (daily, items, payments, discounts, voids, hourly, CSV) — **next**
-5. day close wizard + `day_closings` + reopen — after reports
-6. notification outbox + EOD email — outbox exists; EOD email after day close
-7. kitchen view S8 — not started
-8. Stream D: legal & invoice fields, HSN, `inrGroup`, `en`/`hi` — not started
-Also in the plan but outside Phase 2: Phase 1B (everyday billing, BX01–BX91, E2E 34–44), 2R registers, 2O offline, 2W WhatsApp.
+## Phase 2 — done in code and tests
+Printing (renderer, ESC/POS, print agent, KOT auto-print), restaurant UPI ID with dynamic QR, reports + CSV, day close + reopen, end-of-day email, kitchen board, legal/invoice fields (HSN, Indian grouping, en/hi), orders history, cashier collections report, E2E 8/11/22.
+Not built on purpose: QR image upload (UPI ID with generated QR chosen instead); live push to screens (SSE) — screens poll.
+Needs a person: real printer with the print agent, real UPI scan, SMTP/WhatsApp, live site.
+
+## Phase 1B (everyday billing, plan 25.25 order) — one PR per slice
+Done: kitchen item statuses/bump/recall (#37); billing switches, reason lists, OPEN_ITEM permission (#40); ready-made starter menus (#41, extra, requested).
+In progress: price rules (5). Resolver + tests are in; still to do: rule CRUD endpoints, apply on line add (snapshot price_source/price_rule_id/list_unit_price), `/catalog/pos` carries rules, rules screen, chips on lines.
+Still to do, in order: combos, packaging line, open items, coupons, NC bills, tips, shifts and cash movements, credit ledger / ON_ACCOUNT, credit notes, kitchen expo view, barcode, customer display, central menu publish, reports/EOD keys, screens S18–S26, E2E 34–44.
+Acceptance: BX01–BX91 as Java tests, V013's DB cases, E2E 34–44.
+Also asked for, not yet planned: breakfast/lunch/dinner menus shown by time of day; owner to confirm starter-menu prices.
+Outside Phase 1B: 2R registers, 2O offline, 2W WhatsApp.
+
+## Screen redesign
+POS order screen restyled to the supplied design (soft green, rounded cards, category rail, order panel). Other screens keep the current look until asked.

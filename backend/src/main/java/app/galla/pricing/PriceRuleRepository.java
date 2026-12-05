@@ -1,0 +1,24 @@
+package app.galla.pricing;
+import app.galla.pricing.PriceResolver.Rule;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Port for time-based price rules. Tenant-scoped. */
+public interface PriceRuleRepository {
+  /** A rule row with the name of what it points at; {@code rule.id} is null before it is saved. */
+  record Stored(Rule rule, boolean active, String targetName) {}
+  Optional<String> outletTimezone(UUID tenant, UUID outlet);
+  Optional<UUID> ruleOutlet(UUID tenant, UUID rule);
+  boolean itemInOutlet(UUID tenant, UUID outlet, UUID item);
+  boolean itemHasSizes(UUID tenant, UUID item);
+  boolean variantInOutlet(UUID tenant, UUID outlet, UUID variant);
+  boolean categoryInOutlet(UUID tenant, UUID outlet, UUID category);
+  List<Stored> rules(UUID tenant, UUID outlet);
+  Optional<Stored> rule(UUID tenant, UUID id);
+  UUID insert(UUID tenant, UUID outlet, Rule rule, boolean active);
+  void update(UUID tenant, UUID id, Rule rule, boolean active);
+  void delete(UUID tenant, UUID id);
+  /** The order screen's menu snapshot changes with the rules, so its version moves in the same transaction. */
+  void bumpMenuVersion(UUID tenant, UUID outlet);
+}

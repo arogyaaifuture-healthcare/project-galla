@@ -387,3 +387,37 @@
   }
   .manager-menu-quick h3 { grid-column: auto; }
 }
+
+/* Every screen: let grids and panels shrink to the window instead of pushing the page wider. */
+.sh-content>*,.sh-content .panel{min-width:0;max-width:100%}
+.sh-content .stack{grid-template-columns:minmax(0,1fr)}
+.sh-content img,.sh-content svg,.sh-content video{max-width:100%}
+.sh-content input,.sh-content select,.sh-content textarea{max-width:100%;min-width:0}
+.sh-content .tbl{display:block;overflow-x:auto;max-width:100%}
+.orders-filters{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+
+/* Phones and small tablets: the whole page scrolls (no cramped inner scroll area), the sidebar shrinks to a logo bar because the pill rows already list every page. */
+@media (max-width:900px) {
+  .shell { display: block; height: auto; min-height: 100dvh; overflow: visible; padding: 8px 8px 14px; }
+  .sh-side { display: flex; align-items: center; height: auto; padding: 8px 14px; margin-bottom: 8px; border-radius: 18px; overflow: visible; }
+  .sh-side .sh-nav, .sh-side .sh-chef { display: none; }
+  .sh-logo { display: flex; align-items: center; gap: 10px; margin: 0; }
+  .sh-logo .sh-brand-mark { width: 34px; height: 34px; }
+  .sh-main { height: auto; display: grid; grid-template-rows: none; align-content: start; }
+  .sh-main::after, .sh-rest::before { display: none; }
+  .sh-content { overflow: visible; min-height: 60vh; }
+  .sh-pills { scrollbar-width: none; margin-inline: -8px; padding-inline: 8px; }
+  .sh-pills::-webkit-scrollbar { display: none; }
+  .sh-foot { gap: 6px 16px; padding: 8px 14px; font-size: .82rem; border-radius: 18px; }
+  .sh-foot em { display: none; }
+  .sh-top { gap: 8px; }
+}
+@media (max-width:420px) {
+  .sh-top .sh-rest { min-width: 0; flex: 1 1 0; }
+  .sh-profile-pop { right: -4px; }
+}
+
+/* Summary cards (Reports, Day close): they had no styling, so labels and numbers ran together. */
+.sh-content .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.sh-content .card { display: grid; gap: 4px; padding: 14px 16px; border-radius: 18px; background: linear-gradient(180deg,#fff,#fff4ea); box-shadow: 0 6px 16px #9a552020, inset 0 -3px 0 #f1dccb; }
+.sh-content .card strong { font-size: 1.4rem; color: #2b2521; overflow-wrap: anywhere; }

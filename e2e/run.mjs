@@ -39,6 +39,10 @@ const platformCodeLogin = async (page) => {
 }
 const expectText = async (page, text, t = 15000) => page.waitForFunction((needle) => document.body.innerText.includes(needle), text, { timeout: t })
 const shellNavButton = (page, nav, name) => page.getByRole('navigation', { name: nav }).getByRole('button', { name, exact: true })
+const restaurantSignOut = async (page) => {
+  await page.getByRole('button', { name: 'Profile and account information' }).click()
+  await page.getByRole('button', { name: 'Sign out' }).click()
+}
 
 const owner = await browser.newPage({ viewport: { width: 1100, height: 800 } }); watch(owner, 'restaurant')
 const admin = await (await browser.newContext({ viewport: { width: 1100, height: 800 } })).newPage(); watch(admin, 'platform')
@@ -83,7 +87,7 @@ step('super admin sets UPI id and prices')
 
 // 5. trial ends -> restaurant is locked until it pays
 sql(`update subscriptions set trial_ends_at = now() - interval '10 days' where tenant_id = (select tenant_id from users where email='${email}')`)
-await owner.getByRole('button', { name: 'Sign out' }).click()
+await restaurantSignOut(owner)
 await owner.getByLabel('Email').fill(email); await owner.getByLabel('Password', { exact: true }).fill(PW); await owner.getByRole('button', { name: 'Sign in', exact: true }).click()
 await expectText(owner, 'Subscription ended'); step('after the trial the restaurant is locked')
 
@@ -100,7 +104,7 @@ await expectText(admin, 'Spice Hub'); await admin.screenshot({ path: 'shots/3-ad
 await admin.getByRole('button', { name: 'Confirm' }).click(); await expectText(admin, 'No payments waiting.'); step('super admin confirms the payment')
 
 // 8. access is back
-await owner.getByRole('button', { name: 'Sign out' }).click()
+await restaurantSignOut(owner)
 await owner.getByLabel('Email').fill(email); await owner.getByLabel('Password', { exact: true }).fill(PW); await owner.getByRole('button', { name: 'Sign in', exact: true }).click()
 await shellNavButton(owner, 'Main', 'Menu').click()
 await expectText(owner, 'Paneer Tikka'); step('access restored after payment')

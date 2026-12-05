@@ -2020,6 +2020,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/starter-menus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_5"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/starter-menus/{key}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stations": {
         parameters: {
             query?: never;
@@ -2397,6 +2429,15 @@ export interface components {
             online?: boolean;
             /** Format: uuid */
             outletId?: string;
+        };
+        ApplyResult: {
+            /** Format: int32 */
+            categoriesCreated?: number;
+            /** Format: int32 */
+            itemsCreated?: number;
+            /** Format: int32 */
+            itemsSkipped?: number;
+            key?: string;
         };
         ApproveBody: {
             note?: string;
@@ -3488,6 +3529,17 @@ export interface components {
             id?: string;
             name?: string;
             totalRatePercent?: string;
+        };
+        TemplateView: {
+            /** Format: int32 */
+            categories?: number;
+            categoryNames?: string[];
+            description?: string;
+            /** Format: int32 */
+            items?: number;
+            key?: string;
+            note?: string;
+            title?: string;
         };
         TenantGrant: {
             /** Format: date-time */
@@ -7104,6 +7156,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
+                };
+            };
+        };
+    };
+    list_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TemplateView"][];
+                };
+            };
+        };
+    };
+    apply: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApplyResult"];
                 };
             };
         };

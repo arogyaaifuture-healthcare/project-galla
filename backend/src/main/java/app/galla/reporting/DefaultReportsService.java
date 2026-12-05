@@ -48,6 +48,7 @@ class DefaultReportsService implements ReportsService {
   @Override public List<ItemSale> items(UUID t, UUID outlet, String from, String to) { var r = range(clockOf(t, outlet), from, to); return repo.items(t, outlet, r[0], r[1], 1000); }
   @Override public List<MethodAmount> paymentModes(UUID t, UUID outlet, String from, String to) { var r = range(clockOf(t, outlet), from, to); return repo.byMethod(t, outlet, r[0], r[1]); }
   @Override public List<DiscountRow> discounts(UUID t, UUID outlet, String from, String to) { var r = range(clockOf(t, outlet), from, to); return repo.discounts(t, outlet, r[0], r[1]); }
+  @Override public List<CashierPayment> cashierPayments(UUID t, UUID outlet, String from, String to) { var r = range(clockOf(t, outlet), from, to); return repo.byCashier(t, outlet, r[0], r[1]); }
   @Override public List<OrderRow> orders(UUID t, UUID outlet, String from, String to, String status, String type) {
     if (status != null && !status.isBlank() && !java.util.Set.of("OPEN", "BILLED", "PAID", "CANCELLED").contains(status)) throw bad("BAD_STATUS", "Unknown order status");
     if (type != null && !type.isBlank() && !java.util.Set.of("DINE_IN", "TAKEAWAY", "DELIVERY").contains(type)) throw bad("BAD_TYPE", "Unknown order type");
@@ -62,6 +63,7 @@ class DefaultReportsService implements ReportsService {
     switch (report) {
       case "item-sales" -> { rows.add(List.of("Item", "Quantity", "Amount")); items(t, outlet, from, to).forEach(x -> rows.add(List.of(text(x.name()), x.quantity(), x.amount()))); }
       case "payment-modes" -> { rows.add(List.of("Method", "Amount")); paymentModes(t, outlet, from, to).forEach(x -> rows.add(List.of(x.method(), x.amount()))); }
+      case "cashier-payments" -> { rows.add(List.of("Cashier", "Method", "Payments", "Amount")); cashierPayments(t, outlet, from, to).forEach(x -> rows.add(List.of(text(x.cashier()), x.method(), String.valueOf(x.payments()), x.amount()))); }
       case "discounts" -> { rows.add(List.of("Date", "Bill", "Type", "Value", "Discount", "Reason")); discounts(t, outlet, from, to).forEach(x -> rows.add(List.of(x.date(), text(x.billNumber()), nz(x.type()), nz(x.value()), x.amount(), text(x.reason())))); }
       case "voids" -> { rows.add(List.of("Date", "Bill", "Amount", "Reason", "Voided at")); voids(t, outlet, from, to).forEach(x -> rows.add(List.of(x.date(), text(x.billNumber()), x.amount(), text(x.reason()), nz(x.voidedAt())))); }
       case "hourly" -> { rows.add(List.of("Hour", "Bills", "Amount")); hourly(t, outlet, date).forEach(x -> rows.add(List.of(String.valueOf(x.hour()), String.valueOf(x.bills()), x.amount()))); }

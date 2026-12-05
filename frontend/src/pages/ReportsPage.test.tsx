@@ -13,9 +13,16 @@ const daily = {
 }
 
 describe('ReportsPage', () => {
+  it('shows collections per cashier with a total', async () => {
+    vi.spyOn(lib, 'api').mockImplementation((p: string) => Promise.resolve(
+      p === '/outlets' ? [{ id: 'o1' }] : p.startsWith('/reports/cashier-payments') ? [{ cashier: 'Asha', method: 'CASH', payments: 2, amount: '200.00' }, { cashier: 'Asha', method: 'UPI', payments: 1, amount: '131.00' }, { cashier: 'Ravi', method: 'CARD', payments: 1, amount: '50.00' }] : p.startsWith('/reports/hourly') ? [] : daily) as never)
+    render(<ReportsPage />)
+    expect(await screen.findByText('Asha total')).toBeInTheDocument()
+    expect(screen.getByText('Asha total').closest('tr')).toHaveTextContent('₹331.00'); expect(screen.getByText('Ravi total').closest('tr')).toHaveTextContent('₹50.00')
+  })
   it('shows the day summary, items and hourly sales', async () => {
     vi.spyOn(lib, 'api').mockImplementation((p: string) => Promise.resolve(
-      p === '/outlets' ? [{ id: 'o1' }] : p.startsWith('/reports/hourly') ? [{ hour: 13, bills: 2, amount: '331.00' }] : daily) as never)
+      p === '/outlets' ? [{ id: 'o1' }] : p.startsWith('/reports/cashier-payments') ? [{ cashier: 'Asha', method: 'CASH', payments: 2, amount: '200.00' }, { cashier: 'Asha', method: 'UPI', payments: 1, amount: '131.00' }] : p.startsWith('/reports/hourly') ? [{ hour: 13, bills: 2, amount: '331.00' }] : daily) as never)
     render(<ReportsPage />)
     expect(await screen.findByText('Item A')).toBeInTheDocument()
     expect(screen.getByText('Card')).toBeInTheDocument()

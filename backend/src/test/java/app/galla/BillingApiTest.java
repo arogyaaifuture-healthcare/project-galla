@@ -633,4 +633,19 @@ class BillingApiTest extends TenantApiBase {
     patch(a, "/api/v1/print-agents/" + agentId, Map.of("active", false)).andExpect(status().isOk()).andExpect(jsonPath("$.active").value(false));
     agentCall(token, "/api/v1/agent/poll", null).andExpect(status().isUnauthorized());
   }
+
+  @Test void cashierPaymentsReportSplitsCollectionsByWhoTookThemAndMethod() throws Exception {
+    var f = fixture(); var a = f.a(); var cashier = staff(a, "CASHIER");
+    var b1 = body(post(a, "/api/v1/orders/" + v1Order(f) + "/bills", Map.of()).andExpect(status().isCreated()).andReturn());
+    post(a, "/api/v1/bills/" + b1.get("id").asText() + "/payments", Map.of("method", "CASH", "amount", b1.get("grandTotal").asText())).andExpect(status().isCreated());
+    var b2 = body(post(a, "/api/v1/orders/" + v1Order(f) + "/bills", Map.of()).andExpect(status().isCreated()).andReturn());
+    post(cashier, "/api/v1/bills/" + b2.get("id").asText() + "/payments", Map.of("method", "CARD", "amount", b2.get("grandTotal").asText())).andExpect(status().isCreated());
+    var rows = body(get(a, reports(f, "cashier-payments")).andExpect(status().isOk()).andReturn());
+    assertEquals(2, rows.size());
+    var methods = new java.util.TreeSet<String>(); rows.forEach(r -> { methods.add(r.get("method").asText()); assertEquals(1, r.get("payments").asInt()); assertFalse(r.get("cashier").asText().isBlank()); });
+    assertEquals(java.util.Set.of("CARD", "CASH"), methods);
+    var csv = get(a, "/api/v1/reports/cashier-payments/export?outletId=" + a.outlet()).andReturn().getResponse().getContentAsString();
+    get(cashier, reports(f, "cashier-payments")).andExpect(status().isForbidden());
+    assertTrue(csv.contains("Cashier,Method,Payments,Amount"));
+  }
 }

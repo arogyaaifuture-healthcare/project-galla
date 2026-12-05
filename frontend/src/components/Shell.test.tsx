@@ -4,13 +4,13 @@ import Shell, { type NavItem } from './Shell'
 
 const main: NavItem[] = [{ id: 'pos', label: 'Dashboard', icon: '' }]
 
-function renderShell() {
+function renderShell(trial: { days: number; onPlan: () => void } | null = null) {
   const onPage = vi.fn()
   const onLogout = vi.fn()
   render(
     <Shell main={main} topNav={[]} secondaryNav={[]} page="pos" onPage={onPage}
       userName="Samira Khan" role="OWNER" restaurant="Shiv's Restaurant" ready={0}
-      trial={null} onLogout={onLogout}>
+      trial={trial} onLogout={onLogout}>
       <p>Page content</p>
     </Shell>,
   )
@@ -43,5 +43,17 @@ describe('Shell profile menu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
 
     expect(onLogout).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Shell trial status', () => {
+  it('uses the established trial text and opens plan selection', () => {
+    const onPlan = vi.fn()
+
+    renderShell({ days: 30, onPlan })
+
+    expect(screen.getByRole('status').textContent).toContain('Free trial: 30 days left')
+    fireEvent.click(screen.getByRole('button', { name: 'Choose a plan' }))
+    expect(onPlan).toHaveBeenCalledTimes(1)
   })
 })

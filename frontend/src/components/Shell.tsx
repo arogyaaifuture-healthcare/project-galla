@@ -121,7 +121,7 @@ export default function Shell({ main, topNav, secondaryNav, page, onPage, userNa
       </aside>
       <div className="sh-main">
         <header className="sh-top">
-          {trial ? <div className="sh-trial" role="status"><span className="sh-trial-icon"><ClockIcon /></span><span>Free Trial: {trial.days} {trial.days === 1 ? 'day' : 'days'} left</span><button className="link" onClick={trial.onPlan}>Choose a plan</button></div> : <div className="sh-trial plain"><span>Welcome back, {userName}</span></div>}
+          {trial ? <div className="sh-trial" role="status"><span className="sh-trial-icon"><ClockIcon /></span><span>Free trial: {trial.days} {trial.days === 1 ? 'day' : 'days'} left</span><button className="link" onClick={trial.onPlan}>Choose a plan</button></div> : <div className="sh-trial plain"><span>Welcome back, {userName}</span></div>}
           <span className="sh-rest"><RestaurantIcon /><span>{restaurant || 'Your restaurant'}</span><ChevronDownIcon /></span>
           <div className="sh-bell-wrap"><button className="sh-round" aria-expanded={bell} aria-label={ready ? `${ready} ready for pickup` : 'Notifications'} onClick={() => setBell((b) => !b)}><BellIcon />{ready > 0 && <span className="sh-badge top">{ready}</span>}</button>
             {bell && <div className="sh-pop" role="status">{ready ? <>{ready} item{ready === 1 ? ' is' : 's are'} ready for pickup. <button className="link" onClick={() => { setBell(false); onPage('kitchen') }}>Open kitchen</button></> : 'Nothing is waiting for pickup.'}</div>}</div>

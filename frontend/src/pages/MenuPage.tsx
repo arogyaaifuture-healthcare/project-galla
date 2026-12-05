@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { foodIcon } from '../lib/foodIcon'
 import { api, ApiError, type Session } from '../lib/api'
+import StarterMenuCard from './StarterMenuCard'
 type Outlet = { id: string; name: string }
 type Category = { id: string; name: string; active: boolean; sortOrder: number }
 type Item = { id: string; categoryId: string; name: string; basePrice: string; foodType: string; available: boolean; hsnSacCode?: string | null; version: number }
@@ -68,6 +69,7 @@ export default function MenuPage({ session }: { session: Session }) {
       {st.kind === 'loading' && <p role="status">Loading menu…</p>}
       {st.kind === 'error' && <div role="alert" className="alert">{st.message} <button className="btn" onClick={() => void load()}>Retry</button></div>}
       {st.kind === 'ready' && (<>
+        {canEdit && <StarterMenuCard outletId={st.outlet.id} hasItems={st.items.length > 0} onApplied={() => void load()} />}
         {canEdit && (<div className="row">
           <form onSubmit={addCategory} className="inline"><input name="name" placeholder="New category" aria-label="Category name" required maxLength={80} /><button className="btn">Add category</button></form>
           {st.cats.length > 0 && (<form onSubmit={addItem} className="inline">

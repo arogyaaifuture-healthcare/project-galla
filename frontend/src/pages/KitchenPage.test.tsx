@@ -68,3 +68,15 @@ describe('KitchenPage', () => {
     expect(screen.queryByRole('button', { name: 'Bump ticket' })).toBeNull()
   })
 })
+
+describe('KitchenPage order', () => {
+  it('puts the oldest unfinished ticket first and sinks finished tickets to the bottom', async () => {
+    const mk = (kotId: string, kotNo: number, age: number, st: string) => card({ kotId, kotNo, ageMinutes: age, level: st === 'READY' ? 'DONE' : 'NORMAL', items: [{ id: 'x' + kotNo, status: st, name: 'Dish ' + kotNo, quantity: '1', modifiers: [] }] })
+    vi.spyOn(lib, 'api').mockImplementation((p: string) => Promise.resolve((p === '/outlets' ? [{ id: 'o1' }] : board([mk('a', 1, 3, 'READY'), mk('b', 2, 5, 'NEW'), mk('c', 3, 9, 'PREPARING')])) as never))
+    render(<KitchenPage />)
+    await screen.findByLabelText('KOT 3')
+    const order = screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))
+    expect(order).toEqual(['KOT 3', 'KOT 2', 'KOT 1'])
+    expect(screen.getByRole('separator')).toHaveTextContent('Ready · completed')
+  })
+})

@@ -33,6 +33,12 @@ fieldset { border: 1px solid var(--border); border-radius: var(--radius); paddin
 .kot-card { border: 1px solid var(--line, #d8d8d8); border-left-width: 6px; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: var(--card, #fff); }
 .kot-card.warn { border-left-color: #d97706; background: color-mix(in srgb, #d97706 10%, var(--card, #fff)); }
 .kot-card.late { border-left-color: #dc2626; background: color-mix(in srgb, #dc2626 12%, var(--card, #fff)); }
+.kot-card.done { border-left-color: #16a34a; background: color-mix(in srgb, #16a34a 10%, var(--card, #fff)); }
+.kitem { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.kitem.served { opacity: .55; text-decoration: line-through; }
+.kstatus { font-size: .75rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line, #d8d8d8); }
+.kstatus.preparing { border-color: #d97706; color: #b45309; }
+.kstatus.ready { border-color: #16a34a; color: #15803d; }
 .kot-card .note { color: #b45309; }
 
 /* Food pictures (emoji chosen from the item's name) */

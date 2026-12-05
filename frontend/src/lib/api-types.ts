@@ -468,6 +468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/kots/{id}/bump": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["bump"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/kots/{id}/print": {
         parameters: {
             query?: never;
@@ -706,6 +722,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["patchModifier"];
+        trace?: never;
+    };
+    "/api/v1/order-items/{id}/kitchen-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["status_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/orders": {
@@ -2816,10 +2848,13 @@ export interface components {
             overrideToken?: string;
         };
         Item: {
+            /** Format: uuid */
+            id?: string;
             modifiers?: string[];
             name?: string;
             notes?: string;
             quantity?: string;
+            status?: string;
         };
         ItemGroupsIn: {
             groupIds: string[];
@@ -2845,6 +2880,7 @@ export interface components {
         ItemView: {
             /** Format: uuid */
             id?: string;
+            kitchenStatus?: string;
             /** Format: uuid */
             kotId?: string;
             /** Format: int32 */
@@ -2956,6 +2992,10 @@ export interface components {
         ModifierView: {
             name?: string;
             price?: string;
+        };
+        Moved: {
+            /** Format: int32 */
+            items?: number;
         };
         NewStaff: {
             email: string;
@@ -3347,6 +3387,9 @@ export interface components {
         };
         StatusBody: {
             status: string;
+        };
+        StatusChange: {
+            to: string;
         };
         SubscriptionView: {
             accessMode?: string;
@@ -4352,6 +4395,28 @@ export interface operations {
             };
         };
     };
+    bump: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Moved"];
+                };
+            };
+        };
+    };
     kot: {
         parameters: {
             query?: never;
@@ -4813,6 +4878,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["GroupView"];
+                };
+            };
+        };
+    };
+    status_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Moved"];
                 };
             };
         };

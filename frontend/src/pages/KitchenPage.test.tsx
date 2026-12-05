@@ -1,10 +1,10 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import KitchenPage from './KitchenPage'
 import * as lib from '../lib/api'
 
 const card = (over: object = {}) => ({ kotId: 'k1', kotNo: 7, orderId: 'o1', orderNo: 12, orderType: 'DINE_IN', tableName: 'T4', ageMinutes: 3, level: 'NORMAL',
-  items: [{ name: 'Paneer Tikka (Half)', quantity: '2', notes: 'less spicy', modifiers: ['Extra cheese'] }], ...over })
+  items: [{ id: 'i1', status: 'NEW', name: 'Paneer Tikka (Half)', quantity: '2', notes: 'less spicy', modifiers: ['Extra cheese'] }], ...over })
 const board = (cards: unknown[]) => ({ serverTime: '2026-12-04T10:00:00Z', stations: cards.length ? [{ id: 's1', name: 'Tandoor', warnMinutes: 10, lateMinutes: 20, cards }] : [] })
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers() })
 
@@ -42,5 +42,29 @@ describe('KitchenPage', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(5100) })
     expect(await screen.findByRole('alert')).toHaveTextContent('Cannot reach the server. Showing the last update.')
     expect(screen.getByLabelText('KOT 9')).toBeInTheDocument()
+  })
+
+  it('lets kitchen staff move a line, recall it and bump the ticket', async () => {
+    const calls: string[] = []
+    vi.spyOn(lib, 'api').mockImplementation((p: string, o?: RequestInit) => {
+      if (p === '/outlets') return Promise.resolve([{ id: 'o1' }] as never)
+      if (p.startsWith('/order-items') || p.startsWith('/kots/')) { calls.push(p + ' ' + String(o?.body ?? '')); return Promise.resolve({} as never) }
+      return Promise.resolve(board([card({ items: [{ id: 'i1', status: 'PREPARING', name: 'Dal', quantity: '1', modifiers: [] }] })]) as never)
+    })
+    render(<KitchenPage canAct />)
+    expect(await screen.findByText('Preparing')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Ready Dal/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Recall Dal' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Bump ticket' }))
+    await act(async () => { await Promise.resolve() })
+    expect(calls).toEqual(['/order-items/i1/kitchen-status {"to":"READY"}', '/order-items/i1/kitchen-status {"to":"NEW"}', '/kots/k1/bump {}'])
+  })
+
+  it('shows statuses read-only for roles that cannot act', async () => {
+    vi.spyOn(lib, 'api').mockImplementation((p: string) => Promise.resolve((p === '/outlets' ? [{ id: 'o1' }] : board([card({ level: 'DONE' })])) as never))
+    render(<KitchenPage />)
+    expect(await screen.findByText('New')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Start/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Bump ticket' })).toBeNull()
   })
 })

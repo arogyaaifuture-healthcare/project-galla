@@ -13,6 +13,8 @@ public final class ReportsDtos {
                            List<MethodAmount> byPaymentMethod, List<TypeAmount> byOrderType, List<ItemSale> topItems) {}
   /** One order in the owner's history. bills and methods are comma-joined; billed is the live (non-void) bill total. */
   public record OrderRow(String id, int orderNo, String date, String createdAt, String orderType, String table, String status, String openedBy, int items, String subtotal, String bills, String billed, String paid, String methods) {}
+  /** Money taken by one cashier with one payment method (the person who recorded the payment). */
+  public record CashierPayment(String cashier, String method, int payments, String amount) {}
   public record DiscountRow(String date, String billNumber, String type, String value, String amount, String reason) {}
   public record VoidRow(String date, String billNumber, String amount, String reason, String voidedAt) {}
   public record HourRow(int hour, int bills, String amount) {}

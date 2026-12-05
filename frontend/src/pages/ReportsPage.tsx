@@ -11,6 +11,7 @@ type Daily = {
   byOrderType: { type: string; bills: number; amount: string }[]
   topItems: { name: string; quantity: string; amount: string }[]
 }
+type CashierRow = { cashier: string; method: string; payments: number; amount: string }
 type Hour = { hour: number; bills: number; amount: string }
 
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Could not load the report.')
@@ -22,6 +23,7 @@ export default function ReportsPage() {
   const [date, setDate] = useState(today())
   const [data, setData] = useState<Daily | null>(null)
   const [hours, setHours] = useState<Hour[]>([])
+  const [cashiers, setCashiers] = useState<CashierRow[]>([])
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -33,8 +35,8 @@ export default function ReportsPage() {
     try {
       const q = `outletId=${encodeURIComponent(o)}&date=${encodeURIComponent(d)}`
       const rq = `outletId=${encodeURIComponent(o)}&from=${d}&to=${d}`
-      const [daily, hourly] = await Promise.all([api<Daily>('/reports/daily-sales?' + q), api<Hour[]>('/reports/hourly?' + rq)])
-      setData(daily); setHours(hourly)
+      const [daily, hourly, byCashier] = await Promise.all([api<Daily>('/reports/daily-sales?' + q), api<Hour[]>('/reports/hourly?' + rq), api<CashierRow[]>('/reports/cashier-payments?' + rq)])
+      setData(daily); setHours(hourly); setCashiers(Array.isArray(byCashier) ? byCashier : [])
     } catch (e) { setError(msg(e)) }
   }, [])
   useEffect(() => { if (outlet && date) void load(outlet, date) }, [outlet, date, load])
@@ -68,6 +70,14 @@ export default function ReportsPage() {
         <h3>By order type</h3>
         {data.byOrderType.length === 0 ? <p className="muted">No bills.</p> : (
           <table className="tbl"><tbody>{data.byOrderType.map((t) => <tr key={t.type}><td>{label(t.type)}</td><td>{t.bills} bills</td><td>{rupees(t.amount)}</td></tr>)}</tbody></table>)}
+        <h3>Collections by cashier</h3>
+        {cashiers.length === 0 ? <p className="muted">No payments taken.</p> : (
+          <table className="tbl"><thead><tr><th>Cashier</th><th>Method</th><th>Payments</th><th>Amount</th></tr></thead>
+            <tbody>{[...new Set(cashiers.map((c) => c.cashier))].flatMap((name) => {
+              const mine = cashiers.filter((c) => c.cashier === name)
+              return [...mine.map((c) => <tr key={name + c.method}><td>{name}</td><td>{label(c.method)}</td><td>{c.payments}</td><td>{rupees(c.amount)}</td></tr>),
+                <tr key={name + '-total'}><td colSpan={2}><strong>{name} total</strong></td><td>{mine.reduce((a, c) => a + c.payments, 0)}</td><td><strong>{rupees(mine.reduce((a, c) => a + Number(c.amount), 0).toFixed(2))}</strong></td></tr>]
+            })}</tbody></table>)}
         <h3>Top items</h3>
         {data.topItems.length === 0 ? <p className="muted">No items sold.</p> : (
           <table className="tbl"><thead><tr><th>Item</th><th>Qty</th><th>Amount</th></tr></thead>
@@ -81,7 +91,7 @@ export default function ReportsPage() {
               <span>{rupees(h.amount)}</span>
             </div>))}</div>)}
         <div className="row">
-          {['daily-sales', 'item-sales', 'payment-modes', 'discounts', 'voids', 'hourly'].map((r) => (
+          {['daily-sales', 'item-sales', 'payment-modes', 'cashier-payments', 'discounts', 'voids', 'hourly'].map((r) => (
             <button key={r} className="btn" onClick={() => void download(r)}>Download {label(r)} CSV</button>))}
         </div>
       </>)}

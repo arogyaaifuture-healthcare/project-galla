@@ -1844,6 +1844,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/cashier-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["cashierPayments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/daily-sales": {
         parameters: {
             query?: never;
@@ -2512,6 +2528,13 @@ export interface components {
             /** Format: date-time */
             sentAt?: string;
             tableName?: string;
+        };
+        CashierPayment: {
+            amount?: string;
+            cashier?: string;
+            method?: string;
+            /** Format: int32 */
+            payments?: number;
         };
         CategoryIn: {
             name: string;
@@ -6770,6 +6793,30 @@ export interface operations {
                     "*/*": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    cashierPayments: {
+        parameters: {
+            query: {
+                outletId: string;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CashierPayment"][];
                 };
             };
         };

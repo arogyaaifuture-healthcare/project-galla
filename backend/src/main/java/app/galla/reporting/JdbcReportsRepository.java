@@ -66,6 +66,12 @@ class JdbcReportsRepository implements ReportsRepository {
         .query((r, i) -> new MethodAmount(r.getString("method"), money(r.getBigDecimal("amount")))).list();
   }
 
+  @Override public List<CashierPayment> byCashier(UUID t, UUID o, LocalDate from, LocalDate to) {
+    return range("SELECT u.full_name AS cashier, p.method, count(*) AS payments, sum(p.amount) AS amount FROM payments p JOIN bills b ON b.id = p.bill_id JOIN orders o ON o.id = b.order_id JOIN users u ON u.id = p.created_by"
+        + " WHERE b.tenant_id = :t AND b.outlet_id = :o AND o.business_date BETWEEN :from AND :to AND p.status = 'SUCCESS' AND b.status <> 'VOID' GROUP BY u.id, u.full_name, p.method ORDER BY u.full_name, p.method", t, o, from, to)
+        .query((r, i) -> new CashierPayment(r.getString("cashier"), r.getString("method"), r.getInt("payments"), money(r.getBigDecimal("amount")))).list();
+  }
+
   @Override public List<TypeAmount> byType(UUID t, UUID o, LocalDate from, LocalDate to) {
     return range("SELECT o.order_type, count(*) AS bills, sum(b.grand_total) AS amount" + BILLS + "AND b.status <> 'VOID' GROUP BY o.order_type ORDER BY sum(b.grand_total) DESC, o.order_type", t, o, from, to)
         .query((r, i) -> new TypeAmount(r.getString("order_type"), r.getInt("bills"), money(r.getBigDecimal("amount")))).list();

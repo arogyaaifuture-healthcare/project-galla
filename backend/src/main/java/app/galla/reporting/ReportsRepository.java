@@ -20,5 +20,6 @@ public interface ReportsRepository {
   List<DiscountRow> discounts(UUID tenant, UUID outlet, LocalDate from, LocalDate to);
   List<VoidRow> voids(UUID tenant, UUID outlet, LocalDate from, LocalDate to);
   List<HourRow> hourly(UUID tenant, UUID outlet, LocalDate date, String timezone);
+  List<CashierPayment> byCashier(UUID tenant, UUID outlet, LocalDate from, LocalDate to);
   List<OrderRow> orders(UUID tenant, UUID outlet, LocalDate from, LocalDate to, String status, String type, int limit);
 }

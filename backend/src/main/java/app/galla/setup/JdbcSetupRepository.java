@@ -51,12 +51,20 @@ class JdbcSetupRepository implements SetupRepository {
   }
 
   @Override public Optional<BillingSettings> billingSettings(UUID t, UUID o) {
-    return db.sql("SELECT prices_include_tax, round_off_mode, service_charge_percent, service_charge_tax_profile_id, cashier_discount_limit_percent FROM outlets WHERE id=:o AND tenant_id=:t").param("o", o).param("t", t)
+    return db.sql("SELECT prices_include_tax, round_off_mode, service_charge_percent, service_charge_tax_profile_id, cashier_discount_limit_percent, packaging_mode, packaging_flat_charge, packaging_order_types, packaging_tax_profile_id, nc_tax_mode, open_items_enabled, open_item_max_price, tips_enabled, shifts_required, credit_sales_enabled FROM outlets WHERE id=:o AND tenant_id=:t").param("o", o).param("t", t)
         .query((r, i) -> new BillingSettings(r.getBoolean("prices_include_tax"), r.getString("round_off_mode"), r.getBigDecimal("service_charge_percent").stripTrailingZeros().toPlainString(),
-            r.getObject("service_charge_tax_profile_id", UUID.class), r.getBigDecimal("cashier_discount_limit_percent").stripTrailingZeros().toPlainString())).optional();
+            r.getObject("service_charge_tax_profile_id", UUID.class), r.getBigDecimal("cashier_discount_limit_percent").stripTrailingZeros().toPlainString(),
+            r.getString("packaging_mode"), r.getBigDecimal("packaging_flat_charge").toPlainString(), orderTypes(r), r.getObject("packaging_tax_profile_id", UUID.class),
+            r.getString("nc_tax_mode"), r.getBoolean("open_items_enabled"), r.getBigDecimal("open_item_max_price").toPlainString(),
+            r.getBoolean("tips_enabled"), r.getBoolean("shifts_required"), r.getBoolean("credit_sales_enabled"))).optional();
   }
+  private static List<String> orderTypes(java.sql.ResultSet r) throws java.sql.SQLException { return List.of((String[]) r.getArray("packaging_order_types").getArray()); }
   @Override public void saveBillingSettings(UUID t, UUID o, BillingSettings s) {
-    db.sql("UPDATE outlets SET prices_include_tax=:inc, round_off_mode=:ro, service_charge_percent=:sc, service_charge_tax_profile_id=:tp, cashier_discount_limit_percent=:cd, updated_at=now() WHERE id=:o AND tenant_id=:t")
+    db.sql("UPDATE outlets SET prices_include_tax=:inc, round_off_mode=:ro, service_charge_percent=:sc, service_charge_tax_profile_id=:tp, cashier_discount_limit_percent=:cd,
+          packaging_mode=:pm, packaging_flat_charge=:pf, packaging_order_types=CAST(:po AS text[]), packaging_tax_profile_id=:ptp, nc_tax_mode=:nc, open_items_enabled=:oi, open_item_max_price=:om,
+          tips_enabled=:tips, shifts_required=:sr, credit_sales_enabled=:cs, updated_at=now() WHERE id=:o AND tenant_id=:t")
+        .param("pm", s.packagingMode()).param("pf", new BigDecimal(s.packagingFlatCharge())).param("po", "{" + String.join(",", s.packagingOrderTypes()) + "}").param("ptp", s.packagingTaxProfileId())
+        .param("nc", s.ncTaxMode()).param("oi", s.openItemsEnabled()).param("om", new BigDecimal(s.openItemMaxPrice())).param("tips", s.tipsEnabled()).param("sr", s.shiftsRequired()).param("cs", s.creditSalesEnabled())
         .param("inc", s.pricesIncludeTax()).param("ro", s.roundOffMode()).param("sc", new BigDecimal(s.serviceChargePercent())).param("tp", s.serviceChargeTaxProfileId())
         .param("cd", new BigDecimal(s.cashierDiscountLimitPercent())).param("o", o).param("t", t).update();
   }

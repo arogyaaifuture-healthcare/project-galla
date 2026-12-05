@@ -24,7 +24,7 @@ public class SetupController {
 
   @GetMapping("/billing-settings") BillingSettings billingSettings(@RequestParam UUID outletId) { return svc.billingSettings(CurrentUser.get().tenantId(), outletId); }
   @RequiresActiveSubscription @PutMapping("/billing-settings") @PreAuthorize(WRITE)
-  BillingSettings saveBillingSettings(@RequestParam UUID outletId, @Valid @RequestBody BillingSettings in) { var c = CurrentUser.get(); return svc.saveBillingSettings(c.tenantId(), c.userId(), outletId, in); }
+  BillingSettings saveBillingSettings(@RequestParam UUID outletId, @Valid @RequestBody BillingSettings in) { var c = CurrentUser.get(); return svc.saveBillingSettings(c.tenantId(), c.userId(), c.role(), outletId, in); }
 
   @GetMapping("/stations") List<StationView> stations(@RequestParam UUID outletId) { return svc.stations(CurrentUser.get().tenantId(), outletId); }
   @RequiresActiveSubscription @PostMapping("/stations") @PreAuthorize(WRITE) @ResponseStatus(HttpStatus.CREATED)

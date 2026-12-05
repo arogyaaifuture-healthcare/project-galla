@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -55,13 +56,38 @@ class DefaultSetupService implements SetupService {
   }
 
   @Override public BillingSettings billingSettings(UUID t, UUID o) { return repo.billingSettings(t, o).orElseThrow(() -> ApiException.notFound("Outlet")); }
-  @Override @Transactional public BillingSettings saveBillingSettings(UUID t, UUID user, UUID o, BillingSettings in) {
+  @Override @Transactional public BillingSettings saveBillingSettings(UUID t, UUID user, String role, UUID o, BillingSettings in) {
     requireOutlet(t, o);
     if (in.serviceChargeTaxProfileId() != null && !repo.taxProfileActive(t, in.serviceChargeTaxProfileId())) throw ApiException.notFound("Tax profile");
-    repo.saveBillingSettings(t, o, in);
+    var cur = repo.billingSettings(t, o).orElseThrow();
+    var m = merged(in, cur);
+    if (!"OWNER".equals(role) && !sameEverydaySettings(m, cur)) throw new ApiException(HttpStatus.FORBIDDEN, "OWNER_ONLY", "Only the owner can change packaging, complimentary, open item, tip, shift and credit settings");
+    if (m.packagingTaxProfileId() != null && !repo.taxProfileActive(t, m.packagingTaxProfileId())) throw ApiException.notFound("Tax profile");
+    if (m.packagingOrderTypes().isEmpty()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "PACKAGING_ORDER_TYPES", "Pick at least one order type for the packaging charge");
+    if ("FLAT_PER_ORDER".equals(m.packagingMode()) && new BigDecimal(m.packagingFlatCharge()).signum() <= 0) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "PACKAGING_CHARGE_REQUIRED", "Enter the packaging charge per order");
+    if (new BigDecimal(m.openItemMaxPrice()).signum() <= 0) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "OPEN_ITEM_MAX_PRICE", "The open item price limit must be more than zero");
+    repo.saveBillingSettings(t, o, m);
     var saved = repo.billingSettings(t, o).orElseThrow();
-    log(t, user, "BILLING_SETTINGS_CHANGED", "outlet", o, Map.of("pricesIncludeTax", saved.pricesIncludeTax(), "roundOff", saved.roundOffMode(), "serviceCharge", saved.serviceChargePercent(), "cashierDiscountLimit", saved.cashierDiscountLimitPercent()));
+    var data = new java.util.LinkedHashMap<String, Object>();
+    data.put("pricesIncludeTax", saved.pricesIncludeTax()); data.put("roundOff", saved.roundOffMode()); data.put("serviceCharge", saved.serviceChargePercent()); data.put("cashierDiscountLimit", saved.cashierDiscountLimitPercent());
+    data.put("packagingMode", saved.packagingMode()); data.put("packagingFlatCharge", saved.packagingFlatCharge()); data.put("ncTaxMode", saved.ncTaxMode()); data.put("openItemsEnabled", saved.openItemsEnabled()); data.put("openItemMaxPrice", saved.openItemMaxPrice());
+    data.put("tipsEnabled", saved.tipsEnabled()); data.put("shiftsRequired", saved.shiftsRequired()); data.put("creditSalesEnabled", saved.creditSalesEnabled());
+    log(t, user, "BILLING_SETTINGS_CHANGED", "outlet", o, data);
     return saved;
+  }
+  /** A save that leaves out an everyday-billing field keeps what is stored. */
+  static BillingSettings merged(BillingSettings in, BillingSettings cur) {
+    return new BillingSettings(in.pricesIncludeTax(), in.roundOffMode(), in.serviceChargePercent(), in.serviceChargeTaxProfileId(), in.cashierDiscountLimitPercent(),
+        or(in.packagingMode(), cur.packagingMode()), norm(or(in.packagingFlatCharge(), cur.packagingFlatCharge())), in.packagingOrderTypes() != null ? List.copyOf(new java.util.LinkedHashSet<>(in.packagingOrderTypes())) : cur.packagingOrderTypes(),
+        in.packagingTaxProfileId() != null ? in.packagingTaxProfileId() : cur.packagingTaxProfileId(), or(in.ncTaxMode(), cur.ncTaxMode()), or(in.openItemsEnabled(), cur.openItemsEnabled()),
+        norm(or(in.openItemMaxPrice(), cur.openItemMaxPrice())), or(in.tipsEnabled(), cur.tipsEnabled()), or(in.shiftsRequired(), cur.shiftsRequired()), or(in.creditSalesEnabled(), cur.creditSalesEnabled()));
+  }
+  private static <T> T or(T v, T d) { return v != null ? v : d; }
+  private static String norm(String money) { return new BigDecimal(money).setScale(2, java.math.RoundingMode.UNNECESSARY).toPlainString(); }
+  static boolean sameEverydaySettings(BillingSettings a, BillingSettings b) {
+    return a.packagingMode().equals(b.packagingMode()) && new BigDecimal(a.packagingFlatCharge()).compareTo(new BigDecimal(b.packagingFlatCharge())) == 0 && new java.util.HashSet<>(a.packagingOrderTypes()).equals(new java.util.HashSet<>(b.packagingOrderTypes()))
+        && java.util.Objects.equals(a.packagingTaxProfileId(), b.packagingTaxProfileId()) && a.ncTaxMode().equals(b.ncTaxMode()) && a.openItemsEnabled().equals(b.openItemsEnabled())
+        && new BigDecimal(a.openItemMaxPrice()).compareTo(new BigDecimal(b.openItemMaxPrice())) == 0 && a.tipsEnabled().equals(b.tipsEnabled()) && a.shiftsRequired().equals(b.shiftsRequired()) && a.creditSalesEnabled().equals(b.creditSalesEnabled());
   }
 
   // ---- stations

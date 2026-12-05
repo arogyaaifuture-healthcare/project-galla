@@ -573,4 +573,64 @@ class BillingApiTest extends TenantApiBase {
     post(captain, "/api/v1/kots/" + UUID.randomUUID() + "/print", Map.of()).andExpect(status().isNotFound());
     assertEquals(3, body(get(a, "/api/v1/printers?outletId=" + a.outlet()).andExpect(status().isOk()).andReturn()).size());
   }
+
+  private org.springframework.test.web.servlet.ResultActions agentCall(String token, String url, Object body) throws Exception {
+    var rq = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(url).contentType("application/json").content(om.writeValueAsString(body == null ? Map.of() : body));
+    if (token != null) rq = rq.header("X-Agent-Token", token);
+    return mvc.perform(rq);
+  }
+
+  @Test void printAgentCollectsJobsRetriesAndTheKitchenTicketPrintsByItself() throws Exception {
+    var f = fixture(); var a = f.a(); var cashier = staff(a, "CASHIER");
+    post(cashier, "/api/v1/print-agents", Map.of("outletId", a.outlet(), "name", "PC")).andExpect(status().isForbidden());
+    var created = body(post(a, "/api/v1/print-agents", Map.of("outletId", a.outlet(), "name", "Counter PC")).andExpect(status().isCreated()).andReturn());
+    var token = created.get("token").asText(); var agentId = created.get("id").asText();
+    assertTrue(token.startsWith("galla_agt_"));
+    assertEquals(0, jdbc.queryForObject("select count(*) from print_agents where token_hash=?", Integer.class, token));   // only the hash is stored
+    var listed = body(get(a, "/api/v1/print-agents?outletId=" + a.outlet()).andExpect(status().isOk()).andReturn());
+    assertEquals(1, listed.size()); assertFalse(listed.get(0).get("online").asBoolean()); assertFalse(listed.get(0).has("token"));
+
+    agentCall(null, "/api/v1/agent/poll", null).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("AGENT_TOKEN_INVALID"));
+    agentCall("galla_agt_nope", "/api/v1/agent/poll", null).andExpect(status().isUnauthorized());
+    assertEquals(0, body(agentCall(token, "/api/v1/agent/poll", null).andExpect(status().isOk()).andReturn()).size());
+    assertTrue(body(get(a, "/api/v1/print-agents?outletId=" + a.outlet()).andReturn()).get(0).get("online").asBoolean());
+
+    var bill = body(post(a, "/api/v1/orders/" + v1Order(f) + "/bills", Map.of()).andExpect(status().isCreated()).andReturn());
+    id(post(a, "/api/v1/printers", Map.of("outletId", a.outlet(), "name", "Thermal", "purpose", "BILL", "paperWidthMm", "80", "connection", "AGENT", "agentId", agentId, "deviceAddress", "tcp://192.168.1.50:9100")).andExpect(status().isCreated()));
+    var queued = body(post(cashier, "/api/v1/bills/" + bill.get("id").asText() + "/print", Map.of()).andExpect(status().isOk()).andReturn());
+    assertEquals("JOB", queued.get("mode").asText());
+
+    var jobs = body(agentCall(token, "/api/v1/agent/poll", null).andExpect(status().isOk()).andReturn());
+    assertEquals(1, jobs.size()); assertEquals(queued.get("jobId").asText(), jobs.get(0).get("jobId").asText()); assertEquals("tcp://192.168.1.50:9100", jobs.get(0).get("address").asText());
+    assertTrue(java.util.Base64.getDecoder().decode(jobs.get(0).get("payload").asText()).length > 100);
+    assertEquals(0, body(agentCall(token, "/api/v1/agent/poll", null).andReturn()).size());       // claimed, not handed out twice
+    var job = jobs.get(0).get("jobId").asText();
+    agentCall(token, "/api/v1/agent/jobs/" + job + "/result", Map.of("ok", false, "error", "Printer offline")).andExpect(status().isNoContent());
+    var again = body(agentCall(token, "/api/v1/agent/poll", null).andReturn());                    // a failure puts it back in the queue
+    assertEquals(1, again.size()); assertEquals(2, again.get(0).get("attempt").asInt());
+    agentCall(token, "/api/v1/agent/jobs/" + job + "/result", Map.of("ok", true)).andExpect(status().isNoContent());
+    agentCall(token, "/api/v1/agent/jobs/" + job + "/result", Map.of("ok", true)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("JOB_NOT_CLAIMED"));
+    assertEquals("PRINTED", jdbc.queryForObject("select status from print_jobs where id=?", String.class, UUID.fromString(job)));
+
+    // five failures end as FAILED and the owner can retry
+    var q2 = body(post(cashier, "/api/v1/bills/" + bill.get("id").asText() + "/print", Map.of("duplicate", true)).andReturn()).get("jobId").asText();
+    for (int i = 1; i <= 5; i++) { assertEquals(1, body(agentCall(token, "/api/v1/agent/poll", null).andReturn()).size(), "attempt " + i); agentCall(token, "/api/v1/agent/jobs/" + q2 + "/result", Map.of("ok", false)).andExpect(status().isNoContent()); }
+    assertEquals("FAILED", jdbc.queryForObject("select status from print_jobs where id=?", String.class, UUID.fromString(q2)));
+    assertEquals(0, body(agentCall(token, "/api/v1/agent/poll", null).andReturn()).size());
+    var shown = body(get(a, "/api/v1/print-jobs?outletId=" + a.outlet()).andExpect(status().isOk()).andReturn());
+    assertEquals(2, shown.size()); assertEquals("FAILED", shown.get(0).get("status").asText()); assertEquals("Printing failed", shown.get(0).get("lastError").asText());
+    post(cashier, "/api/v1/print-jobs/" + q2 + "/retry", Map.of()).andExpect(status().isForbidden());
+    post(a, "/api/v1/print-jobs/" + q2 + "/retry", Map.of()).andExpect(status().isNoContent());
+    post(a, "/api/v1/print-jobs/" + q2 + "/retry", Map.of()).andExpect(status().isConflict());
+    assertEquals(1, body(agentCall(token, "/api/v1/agent/poll", null).andReturn()).size());
+
+    // a kitchen ticket is queued the moment the order is sent
+    id(post(a, "/api/v1/printers", Map.of("outletId", a.outlet(), "name", "Kitchen", "purpose", "KOT", "paperWidthMm", "80", "connection", "AGENT", "agentId", agentId, "deviceAddress", "tcp://192.168.1.51:9100")).andExpect(status().isCreated()));
+    var o2 = takeaway(a); add(a, o2, f.itemA(), "1"); post(a, "/api/v1/orders/" + o2 + "/kots", Map.of()).andExpect(status().isCreated());
+    assertEquals(1, jdbc.queryForObject("select count(*) from print_jobs where doc_type='KOT' and status='PENDING' and outlet_id=?", Integer.class, a.outlet()));
+
+    // a switched-off agent is refused
+    patch(a, "/api/v1/print-agents/" + agentId, Map.of("active", false)).andExpect(status().isOk()).andExpect(jsonPath("$.active").value(false));
+    agentCall(token, "/api/v1/agent/poll", null).andExpect(status().isUnauthorized());
+  }
 }

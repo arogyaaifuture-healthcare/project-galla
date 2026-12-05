@@ -97,6 +97,17 @@ class DefaultPrintService implements PrintService {
     return r;
   }
 
+  @Override @Transactional public void autoPrintKots(UUID t, UUID user, List<UUID> kots) {
+    for (UUID id : kots) {
+      var k = repo.kotMeta(t, id).orElse(null);
+      if (k == null) continue;
+      var printer = repo.defaultPrinter(t, k.outletId(), "KOT", k.stationId()).orElse(null);
+      if (printer == null || !"AGENT".equals(printer.connection())) continue;
+      var r = deliver(t, k.outletId(), printer, PrintLayouts.kot(kotData(k, false), PrintLayouts.columns(printer.paperWidthMm())), "KOT", id);
+      audit.record(AuditEvent.tenantUser(t, user, "KOT_PRINTED", "kot", id, Map.of("mode", r.mode(), "auto", true)));
+    }
+  }
+
   // ---- building the documents
   private static String ascii(String s, String fallback) { return s != null && s.chars().allMatch(c -> c < 128) && !s.isBlank() ? s.trim() : fallback; }
   private static String pretty(String type) { return switch (type == null ? "" : type) { case "DINE_IN" -> "Dine-in"; case "TAKEAWAY" -> "Takeaway"; case "DELIVERY" -> "Delivery"; default -> ""; }; }

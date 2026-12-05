@@ -486,6 +486,19 @@ class BillingApiTest extends TenantApiBase {
     mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(board)).andExpect(status().isUnauthorized());
   }
 
+  @Test void orderScreenCatalogCountsHowOftenEachItemWasOrderedRecently() throws Exception {
+    var f = fixture(); var a = f.a(); var url = "/api/v1/catalog/pos?outletId=" + a.outlet();
+    var before = body(get(a, url).andReturn()).get("items");
+    for (var it : before) assertEquals(0, it.get("soldRecently").asInt(), "nothing ordered yet");
+    var o = takeaway(a); add(a, o, f.itemA(), "1"); add(a, o, f.itemA(), "2"); add(a, o, f.itemB(), "1");
+    int sold = 0, other = 0;
+    for (var it : body(get(a, url).andReturn()).get("items")) {
+      if (it.get("id").asText().equals(f.itemA().toString())) sold = it.get("soldRecently").asInt();
+      if (it.get("id").asText().equals(f.itemB().toString())) other = it.get("soldRecently").asInt();
+    }
+    assertEquals(2, sold, "two lines of the same item"); assertEquals(1, other);
+  }
+
   @Test void kitchenStaffMoveLinesThroughTheirStatusesAndBumpTickets() throws Exception {
     var f = fixture(); var owner = f.a(); var kitchen = staff(owner, "KITCHEN"); var cashier = staff(owner, "CASHIER"); var board = "/api/v1/kitchen/board?outletId=" + owner.outlet();
     var o = takeaway(owner); add(owner, o, f.itemA(), "2"); add(owner, o, f.itemB(), "1");

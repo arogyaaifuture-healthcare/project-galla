@@ -56,7 +56,7 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
   useEffect(() => { if (boss) api<Sub>('/subscription').then(setSub).catch(() => setSub(null)) }, [boss, page])
 
   return (
-    <main className="app">
+    <main className={'app' + (page === 'pos' ? ' wide' : '')}>
       <header className="bar"><Logo size={30} /><span className="muted">{session.user.name} · {session.user.role.toLowerCase()}</span><button className="btn" onClick={onLogout}>Sign out</button></header>
       {locked ? (
         <section className="panel stack" role="alert"><h2>Subscription ended</h2>

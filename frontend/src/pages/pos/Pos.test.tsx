@@ -81,7 +81,7 @@ describe('PosPage', () => {
     await screen.findByText(/KOT 1/)
     const kot = calls.find((c) => c.path === '/orders/ord1/kots')!
     expect(kot.headers['Idempotency-Key']).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Send to kitchen/ })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /Send to kitchen/ })).toBeNull()
   })
 
   it('bills, takes cash with change and shows the paid state', async () => {
@@ -97,7 +97,7 @@ describe('PosPage', () => {
     ])
     render(<PosPage role="CASHIER" restaurant="Spice Hub" />)
     await userEvent.click(await screen.findByRole('button', { name: /Table T2, Running/ }))
-    await userEvent.click(await screen.findByRole('button', { name: 'Bill' }))
+    await userEvent.click(await screen.findByRole('button', { name: /Proceed to Pay/ }))
     const totals = await screen.findByLabelText('Bill totals')
     expect(within(totals).getByText('₹42.00')).toBeInTheDocument(); expect(within(totals).getByText('CGST 2.5%')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Generate bill' }))

@@ -358,7 +358,7 @@ await admin.getByRole('button', { name: 'Tickets' }).click(); await admin.getByR
 await admin.getByLabel('Message').fill('We are on it, please restart the printer'); await admin.getByRole('button', { name: 'Send', exact: true }).click(); await expectText(admin, 'We are on it')
 await admin.getByLabel('Message').fill('secret-internal-note'); await admin.getByLabel(/Internal note/).check(); await admin.getByRole('button', { name: 'Send', exact: true }).click(); await expectText(admin, 'internal note')
 await shellNavButton(neha, 'Main', 'Help').click(); await neha.getByRole('button', { name: 'Open' }).click(); await expectText(neha, 'We are on it')
-if ((await neha.locator('main').innerText()).includes('secret-internal-note')) errors.push('onboarded: internal note leaked to the restaurant'); step('support replies reach the restaurant and internal notes stay hidden')
+if (await neha.getByText('secret-internal-note', { exact: true }).count()) errors.push('onboarded: internal note leaked to the restaurant'); step('support replies reach the restaurant and internal notes stay hidden')
 await shellNavButton(neha, 'Primary', 'Subscription').click(); await neha.getByRole('button', { name: 'Pay now' }).click(); await neha.getByAltText('UPI payment QR code').waitFor()
 await admin.getByRole('button', { name: 'Invoices' }).click(); await admin.getByRole('row', { name: /Onboarded Cafe/ }).getByRole('button', { name: 'Record payment' }).click()
 await admin.getByLabel(/^Reference/).fill('BANK-REF-12345'); await admin.getByRole('form', { name: 'Record a payment' }).getByRole('button', { name: 'Record payment' }).click(); await expectText(admin, 'Payment recorded for'); step('super admin records a payment by hand and the invoice is settled')

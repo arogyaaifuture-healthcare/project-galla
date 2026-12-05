@@ -60,9 +60,9 @@ class JdbcSetupRepository implements SetupRepository {
   }
   private static List<String> orderTypes(java.sql.ResultSet r) throws java.sql.SQLException { return List.of((String[]) r.getArray("packaging_order_types").getArray()); }
   @Override public void saveBillingSettings(UUID t, UUID o, BillingSettings s) {
-    db.sql("UPDATE outlets SET prices_include_tax=:inc, round_off_mode=:ro, service_charge_percent=:sc, service_charge_tax_profile_id=:tp, cashier_discount_limit_percent=:cd,
-          packaging_mode=:pm, packaging_flat_charge=:pf, packaging_order_types=CAST(:po AS text[]), packaging_tax_profile_id=:ptp, nc_tax_mode=:nc, open_items_enabled=:oi, open_item_max_price=:om,
-          tips_enabled=:tips, shifts_required=:sr, credit_sales_enabled=:cs, updated_at=now() WHERE id=:o AND tenant_id=:t")
+    db.sql("UPDATE outlets SET prices_include_tax=:inc, round_off_mode=:ro, service_charge_percent=:sc, service_charge_tax_profile_id=:tp, cashier_discount_limit_percent=:cd, "
+        + "packaging_mode=:pm, packaging_flat_charge=:pf, packaging_order_types=CAST(:po AS text[]), packaging_tax_profile_id=:ptp, nc_tax_mode=:nc, open_items_enabled=:oi, open_item_max_price=:om, "
+        + "tips_enabled=:tips, shifts_required=:sr, credit_sales_enabled=:cs, updated_at=now() WHERE id=:o AND tenant_id=:t")
         .param("pm", s.packagingMode()).param("pf", new BigDecimal(s.packagingFlatCharge())).param("po", "{" + String.join(",", s.packagingOrderTypes()) + "}").param("ptp", s.packagingTaxProfileId())
         .param("nc", s.ncTaxMode()).param("oi", s.openItemsEnabled()).param("om", new BigDecimal(s.openItemMaxPrice())).param("tips", s.tipsEnabled()).param("sr", s.shiftsRequired()).param("cs", s.creditSalesEnabled())
         .param("inc", s.pricesIncludeTax()).param("ro", s.roundOffMode()).param("sc", new BigDecimal(s.serviceChargePercent())).param("tp", s.serviceChargeTaxProfileId())

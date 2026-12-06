@@ -14,6 +14,7 @@ const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went
 export default function BillPanel({ order, outletId, restaurant, outletInfo, role, onClose, onChanged }: { order: OrderDetail; outletId: string; restaurant: string; outletInfo?: BillOutlet; role: string; onClose: () => void; onChanged: () => void }) {
   const orderId = order.order.id
   const [bills, setBills] = useState<Bill[]>([])
+  const [billsLoaded, setBillsLoaded] = useState(false)
   const [active, setActive] = useState<Bill | null>(null)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [dtype, setDtype] = useState<'' | 'PERCENT' | 'AMOUNT'>('')
@@ -23,11 +24,14 @@ export default function BillPanel({ order, outletId, restaurant, outletInfo, rol
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false)
   const [needPin, setNeedPin] = useState<null | ((t: string) => void)>(null)
 
-  const loadBills = useCallback(() => api<Bill[]>(`/orders/${orderId}/bills`).then(setBills).catch((e) => setError(msg(e))), [orderId])
+  const loadBills = useCallback(() => {
+    setBillsLoaded(false); setError(null)
+    return api<Bill[]>(`/orders/${orderId}/bills`).then((list) => { setBills(list); setBillsLoaded(true) }).catch((e) => setError(msg(e)))
+  }, [orderId])
   useEffect(() => { loadBills() }, [loadBills])
   const billedIds = useMemo(() => new Set(bills.filter((b) => b.status !== 'VOID').flatMap((b) => b.lines.map((l) => l.orderItemId).filter(Boolean) as string[])), [bills])
   const unbilled = order.items.filter((i) => i.status === 'ACTIVE' && !billedIds.has(i.id))
-  useEffect(() => { setPicked(new Set(unbilled.map((i) => i.id))) /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [bills, order.items.length])
+  useEffect(() => { if (billsLoaded) setPicked(new Set(unbilled.map((i) => i.id))) /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [billsLoaded, bills, order.items.length])
 
   const input = useCallback((): BillInput => ({
     orderItemIds: picked.size === unbilled.length ? undefined : [...picked],
@@ -36,12 +40,12 @@ export default function BillPanel({ order, outletId, restaurant, outletInfo, rol
   }), [picked, unbilled.length, dtype, dvalue, dreason, guest, phone])
 
   useEffect(() => {
-    if (active || unbilled.length === 0 || picked.size === 0) { setPreview(null); return }
+    if (!billsLoaded || active || unbilled.length === 0 || picked.size === 0) { setPreview(null); return }
     if (dtype && (!dvalue || !dreason.trim())) { setPreview(null); return }    // wait until the discount is complete
-    let live = true; setError(null)
+    let live = true; setPreview(null); setError(null)
     api<BillPreview>(`/orders/${orderId}/bills/preview`, { method: 'POST', body: JSON.stringify(input()) }).then((p) => { if (live) setPreview(p) }).catch((e) => { if (live) { setPreview(null); setError(msg(e)) } })
     return () => { live = false }
-  }, [active, orderId, input, unbilled.length, picked.size, dtype, dvalue, dreason])
+  }, [active, billsLoaded, orderId, input, unbilled.length, picked.size, dtype, dvalue, dreason])
 
   async function generate(token?: string) {
     setBusy(true); setError(null)
@@ -57,6 +61,11 @@ export default function BillPanel({ order, outletId, restaurant, outletInfo, rol
   const refreshActive = async (id: string) => { setActive(await api<Bill>('/bills/' + id)); await loadBills(); onChanged() }
 
   if (active) return <PaymentStep bill={active} outletId={outletId} restaurant={restaurant} outletInfo={outletInfo} role={role} onChanged={() => refreshActive(active.id)} onBack={() => { setActive(null); loadBills() }} onClose={onClose} />
+  if (!billsLoaded) return <section className="panel stack" aria-label="Bill">
+    <h3>Bill for order #{order.order.orderNo}</h3>
+    {error ? <><div role="alert" className="alert">{error}</div><button className="btn" onClick={() => void loadBills()}>Retry loading bills</button></> : <p role="status">Loading bills…</p>}
+    <button className="btn" onClick={onClose}>Back to order</button>
+  </section>
 
   return (
     <section className="panel stack" aria-label="Bill">

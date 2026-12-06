@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import StaffPage from './StaffPage'
@@ -25,6 +25,25 @@ describe('StaffPage', () => {
     await screen.findByText('Asha')
     expect(screen.queryByRole('option', { name: 'Owner' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Reset password' })).toBeNull()
+  })
+  it('updates the directory summary after a staff member is disabled', async () => {
+    let active = true
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+      if (init?.method === 'PATCH') active = false
+      return ok([me, { ...cashier, status: active ? 'ACTIVE' : 'DISABLED' }])
+    })
+    render(<StaffPage myId="u1" isOwner />)
+    const summary = await screen.findByLabelText('Staff summary')
+    expect(within(summary).getByText('Active').parentElement).toHaveTextContent('2')
+    await userEvent.click(screen.getByRole('button', { name: 'Disable' }))
+    await waitFor(() => expect(within(summary).getByText('Disabled').parentElement).toHaveTextContent('1'))
+    expect(screen.getByRole('button', { name: 'Enable' })).toBeInTheDocument()
+  })
+  it('shows an empty directory without hiding the add form', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(ok([]))
+    render(<StaffPage myId="u1" isOwner />)
+    expect(await screen.findByText('No staff members yet')).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: 'Add staff member' })).toBeInTheDocument()
   })
   it('shows the server reason when the plan limit is hit', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (_u, init) => init?.method === 'POST' ? ok({ code: 'PLAN_LIMIT_USERS', message: 'Your plan allows 2 users.', details: [] }, 409) : ok([me]))

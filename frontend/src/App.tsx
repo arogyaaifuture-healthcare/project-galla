@@ -26,6 +26,7 @@ import FeedbackPrompt from './pages/FeedbackPrompt'
 import Shell, { useReadyCount, type NavItem } from './components/Shell'
 import DayClosedBanner from './components/DayClosedBanner'
 import Landing from './pages/landing/Landing'
+import './pages/workspace.css'
 type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'kitchen' | 'help'
 
 function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
@@ -71,8 +72,7 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
     { id: 'settings', label: 'Settings', icon: '⚙️' },
     ...(boss ? [{ id: 'subscription', label: 'Subscription', icon: '👑' }] : [])]
   const secondaryNav: NavItem[] = [
-    { id: 'menu', label: 'Menu', icon: '🍽️' },
-    ...(boss ? [{ id: 'orders', label: 'Orders', icon: '🧾' }, { id: 'reports', label: 'Reports', icon: '📊' }, { id: 'dayclose', label: 'Day close', icon: '📅' }] : []),
+    ...(boss ? [{ id: 'orders', label: 'Order history', icon: '🧾' }, { id: 'reports', label: 'Reports', icon: '📊' }, { id: 'dayclose', label: 'Day close', icon: '📅' }] : []),
     { id: 'help', label: 'Help', icon: '❓' },
     ...(boss ? [{ id: 'activity', label: 'Activity', icon: '📜' }] : [])]
   useEffect(() => { if (boss) api<Sub>('/subscription').then(setSub).catch(() => setSub(null)) }, [boss, page])
@@ -93,7 +93,10 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
         {page === 'tools' && boss && <MenuTools />}
         {page === 'setup' && boss && <SetupPage isOwner={session.user.role === 'OWNER'} />}
         {page === 'staff' && boss && <StaffPage myId={session.user.id} isOwner={session.user.role === 'OWNER'} />}
-        {page === 'settings' && <><OutletPage canEdit={boss} />{boss && <PaymentAccountsCard isOwner={session.user.role === 'OWNER'} />}{boss && <PrintersCard />}{boss && <OverridePinCard />}{session.user.role === 'OWNER' && <SupportAccessCard />}</>}
+        {page === 'settings' && <div className="workspace-page settings-page">
+          <header className="workspace-heading"><span className="workspace-mark" aria-hidden="true">⚙️</span><div><p className="workspace-eyebrow">RESTAURANT SETTINGS</p><h2>Settings</h2><p>Manage your restaurant details and available account settings.</p></div></header>
+          <OutletPage canEdit={boss} />{boss && <PaymentAccountsCard isOwner={session.user.role === 'OWNER'} />}{boss && <PrintersCard />}{boss && <OverridePinCard />}{session.user.role === 'OWNER' && <SupportAccessCard />}
+        </div>}
         {page === 'subscription' && boss && <SubscriptionPage isOwner={session.user.role === 'OWNER'} />}
         {page === 'activity' && boss && <ActivityPage />}
         {page === 'orders' && boss && <OrdersPage />}

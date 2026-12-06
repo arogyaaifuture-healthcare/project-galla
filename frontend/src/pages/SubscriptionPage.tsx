@@ -52,17 +52,21 @@ export default function SubscriptionPage({ isOwner }: { isOwner: boolean }) {
   const inv = sub.openInvoice
   const needsPay = sub.status !== 'ACTIVE' || sub.daysLeft <= 7
   return (
-    <section className="panel stack">
-      <h2>Subscription</h2>
+    <section className="panel stack workspace-surface subscription-page">
+      <header className="workspace-heading"><span className="workspace-mark" aria-hidden="true">👑</span><div><p className="workspace-eyebrow">YOUR PLAN</p><h2>Subscription</h2><p>View your plan, payments and invoices.</p></div></header>
+      <div className="workspace-card subscription-current">
+      <p className="workspace-eyebrow">CURRENT SUBSCRIPTION</p>
       <p><strong>{STATUS_TEXT[sub.status] ?? sub.status}</strong> · {sub.planName}
         {(sub.status === 'TRIALING' || sub.status === 'ACTIVE') && <> · {sub.daysLeft} day{sub.daysLeft === 1 ? '' : 's'} left (till {day(sub.status === 'TRIALING' ? sub.trialEndsAt : sub.periodEnd)})</>}</p>
+      </div>
       {sub.status === 'SUSPENDED' && <div role="alert" className="alert">Your free trial has ended. Pay to continue using Galla. Your data is safe.</div>}
       {error && <div role="alert" className="alert">{error}</div>}
       {!isOwner && <p className="muted">Only the restaurant owner can pay. Please ask them.</p>}
       {isOwner && !sub.pricingSet && <p className="alert" role="status">Pricing is not available yet. Please contact support.</p>}
       {isOwner && sub.pricingSet && !sub.upiConfigured && <p className="alert" role="status">Payments are not set up yet. Please contact support.</p>}
       {isOwner && sub.pricingSet && !inv && needsPay && (
-        <div className="stack">
+        <div className="stack workspace-card">
+          <h3>Choose a billing period</h3>
           <div className="seg" role="radiogroup" aria-label="Billing period">
             <button type="button" role="radio" aria-checked={cycle === 'MONTHLY'} className={cycle === 'MONTHLY' ? 'on' : ''} onClick={() => setCycle('MONTHLY')}>Monthly {rupees(sub.priceMonthly)}</button>
             {Number(sub.priceQuarterly) > 0 && <button type="button" role="radio" aria-checked={cycle === 'QUARTERLY'} className={cycle === 'QUARTERLY' ? 'on' : ''} onClick={() => setCycle('QUARTERLY')}>Quarterly {rupees(sub.priceQuarterly)}</button>}
@@ -71,7 +75,7 @@ export default function SubscriptionPage({ isOwner }: { isOwner: boolean }) {
           <button className="btn primary" disabled={busy} onClick={() => void pay()}>{busy ? 'Please wait…' : 'Pay now'}</button>
         </div>)}
       {isOwner && inv && (
-        <div className="stack center">
+        <div className="stack center workspace-card subscription-payment">
           <p>Invoice <strong>{inv.number}</strong> · <strong>{rupees(inv.amount)}</strong> for {day(inv.periodStart)} – {day(inv.periodEnd)}</p>
           {inv.upiUri ? (<>
             <Qr value={inv.upiUri} />
@@ -92,14 +96,14 @@ export default function SubscriptionPage({ isOwner }: { isOwner: boolean }) {
       {isOwner && !sub.cancelAtPeriodEnd && (sub.status === 'ACTIVE' || sub.status === 'PAST_DUE') && (
         <p><button className="btn" disabled={busy} onClick={() => void plan('cancel')}>Cancel plan</button></p>)}
       {isOwner && options.length > 1 && (
-        <div className="stack"><h3>Plan</h3>
+        <div className="stack workspace-card"><h3>Plan</h3>
           {sub.pendingPlanName && <div role="status" className="banner info">You will move to {sub.pendingPlanName} from your next invoice.</div>}
           <ul className="plans">{options.map((o) => (
             <li key={o.id}><strong>{o.name}</strong> · {rupees(o.priceMonthly)}/month{Number(o.priceQuarterly) > 0 ? <>, {rupees(o.priceQuarterly)}/quarter</> : null} or {rupees(o.priceYearly)}/year · up to {o.maxUsers} users, {o.maxOutlets} outlet{o.maxOutlets === 1 ? '' : 's'}
               {o.current && !sub.pendingPlanName ? <span className="badge">Current</span>
                 : <button className="btn" disabled={busy || (o.pending)} onClick={() => void choose(o.id)}>{o.current ? 'Stay on ' + o.name : o.pending ? 'Chosen' : 'Switch to ' + o.name}</button>}</li>))}</ul></div>)}
       {history.length > 0 && (
-        <div className="stack"><h3>Invoices</h3>
+        <div className="stack workspace-card"><h3>Invoices</h3>
           <table className="tbl"><thead><tr><th>Number</th><th>Period</th><th>Amount</th><th>Status</th><th /></tr></thead>
             <tbody>{history.map((h) => <tr key={h.id}><td>{h.number}</td><td>{day(h.periodStart)} – {day(h.periodEnd)}</td><td>{rupees(h.total)}</td><td>{h.status === 'PAID' ? 'Paid' : h.status === 'DUE' ? 'Unpaid' : 'Cancelled'}</td>
               <td><button className="btn" onClick={() => setShown(h)}>View</button></td></tr>)}</tbody></table></div>)}

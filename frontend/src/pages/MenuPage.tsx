@@ -82,7 +82,7 @@ export default function MenuPage({ session }: { session: Session }) {
       {st.kind === 'error' && <div role="alert" className="alert">{st.message} <button className="btn" onClick={() => void load()}>Retry</button></div>}
       {st.kind === 'ready' && (<>
         <header className="manager-menu-heading">
-          <div className="manager-menu-title"><span className="manager-menu-mark" aria-hidden="true">🍽️</span><div><h2>Menu</h2><p>Manage your restaurant menu easily</p></div></div>
+          <div className="manager-menu-title"><span className="manager-menu-mark" aria-hidden="true">🍽️</span><div><p className="workspace-eyebrow">MENU MANAGEMENT</p><h2>Menu</h2><p>Manage your restaurant menu easily</p></div></div>
           <label className="manager-menu-search"><span className="sr-only">Search menu items</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></svg><input type="search" aria-label="Search items" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} placeholder="Search item..." /></label>
           <div className="p2-view-switch" role="group" aria-label="Menu layout">
             <button className={viewMode === 'grid' ? 'on' : ''} aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')}>▦ Grid</button>

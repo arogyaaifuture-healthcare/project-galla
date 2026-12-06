@@ -22,6 +22,7 @@ public interface OrderRepository {
   boolean tableBusy(UUID tenant, UUID table);
   int nextOrderNo(UUID outlet, LocalDate date);
   int nextKotNo(UUID outlet, LocalDate date);
+  UUID insertPartnerOrder(UUID tenant, UUID outlet, int orderNo, LocalDate date, String notes, UUID openedBy, String partnerName, String externalRef);
   UUID insertOrder(UUID tenant, UUID outlet, int orderNo, LocalDate date, String type, UUID table, Integer guests, String notes, UUID openedBy);
   /** Row-locks the order for the rest of the transaction. */
   Optional<OrderRow> lockOrder(UUID tenant, UUID id);

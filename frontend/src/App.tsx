@@ -26,9 +26,10 @@ import FeedbackPrompt from './pages/FeedbackPrompt'
 import Shell, { useReadyCount, type NavItem } from './components/Shell'
 import ActionSoundControl from './components/ActionSoundControl'
 import DayClosedBanner from './components/DayClosedBanner'
+import OnlineOrdersPage from './pages/online/OnlineOrdersPage'
 import Landing from './pages/landing/Landing'
 import './pages/workspace.css'
-type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'kitchen' | 'help' | 'password'
+type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'kitchen' | 'online' | 'help' | 'password'
 
 function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
   if (!sub) return null
@@ -41,6 +42,7 @@ function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
 function RestaurantApp({ session, onLogout, onSession }: { session: Session; onLogout: () => void; onSession: (s: Session) => void }) {
   const boss = session.user.role === 'OWNER' || session.user.role === 'MANAGER'
   const sells = session.user.role !== 'KITCHEN'
+  const takesOnline = ['OWNER', 'MANAGER', 'CASHIER'].includes(session.user.role)
   const sees = ['OWNER', 'MANAGER', 'CASHIER', 'CAPTAIN', 'KITCHEN'].includes(session.user.role)
   const [page, setPage] = useState<Page>(session.user.role === 'KITCHEN' ? 'kitchen' : sells ? 'pos' : 'menu')
   const [locked, setLocked] = useState(false)
@@ -62,6 +64,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
     ...(sells ? [{ id: 'pos', label: 'Dashboard', icon: '🏠' }] : []),
     ...(sees ? [{ id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }] : []),
     { id: 'menu', label: 'Menu', icon: '🍴' },
+    ...(takesOnline ? [{ id: 'online', label: 'Online orders', icon: '🛵' }] : []),
     ...(boss ? [{ id: 'orders', label: 'Orders', icon: '🧾' }, { id: 'reports', label: 'Reports', icon: '📊' }, { id: 'dayclose', label: 'Day Close', icon: '📅' }] : []),
     { id: 'settings', label: 'Settings', icon: '⚙️' },
     { id: 'help', label: 'Help', icon: '❓' }]
@@ -73,6 +76,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
     { id: 'settings', label: 'Settings', icon: '⚙️' },
     ...(boss ? [{ id: 'subscription', label: 'Subscription', icon: '👑' }] : [])]
   const secondaryNav: NavItem[] = [
+    ...(takesOnline ? [{ id: 'online', label: 'Online orders', icon: '🛵' }] : []),
     ...(boss ? [{ id: 'orders', label: 'Order history', icon: '🧾' }, { id: 'reports', label: 'Reports', icon: '📊' }, { id: 'dayclose', label: 'Day close', icon: '📅' }] : []),
     { id: 'help', label: 'Help', icon: '❓' },
     ...(boss ? [{ id: 'activity', label: 'Activity', icon: '📜' }] : [])]
@@ -91,6 +95,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
         {['OWNER', 'MANAGER', 'CASHIER'].includes(session.user.role) && <DayClosedBanner page={page} canReopen={boss} goDayClose={() => setPage('dayclose')} />}
         {page === 'pos' && sells && <PosPage role={session.user.role} restaurant="" />}
         {page === 'kitchen' && sees && <KitchenPage canAct={['OWNER', 'MANAGER', 'KITCHEN'].includes(session.user.role)} />}
+        {page === 'online' && takesOnline && <OnlineOrdersPage canManage={boss} canAct={takesOnline} />}
         {page === 'menu' && <MenuPage session={session} />}
         {page === 'tools' && boss && <MenuTools />}
         {page === 'setup' && boss && <SetupPage isOwner={session.user.role === 'OWNER'} />}

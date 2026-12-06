@@ -19,6 +19,7 @@ function MainNavGlyph({ id }: { id: string }) {
   if (id === 'kitchen') return <svg {...props}><path d="M7.3 13.2a5 5 0 1 1 1.1-9.9 6.2 6.2 0 0 1 8.9 0 5 5 0 1 1 1.4 9.9v7.3H7.3z" /><path d="M8 16h11" fill="none" stroke="#1d1a19" strokeWidth="1.6" /><path d="M10 20v2m6-2v2" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
   if (id === 'menu') return <svg {...props}><path d="M4.2 2h2v7h1.1V2h2v7a3.2 3.2 0 0 1-2.1 3v10H5.2V12a3.2 3.2 0 0 1-2-3V2zm13 0c-2.1 0-3.7 2.8-3.7 6.5v2h2V22h3V2h-1.3z" /></svg>
   if (id === 'orders') return <svg {...props}><path d="M5 2h10l5 5v15l-2-1.4L16 22l-2-1.4L12 22l-2-1.4L8 22l-3-1.8z" /><path d="M14 3v5h5M9 12h7M9 16h7" fill="none" stroke="#1d1a19" strokeWidth="1.5" /></svg>
+  if (id === 'online') return <svg {...props}><circle cx="6" cy="17.5" r="3" /><circle cx="18.5" cy="17.5" r="3" /><path d="M9 17h6.5l-2.2-9H10v2h2.2l.5 2H8z" fill="#1d1a19" /><path d="M15 6h3l1.5 5" fill="none" stroke="currentColor" strokeWidth="1.8" /></svg>
   if (id === 'reports') return <svg {...props}><rect x="3" y="12" width="5" height="9" rx="1" /><rect x="9.5" y="5" width="5" height="16" rx="1" /><rect x="16" y="8" width="5" height="13" rx="1" /></svg>
   if (id === 'dayclose') return <svg {...props}><rect x="3" y="4" width="18" height="18" rx="2.5" /><path d="M3 9h18M8 2v5m8-5v5" fill="none" stroke="#1d1a19" strokeWidth="1.7" /><path d="M7 12h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2zM7 16h2v2H7zm4 0h2v2h-2z" fill="#1d1a19" /></svg>
   if (id === 'settings') return <svg {...props}><path d="m19.4 13 .1-2 2-1.5-2-3.4-2.4 1a7.5 7.5 0 0 0-1.8-1L15 3h-4l-.4 3.1a7.5 7.5 0 0 0-1.8 1l-2.4-1-2 3.4 2 1.5a7.8 7.8 0 0 0 0 2l-2 1.5 2 3.4 2.4-1a7.5 7.5 0 0 0 1.8 1L11 21h4l.4-3.1a7.5 7.5 0 0 0 1.8-1l2.4 1 2-3.4z" /><circle cx="13" cy="12" r="3" fill="#1d1a19" /></svg>
@@ -34,6 +35,7 @@ function NavGlyph({ id, area }: { id: string; area: 'main' | 'primary' | 'second
     ? svg(<><path d="M4 19h16M5 19v-2a7 7 0 0 1 14 0v2M12 5V3M9 5a3 3 0 0 1 6 0" /></>)
     : svg(<><path d="M6 3v7M4 3v4a2 2 0 0 0 4 0V3m-2 7v11M16 3c-2 0-3 2-3 4s1 4 3 4V3m0 8v10" /></>)
   if (id === 'orders') return svg(<><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 12h7M9 16h7" /></>)
+  if (id === 'online') return svg(<><circle cx="6" cy="17" r="3" /><circle cx="18" cy="17" r="3" /><path d="M9 17h5l-2-8H8M15 6h3l1.5 5" /></>)
   if (id === 'reports') return svg(<><path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7" /></>)
   if (id === 'dayclose') return svg(<><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4m10-4v4M3 10h18M8 14h3m2 0h3m-8 3h3" /></>)
   if (id === 'settings' || id === 'setup') return svg(<><circle cx="12" cy="12" r="3" /><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.8-.6a8 8 0 0 1-1.6.9l-.3 1.9h-2.8l-.3-1.9a8 8 0 0 1-1.6-.9l-1.8.6-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.8.6a8 8 0 0 1 1.6-.9l.3-1.9h2.8l.3 1.9a8 8 0 0 1 1.6.9l1.8-.6 1.4 2.4-1.4 1.1a7 7 0 0 1-.1 1.8z" transform="translate(-1 -1) scale(1.08)" /></>)

@@ -20,7 +20,13 @@ export default function SubscriptionPage({ isOwner }: { isOwner: boolean }) {
   const [shown, setShown] = useState<Detail | null>(null)
   const [options, setOptions] = useState<PlanOption[]>([])
   const load = useCallback(async () => {
-    try { setSub(await api<Sub>('/subscription')); setError(null) }
+    try {
+      const next = await api<Sub>('/subscription')
+      setSub(next)
+      const invoiceCycle = next.openInvoice?.cycle
+      if (invoiceCycle === 'MONTHLY' || invoiceCycle === 'QUARTERLY' || invoiceCycle === 'YEARLY') setCycle(invoiceCycle)
+      setError(null)
+    }
     catch (e) { setError(e instanceof ApiError ? e.message : 'Could not load the subscription.') }
   }, [])
   useEffect(() => { void load() }, [load])
@@ -38,6 +44,7 @@ export default function SubscriptionPage({ isOwner }: { isOwner: boolean }) {
   }
 
   async function pay() {
+    if (sub?.openInvoice && !window.confirm(`Replace invoice ${sub.openInvoice.number}? This voids the current invoice and creates a new one. Do not replace it if you have already paid; contact support instead.`)) return
     setBusy(true); setError(null)
     try { await api('/subscription/invoices', { method: 'POST', body: JSON.stringify({ cycle }) }); await load() }
     catch (e) { setError(e instanceof ApiError ? e.message : 'Could not create the invoice.') } finally { setBusy(false) }
@@ -64,15 +71,26 @@ export default function SubscriptionPage({ isOwner }: { isOwner: boolean }) {
       {!isOwner && <p className="muted">Only the restaurant owner can pay. Please ask them.</p>}
       {isOwner && !sub.pricingSet && <p className="alert" role="status">Pricing is not available yet. Please contact support.</p>}
       {isOwner && sub.pricingSet && !sub.upiConfigured && <p className="alert" role="status">Payments are not set up yet. Please contact support.</p>}
-      {isOwner && sub.pricingSet && !inv && needsPay && (
+      {isOwner && sub.pricingSet && (inv ? !sub.pendingClaim : needsPay) && (
         <div className="stack workspace-card">
-          <h3>Choose a billing period</h3>
-          <div className="seg" role="radiogroup" aria-label="Billing period">
-            <button type="button" role="radio" aria-checked={cycle === 'MONTHLY'} className={cycle === 'MONTHLY' ? 'on' : ''} onClick={() => setCycle('MONTHLY')}>Monthly {rupees(sub.priceMonthly)}</button>
-            {Number(sub.priceQuarterly) > 0 && <button type="button" role="radio" aria-checked={cycle === 'QUARTERLY'} className={cycle === 'QUARTERLY' ? 'on' : ''} onClick={() => setCycle('QUARTERLY')}>Quarterly {rupees(sub.priceQuarterly)}</button>}
-            <button type="button" role="radio" aria-checked={cycle === 'YEARLY'} className={cycle === 'YEARLY' ? 'on' : ''} onClick={() => setCycle('YEARLY')}>Yearly {rupees(sub.priceYearly)}</button>
-          </div>
-          <button className="btn primary" disabled={busy} onClick={() => void pay()}>{busy ? 'Please wait…' : 'Pay now'}</button>
+          <h3>{inv ? 'Change billing period' : 'Choose a billing period'}</h3>
+          <p className="subscription-period-help">{inv ? `Replacing invoice ${inv.number} voids it. If you have already paid, contact support instead.` : 'Select how long you want your next subscription period to last.'}</p>
+          <fieldset className="subscription-periods">
+            <legend>Billing period</legend>
+            <label className="subscription-period">
+              <input type="radio" name="subscription-cycle" value="MONTHLY" checked={cycle === 'MONTHLY'} onChange={() => setCycle('MONTHLY')} />
+              <span><strong>Monthly</strong><small>1 month</small><b>{rupees(sub.priceMonthly)}</b></span>
+            </label>
+            {(Number(sub.priceQuarterly) > 0 || inv?.cycle === 'QUARTERLY') && <label className="subscription-period">
+              <input type="radio" name="subscription-cycle" value="QUARTERLY" checked={cycle === 'QUARTERLY'} disabled={!(Number(sub.priceQuarterly) > 0)} onChange={() => setCycle('QUARTERLY')} />
+              <span><strong>Quarterly</strong><small>3 months</small><b>{Number(sub.priceQuarterly) > 0 ? rupees(sub.priceQuarterly) : 'Price unavailable'}</b></span>
+            </label>}
+            <label className="subscription-period">
+              <input type="radio" name="subscription-cycle" value="YEARLY" checked={cycle === 'YEARLY'} onChange={() => setCycle('YEARLY')} />
+              <span><strong>Yearly</strong><small>12 months</small><b>{rupees(sub.priceYearly)}</b></span>
+            </label>
+          </fieldset>
+          <button className="btn primary" disabled={busy || (!!inv && cycle === inv.cycle)} onClick={() => void pay()}>{busy ? 'Please wait…' : inv ? 'Replace invoice' : 'Pay now'}</button>
         </div>)}
       {isOwner && inv && (
         <div className="stack center workspace-card subscription-payment">
@@ -83,7 +101,7 @@ export default function SubscriptionPage({ isOwner }: { isOwner: boolean }) {
             <p className="muted">Scan with any UPI app (PhonePe, Google Pay, Paytm…). The amount is filled in. Pay exactly {rupees(inv.amount)}.</p></>)
             : <p className="alert" role="status">Payments are not set up yet. Please contact support.</p>}
           {sub.pendingClaim ? (
-            <p role="status" className="ok">Payment reference <strong>{sub.pendingClaim.utr}</strong> received. We will confirm it shortly.</p>
+            <p role="status" className="ok">Payment reference <strong>{sub.pendingClaim.utr}</strong> received. We will confirm it shortly. The billing period cannot be changed while confirmation is pending.</p>
           ) : (
             <form className="stack" onSubmit={(e) => { e.preventDefault(); void submitClaim(inv.id) }}>
               <label>After paying, enter the 12-digit UTR / reference number

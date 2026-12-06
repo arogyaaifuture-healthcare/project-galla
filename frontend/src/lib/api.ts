@@ -70,7 +70,7 @@ async function call<T>(path: string, init: RequestInit): Promise<T> {
   let res: Response
   try {
     res = await send(path, init)
-    if (res.status === 401 && token && !path.startsWith('/auth/') && !path.startsWith('/platform/')) {
+    if (res.status === 401 && token && (!path.startsWith('/auth/') || path === '/auth/change-password') && !path.startsWith('/platform/')) {
       const s = await refreshSession()
       if (s) res = await send(path, init)
       else window.dispatchEvent(new CustomEvent('galla:expired'))

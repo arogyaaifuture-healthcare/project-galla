@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { rupees } from '../../lib/format'
+import { playActionSound } from '../../lib/actionSounds'
 import Qr from '../../ui/Qr'
 
 type Account = { id: string; label: string; isDefault: boolean; active: boolean }
@@ -39,7 +40,7 @@ export default function UpiPanel({ billId, outletId, remaining, onDone }: { bill
   async function confirm() {
     if (!qr) return
     setBusy(true); setError(null)
-    try { await api(`/payments/${qr.paymentId}/confirm`, { method: 'POST', body: JSON.stringify(ref.trim() ? { reference: ref.trim() } : {}) }); setQr(null); await onDone() }
+    try { await api(`/payments/${qr.paymentId}/confirm`, { method: 'POST', body: JSON.stringify(ref.trim() ? { reference: ref.trim() } : {}) }); playActionSound('payment'); setQr(null); await onDone() }
     catch (e) { setError(msg(e)) } finally { setBusy(false) }
   }
   async function cancel() {

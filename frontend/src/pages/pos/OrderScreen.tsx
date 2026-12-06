@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { foodIcon } from '../../lib/foodIcon'
 import { api, ApiError, newIdempotencyKey } from '../../lib/api'
 import { rupees } from '../../lib/format'
+import { playActionSound } from '../../lib/actionSounds'
 import FoodImage from '../../components/FoodImage'
 import Pagination from '../../components/Pagination'
 import BillPanel from './BillPanel'
@@ -84,7 +85,7 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
   const addItem = (item: PosItem, v: { variantId?: string; modifierIds: string[]; quantity: string; notes?: string }) =>
     act(async () => { setOrder(await post('/items', { menuItemId: item.id, variantId: v.variantId, modifierIds: v.modifierIds, quantity: v.quantity, notes: v.notes })); setPicking(null) })
   const tap = (i: PosItem) => { if (!i.available) return; if (i.variants.length === 0 && i.groupIds.length === 0) void addItem(i, { modifierIds: [], quantity: '1' }); else setPicking(i) }
-  const send = () => act(async () => setOrder(await post('/kots', {}, { 'Idempotency-Key': newIdempotencyKey() })))
+  const send = () => act(async () => { const updated = await post('/kots', {}, { 'Idempotency-Key': newIdempotencyKey() }); setOrder(updated); playActionSound('kitchen') })
   const setQty = (id: string, quantity: string) => act(async () => setOrder(await api<OrderDetail>(`/orders/${orderId}/items/${id}`, { method: 'PATCH', body: JSON.stringify({ quantity }) })))
   const removeDraft = (id: string) => act(async () => setOrder(await api<OrderDetail>(`/orders/${orderId}/items/${id}`, { method: 'DELETE' })))
   const clearDrafts = (ids: string[]) => act(async () => { let last: OrderDetail | undefined; for (const id of ids) last = await api<OrderDetail>(`/orders/${orderId}/items/${id}`, { method: 'DELETE' }); if (last) setOrder(last) })

@@ -7,6 +7,7 @@ import ItemPicker from './ItemPicker'
 import { equalShares, fromPaise, toPaise } from './money'
 import type { Group, PosItem } from './types'
 import * as lib from '../../lib/api'
+import * as sound from '../../lib/actionSounds'
 
 afterEach(() => vi.restoreAllMocks())
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status })
@@ -396,6 +397,7 @@ describe('PosPage', () => {
   })
 
   it('opens a free table, adds an item, sends it to the kitchen with an idempotency key', async () => {
+    const play = vi.spyOn(sound, 'playActionSound').mockImplementation(() => {})
     let o = order()
     const calls = server([...floor,
       [/^POST \/orders$/, () => json(o, 201)],
@@ -406,18 +408,35 @@ describe('PosPage', () => {
     ])
     render(<PosPage role="CASHIER" restaurant="Spice Hub" />)
     await userEvent.click(await screen.findByRole('button', { name: /Table T1, Free/ }))
+    expect(play).toHaveBeenCalledWith('order')
     expect(calls.find((c) => c.method === 'POST' && c.path === '/orders')?.body).toEqual({ outletId: 'o1', orderType: 'DINE_IN', tableId: 't1' })
     await userEvent.click(await screen.findByRole('button', { name: /Butter Naan/ }))
     expect(await screen.findByText('KOT', { exact: false }, { timeout: 100 }).catch(() => null)).toBeNull()
     const send = await screen.findByRole('button', { name: /Send to kitchen \(1\)/ })
     await userEvent.click(send)
     await screen.findByText(/KOT 1/)
+    expect(play).toHaveBeenCalledWith('kitchen')
     const kot = calls.find((c) => c.path === '/orders/ord1/kots')!
     expect(kot.headers['Idempotency-Key']).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Send to kitchen/ })).toBeNull()
   })
 
+  it('does not play the kitchen confirmation when sending fails', async () => {
+    const play = vi.spyOn(sound, 'playActionSound').mockImplementation(() => {})
+    server([...floor,
+      [/^GET \/orders\/ord9$/, () => json(order({ id: 'ord9' }, [line('l1')]))],
+      [/^GET \/catalog\/pos/, () => json(catalog)],
+      [/^POST \/orders\/ord9\/kots$/, () => json({ code: 'CONFLICT', message: 'Could not send.' }, 409)],
+    ])
+    render(<PosPage role="CASHIER" restaurant="Spice Hub" />)
+    await userEvent.click(await screen.findByRole('button', { name: /Table T2, Running/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /Send to kitchen/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not send.')
+    expect(play).not.toHaveBeenCalledWith('kitchen')
+  })
+
   it('bills, takes cash with change and shows the paid state', async () => {
+    const play = vi.spyOn(sound, 'playActionSound').mockImplementation(() => {})
     const o = order({ id: 'ord9', subtotal: '40.00', itemCount: 1 }, [line('l1', { kotId: 'k1', kotNo: 1 })])
     let b = bill()
     const calls = server([...floor,
@@ -440,6 +459,7 @@ describe('PosPage', () => {
     expect(await screen.findByText(/Change to return/)).toHaveTextContent('₹58.00')
     await userEvent.click(screen.getByRole('button', { name: 'Record payment' }))
     expect(await screen.findByText(/Paid in full/)).toBeInTheDocument()
+    expect(play).toHaveBeenCalledWith('payment')
     expect(calls.find((c) => c.path === '/bills/b1/payments')!.body).toEqual({ method: 'CASH', amount: '42.00', tenderedAmount: '100' })
     const print = vi.spyOn(window, 'print').mockImplementation(() => {})
     await userEvent.click(screen.getByRole('button', { name: 'Print bill' }))
@@ -465,6 +485,7 @@ describe('PosPage', () => {
   })
 
   it('shows the server message when a table is taken, and lists takeaway orders', async () => {
+    const play = vi.spyOn(sound, 'playActionSound').mockImplementation(() => {})
     server([...floor.filter(([r]) => !/orders/.test(String(r))), [/^GET \/orders\?.*status=OPEN/, () => json([{ id: 'ow', orderNo: 3, orderType: 'TAKEAWAY', tableId: null, tableName: null, status: 'OPEN', subtotal: '90.00', itemCount: 2 }])], [/^GET \/orders\?/, () => json([])],
       [/^POST \/orders$/, () => json({ code: 'TABLE_OCCUPIED', message: 'This table already has a running order' }, 409)]])
     render(<PosPage role="OWNER" restaurant="Spice Hub" />)
@@ -472,5 +493,6 @@ describe('PosPage', () => {
     expect(takeaway).toHaveTextContent(/2 items/)
     await userEvent.click(screen.getByRole('button', { name: /Table T1, Free/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent('already has a running order')
+    expect(play).not.toHaveBeenCalled()
   })
 })

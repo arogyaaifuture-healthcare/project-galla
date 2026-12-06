@@ -35,6 +35,64 @@ describe('SubscriptionPage', () => {
     render(<SubscriptionPage isOwner />)
     expect(await screen.findByText(/Pricing is not available yet/)).toBeInTheDocument()
   })
+  it('shows configured billing periods and sends the selected cycle when paying', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      if (init?.method === 'POST') return ok({})
+      if (String(url).endsWith('/subscription')) return ok({ ...base, priceQuarterly: '1400.00' })
+      return ok([])
+    })
+    render(<SubscriptionPage isOwner />)
+    expect(await screen.findByRole('radio', { name: /Monthly.*1 month/ })).toBeChecked()
+    expect(screen.getByRole('radio', { name: /Yearly.*12 months/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('radio', { name: /Quarterly.*3 months/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Pay now' }))
+    await waitFor(() => expect(fetch.mock.calls.some(([url, init]) => String(url).endsWith('/subscription/invoices') && init?.method === 'POST' && init.body === '{"cycle":"QUARTERLY"}')).toBe(true))
+  })
+  it('only replaces an open invoice after selecting a different period and confirming', async () => {
+    let openInvoice = { ...inv, cycle: 'QUARTERLY', amount: '1400.00', upiUri: '' }
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      if (init?.method === 'POST') {
+        openInvoice = { ...openInvoice, number: 'GL-INV-000002', cycle: 'MONTHLY', amount: '500.00' }
+        return ok(openInvoice)
+      }
+      return ok(String(url).endsWith('/subscription') ? { ...base, priceQuarterly: '1400.00', openInvoice } : [])
+    })
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    render(<SubscriptionPage isOwner />)
+    expect(await screen.findByRole('radio', { name: /Quarterly/ })).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Replace invoice' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('radio', { name: /Monthly/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Replace invoice' }))
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('voids the current invoice'))
+    expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+    await userEvent.click(screen.getByRole('button', { name: 'Replace invoice' }))
+    expect(await screen.findByText('GL-INV-000002')).toBeInTheDocument()
+    expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST' && init.body === '{"cycle":"MONTHLY"}')).toBe(true)
+    expect(screen.getByRole('radio', { name: /Monthly/ })).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Replace invoice' })).toBeDisabled()
+  })
+  it('prevents period changes while a payment claim is pending', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
+      ok(String(url).endsWith('/subscription') ? { ...base, priceQuarterly: '1400.00', openInvoice: inv, pendingClaim: { utr: '412345678901', status: 'PENDING' } } : []))
+    render(<SubscriptionPage isOwner />)
+    expect(await screen.findByText(/billing period cannot be changed while confirmation is pending/)).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Billing period' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Replace invoice' })).toBeNull()
+  })
+  it('does not offer an unpriced quarterly period or early renewal', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
+      ok(String(url).endsWith('/subscription') ? { ...base, priceQuarterly: '0' } : []))
+    const { unmount } = render(<SubscriptionPage isOwner />)
+    expect(await screen.findByRole('radio', { name: /Monthly/ })).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: /Quarterly/ })).toBeNull()
+    unmount()
+    fetch.mockImplementation(async (url) =>
+      ok(String(url).endsWith('/subscription') ? { ...base, status: 'ACTIVE', daysLeft: 8, priceQuarterly: '1400.00' } : []))
+    render(<SubscriptionPage isOwner />)
+    expect(await screen.findByText(/8 days left/)).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Billing period' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Pay now' })).toBeNull()
+  })
   it('shows an error with retry when the server fails', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(ok({ code: 'INTERNAL', message: 'Something went wrong. Please try again.', details: [] }, 500))
     render(<SubscriptionPage isOwner />)

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sendToPrinter } from '../../lib/printing'
 import { api, ApiError, newIdempotencyKey } from '../../lib/api'
 import { rupees } from '../../lib/format'
+import { playActionSound } from '../../lib/actionSounds'
 import { equalShares } from './money'
 import OverrideDialog from './OverrideDialog'
 import UpiPanel from './UpiPanel'
@@ -127,6 +128,7 @@ function PaymentStep({ bill, outletId, restaurant, outletInfo, role, onChanged, 
     try {
       await api(`/bills/${bill.id}/payments`, { method: 'POST', headers: { 'Idempotency-Key': newIdempotencyKey() },
         body: JSON.stringify({ method, amount, ...(method === 'CASH' && tendered ? { tenderedAmount: tendered } : {}), ...(method !== 'CASH' && ref ? { reference: ref } : {}) }) })
+      playActionSound('payment')
       await onChanged()
     } catch (e) { setError(msg(e)) } finally { setBusy(false) }
   }

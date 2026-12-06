@@ -118,13 +118,15 @@ Set these for stage and prod: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `GALLA_PUBLIC_
 ## Try these things
 
 1. Sign in as the demo owner. Add a menu category and item (Menu), add staff (Staff), edit restaurant details (Settings).
-2. **Subscription** → choose Monthly or Yearly → *Pay now*. A QR code and a UPI link are shown for the amount. Do step 3 first, otherwise the page says payments are not set up yet.
+2. **Subscription** → choose Monthly, Quarterly (when priced), or Yearly → *Pay now*. A QR code and a UPI link are shown for the amount. Do step 3 first, otherwise the page says payments are not set up yet. To change the period on an existing invoice with no pending payment claim, choose another period and confirm *Replace invoice*; this voids the old invoice. If you have already paid it, contact support instead.
 3. Sign in as the super admin (emailed code) → **Settings** → enter your UPI ID (e.g. `yourname@okbank`) and payee name, then **Plans** → set the monthly and yearly price (a price of 0 means “not set”). The restaurant's QR now pays you.
 4. As the restaurant, enter any 12-digit reference after "paying", then as the super admin open **Payments** and *Confirm*. The restaurant's plan becomes active.
 5. Super admin → **Restaurants** → *Onboard restaurant*. You get a temporary password once; the owner must change it at first sign-in. *Manage* on a restaurant opens its staff, plan and subscription actions.
    Money received outside UPI: super admin → **Invoices** → *Record payment*.
 6. Restaurant → **Help** → raise a ticket; super admin → **Tickets** → reply (internal notes stay hidden from the restaurant). **Feedback** shows ratings. (**Support** is the separate, view-only look into a restaurant that allowed access under Settings.)
 7. Super admin → **Security** → turn on two-factor sign-in (any authenticator app) and save the recovery codes.
+
+   Restaurant users can change a known password from the profile icon → **Change password**. The current password is required; changing it ends existing refresh sessions, so other devices may need to sign in again.
 
 8. **Billing core (POS)** — sign in as the owner and do this once:
    1. **Setup** → add a tax profile (e.g. *GST 5%*), a kitchen station (e.g. *Tandoor*), an area (*Hall*) and a table (*T1*). Under **Billing settings** choose whether menu prices include tax, the round-off mode, an optional service charge, and the **cashier discount limit** (a cashier needs a manager's approval above it).
@@ -133,6 +135,8 @@ Set these for stage and prod: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `GALLA_PUBLIC_
    4. **Tables** → open a table → pick items → **Send to kitchen** (one KOT per station) → **Bill** → *Generate* → enter cash or split between modes → *Record payment*. Change due is shown for cash. The table is free again once the bill is paid.
    5. A bill can be **voided** with a reason (manager before any payment, owner after). Bill numbers are gapless and a voided number is never reused. An unsent order can be cancelled; orders can be transferred to another table or merged.
    6. The bill sheet supports browser printing and configured printers. Real printer and UPI payment testing requires the restaurant's own equipment and account; WhatsApp bills are not built yet.
+   7. Use **Sound off** in the header to enable short confirmation sounds in the current tab. The sounds play after an order is created, sent to the kitchen, or a payment is recorded. UPI is still confirmed manually after checking the bank; a sound does not prove a bank credit. The kitchen board has its own sound control.
+   8. While enabled, other-device order alerts check the first outlet's latest 300 orders every 15 seconds. The first check establishes a baseline; alerts can be delayed or missed while the tab is inactive or offline. **Activity** searches and paginates the latest 100 audit events, not the complete history.
 
 **Emails** (trial reminders, welcome, payment confirmations): with no mail server configured they are written to the API log instead of being sent. To send real mail set `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, and `GALLA_MAIL_FROM`.
 

@@ -44,6 +44,14 @@ describe('Shell profile menu', () => {
 
     expect(onLogout).toHaveBeenCalledTimes(1)
   })
+
+  it('opens the password page from the profile menu', () => {
+    const { onPage } = renderShell()
+    fireEvent.click(screen.getByRole('button', { name: 'Profile and account information' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
+    expect(onPage).toHaveBeenCalledWith('password')
+    expect(screen.queryByRole('dialog', { name: 'Profile information' })).toBeNull()
+  })
 })
 
 describe('Shell trial status', () => {

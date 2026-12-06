@@ -1918,6 +1918,82 @@
         "required" : [ "email", "password" ],
         "type" : "object"
       },
+      "MappingIn" : {
+        "properties" : {
+          "accountId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "externalItemId" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "externalName" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "externalVariantId" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "itemVariantId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "menuItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "status" : {
+            "pattern" : "MAPPED|IGNORED",
+            "type" : "string"
+          }
+        },
+        "required" : [ "accountId", "externalItemId", "status" ],
+        "type" : "object"
+      },
+      "MappingView" : {
+        "properties" : {
+          "accountId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "externalItemId" : {
+            "type" : "string"
+          },
+          "externalName" : {
+            "type" : "string"
+          },
+          "externalVariantId" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "itemVariantId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "menuItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "menuItemName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "variantName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Me" : {
         "properties" : {
           "id" : {
@@ -2050,6 +2126,27 @@
       "Moved" : {
         "properties" : {
           "items" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "NeededView" : {
+        "properties" : {
+          "externalItemId" : {
+            "type" : "string"
+          },
+          "externalVariantId" : {
+            "type" : "string"
+          },
+          "firstExternalOrderId" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "orders" : {
             "format" : "int32",
             "type" : "integer"
           }
@@ -5127,6 +5224,112 @@
           }
         },
         "tags" : [ "integration-controller" ]
+      }
+    },
+    "/api/v1/integrations/mappings" : {
+      "get" : {
+        "operationId" : "mappings",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/MappingView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mapping-controller" ]
+      },
+      "put" : {
+        "operationId" : "save",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MappingIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MappingView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mapping-controller" ]
+      }
+    },
+    "/api/v1/integrations/mappings/needed" : {
+      "get" : {
+        "operationId" : "needed",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/NeededView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mapping-controller" ]
+      }
+    },
+    "/api/v1/integrations/mappings/{id}" : {
+      "delete" : {
+        "operationId" : "delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "mapping-controller" ]
       }
     },
     "/api/v1/integrations/orders" : {

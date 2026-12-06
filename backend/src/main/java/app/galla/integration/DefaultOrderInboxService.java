@@ -63,6 +63,18 @@ class DefaultOrderInboxService implements OrderInboxService {
     return EventResult.APPLIED;
   }
 
+  @Override @Transactional public int reevaluate(UUID accountId) {
+    int changed = 0;
+    for (var o : repo.waiting(accountId)) {
+      InboundOrder in;
+      try { in = om.readValue(o.payload(), InboundOrder.class); } catch (JsonProcessingException e) { continue; }
+      var want = IntakeRules.decide(lineStates(accountId, in.lines()), false, false, false) == IntakeRules.Decision.NEEDS_MAPPING ? ExternalStatus.NEEDS_MAPPING : ExternalStatus.MAPPED;
+      if (want.name().equals(o.status())) continue;
+      if (repo.move(o.id(), o.status(), want.name(), null, null)) { repo.addEvent(o.tenantId(), o.id(), "INTERNAL", want.name(), null, null, null); changed++; }
+    }
+    return changed;
+  }
+
   private OrderView view(OrderRow r) {
     InboundOrder in;
     try { in = om.readValue(r.payload(), InboundOrder.class); } catch (JsonProcessingException e) { throw new IllegalStateException("Stored order payload cannot be read", e); }

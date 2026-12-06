@@ -484,6 +484,54 @@ export interface paths {
         patch: operations["update_3"];
         trace?: never;
     };
+    "/api/v1/integrations/mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mappings"];
+        put: operations["save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/mappings/needed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["needed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/mappings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integrations/orders": {
         parameters: {
             query?: never;
@@ -3188,6 +3236,34 @@ export interface components {
             email: string;
             password: string;
         };
+        MappingIn: {
+            /** Format: uuid */
+            accountId: string;
+            externalItemId: string;
+            externalName?: string;
+            externalVariantId?: string;
+            /** Format: uuid */
+            itemVariantId?: string;
+            /** Format: uuid */
+            menuItemId?: string;
+            status: string;
+        };
+        MappingView: {
+            /** Format: uuid */
+            accountId?: string;
+            externalItemId?: string;
+            externalName?: string;
+            externalVariantId?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            itemVariantId?: string;
+            /** Format: uuid */
+            menuItemId?: string;
+            menuItemName?: string;
+            status?: string;
+            variantName?: string;
+        };
         Me: {
             /** Format: uuid */
             id?: string;
@@ -3238,6 +3314,14 @@ export interface components {
         Moved: {
             /** Format: int32 */
             items?: number;
+        };
+        NeededView: {
+            externalItemId?: string;
+            externalVariantId?: string;
+            firstExternalOrderId?: string;
+            name?: string;
+            /** Format: int32 */
+            orders?: number;
         };
         NewStaff: {
             email: string;
@@ -4759,6 +4843,94 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["AccountView"];
                 };
+            };
+        };
+    };
+    mappings: {
+        parameters: {
+            query: {
+                accountId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MappingView"][];
+                };
+            };
+        };
+    };
+    save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MappingView"];
+                };
+            };
+        };
+    };
+    needed: {
+        parameters: {
+            query: {
+                accountId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NeededView"][];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -15,7 +15,7 @@ describe('Landing', () => {
   it('marks the not-yet-built features as Soon and lights the card under the pointer', () => {
     render(<Landing><span /></Landing>)
     const cards = screen.getByRole('region', { name: 'What you get' }).querySelectorAll('article')
-    expect(screen.getAllByText('Soon')).toHaveLength(4)
+    expect(screen.getAllByText('Soon')).toHaveLength(3)
     expect(cards[0].querySelector('.feat-soon')).toBeNull()
     fireEvent.pointerMove(cards[0], { clientX: 10, clientY: 10, pointerType: 'mouse' })
     expect((cards[0] as HTMLElement).style.getPropertyValue('--mx')).not.toBe('')

@@ -21,12 +21,12 @@ export default function PaymentAccountsCard({ isOwner }: { isOwner: boolean }) {
 
   async function run(fn: () => Promise<unknown>, done: string) {
     setBusy(true); setError(null); setOk(null)
-    try { await fn(); setOk(done); if (outlet) await load(outlet); setEditing(null) } catch (e) { setError(msg(e)) } finally { setBusy(false) }
+    try { await fn(); setOk(done); if (outlet) await load(outlet); setEditing(null); return true } catch (e) { setError(msg(e)); return false } finally { setBusy(false) }
   }
   async function add(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); const form = e.currentTarget; const f = new FormData(form)
-    await run(() => api('/payment-accounts', { method: 'POST', body: JSON.stringify({ outletId: outlet, label: String(f.get('label')).trim(), vpa: String(f.get('vpa')).trim(), payeeName: String(f.get('payeeName')).trim(), makeDefault: f.get('makeDefault') === 'on' }) }), 'UPI account added. The owners were emailed about the change.')
-    form.reset()
+    const saved = await run(() => api('/payment-accounts', { method: 'POST', body: JSON.stringify({ outletId: outlet, label: String(f.get('label')).trim(), vpa: String(f.get('vpa')).trim(), payeeName: String(f.get('payeeName')).trim(), makeDefault: f.get('makeDefault') === 'on' }) }), 'UPI account added. The owners were emailed about the change.')
+    if (saved) form.reset()
   }
   async function save(e: FormEvent<HTMLFormElement>, a: Account) {
     e.preventDefault(); const f = new FormData(e.currentTarget)

@@ -30,21 +30,25 @@ export default function ReportsPage() {
     api<{ id: string }[]>('/outlets').then((l) => (l[0] ? setOutlet(l[0].id) : setError('Add an outlet first.'))).catch((e) => setError(msg(e)))
   }, [])
 
-  const load = useCallback(async (o: string, d: string) => {
+  const load = useCallback(async (o: string, d: string, isCurrent: () => boolean) => {
     setError(null); setData(null)
     try {
       const q = `outletId=${encodeURIComponent(o)}&date=${encodeURIComponent(d)}`
       const rq = `outletId=${encodeURIComponent(o)}&from=${d}&to=${d}`
-      const [daily, hourly, byCashier] = await Promise.all([api<Daily>('/reports/daily-sales?' + q), api<Hour[]>('/reports/hourly?' + rq), api<CashierRow[]>('/reports/cashier-payments?' + rq)])
-      setData(daily); setHours(hourly); setCashiers(Array.isArray(byCashier) ? byCashier : [])
-    } catch (e) { setError(msg(e)) }
+      const [daily, hourly, byCashier] = await Promise.all([api<Daily>('/reports/daily-sales?' + q), api<Hour[]>('/reports/hourly?' + q), api<CashierRow[]>('/reports/cashier-payments?' + rq)])
+      if (isCurrent()) { setData(daily); setHours(hourly); setCashiers(Array.isArray(byCashier) ? byCashier : []) }
+    } catch (e) { if (isCurrent()) setError(msg(e)) }
   }, [])
-  useEffect(() => { if (outlet && date) void load(outlet, date) }, [outlet, date, load])
+  useEffect(() => {
+    let current = true
+    if (outlet && date) void load(outlet, date, () => current)
+    return () => { current = false }
+  }, [outlet, date, load])
 
   const download = async (report: string) => {
     if (!outlet) return
     try {
-      const blob = await apiBlob(`/reports/${report}/export?format=csv&outletId=${outlet}&from=${date}&to=${date}`)
+      const blob = await apiBlob(`/reports/${report}/export?format=csv&outletId=${encodeURIComponent(outlet)}&date=${encodeURIComponent(date)}&from=${encodeURIComponent(date)}&to=${encodeURIComponent(date)}`)
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a'); a.href = url; a.download = `${report}-${date}.csv`; a.click(); URL.revokeObjectURL(url)
     } catch (e) { setError(msg(e)) }

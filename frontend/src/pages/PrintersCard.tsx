@@ -23,13 +23,13 @@ export default function PrintersCard() {
 
   async function run(fn: () => Promise<unknown>, done: string) {   // a string returned by fn replaces the default message
     setBusy(true); setError(null); setOk(null)
-    try { const said = await fn(); setOk(typeof said === 'string' ? said : done); if (outlet) await load(outlet) } catch (e) { setError(msg(e)) } finally { setBusy(false) }
+    try { const said = await fn(); setOk(typeof said === 'string' ? said : done); if (outlet) await load(outlet); return true } catch (e) { setError(msg(e)); return false } finally { setBusy(false) }
   }
   async function add(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); const form = e.currentTarget; const f = new FormData(form)
-    await run(() => api('/printers', { method: 'POST', body: JSON.stringify({ outletId: outlet, name: String(f.get('name')).trim(), purpose: f.get('purpose'), paperWidthMm: f.get('paperWidthMm'), connection: conn,
+    const saved = await run(() => api('/printers', { method: 'POST', body: JSON.stringify({ outletId: outlet, name: String(f.get('name')).trim(), purpose: f.get('purpose'), paperWidthMm: f.get('paperWidthMm'), connection: conn,
       ...(conn === 'AGENT' ? { agentId: f.get('agentId'), deviceAddress: String(f.get('deviceAddress') ?? '').trim() } : {}) }) }), 'Printer added.')
-    form.reset()
+    if (saved) form.reset()
   }
   const test = (p: Printer) => run(async () => { const r = await api<PrintResult>(`/printers/${p.id}/test`, { method: 'POST', body: '{}' }); if (r.mode === 'HTML' && r.html) { printHtml(r.html); return 'Opened the print dialog.' } return 'Test page sent to the printer.' }, 'Done.')
   async function addAgent(e: FormEvent<HTMLFormElement>) {

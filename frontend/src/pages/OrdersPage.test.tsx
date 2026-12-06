@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import OrdersPage from './OrdersPage'
@@ -31,5 +31,53 @@ describe('OrdersPage', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (u) => String(u).endsWith('/outlets') ? json([{ id: 'out1' }]) : json([]))
     render(<OrdersPage />)
     expect(await screen.findByText('No orders for these filters.')).toBeInTheDocument()
+  })
+  it('does not show an older order detail after opening another order', async () => {
+    let finishFirst: (value: Response) => void = () => { throw new Error('First request not started') }
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (u) => {
+      const path = String(u)
+      if (path.endsWith('/outlets')) return json([{ id: 'out1' }])
+      if (path.includes('/reports/orders')) return json([row, { ...row, id: 'o2', orderNo: 8 }])
+      if (path.endsWith('/orders/o1')) return new Promise((resolve) => { finishFirst = resolve })
+      return json({ order: { orderNo: 8, status: 'PAID' }, items: [{ id: 'b', name: 'Second order item', quantity: '1', unitPrice: '50', status: 'ACTIVE' }], kots: [] })
+    })
+    render(<OrdersPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Show items for order 7' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Show items for order 8' }))
+    expect(await screen.findByText('Second order item')).toBeInTheDocument()
+    await act(async () => finishFirst(json({ order: { orderNo: 7, status: 'PAID' }, items: [{ id: 'a', name: 'First order item', quantity: '1', unitPrice: '50', status: 'ACTIVE' }], kots: [] })))
+    expect(screen.getByText('Second order item')).toBeInTheDocument()
+    expect(screen.queryByText('First order item')).toBeNull()
+  })
+  it('keeps the latest filtered orders if an earlier request finishes later', async () => {
+    let finishOpen: (value: Response) => void = () => { throw new Error('Open request not started') }
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (u) => {
+      const path = String(u)
+      if (path.endsWith('/outlets')) return json([{ id: 'out1' }])
+      if (path.includes('status=OPEN')) return new Promise((resolve) => { finishOpen = resolve })
+      if (path.includes('status=PAID')) return json([{ ...row, orderNo: 8 }])
+      return json([row])
+    })
+    render(<OrdersPage />)
+    await screen.findByText('#7')
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'OPEN')
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'PAID')
+    expect(await screen.findByText('#8')).toBeInTheDocument()
+    await act(async () => finishOpen(json([{ ...row, orderNo: 9, status: 'OPEN' }])))
+    expect(screen.getByText('#8')).toBeInTheDocument()
+    expect(screen.queryByText('#9')).toBeNull()
+  })
+  it('shows an error instead of loading indefinitely when order details fail', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (u) => {
+      const path = String(u)
+      if (path.endsWith('/outlets')) return json([{ id: 'out1' }])
+      if (path.includes('/reports/orders')) return json([row])
+      return new Response(JSON.stringify({ message: 'Order not found.' }), { status: 404 })
+    })
+    render(<OrdersPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Show items for order 7' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Order not found.')
+    expect(screen.getByText('Order details could not be loaded.')).toBeInTheDocument()
+    expect(screen.queryByText('Loading order details…')).toBeNull()
   })
 })

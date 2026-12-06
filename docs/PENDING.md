@@ -13,7 +13,7 @@ Every acceptance item in `TECHNICAL_PLAN.md` for Phase 0 and Phase 1 has a passi
 
 ## Decisions taken
 - Yearly plan price ₹4,999 is a placeholder; edit under Plans in the console.
-- Landing page marks not-yet-built features (offline, WhatsApp, inventory, reports) as "Soon".
+- Landing page marks not-yet-built features (offline, WhatsApp, inventory) as "Soon"; daily reports are available.
 - Phase 2 is delivered in slices, one PR each, never touching workflow/deploy files.
 
 ## Phase 2 — done in code and tests

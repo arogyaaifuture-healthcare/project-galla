@@ -14,12 +14,12 @@ const STEPS = [
 const FEATURES = [
   ['⚡', 'Fast billing', 'Dine-in, takeaway and delivery on one screen, built for a busy counter.', 'live'],
   ['🍽️', 'Tables & KOT', 'Live floor view, kitchen tickets, transfer and merge tables.', 'live'],
-  ['🇮🇳', 'GST done right', 'Tax profiles, CGST/SGST, invoice numbering and registers.', 'live'],
+  ['🇮🇳', 'GST done right', 'Tax profiles, CGST/SGST and invoice numbering.', 'live'],
   ['📲', 'UPI QR payments', 'Show a QR, get paid, reconcile without the guesswork.', 'live'],
   ['📶', 'Works offline', 'Keep billing when the internet drops. Syncs when it returns.', 'soon'],
   ['💬', 'WhatsApp bills', 'Send the bill to the guest’s phone instead of printing.', 'soon'],
   ['📦', 'Inventory', 'Know what is running low before the rush finds out.', 'soon'],
-  ['📊', 'Reports', 'Sales, taxes and staff activity, clear every morning.', 'soon'],
+  ['📊', 'Reports', 'Daily sales, payments, items and cashier collections.', 'live'],
 ] as const
 
 /** A feature card: a soft spotlight follows the pointer and the card leans toward it. Pure decoration; touch and reduced-motion users just see the card. */

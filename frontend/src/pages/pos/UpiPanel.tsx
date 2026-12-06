@@ -10,6 +10,7 @@ const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went
 /** Plan 9.2: show a QR for the balance, the guest pays, the cashier presses "Payment received" after seeing the credit. */
 export default function UpiPanel({ billId, outletId, remaining, onDone }: { billId: string; outletId: string; remaining: string; onDone: () => Promise<void> }) {
   const [accounts, setAccounts] = useState<Account[] | null>(null)
+  const [accountAttempt, setAccountAttempt] = useState(0)
   const [accountId, setAccountId] = useState('')
   const [qr, setQr] = useState<UpiQr | null>(null)
   const [ref, setRef] = useState('')
@@ -18,9 +19,13 @@ export default function UpiPanel({ billId, outletId, remaining, onDone }: { bill
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    api<Account[]>('/payment-accounts?outletId=' + outletId).then((l) => { const live = l.filter((a) => a.active); setAccounts(live); setAccountId(live.find((a) => a.isDefault)?.id ?? live[0]?.id ?? '') })
-      .catch((e) => { setAccounts([]); setError(msg(e)) })
-  }, [outletId])
+    let current = true
+    setAccounts(null); setError(null)
+    api<Account[]>('/payment-accounts?outletId=' + outletId).then((l) => {
+      if (current) { const live = l.filter((a) => a.active); setAccounts(live); setAccountId(live.find((a) => a.isDefault)?.id ?? live[0]?.id ?? '') }
+    }).catch((e) => { if (current) setError(msg(e)) })
+    return () => { current = false }
+  }, [outletId, accountAttempt])
   useEffect(() => { if (!qr) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [qr])
 
   const left = qr ? Math.max(0, Math.floor((new Date(qr.expiresAt).getTime() - now) / 1000)) : 0
@@ -43,7 +48,9 @@ export default function UpiPanel({ billId, outletId, remaining, onDone }: { bill
     try { await api(`/payments/${qr.paymentId}/cancel`, { method: 'POST' }); setQr(null) } catch (e) { setError(msg(e)) } finally { setBusy(false) }
   }
 
-  if (accounts === null) return <p role="status">Loading…</p>
+  if (accounts === null) return error
+    ? <div className="stack"><div role="alert" className="alert">{error}</div><button className="btn" onClick={() => setAccountAttempt((n) => n + 1)}>Retry loading accounts</button></div>
+    : <p role="status">Loading…</p>
   return (
     <div className="stack" aria-label="UPI payment">
       {error && <div role="alert" className="alert">{error}</div>}

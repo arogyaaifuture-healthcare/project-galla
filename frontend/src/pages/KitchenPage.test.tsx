@@ -67,6 +67,22 @@ describe('KitchenPage', () => {
     expect(screen.queryByRole('button', { name: /Start/ })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Bump ticket' })).toBeNull()
   })
+  it('keeps an action error visible after refreshing the board', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    let attempts = 0
+    vi.spyOn(lib, 'api').mockImplementation((p: string) => {
+      if (p === '/outlets') return Promise.resolve([{ id: 'o1' }] as never)
+      if (p.startsWith('/kots/')) return ++attempts === 1 ? Promise.reject(new lib.ApiError(409, 'CONFLICT', 'Ticket cannot be bumped.')) : Promise.resolve({} as never)
+      return Promise.resolve(board([card()]) as never)
+    })
+    render(<KitchenPage canAct />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Bump ticket' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ticket cannot be bumped.')
+    await act(async () => { await vi.advanceTimersByTimeAsync(5100) })
+    expect(screen.getByRole('alert')).toHaveTextContent('Ticket cannot be bumped.')
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Bump ticket' })) })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
 })
 
 describe('KitchenPage order', () => {

@@ -64,5 +64,8 @@ describe('PaymentAccountsCard', () => {
     await userEvent.type(screen.getByPlaceholderText('As shown in the UPI app'), 'Y')
     await userEvent.click(screen.getByRole('button', { name: 'Add UPI account' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Enter a UPI ID')
+    expect(screen.getByPlaceholderText('Counter UPI')).toHaveValue('X')
+    expect(screen.getByPlaceholderText('shop@bank')).toHaveValue('bad')
+    expect(screen.getByPlaceholderText('As shown in the UPI app')).toHaveValue('Y')
   })
 })

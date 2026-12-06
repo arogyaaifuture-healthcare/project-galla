@@ -17,6 +17,7 @@ export default function KitchenPage({ canAct = false }: { canAct?: boolean }) {
   const [outlet, setOutlet] = useState<string | null>(null)
   const [board, setBoard] = useState<Board | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [updated, setUpdated] = useState<Date | null>(null)
   const [printNote, setPrintNote] = useState<string | null>(null)
   const alive = useRef(true)
@@ -27,8 +28,8 @@ export default function KitchenPage({ canAct = false }: { canAct?: boolean }) {
   const [audioOk, setAudioOk] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
   async function move(call: () => Promise<unknown>) {
-    setError(null)
-    try { await call(); if (outlet) await load(outlet) } catch (e) { setError(msg(e)); if (outlet) await load(outlet) }
+    setActionError(null)
+    try { await call(); if (outlet) await load(outlet) } catch (e) { if (alive.current) setActionError(msg(e)); if (outlet) await load(outlet) }
   }
   const recallCard = (c: Card) => move(async () => { for (const i of recallTargets(c)) await api(`/order-items/${i.id}/kitchen-status`, { method: 'POST', body: JSON.stringify({ to: BACK[i.status] }) }) })
   const serveAll = (o: ExpoOrder) => move(async () => { for (const t of o.tickets) for (const i of t.items) if (i.status === 'READY') await api(`/order-items/${i.id}/kitchen-status`, { method: 'POST', body: JSON.stringify({ to: 'SERVED' }) }) })
@@ -120,6 +121,7 @@ export default function KitchenPage({ canAct = false }: { canAct?: boolean }) {
           <button aria-pressed={picked.length === 0} className={picked.length === 0 ? 'on' : ''} onClick={() => { setPicked([]); setPref('galla_kds_stations', '[]') }}>All stations</button>
           {board.stations.map((st) => { const id = st.id ?? 'none'; const on = picked.includes(id); return <button key={id} aria-pressed={on} className={on ? 'on' : ''} onClick={() => toggleStation(id)}>{st.name}</button> })}</div>)}
       {error && <div role="alert" className="alert">{error}{board ? ' Showing the last update.' : ''}</div>}
+      {actionError && <div role="alert" className="alert">{actionError}</div>}
       {!board && !error && <p role="status" className="kitchen-loading">Loading kitchen tickets…</p>}
       {board && board.stations.length === 0 && <p className="muted">Nothing to cook right now. New orders appear here as soon as they are sent to the kitchen.</p>}
       {board && board.stations.length > 0 && view === 'tickets' && make.length > 0 && (

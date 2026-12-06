@@ -20,6 +20,8 @@ public class OrderInboxController {
   InboxDetail detail(@PathVariable UUID id) { return svc.detail(CurrentUser.get().tenantId(), id); }
   @RequiresActiveSubscription @PostMapping("/{id}/accept") @PreAuthorize("hasAnyRole('OWNER','MANAGER','CASHIER')")
   OrderView accept(@PathVariable UUID id) { var c = CurrentUser.get(); return svc.accept(c.tenantId(), c.userId(), id); }
+  @RequiresActiveSubscription @PostMapping("/{id}/status") @PreAuthorize("hasAnyRole('OWNER','MANAGER','CASHIER','KITCHEN')")
+  OrderView status(@PathVariable UUID id, @Valid @RequestBody StatusIn in) { var c = CurrentUser.get(); return svc.progress(c.tenantId(), c.userId(), id, ExternalStatus.valueOf(in.status())); }
   @RequiresActiveSubscription @PostMapping("/{id}/reject") @PreAuthorize("hasAnyRole('OWNER','MANAGER','CASHIER')")
   OrderView reject(@PathVariable UUID id, @Valid @RequestBody RejectIn in) { var c = CurrentUser.get(); return svc.reject(c.tenantId(), c.userId(), id, in.reason()); }
 }

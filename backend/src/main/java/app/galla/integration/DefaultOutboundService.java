@@ -16,7 +16,7 @@ class DefaultOutboundService implements OutboundQueue, OutboundService {
   private static final Logger LOG = LoggerFactory.getLogger(DefaultOutboundService.class);
   static final int BATCH = 20; static final int MAX_ATTEMPTS = 8; static final Duration STUCK = Duration.ofMinutes(5);
   /** What the order history shows once a job has been delivered. */
-  private static final Map<String, String> SHOWN_AS = Map.of("ACCEPT", "ACCEPTED", "REJECT", "REJECTED", "ACK_CANCEL", "CANCELLED");
+  private static final Map<String, String> SHOWN_AS = Map.of("ACCEPT", "ACCEPTED", "REJECT", "REJECTED", "ACK_CANCEL", "CANCELLED", "MARK_PREPARING", "PREPARING", "MARK_READY", "READY", "HANDOVER", "HANDED_OVER");
   private final OutboundRepository repo; private final OrderInboxRepository inbox; private final AdapterRegistry adapters; private final IntegrationSecretBox box; private final Clock clock;
   DefaultOutboundService(OutboundRepository repo, OrderInboxRepository inbox, AdapterRegistry adapters, IntegrationSecretBox box, Clock clock) {
     this.repo = repo; this.inbox = inbox; this.adapters = adapters; this.box = box; this.clock = clock;

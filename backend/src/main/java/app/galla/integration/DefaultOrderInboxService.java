@@ -194,6 +194,20 @@ class DefaultOrderInboxService implements OrderInboxService {
     var r = repo.order(t, id).orElseThrow(() -> ApiException.notFound("Online order"));
     return new InboxDetail(view(r), repo.events(t, id));
   }
+  private static final Map<ExternalStatus, String> PUSH = Map.of(ExternalStatus.PREPARING, "MARK_PREPARING", ExternalStatus.READY, "MARK_READY", ExternalStatus.HANDED_OVER, "HANDOVER");
+  @Override @Transactional public OrderView progress(UUID t, UUID user, UUID id, ExternalStatus to) {
+    var job = PUSH.get(to);
+    if (job == null) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_FAILED", "Only PREPARING, READY or HANDED_OVER can be set here");
+    var cur = repo.order(t, id).orElseThrow(() -> ApiException.notFound("Online order"));
+    var from = ExternalStatus.valueOf(cur.status());
+    if (from == to) return view(cur);
+    if (!from.canMoveTo(to)) throw illegal(from.name(), to.name());
+    if (!repo.move(id, from.name(), to.name(), null, null)) throw ApiException.conflict("ORDER_CHANGED", "The order changed. Open it again.");
+    repo.addEvent(t, id, "INTERNAL", to.name(), null, null, user);
+    outbound.enqueue(t, cur.accountId(), job, id, json(Map.of("status", to.name())), "ext:" + id + ":" + job);
+    audit.record(AuditEvent.tenantUser(t, user, "ONLINE_ORDER_" + to.name(), "external_order", id, Map.of("externalOrderId", cur.externalOrderId(), "provider", cur.provider())));
+    return view(repo.order(t, id).orElseThrow());
+  }
   @Override @Transactional public OrderView reject(UUID t, UUID user, UUID id, String reason) {
     sweep(t);
     var cur = repo.order(t, id).orElseThrow(() -> ApiException.notFound("Online order"));

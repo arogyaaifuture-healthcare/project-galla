@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import OrdersPage from './OrdersPage'
@@ -26,6 +26,46 @@ describe('OrdersPage', () => {
     expect(screen.getByText(/no onion/)).toBeInTheDocument()
     await userEvent.selectOptions(screen.getByLabelText('Status'), 'CANCELLED')
     await waitFor(() => expect(urls.some((u) => u.includes('status=CANCELLED'))).toBe(true))
+  })
+  it('paginates filtered orders while keeping the total and order details', async () => {
+    const orders = Array.from({ length: 23 }, (_, i) => ({ ...row, id: `o${i + 1}`, orderNo: i + 1, openedBy: `Staff ${i + 1}` }))
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (u) => {
+      const path = String(u)
+      if (path.endsWith('/outlets')) return json([{ id: 'out1' }])
+      if (path.includes('/reports/orders')) return json(orders)
+      return json({ order: { orderNo: 23, status: 'PAID' }, items: [{ id: 'i23', name: 'Last order item', quantity: '1', unitPrice: '50', status: 'ACTIVE' }], kots: [] })
+    })
+    const user = userEvent.setup()
+    render(<OrdersPage />)
+    expect(await screen.findByText('#1')).toBeInTheDocument()
+    const pagination = screen.getByRole('navigation', { name: 'Order history pagination' })
+    expect(pagination).toHaveTextContent('Showing 1–10 of 23')
+    expect(within(pagination).getByRole('button', { name: 'Previous page' })).toBeDisabled()
+    expect(screen.queryByText('#11')).not.toBeInTheDocument()
+    expect(screen.getByText(/23 orders · billed ₹7,245.00/)).toBeInTheDocument()
+
+    await user.click(within(pagination).getByRole('button', { name: 'Next page' }))
+    expect(pagination).toHaveTextContent('Showing 11–20 of 23')
+    expect(screen.getByText('#11')).toBeInTheDocument()
+    expect(screen.queryByText('#1')).not.toBeInTheDocument()
+    await user.click(within(pagination).getByRole('button', { name: 'Next page' }))
+    expect(pagination).toHaveTextContent('Showing 21–23 of 23')
+    expect(within(pagination).getByRole('button', { name: 'Next page' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Show items for order 23' }))
+    expect(await screen.findByText('Last order item')).toBeInTheDocument()
+    expect(screen.getByText(/23 orders · billed ₹7,245.00/)).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Find'), 'Staff 23')
+    expect(screen.getByText('#23')).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Order history pagination' })).toHaveTextContent('Showing 1–1 of 1')
+    await user.clear(screen.getByLabelText('Find'))
+    expect(screen.getByText('#1')).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Order history pagination' })).toHaveTextContent('Showing 1–10 of 23')
+
+    await user.click(screen.getByRole('button', { name: 'Page 3' }))
+    await user.selectOptions(screen.getByLabelText('Status'), 'PAID')
+    await waitFor(() => expect(screen.getByText('#1')).toBeInTheDocument())
+    expect(screen.getByRole('navigation', { name: 'Order history pagination' })).toHaveTextContent('Showing 1–10 of 23')
   })
   it('says so when there are no orders and shows server errors', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (u) => String(u).endsWith('/outlets') ? json([{ id: 'out1' }]) : json([]))

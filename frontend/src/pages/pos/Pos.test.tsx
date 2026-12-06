@@ -1,10 +1,12 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PosPage from './PosPage'
+import BillPanel from './BillPanel'
 import ItemPicker from './ItemPicker'
 import { equalShares, fromPaise, toPaise } from './money'
 import type { Group, PosItem } from './types'
+import * as lib from '../../lib/api'
 
 afterEach(() => vi.restoreAllMocks())
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status })
@@ -72,6 +74,83 @@ describe('ItemPicker', () => {
     await userEvent.click(screen.getByLabelText(/Spicy/)); expect(add()).toHaveTextContent('₹130.00')     // single-choice group swaps the option
     await userEvent.click(add())
     expect(onAdd).toHaveBeenCalledWith({ variantId: 'v1', modifierIds: ['m2'], quantity: '1', notes: undefined })
+  })
+})
+
+describe('BillPanel preview', () => {
+  const detail = { order: { id: 'ord9', orderNo: 7, orderType: 'DINE_IN', tableId: 't1', tableName: 'T1', status: 'OPEN', subtotal: '40.00', itemCount: 1, createdAt: '2026-12-01T10:00:00Z' }, notes: null, items: [line('l1')], kots: [] }
+
+  it('waits for existing bills and lets the cashier retry if loading fails', async () => {
+    let rejectBills: (reason: Error) => void = () => { throw new Error('Bills not requested') }
+    let billRequests = 0
+    const api = vi.spyOn(lib, 'api').mockImplementation((path: string) => {
+      if (path.endsWith('/bills')) {
+        billRequests++
+        return billRequests === 1 ? new Promise((_, reject) => { rejectBills = reject }) : Promise.resolve([] as never)
+      }
+      if (path.endsWith('/bills/preview')) return Promise.resolve(preview as never)
+      return Promise.reject(new Error('Unexpected request: ' + path))
+    })
+    render(<BillPanel order={detail} outletId="o1" restaurant="Spice Hub" role="OWNER" onClose={vi.fn()} onChanged={vi.fn()} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Loading bills')
+    expect(api.mock.calls.some(([path]) => path.endsWith('/bills/preview'))).toBe(false)
+    await act(async () => rejectBills(new lib.ApiError(0, 'NETWORK', 'Cannot load bills.')))
+    expect(screen.getByRole('alert')).toHaveTextContent('Cannot load bills.')
+    expect(screen.queryByRole('button', { name: 'Generate bill' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Retry loading bills' }))
+    await screen.findByLabelText('Bill totals')
+    expect(screen.getByRole('button', { name: 'Generate bill' })).toBeEnabled()
+  })
+
+  it('does not preview or bill lines already included in an existing bill', async () => {
+    const api = vi.spyOn(lib, 'api').mockResolvedValue([bill()] as never)
+    render(<BillPanel order={detail} outletId="o1" restaurant="Spice Hub" role="OWNER" onClose={vi.fn()} onChanged={vi.fn()} />)
+    expect(await screen.findByText('Everything on this order is already billed.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Generate bill' })).toBeNull()
+    expect(api.mock.calls.some(([path]) => path.endsWith('/bills/preview'))).toBe(false)
+  })
+
+  it('reloads existing bills before showing billable lines after leaving a payment', async () => {
+    let finishReload: (value: ReturnType<typeof bill>[]) => void = () => { throw new Error('Bills not reloaded') }
+    let billRequests = 0
+    vi.spyOn(lib, 'api').mockImplementation((path: string) => {
+      if (path.endsWith('/bills')) {
+        billRequests++
+        return billRequests === 1 ? Promise.resolve([bill()] as never) : new Promise((resolve) => { finishReload = resolve as (value: ReturnType<typeof bill>[]) => void })
+      }
+      if (path.endsWith('/bills/preview')) return Promise.resolve(preview as never)
+      return Promise.reject(new Error('Unexpected request: ' + path))
+    })
+    render(<BillPanel order={detail} outletId="o1" restaurant="Spice Hub" role="OWNER" onClose={vi.fn()} onChanged={vi.fn()} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Take payment' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Loading bills')
+    expect(screen.queryByRole('button', { name: 'Generate bill' })).toBeNull()
+    await act(async () => finishReload([bill()]))
+    expect(await screen.findByText('Everything on this order is already billed.')).toBeInTheDocument()
+  })
+
+  it('does not allow generating from an outdated preview while updated totals are loading', async () => {
+    let finishPreview: (value: typeof preview) => void = () => { throw new Error('Updated preview not requested') }
+    let previews = 0
+    vi.spyOn(lib, 'api').mockImplementation((path: string) => {
+      if (path.endsWith('/bills')) return Promise.resolve([] as never)
+      if (path.endsWith('/bills/preview')) {
+        previews++
+        return previews === 1 ? Promise.resolve(preview as never) : new Promise((resolve) => { finishPreview = resolve as (value: typeof preview) => void })
+      }
+      return Promise.reject(new Error('Unexpected request: ' + path))
+    })
+    const twoLines = { ...detail, order: { ...detail.order, itemCount: 2 }, items: [...detail.items, line('l2', { name: 'Roti' })] }
+    render(<BillPanel order={twoLines} outletId="o1" restaurant="Spice Hub" role="OWNER" onClose={vi.fn()} onChanged={vi.fn()} />)
+    await screen.findByLabelText('Bill totals')
+    expect(screen.getByRole('button', { name: 'Generate bill' })).toBeEnabled()
+    await userEvent.click(screen.getByRole('checkbox', { name: /Roti/ }))
+    expect(screen.getByRole('button', { name: 'Generate bill' })).toBeDisabled()
+    expect(screen.queryByLabelText('Bill totals')).toBeNull()
+    await act(async () => finishPreview({ ...preview, grandTotal: '41.00' }))
+    expect(screen.getByRole('button', { name: 'Generate bill' })).toBeEnabled()
+    expect(screen.getByLabelText('Bill totals')).toHaveTextContent('₹41.00')
   })
 })
 

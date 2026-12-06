@@ -452,6 +452,38 @@ export interface paths {
         patch: operations["patchTable"];
         trace?: never;
     };
+    "/api/v1/integrations/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["accounts"];
+        put?: never;
+        post: operations["create_5"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["update_3"];
+        trace?: never;
+    };
     "/api/v1/kitchen/board": {
         parameters: {
             query?: never;
@@ -2440,6 +2472,46 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccountIn: {
+            credentials: string;
+            displayName: string;
+            externalStoreId: string;
+            kind?: string;
+            /** Format: uuid */
+            outletId: string;
+            provider: string;
+            webhookSecret?: string;
+        };
+        AccountPatch: {
+            /** Format: int32 */
+            acceptSlaSeconds?: number;
+            autoAccept?: boolean;
+            credentials?: string;
+            displayName?: string;
+            enabled?: boolean;
+            storeOpen?: boolean;
+            webhookSecret?: string;
+        };
+        AccountView: {
+            /** Format: int32 */
+            acceptSlaSeconds?: number;
+            autoAccept?: boolean;
+            displayName?: string;
+            externalStoreId?: string;
+            /** Format: uuid */
+            id?: string;
+            kind?: string;
+            lastError?: string;
+            /** Format: date-time */
+            lastSyncAt?: string;
+            /** Format: uuid */
+            outletId?: string;
+            provider?: string;
+            status?: string;
+            storeOpen?: boolean;
+            /** Format: int64 */
+            version?: number;
+        };
         ActiveRequest: {
             active?: boolean;
         };
@@ -4513,6 +4585,78 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TableView"];
+                };
+            };
+        };
+    };
+    accounts: {
+        parameters: {
+            query?: {
+                outletId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountView"][];
+                };
+            };
+        };
+    };
+    create_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountView"];
+                };
+            };
+        };
+    };
+    update_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountView"];
                 };
             };
         };

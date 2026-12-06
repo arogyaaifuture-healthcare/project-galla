@@ -1,6 +1,129 @@
 {
   "components" : {
     "schemas" : {
+      "AccountIn" : {
+        "properties" : {
+          "credentials" : {
+            "maxLength" : 4000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "displayName" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "externalStoreId" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "kind" : {
+            "pattern" : "AGGREGATOR|MIDDLEWARE",
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "provider" : {
+            "minLength" : 1,
+            "pattern" : "^[a-z][a-z0-9_]{1,30}$",
+            "type" : "string"
+          },
+          "webhookSecret" : {
+            "maxLength" : 500,
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "credentials", "displayName", "externalStoreId", "outletId", "provider" ],
+        "type" : "object"
+      },
+      "AccountPatch" : {
+        "properties" : {
+          "acceptSlaSeconds" : {
+            "format" : "int32",
+            "maximum" : 3600,
+            "minimum" : 30,
+            "type" : "integer"
+          },
+          "autoAccept" : {
+            "type" : "boolean"
+          },
+          "credentials" : {
+            "maxLength" : 4000,
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "displayName" : {
+            "maxLength" : 80,
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "storeOpen" : {
+            "type" : "boolean"
+          },
+          "webhookSecret" : {
+            "maxLength" : 500,
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AccountView" : {
+        "properties" : {
+          "acceptSlaSeconds" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "autoAccept" : {
+            "type" : "boolean"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "externalStoreId" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "lastError" : {
+            "type" : "string"
+          },
+          "lastSyncAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "provider" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "storeOpen" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "ActiveRequest" : {
         "properties" : {
           "active" : {
@@ -4768,6 +4891,99 @@
           }
         },
         "tags" : [ "setup-controller" ]
+      }
+    },
+    "/api/v1/integrations/accounts" : {
+      "get" : {
+        "operationId" : "accounts",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AccountView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "integration-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_5",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AccountIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "integration-controller" ]
+      }
+    },
+    "/api/v1/integrations/accounts/{id}" : {
+      "patch" : {
+        "operationId" : "update_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AccountPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "integration-controller" ]
       }
     },
     "/api/v1/kitchen/board" : {

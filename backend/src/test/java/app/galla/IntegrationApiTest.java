@@ -25,7 +25,7 @@ class IntegrationApiTest extends TenantApiBase {
     var id = UUID.fromString(body(res).get("id").asText());
     var stored = jdbc.queryForObject("select credentials_encrypted from integration_accounts where id=?", String.class, id);
     assertFalse(stored.contains("super-secret-token"), "credentials are encrypted at rest");
-    var audit = jdbc.queryForObject("select data::text from audit_logs where tenant_id=? and action='INTEGRATION_ACCOUNT_CREATED'", String.class, a.tenant());
+    var audit = jdbc.queryForObject("select coalesce(after_data::text,'') || coalesce(before_data::text,'') from audit_logs where tenant_id=? and action='INTEGRATION_ACCOUNT_CREATED'", String.class, a.tenant());
     assertFalse(audit.contains("super-secret-token") || audit.contains("hook-secret"), "no secret in the audit trail");
     var list = get(a, "/api/v1/integrations/accounts?outletId=" + a.outlet()).andExpect(status().isOk()).andReturn();
     assertEquals(1, body(list).size()); assertFalse(list.getResponse().getContentAsString().contains("super-secret-token"));
@@ -76,7 +76,7 @@ class IntegrationApiTest extends TenantApiBase {
     patch(a, "/api/v1/integrations/accounts/" + id, Map.of("credentials", "new-secret")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PENDING")).andExpect(jsonPath("$.lastError").doesNotExist());
     assertNotEquals(before, jdbc.queryForObject("select credentials_encrypted from integration_accounts where id=?", String.class, id));
     assertEquals(2, jdbc.queryForObject("select count(*) from audit_logs where tenant_id=? and action='INTEGRATION_ACCOUNT_UPDATED'", Integer.class, a.tenant()));
-    var audit = jdbc.queryForObject("select string_agg(data::text, ' ') from audit_logs where tenant_id=? and action='INTEGRATION_ACCOUNT_UPDATED'", String.class, a.tenant());
+    var audit = jdbc.queryForObject("select string_agg(coalesce(after_data::text,'') || coalesce(before_data::text,''), ' ') from audit_logs where tenant_id=? and action='INTEGRATION_ACCOUNT_UPDATED'", String.class, a.tenant());
     assertTrue(audit.contains("credentials")); assertFalse(audit.contains("new-secret"));
   }
 }

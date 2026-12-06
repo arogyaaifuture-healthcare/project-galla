@@ -5,6 +5,9 @@ export type Order = Schemas['OrderView']
 export type Detail = Schemas['InboxDetail']
 export type Mapping = Schemas['MappingView']
 export type Needed = Schemas['NeededView']
+export type Report = Schemas['Report']
+export type ReportRow = Schemas['Row']
+export type Payout = Schemas['PayoutView']
 
 /** The platforms a restaurant can choose. The code is what the server's adapter is keyed on; "Other" lets an owner type the code of a partner or middleware. */
 export const PLATFORMS = [{ code: 'zomato', label: 'Zomato' }, { code: 'swiggy', label: 'Swiggy' }] as const

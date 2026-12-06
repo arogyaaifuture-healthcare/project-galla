@@ -27,3 +27,9 @@
 .online-note { padding: 10px 12px; border: 1px solid #f5dec9; border-radius: 12px; background: #fff7ec; color: #6b4a33; font-size: .8rem; line-height: 1.45; }
 .online-page select + select { margin-top: 6px; }
 .online-page table.grid { display: block; max-width: 100%; overflow-x: auto; }
+.online-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.online-tile { display: grid; gap: 3px; padding: 12px 14px; border: 1px solid #efdfd3; border-radius: 14px; background: linear-gradient(145deg,#fff,#fff8f1); box-shadow: 0 3px 0 #ecd6c4; }
+.online-tile span { color: #766b64; font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.online-tile strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.online-tile small { color: #766b64; }
+.online-tile.bad strong { color: #b3261e; }

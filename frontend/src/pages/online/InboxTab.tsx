@@ -31,7 +31,7 @@ export default function InboxTab({ canAct, canManage, goMapping }: { canAct: boo
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
 
   async function show(o: Order) { setError(null); setReason(null); try { setOpen(await api<Detail>('/integrations/orders/' + o.id)) } catch (e) { setError(msg(e)) } }
-  async function act(path: 'accept' | 'reject', body: object) {
+  async function act(path: 'accept' | 'reject' | 'status', body: object) {
     if (!open?.order?.id) return
     setBusy(true); setError(null)
     try { await api('/integrations/orders/' + open.order.id + '/' + path, { method: 'POST', body: JSON.stringify(body) }); setReason(null); await load(); setOpen(await api<Detail>('/integrations/orders/' + open.order.id)) }
@@ -69,6 +69,11 @@ export default function InboxTab({ canAct, canManage, goMapping }: { canAct: boo
               <td>{l.mapping === 'MAPPED' ? 'Mapped' : l.mapping === 'IGNORED' ? 'Ignored' : <span className="online-warn">Not mapped</span>}</td></tr>)}</tbody></table>
           {o.note && <p><strong>Customer note:</strong> {o.note}</p>}
           <p className="muted">Billed at Galla menu prices once accepted. The platform's total{o.providerOrderTotal ? ' (' + rupees(o.providerOrderTotal) + ')' : ''} is kept for matching the payout.</p>
+          {canAct && (o.status === 'ACCEPTED' || o.status === 'PREPARING' || o.status === 'READY') && <div className="online-actions" role="group" aria-label="Order progress">
+            {o.status === 'ACCEPTED' && <button className="btn" disabled={busy} onClick={() => void act('status', { status: 'PREPARING' })}>Mark preparing</button>}
+            {(o.status === 'ACCEPTED' || o.status === 'PREPARING') && <button className="btn" disabled={busy} onClick={() => void act('status', { status: 'READY' })}>Mark ready</button>}
+            {o.status === 'READY' && <button className="btn primary" disabled={busy} onClick={() => void act('status', { status: 'HANDED_OVER' })}>Handed over to rider</button>}
+          </div>}
           {o.rejectReason && <p><strong>Rejected:</strong> {o.rejectReason}</p>}
           {o.cancelReason && <p><strong>Cancelled:</strong> {o.cancelReason}</p>}
           {o.autoAccepted && <p className="muted">Accepted automatically.</p>}

@@ -13,6 +13,9 @@ public interface OrderInboxService {
   /** Applies a status change the platform reported (for example a cancel). Replays of the same provider event id do nothing. */
   EventResult applyProviderStatus(UUID accountId, String externalOrderId, ExternalStatus to, String providerEventId, String reason);
 
+  /** Checks the waiting orders of an account against the current mappings: NEEDS_MAPPING becomes MAPPED when everything is mapped, and back. Returns how many changed. */
+  int reevaluate(UUID accountId);
+
   List<OrderView> orders(UUID tenantId, UUID outletId, String status);
   InboxDetail detail(UUID tenantId, UUID id);
   OrderView reject(UUID tenantId, UUID userId, UUID id, String reason);

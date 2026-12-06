@@ -54,6 +54,9 @@ class JdbcOrderInboxRepository implements OrderInboxRepository {
     return db.sql("SELECT " + ORDER_COLS + FROM + "WHERE o.tenant_id=:t AND (CAST(:o AS uuid) IS NULL OR o.outlet_id=:o) AND (CAST(:s AS text) IS NULL OR o.status=:s) ORDER BY o.received_at DESC, o.id LIMIT :l")
         .param("t", t).param("o", outletId).param("s", status).param("l", limit).query(JdbcOrderInboxRepository::row).list();
   }
+  @Override public List<OrderRow> waiting(UUID accountId) {
+    return db.sql("SELECT " + ORDER_COLS + FROM + "WHERE o.integration_account_id=:a AND o.status IN ('NEEDS_MAPPING','MAPPED') ORDER BY o.received_at").param("a", accountId).query(JdbcOrderInboxRepository::row).list();
+  }
   @Override public boolean move(UUID id, String from, String to, String rejectReason, String cancelReason) {
     return db.sql("UPDATE external_orders SET status=:to, reject_reason=COALESCE(:rr,reject_reason), cancel_reason=COALESCE(:cr,cancel_reason), updated_at=now(), version=version+1 WHERE id=:i AND status=:from")
         .param("to", to).param("rr", rejectReason).param("cr", cancelReason).param("i", id).param("from", from).update() > 0;

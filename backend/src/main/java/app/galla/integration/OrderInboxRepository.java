@@ -21,6 +21,8 @@ interface OrderInboxRepository {
   Optional<OrderRow> byExternal(UUID accountId, String externalOrderId);
   Optional<OrderRow> order(UUID tenantId, UUID id);
   List<OrderRow> orders(UUID tenantId, UUID outletId, String status, int limit);
+  /** Orders of the account that are NEEDS_MAPPING or MAPPED. */
+  List<OrderRow> waiting(UUID accountId);
   /** Moves the order only if it is still in {@code from}; false means someone else got there first. */
   boolean move(UUID id, String from, String to, String rejectReason, String cancelReason);
   /** Moves every waiting order of the tenant whose deadline has passed to EXPIRED and returns their ids. */

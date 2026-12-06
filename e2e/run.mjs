@@ -119,14 +119,20 @@ await expectText(owner, 'Paneer Tikka'); step('reload restores the session from 
 // 8c. point of sale: set up tax, station, table, then run a dine-in order and count the clicks
 await shellNavButton(owner, 'Primary', 'Setup').click()
 await expectText(owner, 'Billing settings', 8000).catch(() => {})
+const setupTab = (name) => owner.getByRole('tab', { name: new RegExp('^' + name) }).click()
+await setupTab('Tax')
 const taxForm = owner.getByRole('form', { name: 'Add tax profile' })
 await taxForm.getByLabel('Name', { exact: true }).fill('GST 5%'); await taxForm.getByRole('button', { name: 'Save profile' }).click(); await expectText(owner, '2.5% ')
-await owner.getByRole('form', { name: 'Add station' }).getByLabel('Station name').fill('Tandoor'); await owner.getByRole('form', { name: 'Add station' }).getByRole('button', { name: 'Add station' }).click(); await expectText(owner, 'Tandoor')
+await setupTab('Kitchen stations')
+await owner.getByRole('form', { name: 'Add station' }).getByLabel('Station name').fill('Tandoor'); await owner.getByRole('form', { name: 'Add station' }).getByRole('button', { name: 'Add station' }).click(); await owner.getByRole('button', { name: 'Turn off Tandoor' }).waitFor()
+await setupTab('Floor')
 await owner.getByRole('form', { name: 'Add area' }).getByLabel('Area name').fill('Hall'); await owner.getByRole('form', { name: 'Add area' }).getByRole('button', { name: 'Add area' }).click()
-await owner.getByRole('form', { name: 'Add table' }).getByLabel('Table name').fill('T1'); await owner.getByRole('form', { name: 'Add table' }).getByRole('button', { name: 'Add table' }).click(); await expectText(owner, 'Hall: T1')
+await owner.getByRole('form', { name: 'Add table' }).getByLabel('Table name').fill('T1'); await owner.getByRole('form', { name: 'Add table' }).getByRole('button', { name: 'Add table' }).click(); await owner.getByRole('button', { name: 'Turn off T1 in Hall' }).waitFor()
+await setupTab('Billing')
 await owner.getByLabel('Cashier may discount up to %').fill('5'); await owner.getByRole('button', { name: 'Save billing settings' }).click(); await expectText(owner, 'Billing settings saved')
 step('owner sets up tax, kitchen station, area, table and billing settings')
 await shellNavButton(owner, 'Primary', 'Menu tools').click()
+await owner.getByRole('searchbox', { name: 'Search item settings' }).fill('Paneer Tikka')   // the item list is paginated, so find the item first
 const assigned = async (action) => { await Promise.all([owner.waitForResponse((r) => r.url().includes('/assignment') && r.ok()), action]); await owner.waitForResponse((r) => r.url().includes('/catalog/pos') && r.ok()) }
 await assigned(owner.getByLabel('Tax for Paneer Tikka').selectOption({ label: 'GST 5%' }))
 await assigned(owner.getByLabel('Station for Paneer Tikka').selectOption({ label: 'Tandoor' }))

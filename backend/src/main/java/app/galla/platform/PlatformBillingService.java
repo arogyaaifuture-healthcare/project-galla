@@ -35,11 +35,12 @@ public class PlatformBillingService {
 
   /** Confirming a claim = "I saw the money in my account". Records the payment, marks the invoice paid and (re)activates the subscription. */
   @Transactional public void confirm(UUID claimId, UUID adminId) {
+    Claim initial = claims.findClaim(claimId, false).orElseThrow(() -> ApiException.notFound("Claim"));
+    Sub s = subs.findByTenant(initial.tenantId(), true).orElseThrow(() -> ApiException.notFound("Subscription"));
     Claim c = claims.findClaim(claimId, true).orElseThrow(() -> ApiException.notFound("Claim"));
     if (!"PENDING".equals(c.status())) throw ApiException.conflict("CLAIM_NOT_PENDING", "This claim was already reviewed");
     Invoice inv = invoices.findInvoice(c.invoiceId(), true).orElseThrow(() -> ApiException.notFound("Invoice"));
     if (!"DUE".equals(inv.status())) throw ApiException.conflict("INVOICE_NOT_DUE", "This invoice is no longer due");
-    Sub s = subs.findByTenant(inv.tenantId(), true).orElseThrow(() -> ApiException.notFound("Subscription"));
     settle(inv, s, "UPI", c.utr(), clock.instant(), null, adminId);
     claims.review(claimId, "CONFIRMED", adminId, null);
     notifications.emailOwners(inv.tenantId(), "PAYMENT_CONFIRMED", Map.of("amount", inv.total().toPlainString(), "invoice", inv.number(), "date", DAY.format(inv.periodEnd())), "paid:" + claimId);
@@ -59,11 +60,12 @@ public class PlatformBillingService {
   /** Super admin records money received outside the UPI claim flow. The full invoice amount only; a duplicate submit hits the Idempotency-Key filter, and a second payment finds the invoice already PAID. */
   @Transactional public void recordPayment(UUID adminId, UUID invoiceId, String method, String amount, String reference, Instant receivedAt, String notes) {
     if (!METHODS.contains(method)) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_FAILED", "Unknown payment method");
+    Invoice initial = invoices.findInvoice(invoiceId, false).orElseThrow(() -> ApiException.notFound("Invoice"));
+    Sub s = subs.findByTenant(initial.tenantId(), true).orElseThrow(() -> ApiException.notFound("Subscription"));
     Invoice inv = invoices.findInvoice(invoiceId, true).orElseThrow(() -> ApiException.notFound("Invoice"));
     if (!"DUE".equals(inv.status())) throw ApiException.conflict("INVOICE_NOT_DUE", "This invoice is no longer due");
     if (new BigDecimal(amount).compareTo(inv.total()) != 0) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "AMOUNT_MISMATCH", "Record the full invoice amount of " + inv.total().toPlainString());
     if (receivedAt.isAfter(clock.instant().plusSeconds(300))) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_FAILED", "The received date cannot be in the future");
-    Sub s = subs.findByTenant(inv.tenantId(), true).orElseThrow(() -> ApiException.notFound("Subscription"));
     settle(inv, s, method, reference, receivedAt, notes, adminId);
     claims.findPending(inv.id()).ifPresent(c -> claims.review(c.id(), "CONFIRMED", adminId, "Payment recorded by hand"));
     notifications.emailOwners(inv.tenantId(), "PAYMENT_CONFIRMED", Map.of("amount", inv.total().toPlainString(), "invoice", inv.number(), "date", DAY.format(inv.periodEnd())), "paid:" + inv.id());

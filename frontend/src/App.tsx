@@ -34,7 +34,7 @@ function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
   if (!sub) return null
   if (sub.status === 'TRIALING') return <div role="status" className={'banner ' + (sub.daysLeft <= 7 ? 'warn' : 'info')}>Free trial: {sub.daysLeft} day{sub.daysLeft === 1 ? '' : 's'} left <button className="link" onClick={goPay}>Choose a plan</button></div>
   if (sub.status === 'PAST_DUE') return <div role="alert" className="banner bad">Payment overdue — your access will stop soon. <button className="link" onClick={goPay}>Pay now</button></div>
-  if (sub.status === 'ACTIVE' && sub.daysLeft <= 7) return <div role="status" className="banner warn">Your plan renews in {sub.daysLeft} day{sub.daysLeft === 1 ? '' : 's'} <button className="link" onClick={goPay}>Renew</button></div>
+  if (sub.status === 'ACTIVE' && (sub.renewalAvailable ?? sub.daysLeft <= 7)) return <div role="status" className="banner warn">Your plan renews in {sub.daysLeft} day{sub.daysLeft === 1 ? '' : 's'} <button className="link" onClick={goPay}>Renew</button></div>
   return null
 }
 

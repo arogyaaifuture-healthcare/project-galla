@@ -59,7 +59,7 @@ class NotificationTest extends IntegrationBase {
   void trialEnds(Acct a, String interval) { jdbc.update("update subscriptions set trial_ends_at = now() + cast(? as interval) where tenant_id=?", interval, a.tenant()); }
 
   @Test void trialEndingNoticeIsQueuedOnceSentOnceAndRepeatedAfterAnExtension() throws Exception {
-    var a = register(); trialEnds(a, "1 day");
+    var a = register(); trialEnds(a, "23 hours 55 minutes");
     reminders.run(); assertEquals(1, count(a, "TRIAL_ENDING"));
     reminders.run(); reminders.run(); assertEquals(1, count(a, "TRIAL_ENDING"));              // the hourly job never repeats a notice
     notifications.dispatchDue();

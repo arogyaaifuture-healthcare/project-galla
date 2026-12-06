@@ -3464,6 +3464,9 @@
           "pricingSet" : {
             "type" : "boolean"
           },
+          "renewalAvailable" : {
+            "type" : "boolean"
+          },
           "roleLimits" : {
             "additionalProperties" : {
               "format" : "int32",

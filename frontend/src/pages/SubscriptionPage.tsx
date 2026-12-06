@@ -5,7 +5,7 @@ import Qr from '../ui/Qr'
 
 export type Invoice = { id: string; number: string; amount: string; currency: string; cycle: string; periodStart: string; periodEnd: string; status: string; upiUri: string | null }
 export type Sub = { status: string; planName: string; cycle: string; trialEndsAt: string | null; periodEnd: string | null; daysLeft: number; pricingSet: boolean; priceMonthly: string; priceQuarterly: string; priceYearly: string
-  accessMode: string; upiConfigured: boolean; openInvoice: Invoice | null; pendingClaim: { utr: string; status: string } | null; cancelAtPeriodEnd?: boolean; pendingPlanName?: string | null }
+  accessMode: string; upiConfigured: boolean; openInvoice: Invoice | null; pendingClaim: { utr: string; status: string } | null; cancelAtPeriodEnd?: boolean; pendingPlanName?: string | null; renewalAvailable?: boolean }
 type PlanOption = { id: string; name: string; priceMonthly: string; priceQuarterly: string; priceYearly: string; maxUsers: number; maxOutlets: number; current: boolean; pending: boolean }
 type Detail = { id: string; number: string; planName: string; cycle: string; periodStart: string; periodEnd: string; amountBeforeTax: string; taxLabel: string | null; taxPercent: string; taxAmount: string; total: string; currency: string; status: string }
 const STATUS_TEXT: Record<string, string> = { TRIALING: 'Free trial', ACTIVE: 'Active', PAST_DUE: 'Payment overdue', SUSPENDED: 'Subscription ended', CANCELLED: 'Cancelled' }
@@ -39,6 +39,9 @@ export default function SubscriptionPage({ isOwner }: { isOwner: boolean }) {
   const loadOptions = useCallback(() => { api<PlanOption[]>('/subscription/plans').then((l) => setOptions(Array.isArray(l) ? l : [])).catch(() => setOptions([])) }, [])
   useEffect(() => { loadOptions() }, [loadOptions, sub?.openInvoice?.id])
   async function choose(id: string) {
+    if (sub?.openInvoice && !window.confirm(`Changing plans voids invoice ${sub.openInvoice.number}. If you have already paid, contact support instead. Continue?`)) return
+    loadSequence.current++
+    setPaymentNeedsRefresh(true)
     setBusy(true); setError(null)
     try { await api('/subscription/plan', { method: 'POST', body: JSON.stringify({ planId: id }) }); await load(); loadOptions() } catch (e) { setError(e instanceof ApiError ? e.message : 'Could not change the plan.') } finally { setBusy(false) }
   }
@@ -57,6 +60,8 @@ export default function SubscriptionPage({ isOwner }: { isOwner: boolean }) {
     catch (e) { setError(e instanceof ApiError ? e.message : 'Could not create the invoice.') } finally { setBusy(false) }
   }
   async function submitClaim(invoiceId: string) {
+    loadSequence.current++
+    setPaymentNeedsRefresh(true)
     setBusy(true); setError(null)
     try { await api(`/subscription/invoices/${invoiceId}/claim`, { method: 'POST', body: JSON.stringify({ utr }) }); setUtr(''); await load() }
     catch (e) { setError(e instanceof ApiError ? (e.details[0]?.message ?? e.message) : 'Could not submit the payment.') } finally { setBusy(false) }
@@ -64,7 +69,7 @@ export default function SubscriptionPage({ isOwner }: { isOwner: boolean }) {
 
   if (!sub) return error ? <div role="alert" className="alert">{error} <button className="btn" onClick={() => void load()}>Retry</button></div> : <p role="status">Loading…</p>
   const inv = sub.openInvoice
-  const needsPay = sub.status !== 'ACTIVE' || sub.daysLeft <= 7
+  const needsPay = sub.status !== 'ACTIVE' || (sub.renewalAvailable ?? sub.daysLeft <= 7)
   return (
     <section className="panel stack workspace-surface subscription-page">
       <header className="workspace-heading"><span className="workspace-mark" aria-hidden="true">👑</span><div><p className="workspace-eyebrow">YOUR PLAN</p><h2>Subscription</h2><p>View your plan, payments and invoices.</p></div></header>

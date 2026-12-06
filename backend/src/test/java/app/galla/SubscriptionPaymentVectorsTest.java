@@ -30,7 +30,9 @@ class SubscriptionPaymentVectorsTest extends IntegrationBase {
   @BeforeEach void defaults() {
     jdbc.update("update plans set price_monthly=500, price_yearly=5000 where code='STANDARD'");
     jdbc.update("update platform_settings set value='LOCKED' where key='expired_access_mode'");
+    jdbc.update("update platform_settings set value='7' where key='invoice_lead_days'");
   }
+  @org.junit.jupiter.api.AfterEach void resetLeadTime() { jdbc.update("update platform_settings set value='7' where key='invoice_lead_days'"); }
   Acct register() throws Exception {
     var r = mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("restaurantName", "R", "ownerName", "O", "email", "vec" + N.incrementAndGet() + "@x.io", "password", "correct-horse-1")))).andExpect(status().isOk()).andReturn();
     var b = body(r); return new Acct("Bearer " + b.get("accessToken").asText(), UUID.fromString(b.at("/user/tenantId").asText()));
@@ -61,6 +63,17 @@ class SubscriptionPaymentVectorsTest extends IntegrationBase {
     Instant oldEnd = col(a, "current_period_end");
     assertEquals(oldEnd, ts(invoice(a, "MONTHLY"), "periodStart"));
   }
+  @Test void renewalAvailabilityMatchesTheConfiguredLeadTime() throws Exception {
+    var early = register(); paidUntil(early, -10);
+    jdbc.update("update platform_settings set value='14' where key='invoice_lead_days'");
+    mvc.perform(get("/api/v1/subscription").header("Authorization", early.auth())).andExpect(status().isOk()).andExpect(jsonPath("$.renewalAvailable").value(true));
+    invoice(early, "MONTHLY");
+    var later = register(); paidUntil(later, -5);
+    jdbc.update("update platform_settings set value='3' where key='invoice_lead_days'");
+    mvc.perform(get("/api/v1/subscription").header("Authorization", later.auth())).andExpect(status().isOk()).andExpect(jsonPath("$.renewalAvailable").value(false));
+    mvc.perform(post("/api/v1/subscription/invoices").header("Authorization", later.auth()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("cycle", "MONTHLY"))))
+        .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TOO_EARLY"));
+  }
   @Test void s5_afterSuspensionTheNewPeriodStartsNow() throws Exception {
     var a = register(); paidUntil(a, 20);                    // 20 days past the end: grace is over
     Instant before = Instant.now();
@@ -68,6 +81,14 @@ class SubscriptionPaymentVectorsTest extends IntegrationBase {
     Instant start = ts(inv, "periodStart");
     assertTrue(!start.isBefore(before.minusSeconds(60)) && !start.isAfter(Instant.now().plusSeconds(60)), "new period starts at about now, not at the old end: " + start);
     assertEquals(SubscriptionPolicy.addCycles(start, "MONTHLY", 1), ts(inv, "periodEnd"));
+  }
+  @Test void retryingTheSamePeriodAfterSuspensionKeepsTheOriginalInvoice() throws Exception {
+    var a = register(); paidUntil(a, 20);
+    var original = invoice(a, "MONTHLY");
+    var retry = invoice(a, "MONTHLY");
+    assertEquals(original.get("id"), retry.get("id"));
+    assertEquals(original.get("periodStart"), retry.get("periodStart"));
+    assertEquals(1, jdbc.queryForObject("select count(*) from subscription_invoices where tenant_id=?", Integer.class, a.tenant()));
   }
   @Test void s5b_firstPaymentDuringTheTrialStartsWhenTheTrialEnds() throws Exception {
     var a = register();

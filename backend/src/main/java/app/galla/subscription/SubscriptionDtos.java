@@ -7,7 +7,7 @@ public final class SubscriptionDtos {
   public record InvoiceView(UUID id, String number, String amount, String currency, String cycle, Instant periodStart, Instant periodEnd, String status, String upiUri) {}
   public record ClaimView(UUID id, String utr, String status, Instant createdAt, String reviewNote) {}
   public record SubscriptionView(String status, String planName, String cycle, Instant trialEndsAt, Instant periodEnd, long daysLeft, boolean pricingSet,
-      String priceMonthly, String priceQuarterly, String priceYearly, String currency, String accessMode, boolean upiConfigured, InvoiceView openInvoice, ClaimView pendingClaim, boolean cancelAtPeriodEnd, String pendingPlanName, java.util.Map<String, Boolean> features, int maxUsers, int maxOutlets, java.util.Map<String, Integer> roleLimits) {}
+      String priceMonthly, String priceQuarterly, String priceYearly, String currency, String accessMode, boolean upiConfigured, InvoiceView openInvoice, ClaimView pendingClaim, boolean cancelAtPeriodEnd, String pendingPlanName, java.util.Map<String, Boolean> features, int maxUsers, int maxOutlets, java.util.Map<String, Integer> roleLimits, boolean renewalAvailable) {}
   public record PlanOption(UUID id, String name, String priceMonthly, String priceQuarterly, String priceYearly, int maxUsers, int maxOutlets, boolean current, boolean pending) {}
   public record ChangePlanRequest(@jakarta.validation.constraints.NotNull UUID planId) {}
   public record InvoiceDetail(UUID id, String number, String planName, String cycle, Instant periodStart, Instant periodEnd, String amountBeforeTax, String taxLabel, String taxPercent, String taxAmount, String total, String currency, String status, Instant dueAt) {}

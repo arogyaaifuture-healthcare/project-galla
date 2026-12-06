@@ -102,6 +102,54 @@ describe('SubscriptionPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Refresh invoice status' }))
     expect(await screen.findByRole('link', { name: 'Open in UPI app' })).toHaveAttribute('href', openInvoice.upiUri)
   })
+  it('confirms a plan change that voids an invoice and hides its QR if refresh fails', async () => {
+    const options = [
+      { id: 'standard', name: 'Standard', priceMonthly: '500', priceQuarterly: '1400', priceYearly: '5000', maxUsers: 5, maxOutlets: 1, current: true, pending: false },
+      { id: 'pro', name: 'Pro', priceMonthly: '1000', priceQuarterly: '2800', priceYearly: '10000', maxUsers: 10, maxOutlets: 2, current: false, pending: false },
+    ]
+    let changed = false
+    let failReload = false
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      if (String(url).endsWith('/subscription/plan') && init?.method === 'POST') { changed = true; failReload = true; return ok({}) }
+      if (String(url).endsWith('/subscription/plans')) return ok(options)
+      if (String(url).endsWith('/subscription')) {
+        if (failReload) { failReload = false; return ok({ message: 'Refresh failed' }, 500) }
+        return ok({ ...base, openInvoice: changed ? null : inv })
+      }
+      return ok([])
+    })
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    render(<SubscriptionPage isOwner />)
+    expect(await screen.findByAltText('UPI payment QR code')).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Switch to Pro' }))
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('void'))
+    expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to Pro' }))
+    expect(await screen.findByText('Refresh failed')).toHaveAttribute('role', 'alert')
+    expect(screen.queryByRole('link', { name: 'Open in UPI app' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh invoice status' }))
+    expect(await screen.findByRole('button', { name: 'Pay now' })).toBeInTheDocument()
+  })
+  it('requires a refresh if a submitted payment claim cannot be reloaded', async () => {
+    let claimed = false
+    let failReload = false
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      if (String(url).endsWith('/claim') && init?.method === 'POST') { claimed = true; failReload = true; return ok({}, 201) }
+      if (String(url).endsWith('/subscription')) {
+        if (failReload) { failReload = false; return ok({ message: 'Refresh failed' }, 500) }
+        return ok({ ...base, openInvoice: inv, pendingClaim: claimed ? { utr: '412345678901', status: 'PENDING' } : null })
+      }
+      return ok([])
+    })
+    render(<SubscriptionPage isOwner />)
+    await userEvent.type(await screen.findByLabelText(/UTR/), '412345678901')
+    await userEvent.click(screen.getByRole('button', { name: 'I have paid' }))
+    expect(await screen.findByText('Refresh failed')).toHaveAttribute('role', 'alert')
+    expect(screen.queryByRole('link', { name: 'Open in UPI app' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'I have paid' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh invoice status' }))
+    expect(await screen.findByText(/received. We will confirm it shortly/)).toBeInTheDocument()
+  })
   it('refreshes an existing invoice when the platform payment details become available', async () => {
     let configured = false
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
@@ -134,6 +182,18 @@ describe('SubscriptionPage', () => {
     render(<SubscriptionPage isOwner />)
     expect(await screen.findByText(/8 days left/)).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Billing period' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Pay now' })).toBeNull()
+  })
+  it('uses the server renewal window instead of assuming seven days', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
+      ok(String(url).endsWith('/subscription') ? { ...base, status: 'ACTIVE', daysLeft: 10, renewalAvailable: true } : []))
+    const { unmount } = render(<SubscriptionPage isOwner />)
+    expect(await screen.findByRole('button', { name: 'Pay now' })).toBeInTheDocument()
+    unmount()
+    fetch.mockImplementation(async (url) =>
+      ok(String(url).endsWith('/subscription') ? { ...base, status: 'ACTIVE', daysLeft: 5, renewalAvailable: false } : []))
+    render(<SubscriptionPage isOwner />)
+    expect(await screen.findByText(/5 days left/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Pay now' })).toBeNull()
   })
   it('shows an error with retry when the server fails', async () => {

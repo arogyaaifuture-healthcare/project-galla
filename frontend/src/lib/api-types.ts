@@ -3720,6 +3720,7 @@ export interface components {
             priceQuarterly?: string;
             priceYearly?: string;
             pricingSet?: boolean;
+            renewalAvailable?: boolean;
             roleLimits?: {
                 [key: string]: number;
             };

@@ -28,7 +28,13 @@ class DefaultSubscriptionService implements SubscriptionService {
   }
   private int intSetting(String key, int fallback) { try { return Integer.parseInt(settings.get(key, String.valueOf(fallback))); } catch (NumberFormatException e) { return fallback; } }
   private Effective effective(Sub s) { return SubscriptionPolicy.effective(s.status(), s.trialEndsAt(), s.periodEnd(), s.graceDays(), s.cancelAtPeriodEnd(), clock.instant()); }
+  private boolean renewalAvailable(Sub s, Effective e, Instant now) {
+    return e != Effective.ACTIVE || !now.isBefore(s.periodEnd().minus(Duration.ofDays(intSetting("invoice_lead_days", 7))));
+  }
   private Sub sub(UUID tenant, boolean lock) { return subs.findByTenant(tenant, lock).orElseThrow(() -> ApiException.notFound("Subscription")); }
+  private java.util.Optional<Invoice> lockOpenInvoice(UUID tenant) {
+    return invoices.findOpen(tenant).flatMap(i -> invoices.findInvoice(i.id(), true)).filter(i -> "DUE".equals(i.status()));
+  }
 
   @Override @Transactional public void startTrial(UUID tenantId) {
     Plan p = plans.findDefaultActive().orElseThrow(() -> new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "NO_PLAN_AVAILABLE", "Sign-up is not open yet. Please try again later."));
@@ -64,7 +70,7 @@ class DefaultSubscriptionService implements SubscriptionService {
     ClaimView pending = open.flatMap(i -> claims.findPending(i.id())).map(c -> new ClaimView(c.id(), c.utr(), c.status(), c.createdAt(), c.reviewNote())).orElse(null);
     return new SubscriptionView(e.name(), current.name(), s.cycle(), s.trialEndsAt(), s.periodEnd(), days, p.priceMonthly().signum() > 0 && p.priceYearly().signum() > 0,
         p.priceMonthly().toPlainString(), p.priceQuarterly().toPlainString(), p.priceYearly().toPlainString(), p.currency(), settings.get("expired_access_mode", "LOCKED"),
-        upi.configured(), open.map(i -> invoiceView(i, upi)).orElse(null), pending, s.cancelAtPeriodEnd(), p.id().equals(current.id()) ? null : p.name(), current.features(), current.maxUsers(), current.maxOutlets(), current.roleLimits());
+        upi.configured(), open.map(i -> invoiceView(i, upi)).orElse(null), pending, s.cancelAtPeriodEnd(), p.id().equals(current.id()) ? null : p.name(), current.features(), current.maxUsers(), current.maxOutlets(), current.roleLimits(), renewalAvailable(s, e, now));
   }
 
   /** The plan the next invoice is priced on: the one the restaurant chose to move to, if it is still on offer. */
@@ -90,7 +96,7 @@ class DefaultSubscriptionService implements SubscriptionService {
       limits.checkCanSwitchTo(tenantId, target);
     }
     // an invoice already priced on the old choice must not outlive it
-    var open = invoices.findOpen(tenantId);
+    var open = lockOpenInvoice(tenantId);
     if (open.isPresent()) {
       if (claims.findPending(open.get().id()).isPresent()) throw ApiException.conflict("CLAIM_PENDING", "Your payment is waiting for confirmation. You can change the plan after it is confirmed or rejected.");
       invoices.voidInvoice(open.get().id(), "Plan changed");
@@ -119,7 +125,7 @@ class DefaultSubscriptionService implements SubscriptionService {
       case TRIALING -> start = s.trialEndsAt();
       case SUSPENDED -> start = now;
       case ACTIVE -> {
-        if (now.isBefore(s.periodEnd().minus(Duration.ofDays(intSetting("invoice_lead_days", 7)))))
+        if (!renewalAvailable(s, e, now))
           throw ApiException.conflict("TOO_EARLY", "You can renew in the last " + intSetting("invoice_lead_days", 7) + " days of your current period.");
         start = s.periodEnd();
       }
@@ -130,10 +136,10 @@ class DefaultSubscriptionService implements SubscriptionService {
     Instant periodStart = reanchor ? start : SubscriptionPolicy.addCycles(anchor, cycle, k);
     Instant periodEnd = SubscriptionPolicy.addCycles(anchor, cycle, k + 1);
 
-    var open = invoices.findOpen(tenantId);
+    var open = lockOpenInvoice(tenantId);
     if (open.isPresent()) {
       Invoice o = open.get();
-      boolean same = o.cycle().equals(cycle) && o.periodStart().equals(periodStart) && o.periodEnd().equals(periodEnd);
+      boolean same = o.cycle().equals(cycle) && (e == Effective.SUSPENDED || (o.periodStart().equals(periodStart) && o.periodEnd().equals(periodEnd)));
       if (same || claims.findPending(o.id()).isPresent()) return invoiceView(o);
       invoices.voidInvoice(o.id(), "Replaced by a new invoice");
     }

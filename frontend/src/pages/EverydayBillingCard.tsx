@@ -9,23 +9,27 @@ type Settings = {
 }
 type Reason = { id: string; kind: string; code: string; label: string; active: boolean }
 type Perm = { role: string; permission: string; allowed: boolean; custom: boolean }
+/** switches = packaging and other billing switches; reasons = open-item permissions and reason lists; all = both together. */
+type Part = 'all' | 'switches' | 'reasons'
 const KINDS: [string, string][] = [['NC', 'Complimentary (no charge) bills'], ['REFUND', 'Refunds'], ['CASH_MOVEMENT', 'Cash in and out of the drawer'], ['CREDIT_ADJUSTMENT', 'Adjustments to customer dues']]
 const ORDER_TYPES: [string, string][] = [['DINE_IN', 'Dine-in'], ['TAKEAWAY', 'Takeaway'], ['DELIVERY', 'Delivery']]
 const ROLE_NAMES: Record<string, string> = { OWNER: 'Owner', MANAGER: 'Manager', CASHIER: 'Cashier', CAPTAIN: 'Captain', KITCHEN: 'Kitchen', RIDER: 'Rider', INVENTORY: 'Inventory' }
 const msg = (e: unknown) => (e instanceof ApiError ? (e.details.length ? e.details.map((d) => d.message).join(' ') : e.message) : 'Something went wrong. Please try again.')
 
 /** Everyday-billing switches (packaging, complimentary bills, open items, tips, shifts, credit), reason-code lists and who may add open items. */
-export default function EverydayBillingCard({ outletId, isOwner, taxProfiles }: { outletId: string; isOwner: boolean; taxProfiles: Tax[] }) {
-  const [s, setS] = useState<Settings | null>(null); const [reasons, setReasons] = useState<Reason[]>([]); const [perms, setPerms] = useState<Perm[]>([])
+export default function EverydayBillingCard({ outletId, isOwner, taxProfiles, part = 'all' }: { outletId: string; isOwner: boolean; taxProfiles: Tax[]; part?: Part }) {
+  const withSwitches = part !== 'reasons'; const withReasons = part !== 'switches'
+  const [s, setS] = useState<Settings | null>(null); const [reasons, setReasons] = useState<Reason[]>([]); const [perms, setPerms] = useState<Perm[]>([]); const [reasonsLoaded, setReasonsLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null); const [note, setNote] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     try {
-      const [bs, rc] = await Promise.all([api<Settings>('/billing-settings?outletId=' + outletId), api<Reason[]>('/reason-codes')])
-      setS(bs); setReasons(rc)
-      if (isOwner) setPerms(await api<Perm[]>(`/outlets/${outletId}/role-permissions`))
+      const [bs, rc] = await Promise.all([withSwitches ? api<Settings>('/billing-settings?outletId=' + outletId) : Promise.resolve(null), withReasons ? api<Reason[]>('/reason-codes') : Promise.resolve(null)])
+      if (bs) setS(bs)
+      if (rc) { setReasons(rc); setReasonsLoaded(true) }
+      if (withReasons && isOwner) setPerms(await api<Perm[]>(`/outlets/${outletId}/role-permissions`))
     } catch (e) { setError(msg(e)) }
-  }, [outletId, isOwner])
+  }, [outletId, isOwner, withSwitches, withReasons])
   useEffect(() => { void load() }, [load])
 
   async function save(e: FormEvent<HTMLFormElement>) {
@@ -42,56 +46,73 @@ export default function EverydayBillingCard({ outletId, isOwner, taxProfiles }: 
     setError(null)
     try { setPerms(await api<Perm[]>(`/outlets/${outletId}/role-permissions`, { method: 'PUT', body: JSON.stringify({ permissions: [{ role: p.role, permission: p.permission, allowed }] }) })) } catch (x) { setError(msg(x)) }
   }
-  if (!s) return error ? <div role="alert" className="alert">{error}</div> : null
-  const set = (patch: Partial<Settings>) => setS({ ...s, ...patch })
-  const toggleType = (t: string) => set({ packagingOrderTypes: s.packagingOrderTypes.includes(t) ? s.packagingOrderTypes.filter((x) => x !== t) : [...s.packagingOrderTypes, t] })
+  const ready = (!withSwitches || s) && (!withReasons || reasonsLoaded)
+  if (!ready || (withSwitches && !s)) return error ? <div role="alert" className="alert">{error}</div> : <p className="setup-loading" role="status">Loading billing settings…</p>
+  const set = (patch: Partial<Settings>) => s && setS({ ...s, ...patch })
+  const toggleType = (t: string) => s && set({ packagingOrderTypes: s.packagingOrderTypes.includes(t) ? s.packagingOrderTypes.filter((x) => x !== t) : [...s.packagingOrderTypes, t] })
+  const feedback = (error || note) && <div className="setup-feedback">{error && <div role="alert" className="alert">{error}</div>}{note && <div role="status" className="ok">{note}</div>}</div>
 
   return (
-    <section className="panel stack" aria-label="Everyday billing">
-      <h2>Everyday billing</h2>
-      {error && <div role="alert" className="alert">{error}</div>}{note && <div role="status" className="ok">{note}</div>}
-      {!isOwner && <p className="muted">Only the owner can change these. You can see how they are set.</p>}
-      <form className="stack" onSubmit={save}>
-        <fieldset className="stack" disabled={!isOwner}><legend>Packaging charge</legend>
-          <div className="row wrap">
-            <label>Charge<select value={s.packagingMode} onChange={(e) => set({ packagingMode: e.target.value as Settings['packagingMode'] })}><option value="NONE">None</option><option value="FLAT_PER_ORDER">One flat amount per order</option><option value="PER_ITEM">Per item (set on each menu item)</option></select></label>
-            {s.packagingMode === 'FLAT_PER_ORDER' && <label>Amount (₹)<input value={s.packagingFlatCharge} inputMode="decimal" onChange={(e) => set({ packagingFlatCharge: e.target.value })} /></label>}
-            {s.packagingMode !== 'NONE' && <label>Tax on packaging<select value={s.packagingTaxProfileId ?? ''} onChange={(e) => set({ packagingTaxProfileId: e.target.value || null })}><option value="">No tax</option>{taxProfiles.filter((t) => t.active).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>}
-          </div>
-          {s.packagingMode !== 'NONE' && <div className="row wrap" role="group" aria-label="Packaging applies to">{ORDER_TYPES.map(([v, l]) => <label key={v} className="check"><input type="checkbox" checked={s.packagingOrderTypes.includes(v)} onChange={() => toggleType(v)} /> {l}</label>)}</div>}
-        </fieldset>
-        <fieldset className="stack" disabled={!isOwner}><legend>Other switches</legend>
-          <div className="row wrap">
-            <label>Complimentary bills<select value={s.ncTaxMode} onChange={(e) => set({ ncTaxMode: e.target.value as Settings['ncTaxMode'] })}><option value="ZERO_TAX">No tax on the bill</option><option value="TAX_ON_LIST_PRICE">Record the tax on the list price</option></select></label>
-            <label className="check"><input type="checkbox" checked={s.openItemsEnabled} onChange={(e) => set({ openItemsEnabled: e.target.checked })} /> Allow open items (name and price typed at order time)</label>
-            {s.openItemsEnabled && <label>Highest open item price (₹)<input value={s.openItemMaxPrice} inputMode="decimal" onChange={(e) => set({ openItemMaxPrice: e.target.value })} /></label>}
-          </div>
-          <div className="row wrap">
-            <label className="check"><input type="checkbox" checked={s.tipsEnabled} onChange={(e) => set({ tipsEnabled: e.target.checked })} /> Accept tips</label>
-            <label className="check"><input type="checkbox" checked={s.shiftsRequired} onChange={(e) => set({ shiftsRequired: e.target.checked })} /> Cashiers must open a shift before taking payments</label>
-            <label className="check"><input type="checkbox" checked={s.creditSalesEnabled} onChange={(e) => set({ creditSalesEnabled: e.target.checked })} /> Allow sales on credit (dues)</label>
-          </div>
-        </fieldset>
-        {isOwner && <div><button className="btn primary">Save everyday billing settings</button></div>}
-      </form>
+    <>
+      {withSwitches && s && (
+        <section className="setup-card setup-switches" aria-label="Everyday billing">
+          <div className="setup-card-heading"><div><p className="setup-eyebrow">PACKAGING & SWITCHES</p><h3>Everyday billing</h3></div></div>
+          {feedback}
+          {!isOwner && <p className="setup-helper">Only the owner can change these. You can see how they are set.</p>}
+          <form className="setup-form" onSubmit={save}>
+            <div className="setup-grow setup-form-body">
+              <fieldset className="setup-fieldset" disabled={!isOwner}><legend>Packaging charge</legend>
+                <div className="setup-fields">
+                  <label>Charge<select value={s.packagingMode} onChange={(e) => set({ packagingMode: e.target.value as Settings['packagingMode'] })}><option value="NONE">None</option><option value="FLAT_PER_ORDER">One flat amount per order</option><option value="PER_ITEM">Per item (set on each menu item)</option></select></label>
+                  {s.packagingMode === 'FLAT_PER_ORDER' && <label>Amount (₹)<input value={s.packagingFlatCharge} inputMode="decimal" onChange={(e) => set({ packagingFlatCharge: e.target.value })} /></label>}
+                  {s.packagingMode !== 'NONE' && <label>Tax on packaging<select value={s.packagingTaxProfileId ?? ''} onChange={(e) => set({ packagingTaxProfileId: e.target.value || null })}><option value="">No tax</option>{taxProfiles.filter((t) => t.active).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>}
+                </div>
+                {s.packagingMode !== 'NONE' && <div className="setup-chips" role="group" aria-label="Packaging applies to">{ORDER_TYPES.map(([v, l]) => <label key={v} className="setup-check"><input type="checkbox" checked={s.packagingOrderTypes.includes(v)} onChange={() => toggleType(v)} /> {l}</label>)}</div>}
+              </fieldset>
+              <fieldset className="setup-fieldset" disabled={!isOwner}><legend>Other switches</legend>
+                <div className="setup-fields">
+                  <label>Complimentary bills<select value={s.ncTaxMode} onChange={(e) => set({ ncTaxMode: e.target.value as Settings['ncTaxMode'] })}><option value="ZERO_TAX">No tax on the bill</option><option value="TAX_ON_LIST_PRICE">Record the tax on the list price</option></select></label>
+                  {s.openItemsEnabled && <label>Highest open item price (₹)<input value={s.openItemMaxPrice} inputMode="decimal" onChange={(e) => set({ openItemMaxPrice: e.target.value })} /></label>}
+                </div>
+                <div className="setup-checks">
+                  <label className="setup-check"><input type="checkbox" checked={s.openItemsEnabled} onChange={(e) => set({ openItemsEnabled: e.target.checked })} /> Allow open items (name and price typed at order time)</label>
+                  <label className="setup-check"><input type="checkbox" checked={s.tipsEnabled} onChange={(e) => set({ tipsEnabled: e.target.checked })} /> Accept tips</label>
+                  <label className="setup-check"><input type="checkbox" checked={s.shiftsRequired} onChange={(e) => set({ shiftsRequired: e.target.checked })} /> Cashiers must open a shift before taking payments</label>
+                  <label className="setup-check"><input type="checkbox" checked={s.creditSalesEnabled} onChange={(e) => set({ creditSalesEnabled: e.target.checked })} /> Allow sales on credit (dues)</label>
+                </div>
+              </fieldset>
+            </div>
+            {isOwner && <div className="setup-form-actions"><button className="btn primary">Save everyday billing settings</button></div>}
+          </form>
+        </section>
+      )}
 
-      {isOwner && <div className="stack" role="group" aria-label="Who can add open items"><h3>Who can add open items</h3>
-        <p className="muted">Owner and manager can by default. The owner can always add them.</p>
-        <ul className="plain">{perms.filter((p) => p.permission === 'OPEN_ITEM').map((p) => (
-          <li key={p.role} className="row"><span className="grow">{ROLE_NAMES[p.role] ?? p.role}</span>
-            {p.role === 'OWNER' ? <span className="muted">Always</span> : <label className="check"><input type="checkbox" checked={p.allowed} aria-label={`${ROLE_NAMES[p.role] ?? p.role} may add open items`} onChange={(e) => void setPerm(p, e.target.checked)} /> Allowed</label>}</li>))}</ul></div>}
-
-      <div className="stack" role="group" aria-label="Reason lists"><h3>Reason lists</h3>
-        <p className="muted">Staff pick one of these when they give away a bill, refund, move cash or adjust dues. Turn a reason off instead of deleting it so old records stay readable.</p>
-        {KINDS.map(([k, title]) => (
-          <div key={k}><h4>{title}</h4>
-            <ul className="plain">{reasons.filter((r) => r.kind === k).map((r) => <li key={r.id} className="row"><span className="grow">{r.label}{r.active ? '' : ' (off)'}</span><button type="button" className="btn small" onClick={() => void toggleReason(r)} aria-label={`${r.active ? 'Turn off' : 'Turn on'} ${r.label}`}>{r.active ? 'Turn off' : 'Turn on'}</button></li>)}</ul>
-          </div>))}
-        <form className="row wrap" aria-label="Add a reason" onSubmit={addReason}>
-          <label>List<select name="kind">{KINDS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
-          <label>Reason<input name="label" required maxLength={80} placeholder="Birthday treat" /></label>
-          <button className="btn primary">Add reason</button></form>
-      </div>
-    </section>
+      {withReasons && (<>
+        {isOwner && (
+          <section className="setup-card setup-access" role="group" aria-label="Who can add open items">
+            <div className="setup-card-heading"><div><p className="setup-eyebrow">PERMISSIONS</p><h3>Who can add open items</h3></div></div>
+            <p className="setup-helper">Owner and manager can by default. The owner can always add them.</p>
+            <ul className="setup-list setup-grow">{perms.filter((p) => p.permission === 'OPEN_ITEM').map((p) => (
+              <li key={p.role} className="setup-row"><strong>{ROLE_NAMES[p.role] ?? p.role}</strong>
+                {p.role === 'OWNER' ? <span className="setup-pill">Always</span> : <label className="setup-check"><input type="checkbox" checked={p.allowed} aria-label={`${ROLE_NAMES[p.role] ?? p.role} may add open items`} onChange={(e) => void setPerm(p, e.target.checked)} /> Allowed</label>}</li>))}</ul>
+          </section>
+        )}
+        <section className="setup-card setup-reasons" role="group" aria-label="Reason lists">
+          <div className="setup-card-heading"><div><p className="setup-eyebrow">REASON CODES</p><h3>Reason lists</h3></div></div>
+          {!withSwitches && feedback}
+          <p className="setup-helper">Staff pick one of these when they give away a bill, refund, move cash or adjust dues. Turn a reason off instead of deleting it so old records stay readable.</p>
+          <div className="setup-grow setup-reason-groups">
+            {KINDS.map(([k, title]) => (
+              <div key={k} className="setup-reason-group"><h4>{title}</h4>
+                <ul className="setup-list">{reasons.filter((r) => r.kind === k).map((r) => <li key={r.id} className="setup-row"><span className="setup-row-name">{r.label}{!r.active && <span className="setup-pill off">Off</span>}</span><button type="button" className="btn small" onClick={() => void toggleReason(r)} aria-label={`${r.active ? 'Turn off' : 'Turn on'} ${r.label}`}>{r.active ? 'Turn off' : 'Turn on'}</button></li>)}</ul>
+              </div>))}
+          </div>
+          <form className="setup-inline-form" aria-label="Add a reason" onSubmit={addReason}>
+            <label>List<select name="kind">{KINDS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+            <label>Reason<input name="label" required maxLength={80} placeholder="Birthday treat" /></label>
+            <button className="btn primary">Add reason</button></form>
+        </section>
+      </>)}
+    </>
   )
 }

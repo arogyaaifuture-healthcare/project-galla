@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import ReportsPage from './ReportsPage'
 import * as lib from '../lib/api'
 
@@ -11,6 +12,7 @@ const daily = {
   byPaymentMethod: [{ method: 'CARD', amount: '331.00' }], byOrderType: [{ type: 'DINE_IN', bills: 2, amount: '431.00' }],
   topItems: [{ name: 'Item A', quantity: '4', amount: '400.00' }],
 }
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('ReportsPage', () => {
   it('shows collections per cashier with a total', async () => {
@@ -33,5 +35,41 @@ describe('ReportsPage', () => {
     vi.spyOn(lib, 'api').mockImplementation((p: string) => (p === '/outlets' ? Promise.resolve([{ id: 'o1' }] as never) : Promise.reject(new lib.ApiError(403, 'FORBIDDEN', 'Not allowed'))))
     render(<ReportsPage />)
     expect(await screen.findByRole('alert')).toHaveTextContent('Not allowed')
+  })
+  it('uses the selected day for hourly sales and single-day CSV exports', async () => {
+    const calls: string[] = []
+    vi.spyOn(lib, 'api').mockImplementation((p: string) => {
+      calls.push(p)
+      return Promise.resolve((p === '/outlets' ? [{ id: 'o1' }] : p.startsWith('/reports/hourly') || p.startsWith('/reports/cashier-payments') ? [] : daily) as never)
+    })
+    const exportReport = vi.spyOn(lib, 'apiBlob').mockResolvedValue(new Blob(['report']))
+    vi.stubGlobal('URL', { createObjectURL: () => 'blob:report', revokeObjectURL: () => {} })
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    render(<ReportsPage />)
+    await screen.findByText('Item A')
+    fireEvent.change(screen.getByLabelText('Day'), { target: { value: '2026-01-15' } })
+    await waitFor(() => expect(calls).toContain('/reports/hourly?outletId=o1&date=2026-01-15'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Download Daily sales CSV' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Download Hourly CSV' }))
+    expect(exportReport).toHaveBeenCalledWith(expect.stringContaining('/reports/daily-sales/export?format=csv&outletId=o1&date=2026-01-15'))
+    expect(exportReport).toHaveBeenCalledWith(expect.stringContaining('/reports/hourly/export?format=csv&outletId=o1&date=2026-01-15'))
+  })
+  it('keeps the most recently selected report when an older request finishes later', async () => {
+    let finishOld: (value: typeof daily) => void = () => { throw new Error('Older request not started') }
+    vi.spyOn(lib, 'api').mockImplementation((p: string) => {
+      if (p === '/outlets') return Promise.resolve([{ id: 'o1' }] as never)
+      if (p.startsWith('/reports/hourly') || p.startsWith('/reports/cashier-payments')) return Promise.resolve([] as never)
+      if (p.includes('date=2026-01-14')) return new Promise((resolve) => { finishOld = resolve as (value: typeof daily) => void })
+      if (p.includes('date=2026-01-15')) return Promise.resolve({ ...daily, orders: 15 } as never)
+      return Promise.resolve(daily as never)
+    })
+    render(<ReportsPage />)
+    await screen.findByText('Item A')
+    fireEvent.change(screen.getByLabelText('Day'), { target: { value: '2026-01-14' } })
+    fireEvent.change(screen.getByLabelText('Day'), { target: { value: '2026-01-15' } })
+    expect(await screen.findByText('15')).toBeInTheDocument()
+    await act(async () => finishOld({ ...daily, orders: 14 }))
+    expect(screen.getByText('15')).toBeInTheDocument()
+    expect(screen.queryByText('14')).toBeNull()
   })
 })

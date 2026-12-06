@@ -18,20 +18,28 @@ export default function OrdersPage() {
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [detail, setDetail] = useState<Detail | null>(null)
+  const [detailFailed, setDetailFailed] = useState(false)
 
   useEffect(() => { api<{ id: string }[]>('/outlets').then((l) => (l[0] ? setOutlet(l[0].id) : setError('Add an outlet first.'))).catch((e) => setError(msg(e))) }, [])
-  const load = useCallback(async () => {
+  const load = useCallback(async (isCurrent: () => boolean) => {
     if (!outlet) return
     setError(null); setRows(null)
-    try { setRows(await api<Row[]>(`/reports/orders?outletId=${outlet}&from=${from}&to=${to}${status ? '&status=' + status : ''}${type ? '&type=' + type : ''}`)) } catch (e) { setError(msg(e)) }
+    try { const result = await api<Row[]>(`/reports/orders?outletId=${outlet}&from=${from}&to=${to}${status ? '&status=' + status : ''}${type ? '&type=' + type : ''}`); if (isCurrent()) setRows(result) } catch (e) { if (isCurrent()) setError(msg(e)) }
   }, [outlet, from, to, status, type])
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    let current = true
+    void load(() => current)
+    return () => { current = false }
+  }, [load])
 
-  async function toggle(id: string) {
-    if (open === id) { setOpen(null); return }
-    setOpen(id); setDetail(null)
-    try { setDetail(await api<Detail>('/orders/' + id)) } catch (e) { setError(msg(e)) }
-  }
+  useEffect(() => {
+    if (!open) return
+    let current = true
+    setDetail(null); setDetailFailed(false)
+    api<Detail>('/orders/' + open).then((value) => { if (current) setDetail(value) }).catch((e) => { if (current) { setDetailFailed(true); setError(msg(e)) } })
+    return () => { current = false }
+  }, [open])
+  function toggle(id: string) { setError(null); setDetail(null); setDetailFailed(false); setOpen((current) => current === id ? null : id) }
   const needle = q.trim().toLowerCase()
   const shown = (rows ?? []).filter((r) => !needle || String(r.orderNo) === needle.replace('#', '') || r.bills.toLowerCase().includes(needle) || (r.table ?? '').toLowerCase().includes(needle) || (r.openedBy ?? '').toLowerCase().includes(needle))
   const total = shown.filter((r) => r.status !== 'CANCELLED').reduce((a, r) => a + Number(r.billed), 0)
@@ -68,7 +76,7 @@ export default function OrdersPage() {
               </tr>
               {open === r.id && <tr className="orders-detail-row"><td colSpan={10}>
                 <div className="orders-detail">
-                  {!detail ? <span role="status" className="orders-loading">Loading order details…</span> : <>
+                  {!detail ? detailFailed ? <span>Order details could not be loaded.</span> : <span role="status" className="orders-loading">Loading order details…</span> : <>
                     <div className="orders-detail-heading"><strong>Order #{detail.order.orderNo} items</strong><span className={`orders-status status-${detail.order.status.toLowerCase()}`}>{label(detail.order.status)}</span></div>
                     {detail.items.length > 0 ? <div className="orders-items-wrap"><table className="orders-items-table">
                       <thead><tr><th>Item</th><th>Qty</th><th>Unit price</th><th className="orders-align-right">Amount</th><th>Status</th></tr></thead>

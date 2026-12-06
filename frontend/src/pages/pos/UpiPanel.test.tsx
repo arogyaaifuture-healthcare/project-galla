@@ -52,6 +52,17 @@ describe('UpiPanel', () => {
     expect(await screen.findByText(/No UPI account is set up/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Show QR for/ })).toBeNull()
   })
+  it('does not claim that accounts are missing when loading them fails', async () => {
+    vi.spyOn(lib, 'api')
+      .mockRejectedValueOnce(new lib.ApiError(0, 'NETWORK', 'Cannot reach the server.'))
+      .mockResolvedValueOnce([acct()] as never)
+    render(<UpiPanel billId="b1" outletId="o1" remaining="231.00" onDone={vi.fn()} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Cannot reach the server.')
+    expect(screen.queryByText(/No UPI account is set up/)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Retry loading accounts' }))
+    expect(await screen.findByRole('button', { name: /Show QR for/ })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
 
   it('blocks confirming an expired QR and offers a new one', async () => {
     mock([acct()], [], (p) => (p.endsWith('/upi-qr') ? qr({ expiresAt: new Date(Date.now() - 1000).toISOString() }) : {}))

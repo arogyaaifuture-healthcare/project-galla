@@ -34,6 +34,7 @@ describe('PrintersCard', () => {
     render(<PrintersCard />)
     await userEvent.type(await screen.findByLabelText('Name'), 'A'); await userEvent.click(screen.getByRole('button', { name: 'Add printer' }))
     expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.getByLabelText('Name')).toHaveValue('A')
   })
 })
 describe('sendToPrinter', () => {

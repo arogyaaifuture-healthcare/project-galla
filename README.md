@@ -1,6 +1,6 @@
 # Galla
 
-Restaurant billing for India: billing, KOT, UPI QR, offline mode, WhatsApp bills, inventory, GST registers, reports, loyalty.
+Restaurant billing for India: billing, KOT, UPI QR and daily reports. Offline mode, WhatsApp bills, inventory, GST registers and loyalty are planned features.
 Built phase by phase from [`docs/TECHNICAL_PLAN.md`](docs/TECHNICAL_PLAN.md).
 
 | Folder | What it is |
@@ -129,10 +129,10 @@ Set these for stage and prod: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `GALLA_PUBLIC_
 8. **Billing core (POS)** — sign in as the owner and do this once:
    1. **Setup** → add a tax profile (e.g. *GST 5%*), a kitchen station (e.g. *Tandoor*), an area (*Hall*) and a table (*T1*). Under **Billing settings** choose whether menu prices include tax, the round-off mode, an optional service charge, and the **cashier discount limit** (a cashier needs a manager's approval above it).
    2. **Menu tools** → give each item a tax profile and a station; add sizes (variants) and modifier groups; or import many items from CSV (a dry run shows per-row errors, and a file with any bad row is rejected whole).
-   3. **Settings** → *Approval PIN* → set a 4–8 digit PIN. A manager's PIN approves discounts, cancelling an item already sent to the kitchen, and voiding. Five wrong PINs lock it for 30 seconds.
+   3. **Settings** → *Approval PIN* → set a 4–6 digit PIN. A manager's PIN approves discounts, cancelling an item already sent to the kitchen, and voiding. Five wrong PINs lock it for 30 seconds.
    4. **Tables** → open a table → pick items → **Send to kitchen** (one KOT per station) → **Bill** → *Generate* → enter cash or split between modes → *Record payment*. Change due is shown for cash. The table is free again once the bill is paid.
    5. A bill can be **voided** with a reason (manager before any payment, owner after). Bill numbers are gapless and a voided number is never reused. An unsent order can be cancelled; orders can be transferred to another table or merged.
-   6. The bill sheet has a **Print** button (browser print, 80 mm friendly). Real thermal printers, WhatsApp and UPI collection at the table are not part of this release.
+   6. The bill sheet supports browser printing and configured printers. Real printer and UPI payment testing requires the restaurant's own equipment and account; WhatsApp bills are not built yet.
 
 **Emails** (trial reminders, welcome, payment confirmations): with no mail server configured they are written to the API log instead of being sent. To send real mail set `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, and `GALLA_MAIL_FROM`.
 

@@ -15,6 +15,8 @@ public interface OrderInboxService {
 
   /** A person accepts a mapped order: it becomes a delivery order in the kitchen. Accepting twice returns the same result. */
   OrderView accept(UUID tenantId, UUID userId, UUID id);
+  /** Staff mark an accepted order PREPARING, READY or HANDED_OVER. Same step twice is fine; a step the order cannot take is refused. */
+  OrderView progress(UUID tenantId, UUID userId, UUID id, ExternalStatus to);
   /** Checks the waiting orders of an account against the current mappings: NEEDS_MAPPING becomes MAPPED when everything is mapped, and back. Returns how many changed. */
   int reevaluate(UUID accountId);
 

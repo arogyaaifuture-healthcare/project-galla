@@ -14,5 +14,7 @@ public final class InboxDtos {
       boolean autoAccepted, String paymentMode, String providerOrderTotal, String note, String rejectReason, String cancelReason, UUID orderId, List<LineView> lines, long version) {}
   public record EventView(long id, String direction, String status, Instant occurredAt, UUID actorUserId) {}
   public record InboxDetail(OrderView order, List<EventView> events) {}
+  /** Staff move an accepted order along: PREPARING, READY or HANDED_OVER. The platform is told through the outbound queue. */
+  public record StatusIn(@jakarta.validation.constraints.NotNull @jakarta.validation.constraints.Pattern(regexp = "PREPARING|READY|HANDED_OVER") String status) {}
   public record RejectIn(@NotBlank @Size(max = 200) String reason) {}
 }

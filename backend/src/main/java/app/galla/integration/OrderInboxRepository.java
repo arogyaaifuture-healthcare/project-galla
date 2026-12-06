@@ -23,6 +23,10 @@ interface OrderInboxRepository {
   /** The oldest active owner of the tenant: the person on record for orders the system creates by itself. */
   Optional<UUID> tenantOwner(UUID tenantId);
   Optional<AccountRef> account(UUID accountId);
+  /** The encrypted webhook secret of the account, when one was set. */
+  Optional<String> webhookSecret(UUID accountId);
+  /** A valid webhook arrived: remember when, clear any old error, and mark a PENDING account CONNECTED. */
+  void markSeen(UUID accountId, java.time.Instant now);
   boolean outletBelongsToTenant(UUID tenantId, UUID outletId);
   /** Empty when the platform's order id was already stored for this account (a replay). */
   Optional<UUID> insertOrder(AccountRef a, String externalOrderId, String payloadJson, Instant now, Instant acceptBy, String paymentMode, BigDecimal providerTotal);

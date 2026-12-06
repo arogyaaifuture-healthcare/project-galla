@@ -85,7 +85,7 @@ await shellNavButton(owner, 'Workspace', 'Activity').click(); await expectText(o
 await admin.getByRole('button', { name: 'Settings' }).click()
 await admin.getByLabel(/Your UPI ID/).fill('galla@okbank'); await admin.getByLabel(/Name shown in the UPI app/).fill('Galla Tech'); await admin.getByRole('button', { name: 'Save' }).click(); await expectText(admin, 'Saved.')
 await admin.getByRole('button', { name: 'Plans' }).click()
-const plan = admin.locator('form').first(); await plan.getByLabel(/Monthly/).fill('500'); await plan.getByLabel(/Yearly/).fill('5000'); await plan.getByRole('button', { name: 'Save' }).click(); await expectText(admin, 'Standard saved.')
+const plan = admin.locator('form').first(); await plan.getByLabel(/Monthly/).fill('500'); await plan.getByLabel(/Quarterly/).fill('1400'); await plan.getByLabel(/Yearly/).fill('5000'); await plan.getByRole('button', { name: 'Save' }).click(); await expectText(admin, 'Standard saved.')
 step('super admin sets UPI id and prices')
 
 // 5. trial ends -> restaurant is locked until it pays
@@ -97,6 +97,31 @@ await expectText(owner, 'Subscription ended'); step('after the trial the restaur
 // 6. restaurant pays by UPI QR
 await owner.getByRole('radio', { name: /Quarterly/ }).waitFor(); await owner.getByRole('button', { name: 'Pay now' }).click()
 await owner.getByAltText('UPI payment QR code').waitFor(); await expectText(owner, '₹500.00')
+const subscriptionQr = async (amount) => {
+  await owner.waitForFunction((expected) => {
+    const link = document.querySelector('a[href^="upi://pay"]')
+    if (!link) return false
+    const params = new URL(link.href).searchParams
+    return params.get('pa') === 'galla@okbank' && params.get('am') === expected
+  }, amount)
+  await owner.getByAltText('UPI payment QR code').waitFor()
+  return owner.getByAltText('UPI payment QR code').getAttribute('src')
+}
+let previousQr = await subscriptionQr('500.00')
+await owner.getByRole('radio', { name: /Quarterly/ }).click()
+await expectText(owner, 'This QR is for the current invoice')
+owner.once('dialog', (d) => d.dismiss())
+await owner.getByRole('button', { name: 'Replace invoice' }).click()
+if ((await subscriptionQr('500.00')) !== previousQr) throw new Error('Dismissing replacement changed the existing subscription QR')
+for (const [period, amount] of [['Quarterly', '1400.00'], ['Yearly', '5000.00'], ['Monthly', '500.00']]) {
+  await owner.getByRole('radio', { name: new RegExp(period) }).click()
+  owner.once('dialog', (d) => d.accept())
+  await owner.getByRole('button', { name: 'Replace invoice' }).click()
+  const nextQr = await subscriptionQr(amount)
+  if (!nextQr || nextQr === previousQr) throw new Error(`Subscription QR did not change for ${period}`)
+  previousQr = nextQr
+}
+step('subscription QR follows confirmed billing-period changes and uses the platform UPI account')
 await owner.screenshot({ path: 'shots/2-pay.png' })
 await owner.getByLabel(/UTR/).fill('412345678901'); await owner.getByRole('button', { name: 'I have paid' }).click(); await expectText(owner, 'received'); step('restaurant sees the QR and submits the UTR')
 
@@ -317,7 +342,8 @@ await owner.getByLabel('GSTIN').fill('27ABCDE1234F1Z5'); await owner.getByLabel(
 
 // 8d. invoices, cancel and resume
 await shellNavButton(owner, 'Primary', 'Subscription').click()
-await owner.getByRole('button', { name: 'View' }).click(); await expectText(owner, 'Invoice GL-INV-'); await owner.getByRole('button', { name: 'Close', exact: true }).click(); step('paid invoice is listed and can be opened')
+await owner.getByRole('row').filter({ has: owner.getByRole('cell', { name: 'Paid', exact: true }) }).getByRole('button', { name: 'View' }).click()
+await expectText(owner, 'Invoice GL-INV-'); await owner.getByRole('button', { name: 'Close', exact: true }).click(); step('paid invoice is listed and can be opened')
 await owner.getByRole('button', { name: 'Cancel plan' }).click(); await owner.getByRole('button', { name: 'Keep my plan' }).click()
 await owner.getByRole('button', { name: 'Cancel plan' }).waitFor(); step('cancel and resume work')
 

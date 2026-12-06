@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MvcResult;
 @SpringBootTest @AutoConfigureMockMvc
 class SubscriptionFlowTest extends IntegrationBase {
   @Autowired MockMvc mvc; @Autowired ObjectMapper om; @Autowired JdbcTemplate jdbc;
+  @Autowired javax.sql.DataSource dataSource;
   static final String PW = "correct-horse-1"; static final AtomicInteger N = new AtomicInteger();
 
   record Acct(String auth, UUID tenant, UUID outlet) {}
@@ -53,6 +54,29 @@ class SubscriptionFlowTest extends IntegrationBase {
     mvc.perform(get("/api/v1/subscription").header("Authorization", a.auth())).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("TRIALING"))
         .andExpect(jsonPath("$.daysLeft").value(30)).andExpect(jsonPath("$.upiConfigured").value(true));
     mvc.perform(get("/api/v1/outlets").header("Authorization", a.auth())).andExpect(status().isOk());
+  }
+  @Test void subscriptionPaymentRequiresBothPlatformUpiSettings() throws Exception {
+    var a = register();
+    invoice(a, "MONTHLY");
+    jdbc.update("update platform_settings set value='' where key='upi_payee_name'");
+    mvc.perform(get("/api/v1/subscription").header("Authorization", a.auth())).andExpect(status().isOk())
+        .andExpect(jsonPath("$.upiConfigured").value(false)).andExpect(jsonPath("$.openInvoice.upiUri").doesNotExist());
+    jdbc.update("update platform_settings set value='Galla Tech' where key='upi_payee_name'");
+    jdbc.update("update platform_settings set value='' where key='upi_vpa'");
+    mvc.perform(get("/api/v1/subscription").header("Authorization", a.auth())).andExpect(status().isOk())
+        .andExpect(jsonPath("$.upiConfigured").value(false)).andExpect(jsonPath("$.openInvoice.upiUri").doesNotExist());
+    jdbc.update("update platform_settings set value='galla@okbank' where key='upi_vpa'");
+    mvc.perform(get("/api/v1/subscription").header("Authorization", a.auth())).andExpect(status().isOk())
+        .andExpect(jsonPath("$.upiConfigured").value(true)).andExpect(jsonPath("$.openInvoice.upiUri", containsString("am=500.00")));
+  }
+  @Test void replacementInvoiceUsesPlatformUpiAndSelectedPeriodAmount() throws Exception {
+    var a = register();
+    jdbc.update("update plans set price_quarterly=1400 where code='STANDARD'");
+    for (var period : Map.of("MONTHLY", "500.00", "QUARTERLY", "1400.00", "YEARLY", "5000.00").entrySet()) {
+      mvc.perform(post("/api/v1/subscription/invoices").header("Authorization", a.auth()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("cycle", period.getKey()))))
+          .andExpect(status().isOk()).andExpect(jsonPath("$.cycle").value(period.getKey())).andExpect(jsonPath("$.amount").value(period.getValue()))
+          .andExpect(jsonPath("$.upiUri", startsWith("upi://pay?pa=galla%40okbank"))).andExpect(jsonPath("$.upiUri", containsString("am=" + period.getValue())));
+    }
   }
   @Test void graceKeepsAccessWithAWarningThenTheAccountLocks() throws Exception {
     var a = register();
@@ -102,6 +126,51 @@ class SubscriptionFlowTest extends IntegrationBase {
     mvc.perform(post("/api/v1/platform/claims/" + pendingClaimId("612345678901") + "/reject").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("reason", "Amount not received")))).andExpect(status().isOk());
     claim(a, ia, "612345678904", 201);        // after a rejection the restaurant can try again
     claim(a, ia, "short", 422);
+  }
+  @Test void replacingAnInvoiceWaitsForAnInFlightPaymentClaim() throws Exception {
+    var a = register(); String id = invoice(a, "MONTHLY");
+    UUID user = jdbc.queryForObject("select id from users where tenant_id=? and role='OWNER'", UUID.class, a.tenant());
+    try (var pool = java.util.concurrent.Executors.newSingleThreadExecutor(); var connection = dataSource.getConnection()) {
+      connection.setAutoCommit(false);
+      try (var lock = connection.prepareStatement("select id from subscription_invoices where id=? for update")) {
+        lock.setObject(1, UUID.fromString(id)); lock.executeQuery();
+      }
+      var replacement = pool.submit(() -> invoice(a, "YEARLY"));
+      boolean waiting = false;
+      for (int i = 0; i < 200 && !waiting; i++) {
+        waiting = jdbc.queryForObject("select count(*) from pg_stat_activity where datname=current_database() and wait_event_type='Lock' and query ilike '%subscription_invoices%'", Integer.class) > 0;
+        if (!waiting) Thread.sleep(25);
+      }
+      org.junit.jupiter.api.Assertions.assertTrue(waiting, "invoice replacement must wait for the locked invoice");
+      try (var claim = connection.prepareStatement("insert into payment_claims(tenant_id, invoice_id, utr, claimed_by) values (?,?,?,?)")) {
+        claim.setObject(1, a.tenant()); claim.setObject(2, UUID.fromString(id)); claim.setString(3, "777777777701"); claim.setObject(4, user); claim.executeUpdate();
+      }
+      connection.commit();
+      org.junit.jupiter.api.Assertions.assertEquals(id, replacement.get(10, java.util.concurrent.TimeUnit.SECONDS));
+      org.junit.jupiter.api.Assertions.assertEquals("DUE", jdbc.queryForObject("select status from subscription_invoices where id=?", String.class, UUID.fromString(id)));
+    }
+  }
+  @Test void simultaneousClaimConfirmationAndManualPaymentSettleOnlyOnce() throws Exception {
+    var a = register(); var adm = admin(); String id = invoice(a, "MONTHLY");
+    claim(a, id, "876543210982", 201);
+    String claimId = pendingClaimId("876543210982");
+    var start = new java.util.concurrent.CountDownLatch(1);
+    try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+      var confirm = pool.submit(() -> {
+        start.await();
+        return mvc.perform(post("/api/v1/platform/claims/" + claimId + "/confirm").header("Authorization", adm)).andReturn().getResponse().getStatus();
+      });
+      var manual = pool.submit(() -> {
+        start.await();
+        return mvc.perform(post("/api/v1/platform/invoices/" + id + "/payments").header("Authorization", adm).header("Idempotency-Key", "concurrent-manual-payment")
+            .contentType(MediaType.APPLICATION_JSON).content(json(Map.of("method", "UPI", "amount", "500.00", "receivedAt", java.time.Instant.now().toString())))).andReturn().getResponse().getStatus();
+      });
+      start.countDown();
+      int confirmed = confirm.get(15, java.util.concurrent.TimeUnit.SECONDS), recorded = manual.get(15, java.util.concurrent.TimeUnit.SECONDS);
+      org.junit.jupiter.api.Assertions.assertTrue((confirmed == 200 && recorded == 409) || (confirmed == 409 && recorded == 201), "statuses: " + confirmed + ", " + recorded);
+    }
+    org.junit.jupiter.api.Assertions.assertEquals(1, jdbc.queryForObject("select count(*) from subscription_payments where invoice_id=?::uuid", Integer.class, id));
+    org.junit.jupiter.api.Assertions.assertEquals("CONFIRMED", jdbc.queryForObject("select status from payment_claims where id=?::uuid", String.class, claimId));
   }
   @Test void pricingMustBeSetBeforeInvoicing() throws Exception {
     var a = register();

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../../lib/api";
 import { rupees } from "../../lib/format";
+import { orderCreationStarted, orderCreationFinished, playActionSound } from "../../lib/actionSounds";
 import OrderScreen from "./OrderScreen";
 import type { Area, Outlet, OrderSummary, Table } from "./types";
 
@@ -322,15 +323,21 @@ export default function PosPage({
   async function start(body: Record<string, unknown>) {
     if (!outlet) return;
     setError(null);
+    orderCreationStarted();
+    let createdId: string | undefined;
     try {
       const d = await api<{ order: OrderSummary }>("/orders", {
         method: "POST",
         body: JSON.stringify({ outletId: outlet.id, ...body }),
       });
+      createdId = d.order.id;
+      playActionSound("order");
       setOpen(d.order.id);
     } catch (e) {
       setError(msg(e));
       await refresh(outlet);
+    } finally {
+      orderCreationFinished(createdId);
     }
   }
   if (loading) return <p role="status">Loading tables…</p>;

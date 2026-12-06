@@ -12,8 +12,8 @@ let token: string | null = null
 export const setToken = (t: string | null) => { if (t !== token) cache.clear(); token = t }
 
 /** Short-lived GET cache for slow-changing reference data (outlet, areas, tax, setup). Switching tabs then shows data at once instead of "Loading…".
- *  Any successful change (POST/PUT/PATCH/DELETE) empties it, so a user always sees their own edits. Live data (orders, tables, menu availability, kitchen, reports, day close) is never cached, because other devices change it. */
-const CACHEABLE = ['/outlets', '/floor/areas', '/tax-profiles', '/stations', '/billing-settings', '/payment-accounts', '/users', '/subscription']
+ *  Any successful change (POST/PUT/PATCH/DELETE) empties it, so a user always sees their own edits. Live data (orders, tables, menu availability, kitchen, reports, day close, subscription) is never cached, because other devices change it. */
+const CACHEABLE = ['/outlets', '/floor/areas', '/tax-profiles', '/stations', '/billing-settings', '/payment-accounts', '/users']
 const TTL_MS = 60_000
 const cache = new Map<string, { at: number; value: Promise<unknown>; checking: boolean }>()
 let caching = import.meta.env.MODE !== 'test'
@@ -70,7 +70,7 @@ async function call<T>(path: string, init: RequestInit): Promise<T> {
   let res: Response
   try {
     res = await send(path, init)
-    if (res.status === 401 && token && !path.startsWith('/auth/') && !path.startsWith('/platform/')) {
+    if (res.status === 401 && token && (!path.startsWith('/auth/') || path === '/auth/change-password') && !path.startsWith('/platform/')) {
       const s = await refreshSession()
       if (s) res = await send(path, init)
       else window.dispatchEvent(new CustomEvent('galla:expired'))

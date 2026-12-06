@@ -236,6 +236,10 @@ fieldset { border: 1px solid var(--border); border-radius: var(--radius); paddin
   .pos-dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pos-dashboard-analytics-grid,.pos-dashboard-attention-grid { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 900px) {
+  .pos-dashboard { height: auto; grid-template-rows: auto; overflow: visible; }
+  .pos-dashboard-content { overflow: visible; overscroll-behavior: auto; }
+}
 @media (max-width: 560px) {
   .pos-dashboard-header { align-items: flex-start; }
   .pos-dashboard-actions { width: 100%; }

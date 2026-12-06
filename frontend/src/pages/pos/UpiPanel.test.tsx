@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import UpiPanel from './UpiPanel'
 import * as lib from '../../lib/api'
+import * as sound from '../../lib/actionSounds'
 
 vi.mock('../../ui/Qr', () => ({ default: ({ value }: { value: string }) => <div data-testid="qr">{value}</div> }))
 const acct = (over: object = {}) => ({ id: 'a1', label: 'Counter', isDefault: true, active: true, ...over })
@@ -19,6 +20,7 @@ function mock(accounts: unknown[], calls: string[], extra: (p: string) => unknow
 
 describe('UpiPanel', () => {
   it('shows the QR for the balance, then confirms the payment', async () => {
+    const play = vi.spyOn(sound, 'playActionSound').mockImplementation(() => {})
     const calls: string[] = []; const done = vi.fn().mockResolvedValue(undefined)
     mock([acct()], calls, (p) => (p.endsWith('/upi-qr') ? qr() : {}))
     render(<UpiPanel billId="b1" outletId="o1" remaining="231.00" onDone={done} />)
@@ -29,6 +31,7 @@ describe('UpiPanel', () => {
     await userEvent.type(screen.getByLabelText(/UPI reference/), 'UTR1')
     await userEvent.click(screen.getByRole('button', { name: 'Payment received' }))
     await waitFor(() => expect(done).toHaveBeenCalled())
+    expect(play).toHaveBeenCalledWith('payment')
     expect(calls).toContain('POST /bills/b1/upi-qr {"paymentAccountId":"a1"}')
     expect(calls).toContain('POST /payments/p1/confirm {"reference":"UTR1"}')
   })
@@ -74,6 +77,7 @@ describe('UpiPanel', () => {
   })
 
   it('shows the server message when confirming fails', async () => {
+    const play = vi.spyOn(sound, 'playActionSound').mockImplementation(() => {})
     vi.spyOn(lib, 'api').mockImplementation((p: string) => {
       if (p.startsWith('/payment-accounts')) return Promise.resolve([acct()] as never)
       if (p.endsWith('/upi-qr')) return Promise.resolve(qr() as never)
@@ -83,5 +87,6 @@ describe('UpiPanel', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Show QR for/ }))
     await userEvent.click(await screen.findByRole('button', { name: 'Payment received' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('This QR has expired')
+    expect(play).not.toHaveBeenCalled()
   })
 })

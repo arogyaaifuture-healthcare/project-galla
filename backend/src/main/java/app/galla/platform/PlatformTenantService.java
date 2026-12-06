@@ -10,6 +10,7 @@ import app.galla.subscription.PlanLimits;
 import app.galla.subscription.SubscriptionService;
 import app.galla.subscription.SubscriptionModels.Plan;
 import app.galla.subscription.SubscriptionPolicy;
+import app.galla.subscription.SubscriptionPorts.InvoiceRepository;
 import app.galla.subscription.SubscriptionPorts.PlanRepository;
 import app.galla.subscription.SubscriptionPorts.PlatformSettings;
 import app.galla.subscription.SubscriptionPorts.SubscriptionRepository;
@@ -39,14 +40,14 @@ public class PlatformTenantService {
   /** The temporary password is returned exactly once; only its hash is stored. */
   public record Onboarded(UUID tenantId, UUID ownerId, String ownerEmail, String temporaryPassword, Instant trialEndsAt) {}
 
-  private final TenantAdminRepository tenants; private final UserRepository users; private final SubscriptionRepository subs; private final PlanRepository plans;
+  private final TenantAdminRepository tenants; private final UserRepository users; private final SubscriptionRepository subs; private final PlanRepository plans; private final InvoiceRepository invoices;
   private final PlatformSettings settings; private final PlanLimits limits; private final RefreshTokens sessions; private final PasswordEncoder encoder;
   private final AuditLog audit; private final NotificationService notifications; private final Clock clock; private final SubscriptionService subscriptions;
 
-  PlatformTenantService(TenantAdminRepository tenants, UserRepository users, SubscriptionRepository subs, PlanRepository plans, PlatformSettings settings, PlanLimits limits,
+  PlatformTenantService(TenantAdminRepository tenants, UserRepository users, SubscriptionRepository subs, PlanRepository plans, InvoiceRepository invoices, PlatformSettings settings, PlanLimits limits,
       RefreshTokens sessions, PasswordEncoder encoder, AuditLog audit, NotificationService notifications, Clock clock, SubscriptionService subscriptions) {
     this.subscriptions = subscriptions;
-    this.tenants = tenants; this.users = users; this.subs = subs; this.plans = plans; this.settings = settings; this.limits = limits; this.sessions = sessions;
+    this.tenants = tenants; this.users = users; this.subs = subs; this.plans = plans; this.invoices = invoices; this.settings = settings; this.limits = limits; this.sessions = sessions;
     this.encoder = encoder; this.audit = audit; this.notifications = notifications; this.clock = clock;
   }
 
@@ -164,7 +165,10 @@ public class PlatformTenantService {
     var s = subs.findByTenant(tenantId, true).orElseThrow(() -> ApiException.notFound("Subscription"));
     Plan target = plans.findById(planId).filter(Plan::active).orElseThrow(() -> ApiException.notFound("Plan"));
     if (!target.id().equals(s.planId())) limits.checkCanSwitchTo(tenantId, target);
-    subs.setPendingPlan(s.id(), target.id().equals(s.planId()) ? null : target.id());
+    UUID pending = target.id().equals(s.planId()) ? null : target.id();
+    if ((!java.util.Objects.equals(pending, s.pendingPlanId()) || (immediate && pending != null)) && invoices.findOpen(tenantId).isPresent())
+      throw ApiException.conflict("OPEN_INVOICE", "Resolve the unpaid subscription invoice before changing the plan. If payment was submitted, review the claim first.");
+    subs.setPendingPlan(s.id(), pending);
     if (immediate) subs.applyPendingPlan(s.id());
     audit.record(AuditEvent.platformUser(tenantId, adminId, "PLAN_CHANGED", "subscription", s.id(), Map.of("plan", target.name(), "immediate", immediate), reason.trim()));
   }

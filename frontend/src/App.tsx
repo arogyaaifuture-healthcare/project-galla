@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, setToken, refreshSession, logoutSession, hasSessionHint, setSessionHint, type Session } from './lib/api'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import Login from './ui/Login'
@@ -15,7 +15,7 @@ import StaffPage from './pages/StaffPage'
 import OutletPage from './pages/OutletPage'
 import SupportAccessCard from './pages/SupportAccessCard'
 import PlatformConsole from './pages/PlatformConsole'
-import ChangePassword from './pages/ChangePassword'
+import ChangePassword, { AccountPassword } from './pages/ChangePassword'
 import KitchenPage from './pages/KitchenPage'
 import DayClosePage from './pages/DayClosePage'
 import ReportsPage from './pages/ReportsPage'
@@ -24,20 +24,21 @@ import PrintersCard from './pages/PrintersCard'
 import HelpPage from './pages/HelpPage'
 import FeedbackPrompt from './pages/FeedbackPrompt'
 import Shell, { useReadyCount, type NavItem } from './components/Shell'
+import ActionSoundControl from './components/ActionSoundControl'
 import DayClosedBanner from './components/DayClosedBanner'
 import Landing from './pages/landing/Landing'
 import './pages/workspace.css'
-type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'kitchen' | 'help'
+type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'kitchen' | 'help' | 'password'
 
 function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
   if (!sub) return null
   if (sub.status === 'TRIALING') return <div role="status" className={'banner ' + (sub.daysLeft <= 7 ? 'warn' : 'info')}>Free trial: {sub.daysLeft} day{sub.daysLeft === 1 ? '' : 's'} left <button className="link" onClick={goPay}>Choose a plan</button></div>
   if (sub.status === 'PAST_DUE') return <div role="alert" className="banner bad">Payment overdue — your access will stop soon. <button className="link" onClick={goPay}>Pay now</button></div>
-  if (sub.status === 'ACTIVE' && sub.daysLeft <= 7) return <div role="status" className="banner warn">Your plan renews in {sub.daysLeft} day{sub.daysLeft === 1 ? '' : 's'} <button className="link" onClick={goPay}>Renew</button></div>
+  if (sub.status === 'ACTIVE' && (sub.renewalAvailable ?? sub.daysLeft <= 7)) return <div role="status" className="banner warn">Your plan renews in {sub.daysLeft} day{sub.daysLeft === 1 ? '' : 's'} <button className="link" onClick={goPay}>Renew</button></div>
   return null
 }
 
-function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () => void }) {
+function RestaurantApp({ session, onLogout, onSession }: { session: Session; onLogout: () => void; onSession: (s: Session) => void }) {
   const boss = session.user.role === 'OWNER' || session.user.role === 'MANAGER'
   const sells = session.user.role !== 'KITCHEN'
   const sees = ['OWNER', 'MANAGER', 'CASHIER', 'CAPTAIN', 'KITCHEN'].includes(session.user.role)
@@ -79,8 +80,9 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
 
   return (
     <Shell main={mainNav} topNav={topNav} secondaryNav={secondaryNav} page={page} onPage={(id) => setPage(id as Page)} userName={session.user.name} role={session.user.role} restaurant={restaurant}
-      trial={boss && sub?.status === 'TRIALING' ? { days: sub.daysLeft, onPlan: () => setPage('subscription') } : null} ready={ready} onLogout={onLogout}>
-      {locked ? (
+      trial={boss && sub?.status === 'TRIALING' ? { days: sub.daysLeft, onPlan: () => setPage('subscription') } : null} ready={ready} onLogout={onLogout}
+      soundControl={sells ? <ActionSoundControl monitorOrders={!locked} /> : null}>
+      {page === 'password' ? <AccountPassword onDone={onSession} /> : locked ? (
         <section className="panel stack" role="alert"><h2>Subscription ended</h2>
           <p>Your free trial or subscription has ended. {session.user.role === 'OWNER' ? 'Pay to continue.' : 'Please ask the restaurant owner to pay.'}</p>
           {session.user.role === 'OWNER' && <SubscriptionPage isOwner />}</section>
@@ -95,6 +97,7 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
         {page === 'staff' && boss && <StaffPage myId={session.user.id} isOwner={session.user.role === 'OWNER'} />}
         {page === 'settings' && <div className="workspace-page settings-page">
           <header className="workspace-heading"><span className="workspace-mark" aria-hidden="true">⚙️</span><div><p className="workspace-eyebrow">RESTAURANT SETTINGS</p><h2>Settings</h2><p>Manage your restaurant details and available account settings.</p></div></header>
+          {sells && <section className="panel workspace-sound-info" aria-label="Sound notifications"><h2>Sound notifications</h2><p>Use the Sound button in the header to enable or mute confirmations for new orders, kitchen sends and recorded payments in this tab. The kitchen board has its own sound control.</p><p>New orders from other devices are checked every 15 seconds for the first outlet, using its latest 300 orders. Alerts can be delayed or missed while the tab is inactive or offline.</p></section>}
           <OutletPage canEdit={boss} />{boss && <PaymentAccountsCard isOwner={session.user.role === 'OWNER'} />}{boss && <PrintersCard />}{boss && <OverridePinCard />}{session.user.role === 'OWNER' && <SupportAccessCard />}
         </div>}
         {page === 'subscription' && boss && <SubscriptionPage isOwner={session.user.role === 'OWNER'} />}
@@ -110,19 +113,20 @@ function RestaurantApp({ session, onLogout }: { session: Session; onLogout: () =
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
+  const sessionRef = useRef<Session | null>(null)
   const [platform, setPlatform] = useState<'login' | 'in' | null>(null)
   const [restoring, setRestoring] = useState(true)
-  const onSession = (s: Session) => { setToken(s.accessToken); setSessionHint(true); setSession(s) }
-  const logout = () => { void logoutSession(); setToken(null); setSession(null); setPlatform(null) }
+  const onSession = (s: Session) => { sessionRef.current = s; setToken(s.accessToken); setSessionHint(true); setSession(s) }
+  const logout = () => { sessionRef.current = null; void logoutSession(); setToken(null); setSession(null); setPlatform(null) }
   // Reopening the tab or reloading keeps you signed in while the refresh cookie is valid.
-  useEffect(() => { if (!hasSessionHint()) { setRestoring(false); return } refreshSession().then((s) => { if (s) setSession(s) }).finally(() => setRestoring(false)) }, [])
-  useEffect(() => { const f = () => { setToken(null); setSession(null) }; window.addEventListener('galla:expired', f); return () => window.removeEventListener('galla:expired', f) }, [])
+  useEffect(() => { if (!hasSessionHint()) { setRestoring(false); return } refreshSession().then((s) => { if (s) { sessionRef.current = s; setSession(s) } }).finally(() => setRestoring(false)) }, [])
+  useEffect(() => { const f = () => { sessionRef.current = null; setToken(null); setSession(null) }; window.addEventListener('galla:expired', f); return () => window.removeEventListener('galla:expired', f) }, [])
   if (restoring) return <main className="stage"><p role="status" className="muted">Loading…</p></main>
   return (
     <ErrorBoundary>
       {platform === 'in' ? <PlatformConsole onLogout={logout} />
         : session?.user.mustChangePassword ? <ChangePassword onDone={onSession} onLogout={logout} />
-        : session ? <RestaurantApp session={session} onLogout={logout} />
+        : session ? <RestaurantApp session={session} onLogout={logout} onSession={(s) => { if (sessionRef.current === session) onSession(s) }} />
         : (<Landing>
             {platform === 'login' ? <PlatformLogin onToken={(t) => { setToken(t); setPlatform('in') }} onBack={() => setPlatform(null)} />
               : <Login onSession={onSession} onPlatform={() => setPlatform('login')} />}

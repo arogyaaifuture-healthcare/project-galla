@@ -26,13 +26,31 @@
 .settings-page .outlet-grid h3 { margin: 0; font-size: .9rem; }
 .settings-page .inline,.settings-page .row { align-items: end; }
 .settings-page code { overflow-wrap: anywhere; }
+.workspace-sound-info p { margin: 6px 0 0; color: #766b64; font-size: .8rem; }
+.account-password-page { display: grid; align-content: start; gap: 14px; }
+.account-password-layout { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(220px,.7fr); gap: 12px; align-items: start; }
+.account-password-form { gap: 12px; }
+.account-password-form > p,.account-password-tips li { color: #766b64; font-size: .82rem; }
+.account-password-form label { gap: 6px; font-size: .8rem; }
+.workspace-surface .account-password-form .pw input { min-height: 44px; padding-right: 48px; font-size: 1rem; }
+.account-password-form > .btn { justify-self: start; min-height: 44px; padding-inline: 20px; }
+.account-password-tips ul { display: grid; gap: 10px; margin: 0; padding-left: 19px; }
+.account-password-tips li::marker { color: #e8590c; }
 .subscription-current p:last-child { font-size: .9rem; }
 .subscription-payment { justify-items: center; }
 .subscription-payment form { width: min(100%,440px); text-align: left; }
 .subscription-page .plans { margin: 0; }
 .subscription-page .plans li { padding: 10px; border: 1px solid #f0e2d8; border-radius: 11px; background: #fff; }
-.subscription-page .seg button { border-color: #efdfd3; background: #fff; color: #604b3d; font-size: .8rem; }
-.subscription-page .seg button.on { border-color: #e8590c; background: linear-gradient(135deg,#f58a3a,#e8590c); color: #fff; }
+.subscription-period-help { color: #766b64; font-size: .8rem; }
+.subscription-periods { display: grid; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); gap: 9px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.subscription-periods legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.subscription-page .subscription-period { display: flex; align-items: flex-start; gap: 9px; padding: 12px; border: 1px solid #efdfd3; border-radius: 12px; background: #fff; color: #604b3d; box-shadow: 0 3px 8px #7f33170c; cursor: pointer; }
+.subscription-page .subscription-period:has(input:checked) { border-color: #e8590c; background: #fff2e5; box-shadow: 0 3px 10px #e8590c1a,inset 0 -2px 0 #f3d0b4; }
+.subscription-page .subscription-period input { width: auto; max-width: none; margin: 3px 0 0; accent-color: #e8590c; }
+.subscription-period span { display: grid; gap: 2px; }
+.subscription-period strong { color: #352922; font-size: .85rem; }
+.subscription-period small { color: #766b64; font-size: .75rem; }
+.subscription-period b { margin-top: 4px; color: #b64c18; font-size: .9rem; }
 .reports-date { justify-items: start; }
 .reports-date input { min-width: 160px; }
 .reports-bills { color: #665449; font-size: .8rem; }
@@ -55,12 +73,26 @@
 .workspace-orders .orders-header { margin-bottom: 14px; }
 .workspace-orders .orders-filters { gap: 9px; margin-bottom: 12px; padding: 12px; border-color: #efdfd3; border-radius: 15px; background: linear-gradient(145deg,#fff,#fff6ed); box-shadow: inset 0 -2px 0 #f2e3d8; }
 .workspace-orders .orders-table-wrap { background: #fff; box-shadow: 0 5px 14px #7f33170c; }
+.activity-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.activity-stats .workspace-card { gap: 3px; }
+.activity-stats span,.activity-stats small,.activity-helper { color: #766b64; font-size: .75rem; }
+.activity-stats strong { color: #352922; font-size: 1.4rem; }
+.activity-log-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.activity-filters { display: grid; grid-template-columns: minmax(0,1fr) minmax(140px,220px); gap: 10px; }
+.activity-filters label { display: grid; gap: 5px; }
+.activity-table-wrap { overflow-x: auto; min-width: 0; border-radius: 11px; }
+.activity-table { min-width: 560px; }
+.activity-empty { display: grid; gap: 4px; padding: 22px; text-align: center; color: #766b64; }
+.activity-empty strong { color: #4c3f36; }
+.activity-empty p { margin: 0; font-size: .8rem; }
 .manager-menu-sidebar,.manager-menu-center,.manager-menu-quick { background: linear-gradient(155deg,#fff,#fff8f1); box-shadow: 0 8px 20px #77351212,inset 0 1px 0 #fff,inset 0 -3px 0 #f0e2d7; }
 .manager-menu-card { box-shadow: 0 4px 10px #7f33170c,inset 0 -2px 0 #f2e3d8; }
 @media (max-width: 900px) {
-  .help-layout,.reports-grid { grid-template-columns: minmax(0,1fr); }
+  .help-layout,.reports-grid,.account-password-layout { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 600px) {
+  .activity-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .activity-filters { grid-template-columns: minmax(0,1fr); }
   .settings-page .outlet-grid > form { grid-template-columns: minmax(0,1fr); }
   .settings-page .outlet-grid > form h3,.settings-page .outlet-grid > form p,.settings-page .outlet-grid > form .check,.settings-page .outlet-grid > form > button { grid-column: auto; }
 }

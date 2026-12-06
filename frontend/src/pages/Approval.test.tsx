@@ -87,7 +87,7 @@ describe('subscription periods', () => {
     })
     render(<SubscriptionPage isOwner />)
     await userEvent.click(await screen.findByRole('radio', { name: /Quarterly/ }))
-    expect(screen.getByRole('radio', { name: /Monthly/ })).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByRole('radio', { name: /Monthly/ })).not.toBeChecked()
     await userEvent.click(screen.getByRole('button', { name: 'Pay now' }))
     await waitFor(() => expect(asked).toEqual({ cycle: 'QUARTERLY' }))
   })

@@ -149,6 +149,27 @@ class PlatformTenantOpsTest extends IntegrationBase {
   }
 
   // ---------- invoices and manual payments
+  @Test void platformPlanChangeRequiresResolvingAnUnpaidInvoice() throws Exception {
+    String adm = admin(); var o = onboard(adm); String auth = ready(o);
+    String code = "OPS" + System.nanoTime() % 1000000;
+    var target = body(mvc.perform(j(post("/api/v1/platform/plans"), adm, Map.of("code", code, "name", "Other Plan", "priceMonthly", "900", "priceYearly", "9000", "trialDays", 30, "maxUsers", 10, "maxOutlets", 2))).andExpect(status().isCreated()).andReturn());
+    var inv = body(mvc.perform(post("/api/v1/subscription/invoices").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON).content("{\"cycle\":\"MONTHLY\"}")).andExpect(status().isOk()).andReturn());
+    String invoiceId = inv.get("id").asText();
+    String change = "/api/v1/platform/tenants/" + o.tenant() + "/subscription/change-plan";
+    var request = Map.of("planId", target.get("id").asText(), "immediate", false, "reason", "upgrade agreed");
+    String currentPlan = jdbc.queryForObject("select plan_id::text from subscriptions where tenant_id=?", String.class, o.tenant());
+    mvc.perform(j(post(change), adm, Map.of("planId", currentPlan, "immediate", false, "reason", "keep current plan"))).andExpect(status().isOk());
+    mvc.perform(j(post(change), adm, request)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("OPEN_INVOICE"));
+    mvc.perform(j(post(change), adm, Map.of("planId", target.get("id").asText(), "immediate", true, "reason", "upgrade agreed"))).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("OPEN_INVOICE"));
+    assertEquals("DUE", jdbc.queryForObject("select status from subscription_invoices where id=?::uuid", String.class, invoiceId));
+    mvc.perform(j(post("/api/v1/subscription/invoices/" + invoiceId + "/claim"), auth, Map.of("utr", "876543210981"))).andExpect(status().isCreated());
+    mvc.perform(j(post(change), adm, request)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("OPEN_INVOICE"));
+    mvc.perform(j(post("/api/v1/platform/invoices/" + invoiceId + "/void"), adm, Map.of("reason", "plan change"))).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CLAIM_PENDING"));
+    String claimId = jdbc.queryForObject("select id::text from payment_claims where invoice_id=?::uuid", String.class, invoiceId);
+    mvc.perform(j(post("/api/v1/platform/claims/" + claimId + "/reject"), adm, Map.of("reason", "Payment not received"))).andExpect(status().isOk());
+    mvc.perform(j(post("/api/v1/platform/invoices/" + invoiceId + "/void"), adm, Map.of("reason", "plan change"))).andExpect(status().isOk());
+    mvc.perform(j(post(change), adm, request)).andExpect(status().isOk());
+  }
   @Test void payingJustAfterTheTrialEndedStillInsideGraceCoversFromTheTrialEnd() throws Exception {
     String adm = admin(); var o = onboard(adm); String auth = ready(o);
     jdbc.update("update subscriptions set trial_ends_at = now() - interval '1 day' where tenant_id=?", o.tenant());

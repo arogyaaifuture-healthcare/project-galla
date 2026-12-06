@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import PlatformConsole from './PlatformConsole'
 import HelpPage from './HelpPage'
 import FeedbackPrompt from './FeedbackPrompt'
-import ChangePassword from './ChangePassword'
+import ChangePassword, { AccountPassword } from './ChangePassword'
 import Invoices from './platform/Invoices'
 import Tickets from './platform/Tickets'
 import Onboard from './platform/Onboard'
@@ -30,6 +30,41 @@ describe('forced password change', () => {
     await userEvent.type(screen.getByLabelText('Temporary password'), 'temp-password-1'); await userEvent.type(screen.getByLabelText(/^New password/), 'brand-new-password-1'); await userEvent.type(screen.getByLabelText('Repeat new password'), 'different-password-1')
     await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('do not match'); expect(calls).toHaveLength(0)
+  })
+
+  describe('account password change', () => {
+    it('preserves entered values on mismatch and on a server rejection', async () => {
+      const calls = mock(() => ok({ code: 'INVALID_CURRENT_PASSWORD', message: 'Your current password is not correct' }, 422))
+      render(<AccountPassword onDone={() => {}} />)
+      await userEvent.type(screen.getByLabelText('Current password'), 'wrong-password')
+      await userEvent.type(screen.getByLabelText(/^New password/), 'new-password')
+      await userEvent.type(screen.getByLabelText('Repeat new password'), 'other-password')
+      await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
+      expect(screen.getByRole('alert')).toHaveTextContent('do not match')
+      expect(calls).toHaveLength(0)
+      await userEvent.clear(screen.getByLabelText('Repeat new password'))
+      await userEvent.type(screen.getByLabelText('Repeat new password'), 'new-password')
+      await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Your current password is not correct')
+      expect(screen.getByLabelText(/^New password/)).toHaveValue('new-password')
+      expect(calls).toHaveLength(1)
+    })
+    it('clears the form and applies the returned session after a successful change', async () => {
+      const session = { accessToken: 'new-token', expiresInSeconds: 900, user: { id: 'u', tenantId: 't', name: 'A', email: 'a@x.io', role: 'CASHIER', mustChangePassword: false } }
+      const done = vi.fn()
+      const calls = mock(() => ok(session))
+      render(<AccountPassword onDone={done} />)
+      await userEvent.type(screen.getByLabelText('Current password'), 'old-password')
+      await userEvent.type(screen.getByLabelText(/^New password/), 'abcdefghij')
+      await userEvent.type(screen.getByLabelText('Repeat new password'), 'abcdefghij')
+      await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
+      expect(await screen.findByRole('status')).toHaveTextContent('password has been changed')
+      expect(done).toHaveBeenCalledWith(session)
+      expect(calls[0].body).toEqual({ currentPassword: 'old-password', newPassword: 'abcdefghij' })
+      expect(screen.getByLabelText('Current password')).toHaveValue('')
+      expect(screen.getByLabelText(/^New password/)).toHaveValue('')
+      expect(screen.getByLabelText('Repeat new password')).toHaveValue('')
+    })
   })
   it('sends the passwords and hands over the new session', async () => {
     const done = vi.fn()

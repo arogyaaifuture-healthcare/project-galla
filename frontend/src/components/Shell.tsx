@@ -6,7 +6,7 @@ export type NavItem = { id: string; label: string; icon: string; badge?: number 
 type Props = {
   main: NavItem[]; topNav: NavItem[]; secondaryNav: NavItem[]; page: string; onPage: (id: string) => void
   userName: string; role: string; restaurant: string; trial?: { days: number; onPlan: () => void } | null
-  ready: number; onLogout: () => void; children: ReactNode
+  ready: number; onLogout: () => void; children: ReactNode; soundControl?: ReactNode
 }
 
 const fmtTime = (d: Date) => d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
@@ -79,7 +79,7 @@ function ChevronDownIcon() {
 }
 
 /** Whole-app frame: dark sidebar for daily work, top bar, pill row for the owner's tools, status strip. */
-export default function Shell({ main, topNav, secondaryNav, page, onPage, userName, role, restaurant, trial, ready, onLogout, children }: Props) {
+export default function Shell({ main, topNav, secondaryNav, page, onPage, userName, role, restaurant, trial, ready, onLogout, children, soundControl }: Props) {
   const [now, setNow] = useState(() => new Date())
   const [online, setOnline] = useState(() => navigator.onLine)
   const [bell, setBell] = useState(false)
@@ -123,6 +123,7 @@ export default function Shell({ main, topNav, secondaryNav, page, onPage, userNa
         <header className="sh-top">
           {trial ? <div className="sh-trial" role="status"><span className="sh-trial-icon"><ClockIcon /></span><span>Free trial: {trial.days} {trial.days === 1 ? 'day' : 'days'} left</span><button className="link" onClick={trial.onPlan}>Choose a plan</button></div> : <div className="sh-trial plain"><span>Welcome back, {userName}</span></div>}
           <span className="sh-rest"><RestaurantIcon /><span>{restaurant || 'Your restaurant'}</span><ChevronDownIcon /></span>
+          {soundControl}
           <div className="sh-bell-wrap"><button className="sh-round" aria-expanded={bell} aria-label={ready ? `${ready} ready for pickup` : 'Notifications'} onClick={() => setBell((b) => !b)}><BellIcon />{ready > 0 && <span className="sh-badge top">{ready}</span>}</button>
             {bell && <div className="sh-pop" role="status">{ready ? <>{ready} item{ready === 1 ? ' is' : 's are'} ready for pickup. <button className="link" onClick={() => { setBell(false); onPage('kitchen') }}>Open kitchen</button></> : 'Nothing is waiting for pickup.'}</div>}</div>
           <div className="sh-profile-wrap" ref={profileRef}>
@@ -132,6 +133,7 @@ export default function Shell({ main, topNav, secondaryNav, page, onPage, userNa
               <div className="sh-profile-restaurant"><span>Restaurant</span><strong>{restaurant || 'Your restaurant'}</strong></div>
               <div className="sh-profile-actions">
                 <button onClick={() => { setProfileOpen(false); onPage('settings') }}>Account settings</button>
+                <button onClick={() => { setProfileOpen(false); onPage('password') }}>Change password</button>
                 <button className="signout" onClick={onLogout}>Sign out</button>
               </div>
             </div>}

@@ -5396,6 +5396,33 @@
         "tags" : [ "order-inbox-controller" ]
       }
     },
+    "/api/v1/integrations/orders/{id}/accept" : {
+      "post" : {
+        "operationId" : "accept",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "order-inbox-controller" ]
+      }
+    },
     "/api/v1/integrations/orders/{id}/reject" : {
       "post" : {
         "operationId" : "reject_2",

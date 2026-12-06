@@ -23,7 +23,8 @@ public class WebhookController {
   private final WebhookService svc;
   public WebhookController(WebhookService svc) { this.svc = svc; }
 
-  @PostMapping("/{provider}/{accountId}")
+  /** Allowed whatever the subscription says: the caller is a platform, not a signed-in user, and an order that arrives must not be lost. Accepting it still needs an active subscription. */
+  @app.galla.subscription.AllowedWhenInactive @PostMapping("/{provider}/{accountId}")
   Map<String, String> receive(@PathVariable String provider, @PathVariable UUID accountId, HttpServletRequest req) throws IOException {
     if (req.getContentLengthLong() > MAX_BYTES) throw tooLarge();
     var bytes = req.getInputStream().readNBytes(MAX_BYTES + 1);

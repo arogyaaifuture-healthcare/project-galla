@@ -484,6 +484,54 @@ export interface paths {
         patch: operations["update_3"];
         trace?: never;
     };
+    "/api/v1/integrations/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["orders_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/orders/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reject_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/kitchen/board": {
         parameters: {
             query?: never;
@@ -2870,6 +2918,16 @@ export interface components {
             type?: string;
             value?: string;
         };
+        EventView: {
+            /** Format: uuid */
+            actorUserId?: string;
+            direction?: string;
+            /** Format: int64 */
+            id?: number;
+            /** Format: date-time */
+            occurredAt?: string;
+            status?: string;
+        };
         FeedbackBody: {
             category: string;
             context?: string;
@@ -2973,6 +3031,10 @@ export interface components {
             outletId: string;
             payeeName: string;
             vpa: string;
+        };
+        InboxDetail: {
+            events?: components["schemas"]["EventView"][];
+            order?: components["schemas"]["OrderView"];
         };
         InvoiceBody: {
             cycle: string;
@@ -3104,6 +3166,14 @@ export interface components {
             stationId?: string;
             stationName?: string;
             status?: string;
+        };
+        LineView: {
+            externalItemId?: string;
+            externalVariantId?: string;
+            mapping?: string;
+            name?: string;
+            quantity?: string;
+            unitPrice?: string;
         };
         Login: {
             accessToken?: string;
@@ -3252,6 +3322,33 @@ export interface components {
             /** Format: uuid */
             tableId?: string;
             tableName?: string;
+        };
+        OrderView: {
+            /** Format: date-time */
+            acceptBy?: string;
+            /** Format: date-time */
+            acceptedAt?: string;
+            /** Format: uuid */
+            accountId?: string;
+            accountName?: string;
+            autoAccepted?: boolean;
+            cancelReason?: string;
+            externalOrderId?: string;
+            /** Format: uuid */
+            id?: string;
+            lines?: components["schemas"]["LineView"][];
+            note?: string;
+            /** Format: uuid */
+            orderId?: string;
+            paymentMode?: string;
+            provider?: string;
+            providerOrderTotal?: string;
+            /** Format: date-time */
+            receivedAt?: string;
+            rejectReason?: string;
+            status?: string;
+            /** Format: int64 */
+            version?: number;
         };
         OtpRequest: {
             email: string;
@@ -3527,6 +3624,9 @@ export interface components {
             ownerName: string;
             password: string;
             restaurantName: string;
+        };
+        RejectIn: {
+            reason: string;
         };
         RejectRequest: {
             reason: string;
@@ -4657,6 +4757,77 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AccountView"];
+                };
+            };
+        };
+    };
+    orders_1: {
+        parameters: {
+            query?: {
+                outletId?: string;
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderView"][];
+                };
+            };
+        };
+    };
+    detail_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InboxDetail"];
+                };
+            };
+        };
+    };
+    reject_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderView"];
                 };
             };
         };

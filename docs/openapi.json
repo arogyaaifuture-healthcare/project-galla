@@ -1163,6 +1163,29 @@
         },
         "type" : "object"
       },
+      "EventView" : {
+        "properties" : {
+          "actorUserId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "direction" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "occurredAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "FeedbackBody" : {
         "properties" : {
           "category" : {
@@ -1455,6 +1478,20 @@
           }
         },
         "required" : [ "label", "outletId", "payeeName", "vpa" ],
+        "type" : "object"
+      },
+      "InboxDetail" : {
+        "properties" : {
+          "events" : {
+            "items" : {
+              "$ref" : "#/components/schemas/EventView"
+            },
+            "type" : "array"
+          },
+          "order" : {
+            "$ref" : "#/components/schemas/OrderView"
+          }
+        },
         "type" : "object"
       },
       "InvoiceBody" : {
@@ -1815,6 +1852,29 @@
             "type" : "string"
           },
           "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LineView" : {
+        "properties" : {
+          "externalItemId" : {
+            "type" : "string"
+          },
+          "externalVariantId" : {
+            "type" : "string"
+          },
+          "mapping" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "string"
+          },
+          "unitPrice" : {
             "type" : "string"
           }
         },
@@ -2234,6 +2294,75 @@
           },
           "tableName" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "OrderView" : {
+        "properties" : {
+          "acceptBy" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "acceptedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "accountId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "accountName" : {
+            "type" : "string"
+          },
+          "autoAccepted" : {
+            "type" : "boolean"
+          },
+          "cancelReason" : {
+            "type" : "string"
+          },
+          "externalOrderId" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LineView"
+            },
+            "type" : "array"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "orderId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "paymentMode" : {
+            "type" : "string"
+          },
+          "provider" : {
+            "type" : "string"
+          },
+          "providerOrderTotal" : {
+            "type" : "string"
+          },
+          "receivedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "rejectReason" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -3057,6 +3186,17 @@
           }
         },
         "required" : [ "email", "ownerName", "password", "restaurantName" ],
+        "type" : "object"
+      },
+      "RejectIn" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
         "type" : "object"
       },
       "RejectRequest" : {
@@ -4984,6 +5124,107 @@
           }
         },
         "tags" : [ "integration-controller" ]
+      }
+    },
+    "/api/v1/integrations/orders" : {
+      "get" : {
+        "operationId" : "orders_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/OrderView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "order-inbox-controller" ]
+      }
+    },
+    "/api/v1/integrations/orders/{id}" : {
+      "get" : {
+        "operationId" : "detail_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InboxDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "order-inbox-controller" ]
+      }
+    },
+    "/api/v1/integrations/orders/{id}/reject" : {
+      "post" : {
+        "operationId" : "reject_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RejectIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "order-inbox-controller" ]
       }
     },
     "/api/v1/kitchen/board" : {

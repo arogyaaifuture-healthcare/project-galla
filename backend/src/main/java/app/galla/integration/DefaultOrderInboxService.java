@@ -28,9 +28,9 @@ class DefaultOrderInboxService implements OrderInboxService {
   private static final int LIST_LIMIT = 200;
   private static final Logger LOG = LoggerFactory.getLogger(DefaultOrderInboxService.class);
   private static final java.util.regex.Pattern QTY = java.util.regex.Pattern.compile("^\\d{1,4}(\\.\\d{1,3})?$");
-  private final OrderInboxRepository repo; private final AuditLog audit; private final ObjectMapper om; private final Clock clock; private final OrderService kitchen; private final TransactionTemplate nested;
-  DefaultOrderInboxService(OrderInboxRepository repo, AuditLog audit, ObjectMapper om, Clock clock, OrderService kitchen, PlatformTransactionManager tm) {
-    this.repo = repo; this.audit = audit; this.om = om; this.clock = clock; this.kitchen = kitchen;
+  private final OrderInboxRepository repo; private final AuditLog audit; private final ObjectMapper om; private final Clock clock; private final OrderService kitchen; private final OutboundQueue outbound; private final TransactionTemplate nested;
+  DefaultOrderInboxService(OrderInboxRepository repo, AuditLog audit, ObjectMapper om, Clock clock, OrderService kitchen, OutboundQueue outbound, PlatformTransactionManager tm) {
+    this.repo = repo; this.audit = audit; this.om = om; this.clock = clock; this.kitchen = kitchen; this.outbound = outbound;
     // A savepoint: when an automatic step fails, only that step is undone and the order stays in the inbox for a person.
     this.nested = new TransactionTemplate(tm); this.nested.setPropagationBehavior(TransactionDefinition.PROPAGATION_NESTED);
   }
@@ -79,6 +79,7 @@ class DefaultOrderInboxService implements OrderInboxService {
     var why = reason == null || reason.isBlank() ? "Cancelled by the platform" : reason.trim();
     if (!repo.move(cur.id(), from.name(), to.name(), null, to == ExternalStatus.CANCELLED ? why : null)) return EventResult.ILLEGAL_TRANSITION;
     // An order nobody accepted is simply no longer wanted. One already in the kitchen is cancelled by the normal order rules (a billed or paid one is not: a person is told).
+    if (to == ExternalStatus.CANCELLED) outbound.enqueue(cur.tenantId(), cur.accountId(), "ACK_CANCEL", cur.id(), json(Map.of("reason", why)), "ext:" + cur.id() + ":ACK_CANCEL");
     if (to == ExternalStatus.CANCELLED && cur.orderId() != null) cancelInternal(cur, why);
     return EventResult.APPLIED;
   }
@@ -121,6 +122,7 @@ class DefaultOrderInboxService implements OrderInboxService {
     var orderId = placed.order().id();
     if (!repo.markAccepted(cur.id(), orderId, actor, auto, clock.instant())) throw ApiException.conflict("ORDER_CHANGED", "The order changed while you were accepting it. Open it again.");
     repo.addEvent(cur.tenantId(), cur.id(), "INTERNAL", "ACCEPTED", null, json(Map.of("orderId", orderId.toString(), "orderNo", placed.order().orderNo(), "auto", auto)), auto ? null : actor);
+    outbound.enqueue(cur.tenantId(), cur.accountId(), "ACCEPT", cur.id(), json(Map.of("orderId", orderId.toString())), "ext:" + cur.id() + ":ACCEPT");
     var data = new java.util.LinkedHashMap<String, Object>(); data.put("externalOrderId", cur.externalOrderId()); data.put("provider", cur.provider()); data.put("orderId", orderId.toString()); data.put("auto", auto);
     audit.record(auto ? AuditEvent.system(cur.tenantId(), "ONLINE_ORDER_ACCEPTED", "external_order", cur.id(), data) : AuditEvent.tenantUser(cur.tenantId(), actor, "ONLINE_ORDER_ACCEPTED", "external_order", cur.id(), data));
   }
@@ -200,6 +202,7 @@ class DefaultOrderInboxService implements OrderInboxService {
     if (!from.canMoveTo(ExternalStatus.REJECTED)) throw illegal(from.name(), "REJECTED");
     if (!repo.move(id, from.name(), "REJECTED", reason.trim(), null)) throw ApiException.conflict("ORDER_CHANGED", "The order changed while you were rejecting it. Open it again.");
     repo.addEvent(t, id, "INTERNAL", "REJECTED", null, json(Map.of("reason", reason.trim())), user);
+    outbound.enqueue(t, cur.accountId(), "REJECT", id, json(Map.of("reason", reason.trim())), "ext:" + id + ":REJECT");
     audit.record(AuditEvent.tenantUser(t, user, "ONLINE_ORDER_REJECTED", "external_order", id, Map.of("externalOrderId", cur.externalOrderId(), "provider", cur.provider(), "reason", reason.trim())));
     return view(repo.order(t, id).orElseThrow());
   }

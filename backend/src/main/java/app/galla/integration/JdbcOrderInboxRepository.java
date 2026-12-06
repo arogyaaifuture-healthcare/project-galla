@@ -30,6 +30,12 @@ class JdbcOrderInboxRepository implements OrderInboxRepository {
         r.getBigDecimal("provider_order_total"), r.getLong("version"));
   }
 
+  @Override public Optional<String> webhookSecret(UUID accountId) {
+    return db.sql("SELECT webhook_secret_encrypted FROM integration_accounts WHERE id=:a AND webhook_secret_encrypted IS NOT NULL").param("a", accountId).query(String.class).optional();
+  }
+  @Override public void markSeen(UUID accountId, Instant now) {
+    db.sql("UPDATE integration_accounts SET last_sync_at=:n, last_error=NULL, status=CASE WHEN status IN ('PENDING','ERROR') THEN 'CONNECTED' ELSE status END WHERE id=:a").param("n", Timestamp.from(now)).param("a", accountId).update();
+  }
   @Override public Optional<AccountRef> account(UUID id) {
     return db.sql("SELECT id, tenant_id, outlet_id, provider, display_name, status, auto_accept, accept_sla_seconds, store_open FROM integration_accounts WHERE id=:i").param("i", id)
         .query((r, n) -> new AccountRef(r.getObject("id", UUID.class), r.getObject("tenant_id", UUID.class), r.getObject("outlet_id", UUID.class), r.getString("provider"), r.getString("display_name"),

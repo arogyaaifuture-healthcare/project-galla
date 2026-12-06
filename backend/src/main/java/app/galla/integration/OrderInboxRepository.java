@@ -14,6 +14,14 @@ interface OrderInboxRepository {
   record OrderRow(UUID id, UUID tenantId, UUID outletId, UUID accountId, String provider, String accountName, String externalOrderId, String status, String payload, Instant receivedAt,
       Instant acceptBy, Instant acceptedAt, boolean autoAccepted, String rejectReason, String cancelReason, UUID orderId, String paymentMode, BigDecimal providerTotal, long version) {}
 
+  /** What a mapping points to: a Galla item (and variant) for MAPPED, nothing for IGNORED. */
+  record Target(String status, UUID menuItemId, UUID variantId) {}
+  /** Mapping targets per item id and variant key (item id, a NUL character, variant key), for the given item ids of one account. */
+  Map<String, Target> targets(UUID accountId, Collection<String> itemIds);
+  /** Links the internal order and marks the order ACCEPTED, only if it is still MAPPED; false means someone else got there first. {@code by} is null for auto-accept. */
+  boolean markAccepted(UUID id, UUID orderId, UUID by, boolean auto, Instant now);
+  /** The oldest active owner of the tenant: the person on record for orders the system creates by itself. */
+  Optional<UUID> tenantOwner(UUID tenantId);
   Optional<AccountRef> account(UUID accountId);
   boolean outletBelongsToTenant(UUID tenantId, UUID outletId);
   /** Empty when the platform's order id was already stored for this account (a replay). */

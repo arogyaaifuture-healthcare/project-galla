@@ -8,7 +8,7 @@ import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-/** Online-order inbox (S36). Owners, managers, cashiers and the kitchen can look; owners, managers and cashiers can reject. Accepting arrives with the next slice. */
+/** Online-order inbox (S36). Owners, managers, cashiers and the kitchen can look; owners, managers and cashiers can reject. Accepting needs the same three roles. */
 @RestController @RequestMapping("/api/v1/integrations/orders")
 public class OrderInboxController {
   private final OrderInboxService svc;
@@ -18,6 +18,8 @@ public class OrderInboxController {
   List<OrderView> orders(@RequestParam(required = false) UUID outletId, @RequestParam(required = false) String status) { return svc.orders(CurrentUser.get().tenantId(), outletId, status); }
   @GetMapping("/{id}") @PreAuthorize("hasAnyRole('OWNER','MANAGER','CASHIER','KITCHEN')")
   InboxDetail detail(@PathVariable UUID id) { return svc.detail(CurrentUser.get().tenantId(), id); }
+  @RequiresActiveSubscription @PostMapping("/{id}/accept") @PreAuthorize("hasAnyRole('OWNER','MANAGER','CASHIER')")
+  OrderView accept(@PathVariable UUID id) { var c = CurrentUser.get(); return svc.accept(c.tenantId(), c.userId(), id); }
   @RequiresActiveSubscription @PostMapping("/{id}/reject") @PreAuthorize("hasAnyRole('OWNER','MANAGER','CASHIER')")
   OrderView reject(@PathVariable UUID id, @Valid @RequestBody RejectIn in) { var c = CurrentUser.get(); return svc.reject(c.tenantId(), c.userId(), id, in.reason()); }
 }

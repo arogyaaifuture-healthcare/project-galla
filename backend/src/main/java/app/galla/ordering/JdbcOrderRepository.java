@@ -40,6 +40,10 @@ class JdbcOrderRepository implements OrderRepository {
     return db.sql("INSERT INTO kot_counters(outlet_id,business_date,last_no) VALUES (:o,:d,1) ON CONFLICT (outlet_id,business_date) DO UPDATE SET last_no=kot_counters.last_no+1 RETURNING last_no")
         .param("o", o).param("d", d).query(Integer.class).single();
   }
+  @Override public UUID insertPartnerOrder(UUID t, UUID o, int no, LocalDate d, String notes, UUID by, String partnerName, String externalRef) {
+    return db.sql("INSERT INTO orders(id,tenant_id,outlet_id,order_no,business_date,order_type,notes,opened_by,order_source,partner_name,external_ref) VALUES (gen_random_uuid(),:t,:o,:n,:d,'DELIVERY',:no,:by,'PARTNER',:pn,:er) RETURNING id")
+        .param("t", t).param("o", o).param("n", no).param("d", d).param("no", notes).param("by", by).param("pn", partnerName).param("er", externalRef).query(UUID.class).single();
+  }
   @Override public UUID insertOrder(UUID t, UUID o, int no, LocalDate d, String type, UUID table, Integer guests, String notes, UUID by) {
     return db.sql("INSERT INTO orders(id,tenant_id,outlet_id,order_no,business_date,order_type,table_id,guest_count,notes,opened_by) VALUES (gen_random_uuid(),:t,:o,:n,:d,:ty,:tb,:g,:no,:by) RETURNING id")
         .param("t", t).param("o", o).param("n", no).param("d", d).param("ty", type).param("tb", table).param("g", guests).param("no", notes).param("by", by).query(UUID.class).single();

@@ -74,6 +74,20 @@ class JdbcOrderInboxRepository implements OrderInboxRepository {
     return db.sql("SELECT id, direction, status, occurred_at, actor_user_id FROM external_status_events WHERE tenant_id=:t AND external_order_id=:o ORDER BY id").param("t", t).param("o", orderId)
         .query((r, i) -> new EventView(r.getLong("id"), r.getString("direction"), r.getString("status"), at(r.getTimestamp("occurred_at")), r.getObject("actor_user_id", UUID.class))).list();
   }
+  @Override public Map<String, Target> targets(UUID accountId, Collection<String> itemIds) {
+    var out = new HashMap<String, Target>();
+    if (itemIds.isEmpty()) return out;
+    db.sql("SELECT external_item_id, external_variant_id, status, menu_item_id, item_variant_id FROM external_item_mappings WHERE integration_account_id=:a AND external_item_id IN (:ids)").param("a", accountId).param("ids", itemIds)
+        .query((r, i) -> { out.put(r.getString("external_item_id") + "\u0000" + r.getString("external_variant_id"), new Target(r.getString("status"), r.getObject("menu_item_id", UUID.class), r.getObject("item_variant_id", UUID.class))); return 0; }).list();
+    return out;
+  }
+  @Override public boolean markAccepted(UUID id, UUID orderId, UUID by, boolean auto, Instant now) {
+    return db.sql("UPDATE external_orders SET status='ACCEPTED', order_id=:o, accepted_at=:n, accepted_by=:by, auto_accepted=:auto, updated_at=now(), version=version+1 WHERE id=:i AND status='MAPPED'")
+        .param("o", orderId).param("n", Timestamp.from(now)).param("by", auto ? null : by).param("auto", auto).param("i", id).update() > 0;
+  }
+  @Override public Optional<UUID> tenantOwner(UUID t) {
+    return db.sql("SELECT id FROM users WHERE tenant_id=:t AND role='OWNER' AND status='ACTIVE' ORDER BY created_at LIMIT 1").param("t", t).query(UUID.class).optional();
+  }
   @Override public Map<String, String> mappingStates(UUID accountId, Collection<String> itemIds) {
     var out = new HashMap<String, String>();
     if (itemIds.isEmpty()) return out;

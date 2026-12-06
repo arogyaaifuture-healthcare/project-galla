@@ -56,6 +56,19 @@ class DefaultOrderService implements OrderService {
     log(t, user, "ORDER_CREATED", id, Map.of("orderNo", no, "type", in.orderType()));
     return detail(t, id);
   }
+  @Override @Transactional public OrderDetail createPartner(UUID t, UUID user, PartnerOrderIn in) {
+    if (in.items() == null || in.items().isEmpty()) throw unprocessable("NO_ITEMS", "An online order needs at least one item");
+    var clk = repo.outletClock(t, in.outletId()).orElseThrow(() -> ApiException.notFound("Outlet"));
+    var date = BusinessDate.of(clock.instant(), clk.timezone(), clk.dayStartHour());
+    dayClose.requireOpen(t, in.outletId(), date);
+    var notes = in.notes() == null || in.notes().isBlank() ? null : in.notes().trim();
+    if (notes != null && notes.length() > 300) notes = notes.substring(0, 300);
+    var no = repo.nextOrderNo(in.outletId(), date);
+    var id = repo.insertPartnerOrder(t, in.outletId(), no, date, notes, user, in.partnerName(), in.externalRef());
+    log(t, user, "ORDER_CREATED", id, Map.of("orderNo", no, "type", "DELIVERY", "source", "PARTNER", "partner", in.partnerName(), "externalRef", in.externalRef()));
+    for (var item : in.items()) addItem(t, user, id, item);
+    return sendToKitchen(t, user, id);
+  }
   @Override public List<OrderSummary> list(UUID t, UUID outlet, String status) {
     if (repo.outletClock(t, outlet).isEmpty()) throw ApiException.notFound("Outlet");
     return repo.list(t, outlet, status);

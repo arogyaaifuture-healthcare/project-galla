@@ -10,6 +10,8 @@ public final class OrderDtos {
   public record OrderIn(@NotNull UUID outletId, @NotNull @Pattern(regexp = "DINE_IN|TAKEAWAY|DELIVERY") String orderType, UUID tableId, @Min(1) @Max(500) Integer guestCount, @Size(max = 300) String notes) {}
   public record ItemIn(@NotNull UUID menuItemId, UUID variantId, @NotBlank @Pattern(regexp = QTY, message = "Quantity must be a positive number with at most 3 decimals") String quantity,
       @Size(max = 200) String notes, @Size(max = 30) List<UUID> modifierIds) {}
+  /** An order that arrived from an online platform (Phase 6): always a delivery order, tagged PARTNER with the platform's own order id. */
+  public record PartnerOrderIn(UUID outletId, String partnerName, String externalRef, String notes, List<ItemIn> items) {}
   public record ItemPatch(@Pattern(regexp = QTY, message = "Quantity must be a positive number with at most 3 decimals") String quantity, @Size(max = 200) String notes) {}
   public record ReasonIn(@NotBlank @Size(max = 200) String reason) {}
   public record TransferIn(@NotNull UUID tableId) {}

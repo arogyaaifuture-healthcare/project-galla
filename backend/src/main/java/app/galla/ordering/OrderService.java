@@ -7,6 +7,8 @@ public interface OrderService {
   OrderDetail create(UUID tenant, UUID user, OrderIn in);
   List<OrderSummary> list(UUID tenant, UUID outlet, String statusOrNull);
   OrderDetail get(UUID tenant, UUID order);
+  /** Creates a delivery order from an online platform, adds its lines at Galla's own prices and sends it to the kitchen, all in the caller's transaction. */
+  OrderDetail createPartner(UUID tenant, UUID user, PartnerOrderIn in);
   OrderDetail addItem(UUID tenant, UUID user, UUID order, ItemIn in);
   OrderDetail updateItem(UUID tenant, UUID user, UUID order, UUID item, ItemPatch patch);
   OrderDetail removeDraft(UUID tenant, UUID user, UUID order, UUID item);

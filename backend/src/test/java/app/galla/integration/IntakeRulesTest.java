@@ -1,21 +1,23 @@
 package app.galla.integration;
-import static app.galla.integration.IntakeRules.*;
-import static app.galla.integration.IntakeRules.Decision.*;
+import static app.galla.integration.IntakeRules.decide;
 import static org.junit.jupiter.api.Assertions.*;
+import app.galla.integration.IntakeRules.Decision;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class IntakeRulesTest {
+  private static final String M = IntakeRules.MAPPED, I = IntakeRules.IGNORED, U = IntakeRules.UNMAPPED;
+
   @Test void anUnmappedLineOrNoLinesOrOnlyIgnoredLinesNeedsMapping() {
-    assertEquals(NEEDS_MAPPING, decide(List.of(), false, true, true));
-    assertEquals(NEEDS_MAPPING, decide(List.of(MAPPED, UNMAPPED), false, true, true));
-    assertEquals(NEEDS_MAPPING, decide(List.of(IGNORED, IGNORED), false, true, true));
+    assertEquals(Decision.NEEDS_MAPPING, decide(List.of(), false, true, true));
+    assertEquals(Decision.NEEDS_MAPPING, decide(List.of(M, U), false, true, true));
+    assertEquals(Decision.NEEDS_MAPPING, decide(List.of(I, I), false, true, true));
   }
-  @Test void ignoredLinesDoNotBlockAnOtherwiseMappedOrder() { assertEquals(MAPPED, decide(List.of(MAPPED, IGNORED), false, false, true)); }
+  @Test void ignoredLinesDoNotBlockAnOtherwiseMappedOrder() { assertEquals(Decision.MAPPED, decide(List.of(M, I), false, false, true)); }
   @Test void autoAcceptNeedsTheSwitchAndAnOpenStore() {
-    assertEquals(AUTO_ACCEPT, decide(List.of(MAPPED), false, true, true));
-    assertEquals(MAPPED, decide(List.of(MAPPED), false, true, false));
-    assertEquals(MAPPED, decide(List.of(MAPPED), false, false, true));
+    assertEquals(Decision.AUTO_ACCEPT, decide(List.of(M), false, true, true));
+    assertEquals(Decision.MAPPED, decide(List.of(M), false, true, false));
+    assertEquals(Decision.MAPPED, decide(List.of(M), false, false, true));
   }
-  @Test void aPassedDeadlineExpiresAMappedOrderAndBeatsAutoAccept() { assertEquals(EXPIRED, decide(List.of(MAPPED), true, true, true)); }
+  @Test void aPassedDeadlineExpiresAMappedOrderAndBeatsAutoAccept() { assertEquals(Decision.EXPIRED, decide(List.of(M), true, true, true)); }
 }

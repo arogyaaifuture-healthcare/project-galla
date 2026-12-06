@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../lib/api'
 import { ROLES } from '../ui/Login'
 import { when } from '../lib/format'
+import './staff.css'
 type Member = { id: string; name: string; email: string; phone?: string; role: string; status: string; lastLoginAt?: string }
 const label = (r: string) => r.charAt(0) + r.slice(1).toLowerCase()
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
@@ -36,23 +37,51 @@ export default function StaffPage({ myId, isOwner }: { myId: string; isOwner: bo
   }
 
   return (
-    <section className="panel stack"><h2>Staff</h2>
+    <section className="staff-page">
+      <header className="staff-heading">
+        <div className="staff-title">
+          <span className="staff-mark" aria-hidden="true">👥</span>
+          <div><p className="staff-eyebrow">TEAM MANAGEMENT</p><h2>Staff</h2><p>Manage your team and their account access.</p></div>
+        </div>
+        {rows && <div className="staff-stats" aria-label="Staff summary">
+          <div><span>Team members</span><strong>{rows.length}</strong></div>
+          <div><span>Active</span><strong>{rows.filter((m) => m.status === 'ACTIVE').length}</strong></div>
+          <div><span>Disabled</span><strong>{rows.filter((m) => m.status !== 'ACTIVE').length}</strong></div>
+        </div>}
+      </header>
       {error && <div role="alert" className="alert">{error}</div>}
-      <form className="stack" onSubmit={add} aria-label="Add staff member">
-        <h3>Add a staff member</h3>
-        <label>Name<input name="name" required maxLength={120} /></label>
-        <label>Email<input name="email" type="email" required /></label>
-        <label>Phone (optional)<input name="phone" inputMode="tel" /></label>
-        <label>Role<select value={role} onChange={(e) => setRole(e.target.value)}>{roles.map((r) => <option key={r} value={r}>{label(r)}</option>)}</select></label>
-        <label>Temporary password<PasswordInput name="password"  required minLength={10} autoComplete="new-password" /></label>
-        <button className="btn primary" disabled={busy}>{busy ? 'Adding…' : 'Add staff member'}</button>
-      </form>
-      {!rows ? <p role="status">Loading…</p> : (
-        <table className="tbl"><thead><tr><th>Name</th><th>Role</th><th>Last sign-in</th><th>Status</th><th /></tr></thead>
-          <tbody>{rows.map((m) => (
-            <tr key={m.id}><td>{m.name}<div className="muted">{m.email}</div></td><td>{label(m.role)}</td><td>{m.lastLoginAt ? when(m.lastLoginAt) : 'Never'}</td><td>{m.status === 'ACTIVE' ? 'Active' : 'Disabled'}</td>
-              <td>{m.id !== myId && <>
-                {(isOwner || m.role !== 'OWNER') && <button className="btn" onClick={() => toggle(m)}>{m.status === 'ACTIVE' ? 'Disable' : 'Enable'}</button>}
-                {isOwner && <button className="btn" onClick={() => reset(m)}>Reset password</button>}</>}</td></tr>))}</tbody></table>)}
+      <div className="staff-workspace">
+        <section className="staff-card staff-directory" aria-label="Staff directory">
+          <div className="staff-card-heading"><div><p className="staff-eyebrow">YOUR TEAM</p><h3>Staff directory</h3></div>{rows && <span className="staff-count">{rows.length} member{rows.length === 1 ? '' : 's'}</span>}</div>
+          <p className="staff-helper">View account status and last sign-in, or manage access for your team.</p>
+          {!rows ? <p className="staff-loading" role="status">Loading…</p> : rows.length === 0 ? (
+            <div className="staff-empty"><span aria-hidden="true">👥</span><strong>No staff members yet</strong><p>Add a staff member to get started.</p></div>
+          ) : (
+            <div className="staff-table-wrap" role="region" aria-label="Staff table" tabIndex={0}>
+              <table className="tbl staff-table"><thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Last sign-in</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+                <tbody>{rows.map((m) => (
+                  <tr key={m.id}><td><strong className="staff-name">{m.name}</strong><div className="staff-email">{m.email}</div></td><td>{label(m.role)}</td><td>{m.lastLoginAt ? when(m.lastLoginAt) : 'Never'}</td><td><span className={'staff-status' + (m.status === 'ACTIVE' ? '' : ' off')}>{m.status === 'ACTIVE' ? 'Active' : 'Disabled'}</span></td>
+                    <td><div className="staff-actions">{m.id !== myId && <>
+                      {(isOwner || m.role !== 'OWNER') && <button className="btn" onClick={() => toggle(m)}>{m.status === 'ACTIVE' ? 'Disable' : 'Enable'}</button>}
+                      {isOwner && <button className="btn" onClick={() => reset(m)}>Reset password</button>}</>}</div></td></tr>))}</tbody></table>
+            </div>
+          )}
+        </section>
+        <section className="staff-card staff-add">
+          <div className="staff-card-heading"><div><p className="staff-eyebrow">NEW TEAM MEMBER</p><h3>Add a staff member</h3></div></div>
+          <p className="staff-helper">Create an account with a role and temporary password.</p>
+          <form className="staff-form" onSubmit={add} aria-label="Add staff member">
+            <div className="staff-form-fields">
+              <label>Name<input name="name" required maxLength={120} /></label>
+              <label>Email<input name="email" type="email" required /></label>
+              <label>Phone (optional)<input name="phone" inputMode="tel" /></label>
+              <label>Role<select value={role} onChange={(e) => setRole(e.target.value)}>{roles.map((r) => <option key={r} value={r}>{label(r)}</option>)}</select></label>
+              <label>Temporary password<PasswordInput name="password" required minLength={10} autoComplete="new-password" /></label>
+              <p className="staff-password-hint">At least 10 characters.</p>
+            </div>
+            <div><button className="btn primary" disabled={busy}>{busy ? 'Adding…' : 'Add staff member'}</button></div>
+          </form>
+        </section>
+      </div>
     </section>)
 }

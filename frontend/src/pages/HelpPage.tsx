@@ -25,10 +25,11 @@ export default function HelpPage() {
   }
   async function close() { if (!open) return; setError(null); try { await api(`/tickets/${open.ticket.id}/close`, { method: 'POST' }); await view(open.ticket); await load() } catch (e) { setError(msg(e)) } }
   return (
-    <section className="panel stack"><h2>Help</h2>
+    <section className="panel stack workspace-surface help-page">
+      <header className="workspace-heading"><span className="workspace-mark" aria-hidden="true">❓</span><div><p className="workspace-eyebrow">SUPPORT</p><h2>Help</h2><p>Contact Galla support and follow your tickets.</p></div></header>
       {error && <div role="alert" className="alert">{error}</div>}
       {open ? (
-        <article className="stack" aria-label={'Ticket ' + open.ticket.number}>
+        <article className="stack workspace-card help-conversation" aria-label={'Ticket ' + open.ticket.number}>
           <button className="link" onClick={() => setOpen(null)}>← All tickets</button>
           <h3>{open.ticket.number} · {open.ticket.subject}</h3>
           <p className="muted">{STATUS_TEXT[open.ticket.status] ?? open.ticket.status} · {open.ticket.category.toLowerCase()} · opened {when(open.ticket.createdAt)}</p>
@@ -38,17 +39,18 @@ export default function HelpPage() {
             <form className="stack" onSubmit={reply} aria-label="Reply"><label>Your reply<textarea name="body" required maxLength={4000} rows={3} /></label><button className="btn primary">Send reply</button></form>
             <button className="btn" onClick={() => void close()}>Close this ticket</button></>)}
         </article>
-      ) : (<>
-        <form className="stack" onSubmit={create} aria-label="Raise a ticket"><h3>Raise a ticket</h3>
+      ) : (<div className="help-layout">
+        <form className="stack workspace-card" onSubmit={create} aria-label="Raise a ticket"><div><p className="workspace-eyebrow">CONTACT SUPPORT</p><h3>Raise a ticket</h3></div>
           <label>Subject<input name="subject" required minLength={3} maxLength={150} /></label>
           <label>Topic<select name="category" defaultValue="GENERAL">{CATEGORIES.map((c) => <option key={c} value={c}>{c[0] + c.slice(1).toLowerCase()}</option>)}</select></label>
           <label>How urgent<select name="priority" defaultValue="NORMAL"><option value="LOW">Low</option><option value="NORMAL">Normal</option><option value="HIGH">High</option><option value="URGENT">Urgent</option></select></label>
           <label>What happened?<textarea name="description" required rows={4} maxLength={4000} /></label>
           <button className="btn primary">Send to Galla support</button></form>
-        <h3>Your tickets</h3>
+        <section className="workspace-card help-tickets"><div><p className="workspace-eyebrow">TICKET HISTORY</p><h3>Your tickets</h3></div>
         {!rows ? <p role="status">Loading…</p> : rows.length === 0 ? <p className="muted">No tickets yet.</p> : (
           <table className="tbl"><thead><tr><th>No.</th><th>Subject</th><th>Status</th><th>Updated</th><th /></tr></thead>
             <tbody>{rows.map((t) => <tr key={t.id}><td>{t.number}</td><td>{t.subject}</td><td>{STATUS_TEXT[t.status] ?? t.status}</td><td>{when(t.updatedAt)}</td><td><button className="btn" onClick={() => void view(t)}>Open</button></td></tr>)}</tbody></table>)}
-      </>)}
+        </section>
+      </div>)}
     </section>)
 }

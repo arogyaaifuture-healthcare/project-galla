@@ -37,10 +37,11 @@ export default function OrdersPage() {
   const total = shown.filter((r) => r.status !== 'CANCELLED').reduce((a, r) => a + Number(r.billed), 0)
 
   return (
-    <section className="panel orders-panel">
-      <header className="orders-header">
+    <section className="panel orders-panel workspace-orders">
+      <header className="orders-header workspace-heading">
+        <span className="workspace-mark" aria-hidden="true">🧾</span><div><p className="workspace-eyebrow">ORDER HISTORY</p>
         <h2>Orders</h2>
-        <p className="muted">Every order in the chosen days, with its bills and payments. Click an order to see what was ordered.</p>
+        <p>Every order in the chosen days, with its bills and payments. Click an order to see what was ordered.</p></div>
       </header>
       <div className="orders-filters">
         <label>From<input type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label>

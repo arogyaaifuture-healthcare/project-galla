@@ -52,8 +52,9 @@ export default function ReportsPage() {
 
   const peak = Math.max(1, ...hours.map((h) => Number(h.amount)))
   return (
-    <section className="panel stack"><h2>Reports</h2>
-      <label>Day <input type="date" value={date} max={today()} onChange={(e) => e.target.value && setDate(e.target.value)} /></label>
+    <section className="panel stack workspace-surface reports-page">
+      <header className="workspace-heading"><span className="workspace-mark" aria-hidden="true">📊</span><div><p className="workspace-eyebrow">DAILY INSIGHTS</p><h2>Reports</h2><p>Review sales, payments and activity for the selected day.</p></div></header>
+      <div className="workspace-card reports-date"><label>Day <input type="date" value={date} max={today()} onChange={(e) => e.target.value && setDate(e.target.value)} /></label></div>
       {error && <div role="alert" className="alert">{error}</div>}
       {!error && !data && <p role="status">Loading…</p>}
       {data && (<>
@@ -63,13 +64,17 @@ export default function ReportsPage() {
           <div className="card"><span className="muted">Collected</span><strong>{rupees(data.collected)}</strong></div>
           <div className="card"><span className="muted">Outstanding</span><strong>{rupees(data.outstanding)}</strong></div>
         </div>
-        <p className="muted">Bills: {data.bills.paidCount} paid · {data.bills.unpaidCount} unpaid · {data.bills.voidedCount} voided · {data.cancelledOrders} cancelled orders · Discounts {rupees(data.sales.discounts)} · Tax {rupees(data.sales.tax)}</p>
+        <p className="workspace-card reports-bills">Bills: {data.bills.paidCount} paid · {data.bills.unpaidCount} unpaid · {data.bills.voidedCount} voided · {data.cancelledOrders} cancelled orders · Discounts {rupees(data.sales.discounts)} · Tax {rupees(data.sales.tax)}</p>
+        <div className="reports-grid">
+        <section className="workspace-card">
         <h3>By payment method</h3>
         {data.byPaymentMethod.length === 0 ? <p className="muted">No payments.</p> : (
           <table className="tbl"><tbody>{data.byPaymentMethod.map((m) => <tr key={m.method}><td>{label(m.method)}</td><td>{rupees(m.amount)}</td></tr>)}</tbody></table>)}
+        </section><section className="workspace-card">
         <h3>By order type</h3>
         {data.byOrderType.length === 0 ? <p className="muted">No bills.</p> : (
           <table className="tbl"><tbody>{data.byOrderType.map((t) => <tr key={t.type}><td>{label(t.type)}</td><td>{t.bills} bills</td><td>{rupees(t.amount)}</td></tr>)}</tbody></table>)}
+        </section><section className="workspace-card">
         <h3>Collections by cashier</h3>
         {cashiers.length === 0 ? <p className="muted">No payments taken.</p> : (
           <table className="tbl"><thead><tr><th>Cashier</th><th>Method</th><th>Payments</th><th>Amount</th></tr></thead>
@@ -78,21 +83,25 @@ export default function ReportsPage() {
               return [...mine.map((c) => <tr key={name + c.method}><td>{name}</td><td>{label(c.method)}</td><td>{c.payments}</td><td>{rupees(c.amount)}</td></tr>),
                 <tr key={name + '-total'}><td colSpan={2}><strong>{name} total</strong></td><td>{mine.reduce((a, c) => a + c.payments, 0)}</td><td><strong>{rupees(mine.reduce((a, c) => a + Number(c.amount), 0).toFixed(2))}</strong></td></tr>]
             })}</tbody></table>)}
+        </section><section className="workspace-card">
         <h3>Top items</h3>
         {data.topItems.length === 0 ? <p className="muted">No items sold.</p> : (
           <table className="tbl"><thead><tr><th>Item</th><th>Qty</th><th>Amount</th></tr></thead>
             <tbody>{data.topItems.map((i) => <tr key={i.name}><td>{i.name}</td><td>{i.quantity}</td><td>{rupees(i.amount)}</td></tr>)}</tbody></table>)}
+        </section><section className="workspace-card">
         <h3>Sales by hour</h3>
         {hours.length === 0 ? <p className="muted">No sales.</p> : (
-          <div>{hours.map((h) => (
-            <div key={h.hour} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <span style={{ width: 48 }}>{String(h.hour).padStart(2, '0')}:00</span>
-              <span style={{ background: 'var(--accent, #c2410c)', height: 10, width: `${Math.round((Number(h.amount) / peak) * 100)}%`, minWidth: 2, borderRadius: 4 }} />
+          <div className="reports-hours">{hours.map((h) => (
+            <div className="reports-hour" key={h.hour}>
+              <span>{String(h.hour).padStart(2, '0')}:00</span>
+              <span className="reports-hour-track"><span style={{ width: `${Math.round((Number(h.amount) / peak) * 100)}%` }} /></span>
               <span>{rupees(h.amount)}</span>
             </div>))}</div>)}
-        <div className="row">
+        </section>
+        <section className="workspace-card"><h3>Export reports</h3><div className="row">
           {['daily-sales', 'item-sales', 'payment-modes', 'cashier-payments', 'discounts', 'voids', 'hourly'].map((r) => (
             <button key={r} className="btn" onClick={() => void download(r)}>Download {label(r)} CSV</button>))}
+        </div></section>
         </div>
       </>)}
     </section>)

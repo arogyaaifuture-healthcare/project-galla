@@ -42,4 +42,11 @@ describe('api cache', () => {
     f.mockImplementationOnce(() => Promise.resolve(new Response('{}', { status: 500 })))
     await expect(api('/tax-profiles')).rejects.toThrow(); await api('/tax-profiles'); expect(f).toHaveBeenCalledTimes(4)
   })
+  it('reads subscription changes made by the platform on the next visit', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockImplementationOnce(() => ok({ upiConfigured: false }))
+      .mockImplementationOnce(() => ok({ upiConfigured: true }))
+    expect(await api('/subscription')).toEqual({ upiConfigured: false })
+    expect(await api('/subscription')).toEqual({ upiConfigured: true })
+  })
 })

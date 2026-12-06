@@ -49,10 +49,10 @@ describe('SubscriptionPage', () => {
     await waitFor(() => expect(fetch.mock.calls.some(([url, init]) => String(url).endsWith('/subscription/invoices') && init?.method === 'POST' && init.body === '{"cycle":"QUARTERLY"}')).toBe(true))
   })
   it('only replaces an open invoice after selecting a different period and confirming', async () => {
-    let openInvoice = { ...inv, cycle: 'QUARTERLY', amount: '1400.00', upiUri: '' }
+    let openInvoice = { ...inv, cycle: 'QUARTERLY', amount: '1400.00', upiUri: 'upi://pay?pa=galla%40okbank&am=1400.00&tn=GL-INV-000001' }
     const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
       if (init?.method === 'POST') {
-        openInvoice = { ...openInvoice, number: 'GL-INV-000002', cycle: 'MONTHLY', amount: '500.00' }
+        openInvoice = { ...openInvoice, number: 'GL-INV-000002', cycle: 'MONTHLY', amount: '500.00', upiUri: 'upi://pay?pa=galla%40okbank&am=500.00&tn=GL-INV-000002' }
         return ok(openInvoice)
       }
       return ok(String(url).endsWith('/subscription') ? { ...base, priceQuarterly: '1400.00', openInvoice } : [])
@@ -60,16 +60,59 @@ describe('SubscriptionPage', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     render(<SubscriptionPage isOwner />)
     expect(await screen.findByRole('radio', { name: /Quarterly/ })).toBeChecked()
+    expect(await screen.findByAltText('UPI payment QR code')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open in UPI app' })).toHaveAttribute('href', openInvoice.upiUri)
     expect(screen.getByRole('button', { name: 'Replace invoice' })).toBeDisabled()
     await userEvent.click(screen.getByRole('radio', { name: /Monthly/ }))
+    expect(screen.getByText(/This QR is for the current invoice/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Replace invoice' }))
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining('voids the current invoice'))
     expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
     await userEvent.click(screen.getByRole('button', { name: 'Replace invoice' }))
     expect(await screen.findByText('GL-INV-000002')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open in UPI app' })).toHaveAttribute('href', openInvoice.upiUri)
+    expect(await screen.findByAltText('UPI payment QR code')).toBeInTheDocument()
     expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST' && init.body === '{"cycle":"MONTHLY"}')).toBe(true)
     expect(screen.getByRole('radio', { name: /Monthly/ })).toBeChecked()
     expect(screen.getByRole('button', { name: 'Replace invoice' })).toBeDisabled()
+  })
+  it('hides the old payment QR if refreshing the replacement invoice fails', async () => {
+    let openInvoice = inv
+    let failReload = false
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      if (init?.method === 'POST') {
+        openInvoice = { ...inv, number: 'GL-INV-000002', cycle: 'YEARLY', amount: '5000.00', upiUri: 'upi://pay?pa=galla%40okbank&am=5000.00' }
+        failReload = true
+        return ok(openInvoice)
+      }
+      if (String(url).endsWith('/subscription')) {
+        if (failReload) { failReload = false; return ok({ message: 'Refresh failed' }, 500) }
+        return ok({ ...base, openInvoice })
+      }
+      return ok([])
+    })
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<SubscriptionPage isOwner />)
+    expect(await screen.findByAltText('UPI payment QR code')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('radio', { name: /Yearly/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Replace invoice' }))
+    expect(await screen.findByText('Refresh failed')).toHaveAttribute('role', 'alert')
+    expect(screen.queryByRole('link', { name: 'Open in UPI app' })).toBeNull()
+    expect(screen.queryByAltText('UPI payment QR code')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh invoice status' }))
+    expect(await screen.findByRole('link', { name: 'Open in UPI app' })).toHaveAttribute('href', openInvoice.upiUri)
+  })
+  it('refreshes an existing invoice when the platform payment details become available', async () => {
+    let configured = false
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
+      ok(String(url).endsWith('/subscription') ? { ...base, upiConfigured: configured, openInvoice: { ...inv, upiUri: configured ? inv.upiUri : null } } : []))
+    render(<SubscriptionPage isOwner />)
+    expect(await screen.findByText(/Ask the platform administrator to configure/)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Open in UPI app' })).toBeNull()
+    configured = true
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh payment details' }))
+    expect(await screen.findByAltText('UPI payment QR code')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open in UPI app' })).toHaveAttribute('href', inv.upiUri)
   })
   it('prevents period changes while a payment claim is pending', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>

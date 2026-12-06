@@ -118,8 +118,8 @@ Set these for stage and prod: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `GALLA_PUBLIC_
 ## Try these things
 
 1. Sign in as the demo owner. Add a menu category and item (Menu), add staff (Staff), edit restaurant details (Settings).
-2. **Subscription** → choose Monthly, Quarterly (when priced), or Yearly → *Pay now*. A QR code and a UPI link are shown for the amount. Do step 3 first, otherwise the page says payments are not set up yet. To change the period on an existing invoice with no pending payment claim, choose another period and confirm *Replace invoice*; this voids the old invoice. If you have already paid it, contact support instead.
-3. Sign in as the super admin (emailed code) → **Settings** → enter your UPI ID (e.g. `yourname@okbank`) and payee name, then **Plans** → set the monthly and yearly price (a price of 0 means “not set”). The restaurant's QR now pays you.
+2. **Subscription** → choose Monthly, Quarterly (when priced), or Yearly → *Pay now*. A QR code and a UPI link are shown for the amount. Do step 3 first; if payment details are added later, use *Refresh payment details*. To change the period on an existing invoice with no pending payment claim, choose another period and confirm *Replace invoice*; this voids the old invoice. If you have already paid it, contact support instead.
+3. Sign in as the super admin (emailed code) → **Settings** → enter your UPI ID (e.g. `yourname@okbank`) and payee name, then **Plans** → set the monthly and yearly price (a price of 0 means “not set”). These platform settings are separate from a restaurant's customer-payment accounts. The subscription QR pays the platform account.
 4. As the restaurant, enter any 12-digit reference after "paying", then as the super admin open **Payments** and *Confirm*. The restaurant's plan becomes active.
 5. Super admin → **Restaurants** → *Onboard restaurant*. You get a temporary password once; the owner must change it at first sign-in. *Manage* on a restaurant opens its staff, plan and subscription actions.
    Money received outside UPI: super admin → **Invoices** → *Record payment*.

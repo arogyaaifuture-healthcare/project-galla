@@ -44,11 +44,15 @@ class DefaultSubscriptionService implements SubscriptionService {
     audit.record(AuditEvent.system(tenantId, "SUBSCRIPTION_CREATED_NO_TRIAL", "subscription", tenantId, Map.of("plan", p.code())));
   }
 
-  private InvoiceView invoiceView(Invoice i) {
-    String vpa = settings.get("upi_vpa", ""), name = settings.get("upi_payee_name", "");
-    String uri = vpa.isBlank() || name.isBlank() ? null : UpiLink.build(vpa, name, i.total(), i.number());
+  private record PlatformUpi(String vpa, String name) {
+    boolean configured() { return !vpa.isBlank() && !name.isBlank(); }
+  }
+  private PlatformUpi platformUpi() { return new PlatformUpi(settings.get("upi_vpa", ""), settings.get("upi_payee_name", "")); }
+  private InvoiceView invoiceView(Invoice i, PlatformUpi upi) {
+    String uri = upi.configured() ? UpiLink.build(upi.vpa(), upi.name(), i.total(), i.number()) : null;
     return new InvoiceView(i.id(), i.number(), i.total().toPlainString(), i.currency(), i.cycle(), i.periodStart(), i.periodEnd(), i.status(), uri);
   }
+  private InvoiceView invoiceView(Invoice i) { return invoiceView(i, platformUpi()); }
 
   @Override @Transactional(readOnly = true) public SubscriptionView view(UUID tenantId) {
     Sub s = sub(tenantId, false); Plan current = plans.findById(s.planId()).orElseThrow(() -> ApiException.notFound("Plan"));
@@ -56,11 +60,11 @@ class DefaultSubscriptionService implements SubscriptionService {
     Effective e = effective(s); Instant now = clock.instant();
     Instant end = "TRIALING".equals(s.status()) ? s.trialEndsAt() : s.periodEnd();
     long days = end != null && now.isBefore(end) ? (Duration.between(now, end).toHours() + 23) / 24 : 0;
-    var open = invoices.findOpen(tenantId);
+    var open = invoices.findOpen(tenantId); var upi = platformUpi();
     ClaimView pending = open.flatMap(i -> claims.findPending(i.id())).map(c -> new ClaimView(c.id(), c.utr(), c.status(), c.createdAt(), c.reviewNote())).orElse(null);
     return new SubscriptionView(e.name(), current.name(), s.cycle(), s.trialEndsAt(), s.periodEnd(), days, p.priceMonthly().signum() > 0 && p.priceYearly().signum() > 0,
         p.priceMonthly().toPlainString(), p.priceQuarterly().toPlainString(), p.priceYearly().toPlainString(), p.currency(), settings.get("expired_access_mode", "LOCKED"),
-        !settings.get("upi_vpa", "").isBlank(), open.map(this::invoiceView).orElse(null), pending, s.cancelAtPeriodEnd(), p.id().equals(current.id()) ? null : p.name(), current.features(), current.maxUsers(), current.maxOutlets(), current.roleLimits());
+        upi.configured(), open.map(i -> invoiceView(i, upi)).orElse(null), pending, s.cancelAtPeriodEnd(), p.id().equals(current.id()) ? null : p.name(), current.features(), current.maxUsers(), current.maxOutlets(), current.roleLimits());
   }
 
   /** The plan the next invoice is priced on: the one the restaurant chose to move to, if it is still on offer. */

@@ -54,6 +54,29 @@ class SubscriptionFlowTest extends IntegrationBase {
         .andExpect(jsonPath("$.daysLeft").value(30)).andExpect(jsonPath("$.upiConfigured").value(true));
     mvc.perform(get("/api/v1/outlets").header("Authorization", a.auth())).andExpect(status().isOk());
   }
+  @Test void subscriptionPaymentRequiresBothPlatformUpiSettings() throws Exception {
+    var a = register();
+    invoice(a, "MONTHLY");
+    jdbc.update("update platform_settings set value='' where key='upi_payee_name'");
+    mvc.perform(get("/api/v1/subscription").header("Authorization", a.auth())).andExpect(status().isOk())
+        .andExpect(jsonPath("$.upiConfigured").value(false)).andExpect(jsonPath("$.openInvoice.upiUri").doesNotExist());
+    jdbc.update("update platform_settings set value='Galla Tech' where key='upi_payee_name'");
+    jdbc.update("update platform_settings set value='' where key='upi_vpa'");
+    mvc.perform(get("/api/v1/subscription").header("Authorization", a.auth())).andExpect(status().isOk())
+        .andExpect(jsonPath("$.upiConfigured").value(false)).andExpect(jsonPath("$.openInvoice.upiUri").doesNotExist());
+    jdbc.update("update platform_settings set value='galla@okbank' where key='upi_vpa'");
+    mvc.perform(get("/api/v1/subscription").header("Authorization", a.auth())).andExpect(status().isOk())
+        .andExpect(jsonPath("$.upiConfigured").value(true)).andExpect(jsonPath("$.openInvoice.upiUri", containsString("am=500.00")));
+  }
+  @Test void replacementInvoiceUsesPlatformUpiAndSelectedPeriodAmount() throws Exception {
+    var a = register();
+    jdbc.update("update plans set price_quarterly=1400 where code='STANDARD'");
+    for (var period : Map.of("MONTHLY", "500.00", "QUARTERLY", "1400.00", "YEARLY", "5000.00").entrySet()) {
+      mvc.perform(post("/api/v1/subscription/invoices").header("Authorization", a.auth()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("cycle", period.getKey()))))
+          .andExpect(status().isOk()).andExpect(jsonPath("$.cycle").value(period.getKey())).andExpect(jsonPath("$.amount").value(period.getValue()))
+          .andExpect(jsonPath("$.upiUri", startsWith("upi://pay?pa=galla%40okbank"))).andExpect(jsonPath("$.upiUri", containsString("am=" + period.getValue())));
+    }
+  }
   @Test void graceKeepsAccessWithAWarningThenTheAccountLocks() throws Exception {
     var a = register();
     expireTrial(a, 2);

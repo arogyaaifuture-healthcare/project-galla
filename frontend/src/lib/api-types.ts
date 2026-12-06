@@ -596,6 +596,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integrations/orders/{id}/settlement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["settle"];
+        trace?: never;
+    };
+    "/api/v1/integrations/orders/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["status_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["payouts"];
+        put?: never;
+        post: operations["addPayout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/reconciliation/csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/kitchen/board": {
         parameters: {
             query?: never;
@@ -3268,6 +3348,12 @@ export interface components {
             email: string;
             password: string;
         };
+        ManualRow: {
+            /** Format: date */
+            businessDate?: string;
+            externalRef?: string;
+            gallaBillTotal?: string;
+        };
         MappingIn: {
             /** Format: uuid */
             accountId: string;
@@ -3517,6 +3603,32 @@ export interface components {
             status?: string;
             tenderedAmount?: string;
         };
+        PayoutIn: {
+            /** Format: uuid */
+            accountId: string;
+            amountReceived: string;
+            notes?: string;
+            /** Format: date */
+            periodFrom: string;
+            /** Format: date */
+            periodTo: string;
+            reference?: string;
+        };
+        PayoutView: {
+            /** Format: uuid */
+            accountId?: string;
+            amountReceived?: string;
+            /** Format: date-time */
+            enteredAt?: string;
+            /** Format: uuid */
+            id?: string;
+            notes?: string;
+            /** Format: date */
+            periodFrom?: string;
+            /** Format: date */
+            periodTo?: string;
+            reference?: string;
+        };
         PendingRegistration: {
             message?: string;
             status?: string;
@@ -3753,8 +3865,42 @@ export interface components {
         ReplyBody: {
             body: string;
         };
+        Report: {
+            /** Format: uuid */
+            accountId?: string;
+            accountName?: string;
+            difference?: string;
+            expected?: string;
+            /** Format: date */
+            from?: string;
+            /** Format: int32 */
+            handedOver?: number;
+            /** Format: int32 */
+            handedOverWithoutSettlement?: number;
+            manualOrders?: components["schemas"]["ManualRow"][];
+            manualTotal?: string;
+            orders?: components["schemas"]["Row"][];
+            /** Format: int32 */
+            payoutCount?: number;
+            received?: string;
+            /** Format: date */
+            to?: string;
+        };
         ResetPasswordRequest: {
             password: string;
+        };
+        Row: {
+            /** Format: date */
+            businessDate?: string;
+            commissionAmount?: string;
+            commissionPercent?: string;
+            externalOrderId?: string;
+            gallaBillTotal?: string;
+            /** Format: uuid */
+            id?: string;
+            platformTotal?: string;
+            settlementAmount?: string;
+            status?: string;
         };
         RowError: {
             message?: string;
@@ -3772,6 +3918,18 @@ export interface components {
         SecondFactorRequest: {
             challenge: string;
             code: string;
+        };
+        SettlementIn: {
+            commissionAmount?: string;
+            commissionPercent?: string;
+            settlementAmount?: string;
+        };
+        SettlementView: {
+            commissionAmount?: string;
+            commissionPercent?: string;
+            /** Format: uuid */
+            id?: string;
+            settlementAmount?: string;
         };
         Setup: {
             otpauthUri?: string;
@@ -3811,6 +3969,9 @@ export interface components {
         };
         StatusChange: {
             to: string;
+        };
+        StatusIn: {
+            status: string;
         };
         SubscriptionView: {
             accessMode?: string;
@@ -5055,6 +5216,152 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OrderView"];
+                };
+            };
+        };
+    };
+    settle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettlementIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SettlementView"];
+                };
+            };
+        };
+    };
+    status_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderView"];
+                };
+            };
+        };
+    };
+    payouts: {
+        parameters: {
+            query: {
+                accountId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayoutView"][];
+                };
+            };
+        };
+    };
+    addPayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayoutView"];
+                };
+            };
+        };
+    };
+    report: {
+        parameters: {
+            query: {
+                accountId: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Report"];
+                };
+            };
+        };
+    };
+    csv: {
+        parameters: {
+            query: {
+                accountId: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };

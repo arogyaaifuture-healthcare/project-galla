@@ -1918,6 +1918,21 @@
         "required" : [ "email", "password" ],
         "type" : "object"
       },
+      "ManualRow" : {
+        "properties" : {
+          "businessDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "externalRef" : {
+            "type" : "string"
+          },
+          "gallaBillTotal" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "MappingIn" : {
         "properties" : {
           "accountId" : {
@@ -2629,6 +2644,73 @@
         },
         "type" : "object"
       },
+      "PayoutIn" : {
+        "properties" : {
+          "accountId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "amountReceived" : {
+            "minLength" : 1,
+            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "notes" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "periodFrom" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "periodTo" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "reference" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "accountId", "amountReceived", "periodFrom", "periodTo" ],
+        "type" : "object"
+      },
+      "PayoutView" : {
+        "properties" : {
+          "accountId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "amountReceived" : {
+            "type" : "string"
+          },
+          "enteredAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "periodFrom" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "periodTo" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "PendingRegistration" : {
         "properties" : {
           "message" : {
@@ -3329,6 +3411,62 @@
         "required" : [ "body" ],
         "type" : "object"
       },
+      "Report" : {
+        "properties" : {
+          "accountId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "accountName" : {
+            "type" : "string"
+          },
+          "difference" : {
+            "type" : "string"
+          },
+          "expected" : {
+            "type" : "string"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "handedOver" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "handedOverWithoutSettlement" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "manualOrders" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ManualRow"
+            },
+            "type" : "array"
+          },
+          "manualTotal" : {
+            "type" : "string"
+          },
+          "orders" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Row"
+            },
+            "type" : "array"
+          },
+          "payoutCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "received" : {
+            "type" : "string"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ResetPasswordRequest" : {
         "properties" : {
           "password" : {
@@ -3338,6 +3476,40 @@
           }
         },
         "required" : [ "password" ],
+        "type" : "object"
+      },
+      "Row" : {
+        "properties" : {
+          "businessDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "commissionAmount" : {
+            "type" : "string"
+          },
+          "commissionPercent" : {
+            "type" : "string"
+          },
+          "externalOrderId" : {
+            "type" : "string"
+          },
+          "gallaBillTotal" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "platformTotal" : {
+            "type" : "string"
+          },
+          "settlementAmount" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "RowError" : {
@@ -3387,6 +3559,41 @@
           }
         },
         "required" : [ "challenge", "code" ],
+        "type" : "object"
+      },
+      "SettlementIn" : {
+        "properties" : {
+          "commissionAmount" : {
+            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "commissionPercent" : {
+            "pattern" : "^\\d{1,3}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "settlementAmount" : {
+            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SettlementView" : {
+        "properties" : {
+          "commissionAmount" : {
+            "type" : "string"
+          },
+          "commissionPercent" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "settlementAmount" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "Setup" : {
@@ -3499,6 +3706,16 @@
           }
         },
         "required" : [ "to" ],
+        "type" : "object"
+      },
+      "StatusIn" : {
+        "properties" : {
+          "status" : {
+            "pattern" : "PREPARING|READY|HANDED_OVER",
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ],
         "type" : "object"
       },
       "SubscriptionView" : {
@@ -5458,6 +5675,223 @@
           }
         },
         "tags" : [ "order-inbox-controller" ]
+      }
+    },
+    "/api/v1/integrations/orders/{id}/settlement" : {
+      "patch" : {
+        "operationId" : "settle",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SettlementIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SettlementView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reconciliation-controller" ]
+      }
+    },
+    "/api/v1/integrations/orders/{id}/status" : {
+      "post" : {
+        "operationId" : "status_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StatusIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "order-inbox-controller" ]
+      }
+    },
+    "/api/v1/integrations/payouts" : {
+      "get" : {
+        "operationId" : "payouts",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PayoutView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reconciliation-controller" ]
+      },
+      "post" : {
+        "operationId" : "addPayout",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PayoutIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PayoutView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "reconciliation-controller" ]
+      }
+    },
+    "/api/v1/integrations/reconciliation" : {
+      "get" : {
+        "operationId" : "report",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Report"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reconciliation-controller" ]
+      }
+    },
+    "/api/v1/integrations/reconciliation/csv" : {
+      "get" : {
+        "operationId" : "csv",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reconciliation-controller" ]
       }
     },
     "/api/v1/kitchen/board" : {

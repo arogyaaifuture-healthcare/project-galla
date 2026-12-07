@@ -1,0 +1,88 @@
+package app.galla;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+
+/** Price rules: happy hour, lunch prices and delivery-only prices (plan 25.5, S19). */
+class PriceRuleApiTest extends TenantApiBase {
+  private static final String URL = "/api/v1/price-rules";
+
+  private UUID category(Acct a, String name) throws Exception { return id(post(a, "/api/v1/menu/categories", Map.of("outletId", a.outlet(), "name", name)).andExpect(status().isCreated())); }
+  private UUID item(Acct a, UUID cat, String name) throws Exception { return id(post(a, "/api/v1/menu/items", Map.of("outletId", a.outlet(), "categoryId", cat, "name", name, "basePrice", "100")).andExpect(status().isCreated())); }
+  private Map<String, Object> rule(String name) {
+    var m = new HashMap<String, Object>();
+    m.put("name", name); m.put("scopeType", "ITEM"); m.put("weekdays", List.of(1, 2, 3, 4, 5, 6, 7)); m.put("startTime", "17:00"); m.put("endTime", "19:00");
+    m.put("orderTypes", List.of("DINE_IN", "TAKEAWAY", "DELIVERY")); m.put("action", "PRICE_OVERRIDE"); m.put("price", "80"); return m;
+  }
+  private Map<String, Object> forItem(UUID item, String name) { var m = rule(name); m.put("menuItemId", item); return m; }
+  private ResultActions put(Acct a, UUID id, Object body) throws Exception { return mvc.perform(MockMvcRequestBuilders.put(URL + "/" + id).header("Authorization", "Bearer " + a.token()).contentType(MediaType.APPLICATION_JSON).content(json(body))); }
+  private ResultActions delete(Acct a, UUID id) throws Exception { return mvc.perform(MockMvcRequestBuilders.delete(URL + "/" + id).header("Authorization", "Bearer " + a.token())); }
+  private ResultActions create(Acct a, Object body) throws Exception { return post(a, URL + "?outletId=" + a.outlet(), body); }
+  private long version(Acct a) { return jdbc.queryForObject("select version from outlet_menu_versions where outlet_id=?", Long.class, a.outlet()); }
+
+  @Test void createListChangeAndDeleteBumpTheMenuVersionAndAreAudited() throws Exception {
+    var a = register(); var cat = category(a, "Drinks"); var tea = item(a, cat, "Tea");
+    long v0 = version(a);
+    var id = id(create(a, forItem(tea, "Happy hour")).andExpect(status().isCreated()).andExpect(jsonPath("$.price").value("80.00")).andExpect(jsonPath("$.targetName").value("Tea")).andExpect(jsonPath("$.active").value(true)));
+    assertEquals(v0 + 1, version(a));
+    assertEquals(1, body(get(a, URL + "?outletId=" + a.outlet()).andExpect(status().isOk()).andReturn()).size());
+    var changed = forItem(tea, "Happy hour 2"); changed.put("price", "70");
+    put(a, id, changed).andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Happy hour 2")).andExpect(jsonPath("$.price").value("70.00"));
+    assertEquals(v0 + 2, version(a));
+    delete(a, id).andExpect(status().isNoContent());
+    assertEquals(v0 + 3, version(a));
+    assertEquals(0, body(get(a, URL + "?outletId=" + a.outlet()).andReturn()).size());
+    assertEquals(3, jdbc.queryForObject("select count(*) from audit_logs where tenant_id=? and action like 'PRICE_RULE_%'", Integer.class, a.tenant()));
+  }
+
+  @Test void categoryRulesTakeOnlyAPercentAndSizeRulesNeedASize() throws Exception {
+    var a = register(); var cat = category(a, "Mains"); var curry = item(a, cat, "Curry");
+    var c = rule("Lunch 10%"); c.put("scopeType", "CATEGORY"); c.put("categoryId", cat);
+    create(a, c).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("RULE_ACTION_MISMATCH"));
+    c.put("action", "PERCENT_OFF"); c.remove("price"); c.put("percentOff", "10");
+    create(a, c).andExpect(status().isCreated()).andExpect(jsonPath("$.percentOff").value("10.00"));
+    var wrong = forItem(curry, "Both"); wrong.put("categoryId", cat);
+    create(a, wrong).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("RULE_TARGET_MISMATCH"));
+    var variant = UUID.randomUUID();
+    jdbc.update("insert into item_variants (id, tenant_id, menu_item_id, name, price) values (?,?,?,?,?)", variant, a.tenant(), curry, "Half", 60);
+    create(a, forItem(curry, "Fixed on sized")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("RULE_ITEM_HAS_SIZES"));
+    var v = rule("Half price"); v.put("scopeType", "VARIANT"); v.put("variantId", variant);
+    create(a, v).andExpect(status().isCreated()).andExpect(jsonPath("$.targetName").value("Curry - Half"));
+  }
+
+  @Test void badWindowsAndDatesAreRefusedAndOvernightWindowsAreAllowed() throws Exception {
+    var a = register(); var tea = item(a, category(a, "Drinks"), "Tea");
+    var same = forItem(tea, "Same"); same.put("endTime", "17:00");
+    create(a, same).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("RULE_WINDOW_EMPTY"));
+    var dates = forItem(tea, "Dates"); dates.put("validFrom", "2026-12-10"); dates.put("validTo", "2026-12-01");
+    create(a, dates).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("RULE_DATES_INVALID"));
+    var night = forItem(tea, "Night"); night.put("startTime", "22:00"); night.put("endTime", "02:00");
+    create(a, night).andExpect(status().isCreated());
+    var bad = forItem(tea, "Bad time"); bad.put("startTime", "25:00");
+    create(a, bad).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+  }
+
+  @Test void ruleCannotPointAtAnotherRestaurantsItemOrBeTouchedByThem() throws Exception {
+    var a = register(); var b = register(); var theirs = item(b, category(b, "X"), "Theirs"); var mine = item(a, category(a, "Y"), "Mine");
+    create(a, forItem(theirs, "Cross")).andExpect(status().isNotFound());
+    var id = id(create(a, forItem(mine, "Mine")).andExpect(status().isCreated()));
+    put(b, id, forItem(theirs, "Hijack")).andExpect(status().isNotFound());
+    delete(b, id).andExpect(status().isNotFound());
+    assertEquals(0, body(get(b, URL + "?outletId=" + b.outlet()).andReturn()).size());
+  }
+
+  @Test void onlyOwnerAndManagerCanUsePriceRules() throws Exception {
+    var a = register(); var tea = item(a, category(a, "Drinks"), "Tea");
+    var cashier = staff(a, "CASHIER"); var manager = staff(a, "MANAGER");
+    get(cashier, URL + "?outletId=" + a.outlet()).andExpect(status().isForbidden());
+    create(cashier, forItem(tea, "No")).andExpect(status().isForbidden());
+    create(manager, forItem(tea, "Yes")).andExpect(status().isCreated());
+  }
+}

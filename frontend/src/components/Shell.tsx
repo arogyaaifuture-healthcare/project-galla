@@ -168,3 +168,21 @@ export function useReadyCount(enabled: boolean): number {
   }, [enabled])
   return enabled ? n : 0
 }
+
+/** How many online orders (Zomato, Swiggy and others) wait for someone to accept them, for the sidebar. Quietly 0 when the inbox can't be read. */
+export function useWaitingOnlineCount(enabled: boolean): number {
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    if (!enabled) return
+    let alive = true
+    const tick = async () => {
+      try {
+        const list = await api<{ status: string }[]>('/integrations/orders')
+        if (alive) setN(list.filter((o) => o.status === 'RECEIVED' || o.status === 'NEEDS_MAPPING' || o.status === 'MAPPED').length)
+      } catch { /* keep the last count */ }
+    }
+    void tick(); const t = setInterval(tick, 20000)
+    return () => { alive = false; clearInterval(t) }
+  }, [enabled])
+  return enabled ? n : 0
+}

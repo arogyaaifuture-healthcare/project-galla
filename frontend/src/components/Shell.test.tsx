@@ -8,7 +8,7 @@ function renderShell(trial: { days: number; onPlan: () => void } | null = null) 
   const onPage = vi.fn()
   const onLogout = vi.fn()
   render(
-    <Shell main={main} topNav={[]} secondaryNav={[]} page="pos" onPage={onPage}
+    <Shell main={main} topNav={[]} page="pos" onPage={onPage}
       userName="Samira Khan" role="OWNER" restaurant="Shiv's Restaurant" ready={0}
       trial={trial} onLogout={onLogout}>
       <p>Page content</p>
@@ -63,5 +63,57 @@ describe('Shell trial status', () => {
     expect(screen.getByRole('status').textContent).toContain('Free trial: 30 days left')
     fireEvent.click(screen.getByRole('button', { name: 'Choose a plan' }))
     expect(onPlan).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Shell navigation groups', () => {
+  const groups: NavItem[] = [
+    { id: 'pos', label: 'Tables', icon: '' },
+    { id: 'g-orders', label: 'Orders', icon: '', glyph: 'orders', children: [{ id: 'kitchen', label: 'Kitchen', icon: '', badge: 3 }, { id: 'orders', label: 'Order history', icon: '' }] },
+  ]
+  function renderGroups(page = 'pos') {
+    const onPage = vi.fn()
+    render(<Shell main={main} topNav={groups} page={page} onPage={onPage} userName="A" role="OWNER" restaurant="R" ready={0} onLogout={vi.fn()}><p>x</p></Shell>)
+    return onPage
+  }
+
+  it('opens a menu of pages, goes to the chosen page and closes', () => {
+    const onPage = renderGroups()
+    const btn = screen.getByRole('button', { name: /^Orders/ })
+    expect(btn.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(btn)
+    expect(btn.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(screen.getByRole('menuitem', { name: /Order history/ }))
+    expect(onPage).toHaveBeenCalledWith('orders')
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
+  it('shows the total waiting count on the group and marks the group when the current page is inside it', () => {
+    renderGroups('kitchen')
+    const btn = screen.getByRole('button', { name: /^Orders/ })
+    expect(btn.textContent).toContain('3')
+    expect(btn.className).toContain('on')
+    expect(screen.getByRole('button', { name: 'Tables' }).className).not.toContain('on')
+  })
+
+  it('closes with Escape (focus returns to the button) and when clicking elsewhere', () => {
+    renderGroups()
+    const btn = screen.getByRole('button', { name: /^Orders/ })
+    fireEvent.click(btn)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('menu')).toBeNull(); expect(document.activeElement).toBe(btn)
+    fireEvent.click(btn)
+    fireEvent.pointerDown(document.body)
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
+  it('moves between pages with the arrow keys, wrapping around', () => {
+    renderGroups()
+    fireEvent.keyDown(screen.getByRole('button', { name: /^Orders/ }), { key: 'ArrowDown' })
+    const items = screen.getAllByRole('menuitem')
+    expect(document.activeElement).toBe(items[0])
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowDown' }); expect(document.activeElement).toBe(items[1])
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowDown' }); expect(document.activeElement).toBe(items[0])
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowUp' }); expect(document.activeElement).toBe(items[1])
   })
 })

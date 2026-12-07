@@ -19,7 +19,7 @@ describe('App', () => {
     expect(screen.queryByRole('navigation', { name: 'Sections' })).toBeNull()
     expect(calls.some((c) => c.endsWith('/subscription') || c.endsWith('/tickets'))).toBe(false)
   })
-  it('shows Menu once in the top navigation and opens order history for owners', async () => {
+  it('keeps the top navigation short, with pages grouped into menus, and opens order history for owners', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (u) => {
       const path = String(u)
       const data = path.endsWith('/auth/login')
@@ -32,11 +32,32 @@ describe('App', () => {
     await userEvent.type(screen.getByLabelText('Password'), 'password-123')
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     const primary = await screen.findByRole('navigation', { name: 'Primary' })
-    const workspace = screen.getByRole('navigation', { name: 'Workspace' })
-    expect(within(primary).getAllByRole('button', { name: 'Menu' })).toHaveLength(1)
-    expect(within(workspace).queryByRole('button', { name: 'Menu' })).toBeNull()
-    await userEvent.click(within(workspace).getByRole('button', { name: 'Order history' }))
+    expect(screen.queryByRole('navigation', { name: 'Workspace' })).toBeNull()
+    expect(within(primary).getAllByRole('button').map((b) => b.textContent)).toEqual(['Tables', 'Online orders', 'Orders', 'Menu', 'Settings'])
+    expect(within(primary).queryByRole('button', { name: 'Order history' })).toBeNull()
+    await userEvent.click(within(primary).getByRole('button', { name: 'Orders' }))
+    const menu = screen.getByRole('menu', { name: 'Orders' })
+    expect(within(menu).getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['Kitchen', 'Order history', 'Reports', 'Day close'])
+    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Order history' }))
     expect(await screen.findByRole('heading', { name: 'Orders' })).toBeInTheDocument()
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+  it('shows a kitchen user only the pages they can use, without empty or single-page menus', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (u) => {
+      const path = String(u)
+      const data = path.endsWith('/auth/login')
+        ? { accessToken: 't', expiresInSeconds: 900, user: { id: '1', tenantId: '2', name: 'Kiran', email: 'k@x.io', role: 'KITCHEN', mustChangePassword: false } }
+        : []
+      return new Response(JSON.stringify(data), { status: 200 })
+    })
+    render(<App />)
+    await userEvent.type(await screen.findByLabelText('Email'), 'k@x.io')
+    await userEvent.type(screen.getByLabelText('Password'), 'password-123')
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    const primary = await screen.findByRole('navigation', { name: 'Primary' })
+    expect(within(primary).getAllByRole('button').map((b) => b.textContent)).toEqual(['Kitchen', 'Menu', 'Settings'])
+    await userEvent.click(within(primary).getByRole('button', { name: 'Settings' }))
+    expect(within(screen.getByRole('menu', { name: 'Settings' })).getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['Settings', 'Help'])
   })
   it('lets a signed-in staff member change their password even when the subscription is inactive', async () => {
     const user = { id: '1', tenantId: '2', name: 'Neha', email: 'n@x.io', role: 'CASHIER', mustChangePassword: false }

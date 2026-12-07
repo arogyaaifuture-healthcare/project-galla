@@ -22,6 +22,8 @@ class PriceRuleApiTest extends TenantApiBase {
     m.put("orderTypes", List.of("DINE_IN", "TAKEAWAY", "DELIVERY")); m.put("action", "PRICE_OVERRIDE"); m.put("price", "80"); return m;
   }
   private Map<String, Object> forItem(UUID item, String name) { var m = rule(name); m.put("menuItemId", item); return m; }
+  private UUID area(Acct a, String name) throws Exception { return id(post(a, "/api/v1/floor/areas", Map.of("outletId", a.outlet(), "name", name)).andExpect(status().isCreated())); }
+  private UUID table(Acct a, UUID area, String name) throws Exception { return id(post(a, "/api/v1/floor/tables", Map.of("outletId", a.outlet(), "areaId", area, "name", name, "capacity", 4)).andExpect(status().isCreated())); }
   private ResultActions put(Acct a, UUID id, Object body) throws Exception { return mvc.perform(MockMvcRequestBuilders.put(URL + "/" + id).header("Authorization", "Bearer " + a.token()).contentType(MediaType.APPLICATION_JSON).content(json(body))); }
   private ResultActions delete(Acct a, UUID id) throws Exception { return mvc.perform(MockMvcRequestBuilders.delete(URL + "/" + id).header("Authorization", "Bearer " + a.token())); }
   private ResultActions create(Acct a, Object body) throws Exception { return post(a, URL + "?outletId=" + a.outlet(), body); }
@@ -156,5 +158,47 @@ class PriceRuleApiTest extends TenantApiBase {
     jdbc.update("insert into outlet_menu_versions(outlet_id, tenant_id, version) values (?,?,?) on conflict (outlet_id) do update set version = 5", a.outlet(), a.tenant(), 5);
     create(a, forItem(tea, "Happy hour")).andExpect(status().isCreated());
     assertEquals(6, version(a));
+  }
+
+  @Test void tablesAndAreasAreCheckedAndOnlyAllowedForDineIn() throws Exception {
+    var a = register(); var tea = item(a, category(a, "Drinks"), "Tea"); var hall = area(a, "Hall"); var t1 = table(a, hall, "T1");
+    var ok = forItem(tea, "Premium"); ok.put("orderTypes", List.of("DINE_IN")); ok.put("tableIds", List.of(t1)); ok.put("action", "PERCENT_MORE"); ok.remove("price"); ok.put("percentMore", "10");
+    create(a, ok).andExpect(status().isCreated()).andExpect(jsonPath("$.action").value("PERCENT_MORE")).andExpect(jsonPath("$.percentMore").value("10.00")).andExpect(jsonPath("$.percentOff").doesNotExist())
+        .andExpect(jsonPath("$.tableIds[0]").value(t1.toString())).andExpect(jsonPath("$.areaIds.length()").value(0));
+    var everywhere = new HashMap<>(ok); everywhere.put("orderTypes", List.of("DINE_IN", "TAKEAWAY"));
+    create(a, everywhere).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("RULE_TABLES_DINE_IN_ONLY"));
+    var both = new HashMap<>(ok); both.put("percentOff", "5");
+    create(a, both).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("RULE_ACTION_MISMATCH"));
+    var b = register(); var theirs = table(b, area(b, "Other"), "X1");
+    var cross = new HashMap<>(ok); cross.put("tableIds", List.of(theirs));
+    create(a, cross).andExpect(status().isNotFound());
+    var missingArea = new HashMap<>(ok); missingArea.remove("tableIds"); missingArea.put("areaIds", List.of(UUID.randomUUID()));
+    create(a, missingArea).andExpect(status().isNotFound());
+    var areaRule = new HashMap<>(ok); areaRule.remove("tableIds"); areaRule.put("areaIds", List.of(hall)); areaRule.put("name", "Hall extra");
+    create(a, areaRule).andExpect(status().isCreated()).andExpect(jsonPath("$.areaIds[0]").value(hall.toString()));
+  }
+
+  @Test void rulesForDifferentTablesDoNotClashButARuleForEveryTableDoes() throws Exception {
+    var a = register(); var tea = item(a, category(a, "Drinks"), "Tea"); var hall = area(a, "Hall"); var t1 = table(a, hall, "T1"); var t2 = table(a, hall, "T2");
+    Map<String, Object> first = forItem(tea, "T1 extra"); first.put("orderTypes", List.of("DINE_IN")); first.put("tableIds", List.of(t1));
+    create(a, first).andExpect(status().isCreated());
+    var second = new HashMap<>(first); second.put("name", "T2 extra"); second.put("tableIds", List.of(t2));
+    create(a, second).andExpect(status().isCreated()).andExpect(jsonPath("$.overlaps.length()").value(0));
+    var all = forItem(tea, "Everyone"); all.put("orderTypes", List.of("DINE_IN"));
+    create(a, all).andExpect(status().isCreated()).andExpect(jsonPath("$.overlaps.length()").value(2));
+    var areaWide = new HashMap<>(first); areaWide.put("name", "Hall wide"); areaWide.remove("tableIds"); areaWide.put("areaIds", List.of(hall));
+    create(a, areaWide).andExpect(status().isCreated()).andExpect(jsonPath("$.overlaps.length()").value(3));
+  }
+
+  @Test void theCheckerCanTestATable() throws Exception {
+    var a = register(); var tea = item(a, category(a, "Drinks"), "Tea"); var hall = area(a, "Hall"); var t1 = table(a, hall, "T1"); var t2 = table(a, hall, "T2");
+    var extra = forItem(tea, "Premium"); extra.put("orderTypes", List.of("DINE_IN")); extra.put("tableIds", List.of(t1)); extra.put("action", "PERCENT_MORE"); extra.remove("price"); extra.put("percentMore", "10");
+    create(a, extra).andExpect(status().isCreated());
+    var q = "/check?outletId=" + a.outlet() + "&menuItemId=" + tea + "&at=2026-12-07T18:00";
+    get(a, URL + q + "&orderType=DINE_IN&tableId=" + t1).andExpect(status().isOk()).andExpect(jsonPath("$.price").value("110.00")).andExpect(jsonPath("$.ruleName").value("Premium"));
+    get(a, URL + q + "&orderType=DINE_IN&tableId=" + t2).andExpect(jsonPath("$.price").value("100.00"));
+    get(a, URL + q + "&orderType=DINE_IN").andExpect(jsonPath("$.price").value("100.00"));
+    get(a, URL + q + "&orderType=TAKEAWAY&tableId=" + t1).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("TABLE_NEEDS_DINE_IN"));
+    get(a, URL + q + "&orderType=DINE_IN&tableId=" + UUID.randomUUID()).andExpect(status().isNotFound());
   }
 }

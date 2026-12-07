@@ -3112,6 +3112,13 @@
           "activeNow" : {
             "type" : "boolean"
           },
+          "areaIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "categoryId" : {
             "format" : "uuid",
             "type" : "string"
@@ -3133,6 +3140,9 @@
             },
             "type" : "array"
           },
+          "percentMore" : {
+            "type" : "string"
+          },
           "percentOff" : {
             "type" : "string"
           },
@@ -3141,6 +3151,13 @@
           },
           "scopeType" : {
             "type" : "string"
+          },
+          "tableIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
           },
           "variantId" : {
             "format" : "uuid",
@@ -3619,11 +3636,20 @@
       "RuleBody" : {
         "properties" : {
           "action" : {
-            "pattern" : "PRICE_OVERRIDE|PERCENT_OFF",
+            "pattern" : "PRICE_OVERRIDE|PERCENT_OFF|PERCENT_MORE",
             "type" : "string"
           },
           "active" : {
             "type" : "boolean"
+          },
+          "areaIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 50,
+            "minItems" : 0,
+            "type" : "array"
           },
           "categoryId" : {
             "format" : "uuid",
@@ -3651,6 +3677,10 @@
             "minItems" : 0,
             "type" : "array"
           },
+          "percentMore" : {
+            "pattern" : "^(100(\\.0{1,2})?|\\d{1,2}(\\.\\d{1,2})?)$",
+            "type" : "string"
+          },
           "percentOff" : {
             "pattern" : "^(100(\\.0{1,2})?|\\d{1,2}(\\.\\d{1,2})?)$",
             "type" : "string"
@@ -3672,6 +3702,15 @@
           "startTime" : {
             "pattern" : "^([01]\\d|2[0-3]):[0-5]\\d$",
             "type" : "string"
+          },
+          "tableIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 200,
+            "minItems" : 0,
+            "type" : "array"
           },
           "validFrom" : {
             "pattern" : "^\\d{4}-\\d{2}-\\d{2}$",
@@ -3711,6 +3750,13 @@
           "activeNow" : {
             "type" : "boolean"
           },
+          "areaIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "categoryId" : {
             "format" : "uuid",
             "type" : "string"
@@ -3741,6 +3787,9 @@
             },
             "type" : "array"
           },
+          "percentMore" : {
+            "type" : "string"
+          },
           "percentOff" : {
             "type" : "string"
           },
@@ -3756,6 +3805,13 @@
           },
           "startTime" : {
             "type" : "string"
+          },
+          "tableIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
           },
           "targetName" : {
             "type" : "string"
@@ -9271,6 +9327,14 @@
           "name" : "orderType",
           "required" : true,
           "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tableId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
             "type" : "string"
           }
         }, {

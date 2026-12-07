@@ -17,4 +17,11 @@ describe('runningRuleFor', () => {
     expect(runningRuleFor(item, [rule({ menuItemId: 'other' })], 'DINE_IN')).toBeUndefined()
     expect(runningRuleFor(item, undefined, 'DINE_IN')).toBeUndefined()
   })
+  it('only tags a table rule at its tables or areas', () => {
+    const r = rule({ tableIds: ['t1'], areaIds: ['a1'] })
+    expect(runningRuleFor(item, [r], 'DINE_IN', 't1', 'a9')).toBeDefined()
+    expect(runningRuleFor(item, [r], 'DINE_IN', 't2', 'a1')).toBeDefined()
+    expect(runningRuleFor(item, [r], 'DINE_IN', 't2', 'a2')).toBeUndefined()
+    expect(runningRuleFor(item, [r], 'DINE_IN', null, null)).toBeUndefined()
+  })
 })

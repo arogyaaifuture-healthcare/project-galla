@@ -3,6 +3,7 @@ import app.galla.pricing.PriceResolver.Rule;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -15,15 +16,23 @@ final class RuleOverlap {
   private RuleOverlap() {}
 
   /** A rule with the item and category it ends up touching. */
-  record Located(Rule rule, UUID item, UUID category) {}
-
-  private static int specificity(Rule r) { return switch (r.scope()) { case "VARIANT" -> 3; case "ITEM" -> 2; default -> 1; }; }
+  record Located(Rule rule, UUID item, UUID category, Set<UUID> tables) {
+    /** For a rule that is not limited to tables. */
+    Located(Rule rule, UUID item, UUID category) { this(rule, item, category, null); }
+  }
 
   /** THIS when {@code me} is chosen over {@code other}, OTHER when the other is, LOWER_PRICE when only the lower price can decide (same priority, same kind of target). */
   static String winner(Rule me, Rule other) {
     if (me.priority() != other.priority()) return me.priority() > other.priority() ? "THIS" : "OTHER";
-    if (specificity(me) != specificity(other)) return specificity(me) > specificity(other) ? "THIS" : "OTHER";
+    if (PriceResolver.specificity(me) != PriceResolver.specificity(other)) return PriceResolver.specificity(me) > PriceResolver.specificity(other) ? "THIS" : "OTHER";
+    if (PriceResolver.tableSpecificity(me) != PriceResolver.tableSpecificity(other)) return PriceResolver.tableSpecificity(me) > PriceResolver.tableSpecificity(other) ? "THIS" : "OTHER";
     return "LOWER_PRICE";
+  }
+
+  /** Rules for every table meet anything; two limited rules meet only when they share a table. {@code tables} is null for a rule that is not limited. */
+  static boolean tablesMeet(Located a, Located b) {
+    if (a.tables() == null || b.tables() == null) return true;
+    return a.tables().stream().anyMatch(b.tables()::contains);
   }
 
   static boolean targetsMeet(Located a, Located b) {
@@ -32,7 +41,7 @@ final class RuleOverlap {
     if ("CATEGORY".equals(x.scope())) return x.categoryId() != null && x.categoryId().equals(b.category());
     if ("CATEGORY".equals(y.scope())) return y.categoryId() != null && y.categoryId().equals(a.category());
     var item = "ITEM".equals(x.scope()) ? a : b; var size = item == a ? b : a;
-    return "PERCENT_OFF".equals(item.rule().action()) && item.rule().itemId() != null && item.rule().itemId().equals(size.item());
+    return item.rule().percentBased() && item.rule().itemId() != null && item.rule().itemId().equals(size.item());
   }
 
   static boolean sameTarget(Rule a, Rule b) {
@@ -60,7 +69,7 @@ final class RuleOverlap {
   static boolean clash(Located a, Located b) {
     var x = a.rule(); var y = b.rule();
     if (x.id() != null && x.id().equals(y.id())) return false;
-    if (!targetsMeet(a, b) || x.orderTypes().stream().noneMatch(y.orderTypes()::contains) || !datesMeet(x, y)) return false;
+    if (!targetsMeet(a, b) || !tablesMeet(a, b) || x.orderTypes().stream().noneMatch(y.orderTypes()::contains) || !datesMeet(x, y)) return false;
     for (var p : spans(x)) for (var q : spans(y)) if (p[0] < q[1] && q[0] < p[1]) return true;
     return false;
   }

@@ -3814,6 +3814,7 @@ export interface components {
         PosPriceRule: {
             action?: string;
             activeNow?: boolean;
+            areaIds?: string[];
             /** Format: uuid */
             categoryId?: string;
             /** Format: uuid */
@@ -3822,9 +3823,11 @@ export interface components {
             menuItemId?: string;
             name?: string;
             orderTypes?: string[];
+            percentMore?: string;
             percentOff?: string;
             price?: string;
             scopeType?: string;
+            tableIds?: string[];
             /** Format: uuid */
             variantId?: string;
         };
@@ -3991,6 +3994,7 @@ export interface components {
         RuleBody: {
             action: string;
             active?: boolean;
+            areaIds?: string[];
             /** Format: uuid */
             categoryId?: string;
             endTime: string;
@@ -3998,12 +4002,14 @@ export interface components {
             menuItemId?: string;
             name: string;
             orderTypes: string[];
+            percentMore?: string;
             percentOff?: string;
             price?: string;
             /** Format: int32 */
             priority?: number;
             scopeType: string;
             startTime: string;
+            tableIds?: string[];
             validFrom?: string;
             validTo?: string;
             /** Format: uuid */
@@ -4014,6 +4020,7 @@ export interface components {
             action?: string;
             active?: boolean;
             activeNow?: boolean;
+            areaIds?: string[];
             /** Format: uuid */
             categoryId?: string;
             endTime?: string;
@@ -4024,12 +4031,14 @@ export interface components {
             name?: string;
             orderTypes?: string[];
             overlaps?: components["schemas"]["Overlap"][];
+            percentMore?: string;
             percentOff?: string;
             price?: string;
             /** Format: int32 */
             priority?: number;
             scopeType?: string;
             startTime?: string;
+            tableIds?: string[];
             targetName?: string;
             validFrom?: string;
             validTo?: string;
@@ -7884,6 +7893,7 @@ export interface operations {
                 menuItemId: string;
                 variantId?: string;
                 orderType: string;
+                tableId?: string;
                 at: string;
             };
             header?: never;

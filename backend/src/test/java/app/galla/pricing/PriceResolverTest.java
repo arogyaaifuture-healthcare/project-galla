@@ -97,4 +97,36 @@ class PriceResolverTest {
     assertTrue(PriceResolver.resolve(List.of(r), IST, utc, "DINE_IN", ITEM, null, CAT, BigDecimal.TEN).isPresent());
     assertTrue(PriceResolver.resolve(List.of(r), ZoneId.of("UTC"), utc, "DINE_IN", ITEM, null, CAT, BigDecimal.TEN).isEmpty());
   }
+
+  private static final UUID T1 = UUID.fromString("00000000-0000-0000-0000-0000000000d1"), T2 = UUID.fromString("00000000-0000-0000-0000-0000000000d2"), AREA = UUID.fromString("00000000-0000-0000-0000-0000000000e1");
+  private static Rule withTables(String action, String value, int priority, Set<UUID> tables, Set<UUID> areas) {
+    var b = rule("ITEM", action, value, priority, "00:00", "23:59", ALL);
+    return new Rule(b.id(), b.name(), b.scope(), b.itemId(), null, null, ALL, b.start(), b.end(), null, null, Set.of("DINE_IN"), action, b.price(), b.percentOff(), priority,
+        "PERCENT_MORE".equals(action) ? new BigDecimal(value) : null, tables, areas);
+  }
+  private static Optional<PriceResolver.Resolved> at(List<Rule> rules, UUID table, UUID area) { return PriceResolver.resolve(rules, IST, at("2026-12-07T12:00"), "DINE_IN", table, area, ITEM, null, CAT, new BigDecimal("100.00")); }
+
+  @Test void aPercentExtraRaisesTheListPrice() {
+    var r = withTables("PERCENT_MORE", "10", 0, Set.of(), Set.of());
+    assertEquals(new BigDecimal("110.00"), at(List.of(r), null, null).orElseThrow().price());
+    assertEquals(new BigDecimal("115.00"), PriceResolver.priceFor(withTables("PERCENT_MORE", "15", 0, Set.of(), Set.of()), new BigDecimal("100.00")));
+  }
+  @Test void aRuleForSomeTablesOnlyAppliesThere() {
+    var r = withTables("PERCENT_MORE", "10", 0, Set.of(T1), Set.of());
+    assertTrue(at(List.of(r), T1, AREA).isPresent()); assertTrue(at(List.of(r), T2, AREA).isEmpty(), "another table");
+    assertTrue(at(List.of(r), null, null).isEmpty(), "an order without a table");
+  }
+  @Test void aRuleForAnAreaAppliesToEveryTableInIt() {
+    var r = withTables("PERCENT_MORE", "10", 0, Set.of(), Set.of(AREA));
+    assertTrue(at(List.of(r), T1, AREA).isPresent()); assertTrue(at(List.of(r), T2, AREA).isPresent());
+    assertTrue(at(List.of(r), T2, UUID.randomUUID()).isEmpty(), "a table in another area");
+  }
+  @Test void namedTablesBeatAnAreaWhichBeatsEveryTableOnEqualPriority() {
+    var all = withTables("PERCENT_MORE", "1", 0, Set.of(), Set.of()); var area = withTables("PERCENT_MORE", "2", 0, Set.of(), Set.of(AREA)); var table = withTables("PERCENT_MORE", "30", 0, Set.of(T1), Set.of());
+    assertEquals(table.id(), at(List.of(all, area, table), T1, AREA).orElseThrow().rule().id(), "the dearest wins here only because it is the narrowest");
+    assertEquals(area.id(), at(List.of(all, area, table), T2, AREA).orElseThrow().rule().id());
+    assertEquals(all.id(), at(List.of(all, area, table), T2, UUID.randomUUID()).orElseThrow().rule().id());
+    var strongAll = withTables("PERCENT_MORE", "5", 9, Set.of(), Set.of());
+    assertEquals(strongAll.id(), at(List.of(strongAll, table), T1, AREA).orElseThrow().rule().id(), "priority still comes first");
+  }
 }

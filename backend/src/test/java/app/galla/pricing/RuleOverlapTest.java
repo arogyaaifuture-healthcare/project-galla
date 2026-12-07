@@ -63,4 +63,12 @@ class RuleOverlapTest {
     assertEquals("OTHER", RuleOverlap.winner(item, scoped("CATEGORY", null, null, CAT, "PERCENT_OFF", 3)), "priority beats specificity");
     assertEquals("LOWER_PRICE", RuleOverlap.winner(item, scoped("ITEM", ITEM, null, null, "PRICE_OVERRIDE", 0)));
   }
+
+  @Test void rulesForDifferentTablesDoNotClashButAnUnlimitedRuleClashesWithAnyTable() {
+    var a = scoped("ITEM", ITEM, null, null, "PRICE_OVERRIDE", 0); var b = scoped("ITEM", ITEM, null, null, "PRICE_OVERRIDE", 0);
+    var t1 = UUID.randomUUID(); var t2 = UUID.randomUUID();
+    assertFalse(RuleOverlap.clash(new RuleOverlap.Located(a, ITEM, CAT, java.util.Set.of(t1)), new RuleOverlap.Located(b, ITEM, CAT, java.util.Set.of(t2))));
+    assertTrue(RuleOverlap.clash(new RuleOverlap.Located(a, ITEM, CAT, java.util.Set.of(t1, t2)), new RuleOverlap.Located(b, ITEM, CAT, java.util.Set.of(t2))));
+    assertTrue(RuleOverlap.clash(new RuleOverlap.Located(a, ITEM, CAT, java.util.Set.of(t1)), new RuleOverlap.Located(b, ITEM, CAT, null)));
+  }
 }

@@ -25,7 +25,7 @@ class PriceRuleApiTest extends TenantApiBase {
   private ResultActions put(Acct a, UUID id, Object body) throws Exception { return mvc.perform(MockMvcRequestBuilders.put(URL + "/" + id).header("Authorization", "Bearer " + a.token()).contentType(MediaType.APPLICATION_JSON).content(json(body))); }
   private ResultActions delete(Acct a, UUID id) throws Exception { return mvc.perform(MockMvcRequestBuilders.delete(URL + "/" + id).header("Authorization", "Bearer " + a.token())); }
   private ResultActions create(Acct a, Object body) throws Exception { return post(a, URL + "?outletId=" + a.outlet(), body); }
-  private long version(Acct a) { return jdbc.queryForObject("select version from outlet_menu_versions where outlet_id=?", Long.class, a.outlet()); }
+  private long version(Acct a) { return jdbc.queryForObject("select coalesce(max(version), 0) from outlet_menu_versions where outlet_id=?", Long.class, a.outlet()); }
 
   @Test void createListChangeAndDeleteBumpTheMenuVersionAndAreAudited() throws Exception {
     var a = register(); var cat = category(a, "Drinks"); var tea = item(a, cat, "Tea");

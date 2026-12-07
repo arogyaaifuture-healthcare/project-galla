@@ -16,7 +16,7 @@ class PriceRuleApplyApiTest extends TenantApiBase {
   private Map<String, Object> rule(String name, String action, String amount) {
     var m = new HashMap<String, Object>();
     m.put("name", name); m.put("weekdays", List.of(1, 2, 3, 4, 5, 6, 7)); m.put("startTime", "00:00"); m.put("endTime", "23:59"); m.put("orderTypes", List.of("DINE_IN", "TAKEAWAY", "DELIVERY"));
-    m.put("action", action); m.put(action.equals("PRICE_OVERRIDE") ? "price" : "percentOff", amount); return m;
+    m.put("action", action); m.put(switch (action) { case "PRICE_OVERRIDE" -> "price"; case "PERCENT_MORE" -> "percentMore"; default -> "percentOff"; }, amount); return m;
   }
   private UUID itemRule(Acct a, UUID item, Map<String, Object> m) throws Exception { m.put("scopeType", "ITEM"); m.put("menuItemId", item); return save(a, m); }
   /** Saves the rule, plus a twin that runs 23:59 to 00:00, so the rule really covers every minute and the test cannot fail at midnight. Returns the first rule's id. */

@@ -1,0 +1,16 @@
+.price-page .price-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.price-rule { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid #efdfd3; border-radius: 14px; background: linear-gradient(145deg,#fff,#fff8f1); box-shadow: 0 3px 0 #ecd6c4; }
+.price-rule.now { border-color: #e8641c; box-shadow: 0 3px 0 #e8641c66; }
+.price-rule p { margin: 0; }
+.price-rule-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.price-chip { margin-left: auto; padding: 3px 10px; border: 1px solid #f5dec9; border-radius: 999px; background: #fff0df; color: #9c3d12; font-size: .72rem; font-weight: 800; }
+.price-chip.now { border-color: #b9e3c4; background: #e6f6ea; color: #1f6b34; }
+.price-chip.off { border-color: #e0d8d2; background: #f2eeea; color: #6d635c; }
+.price-week { display: flex; flex-wrap: wrap; gap: 4px; }
+.price-week span { min-width: 38px; padding: 2px 6px; border-radius: 8px; background: #f2eeea; color: #8a7f77; font-size: .72rem; font-weight: 700; text-align: center; }
+.price-week span.on { background: #e8641c; color: #fff; }
+.price-form label { display: grid; gap: 4px; }
+.price-form fieldset { border: 1px solid #efdfd3; border-radius: 12px; }
+.price-checks { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.price-checks label, .price-form .price-active { display: flex; align-items: center; gap: 6px; }
+.price-page .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }

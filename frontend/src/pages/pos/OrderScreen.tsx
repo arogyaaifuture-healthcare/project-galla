@@ -10,6 +10,7 @@ import ItemPicker from './ItemPicker'
 import OverrideDialog from './OverrideDialog'
 import { ArrowIcon, CardIcon, CartIcon, ChevronIcon, ClocheIcon, CrownIcon, GridIcon, ListIcon, PlusIcon, SearchIcon, StarIcon, TrashIcon } from './p2'
 import type { OrderDetail, PosCatalog, PosItem, Table } from './types'
+import { runningRuleFor } from './priceRules'
 import './pos2.css'
 
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
@@ -157,7 +158,7 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
               <button key={i.id} className={'p2-card' + (i.id === mostOrdered ? ' top' : '')} disabled={closed || busy || !i.available} onClick={() => tap(i)}>
                 {i.id === mostOrdered && <span className="p2-ribbon"><CrownIcon />Most Ordered</span>}
                 <span className="p2-plate"><FoodImage name={i.name} category={activeCategoryName} foodType={i.foodType} className="p2-photo" /></span>
-                <span className="p2-card-foot"><span className="p2-card-text"><strong>{dot(i.foodType)}{i.name}</strong><span className="p2-price">{i.variants.length ? 'from ' + rupees(Math.min(...i.variants.map((v) => Number(v.price))).toFixed(2)) : rupees(i.basePrice)}</span>{!i.available && <em>Not available</em>}</span><span className="p2-plus" aria-hidden="true"><PlusIcon /></span></span>
+                <span className="p2-card-foot"><span className="p2-card-text"><strong>{dot(i.foodType)}{i.name}</strong><span className="p2-price">{i.variants.length ? 'from ' + rupees(Math.min(...i.variants.map((v) => Number(v.price))).toFixed(2)) : rupees(i.basePrice)}</span>{!i.available && <em>Not available</em>}{i.available && (() => { const r = runningRuleFor(i, cat?.priceRules, o.orderType); return r ? <em className="p2-rule-tag">{r.name}</em> : null })()}</span><span className="p2-plus" aria-hidden="true"><PlusIcon /></span></span>
               </button>))}
             </div>)}
           <Pagination page={currentPage} pageSize={MENU_PAGE_SIZE} totalItems={items.length} label="Menu items" onPageChange={setMenuPage} />
@@ -180,6 +181,7 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
                 <li key={i.id}><span className="p2-thumb" aria-hidden="true">{foodIcon(i.name)}</span>
                   <div className="p2-line-main"><strong>{i.name}</strong>
                     {(i.modifiers.length > 0 || i.notes) && <small className="muted">{i.modifiers.map((m) => m.name).join(', ')}{i.modifiers.length > 0 && i.notes ? ' · ' : ''}{i.notes ? `“${i.notes}”` : ''}</small>}
+                    {i.priceRuleName && <small className="p2-rule-note">{i.priceRuleName}{i.listUnitPrice ? ` · usual price ${rupees(i.listUnitPrice)}` : ''}</small>}
                     <span className="p2-line-price">{rupees(i.lineTotal)}</span>
                     {i.kotId && <small className="muted">{i.quantity} × · KOT {i.kotNo}{i.kitchenStatus === 'PREPARING' ? ' · Preparing' : i.kitchenStatus === 'READY' ? ' · ' + READY : i.kitchenStatus === 'SERVED' ? ' · Served' : ''}</small>}</div>
                   {i.kotId ? (!closed && <button className="p2-link" disabled={busy} onClick={() => cancelLine(i.id, i.name)}>Cancel item</button>) : (

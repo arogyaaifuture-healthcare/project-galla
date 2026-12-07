@@ -3616,6 +3616,11 @@ export interface components {
             id?: string;
             name?: string;
         };
+        Overlap: {
+            name?: string;
+            scopeType?: string;
+            winner?: string;
+        };
         OverrideIn: {
             /** Format: uuid */
             outletId: string;
@@ -4018,7 +4023,7 @@ export interface components {
             menuItemId?: string;
             name?: string;
             orderTypes?: string[];
-            overlaps?: string[];
+            overlaps?: components["schemas"]["Overlap"][];
             percentOff?: string;
             price?: string;
             /** Format: int32 */

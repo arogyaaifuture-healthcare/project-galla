@@ -2529,6 +2529,20 @@
         },
         "type" : "object"
       },
+      "Overlap" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "scopeType" : {
+            "type" : "string"
+          },
+          "winner" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "OverrideIn" : {
         "properties" : {
           "outletId" : {
@@ -3723,7 +3737,7 @@
           },
           "overlaps" : {
             "items" : {
-              "type" : "string"
+              "$ref" : "#/components/schemas/Overlap"
             },
             "type" : "array"
           },

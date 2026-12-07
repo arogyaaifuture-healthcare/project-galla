@@ -37,6 +37,13 @@ class JdbcPriceRuleRepository implements PriceRuleRepository {
   @Override public Optional<UUID> ruleOutlet(UUID t, UUID rule) { return db.sql("SELECT outlet_id FROM price_rules WHERE id=:r AND tenant_id=:t").param("r", rule).param("t", t).query(UUID.class).optional(); }
   @Override public boolean itemInOutlet(UUID t, UUID outlet, UUID item) { return any(db.sql("SELECT 1 FROM menu_items WHERE id=:i AND tenant_id=:t AND outlet_id=:o").param("i", item).param("t", t).param("o", outlet)); }
   @Override public boolean itemHasSizes(UUID t, UUID item) { return any(db.sql("SELECT 1 FROM item_variants WHERE menu_item_id=:i AND tenant_id=:t AND active").param("i", item).param("t", t)); }
+  @Override public Optional<Priced> pricedItem(UUID t, UUID outlet, UUID item) {
+    return db.sql("SELECT name, category_id, base_price FROM menu_items WHERE id=:i AND tenant_id=:t AND outlet_id=:o").param("i", item).param("t", t).param("o", outlet)
+        .query((r, n) -> new Priced(r.getString("name"), r.getObject("category_id", UUID.class), r.getBigDecimal("base_price"))).optional();
+  }
+  @Override public Optional<java.math.BigDecimal> variantPrice(UUID t, UUID item, UUID variant) {
+    return db.sql("SELECT price FROM item_variants WHERE id=:v AND menu_item_id=:i AND tenant_id=:t AND active").param("v", variant).param("i", item).param("t", t).query(java.math.BigDecimal.class).optional();
+  }
   @Override public boolean variantInOutlet(UUID t, UUID outlet, UUID variant) { return any(db.sql("SELECT 1 FROM item_variants v JOIN menu_items i ON i.id=v.menu_item_id WHERE v.id=:v AND v.tenant_id=:t AND i.outlet_id=:o").param("v", variant).param("t", t).param("o", outlet)); }
   @Override public boolean categoryInOutlet(UUID t, UUID outlet, UUID category) { return any(db.sql("SELECT 1 FROM menu_categories WHERE id=:c AND tenant_id=:t AND outlet_id=:o").param("c", category).param("t", t).param("o", outlet)); }
   @Override public List<Stored> rules(UUID t, UUID outlet) { return db.sql(SELECT + "WHERE r.tenant_id=:t AND r.outlet_id=:o ORDER BY r.priority DESC, lower(r.name), r.id").param("t", t).param("o", outlet).query(JdbcPriceRuleRepository::stored).list(); }

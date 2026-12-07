@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../../lib/api'
-import { DAYS, ORDER_TYPES, effect, orderTypeLabel, type Rule } from './model'
+import { DAYS, ORDER_TYPES, effect, orderTypeLabel, type Check, type Rule } from './model'
 import './pricing.css'
 
 type Named = { id: string; name: string }
@@ -21,6 +21,43 @@ function toBody(d: Draft) {
     weekdays: d.days, startTime: d.start, endTime: d.end, validFrom: d.from || null, validTo: d.to || null, orderTypes: d.types, action: d.action,
     price: d.action === 'PRICE_OVERRIDE' ? d.value.trim() : null, percentOff: d.action === 'PERCENT_OFF' ? d.value.trim() : null, priority: Number(d.priority || 0), active: d.active,
   }
+}
+
+const localNow = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16) }
+
+/** "What is the price of this item on that day and time?" The server works it out with the same rules it uses for a real order, and nothing is saved. */
+function Tester({ outlet, items }: { outlet: string | null; items: Item[] }) {
+  const [item, setItem] = useState(''); const [variant, setVariant] = useState(''); const [variants, setVariants] = useState<Variant[]>([])
+  const [type, setType] = useState('DINE_IN'); const [at, setAt] = useState(localNow)
+  const [result, setResult] = useState<Check | null>(null); const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false)
+  function pickItem(id: string) {
+    setItem(id); setVariant(''); setResult(null); setVariants([])
+    if (id) api<Variant[]>(`/menu/items/${id}/variants`).then(setVariants).catch(() => setVariants([]))
+  }
+  async function check(e: FormEvent) {
+    e.preventDefault(); setBusy(true); setError(null); setResult(null)
+    try {
+      const q = new URLSearchParams({ outletId: outlet ?? '', menuItemId: item, orderType: type, at }); if (variant) q.set('variantId', variant)
+      setResult(await api<Check>('/price-rules/check?' + q.toString()))
+    } catch (err) { setError(msg(err)) } finally { setBusy(false) }
+  }
+  return (
+    <form className="panel stack" onSubmit={(e) => void check(e)} aria-label="Price tester">
+      <h3>Test a price</h3>
+      <p className="muted">Pick an item and a day and time to see what it would cost. Nothing is saved.</p>
+      <div className="row">
+        <label>Item<select required value={item} onChange={(e) => pickItem(e.target.value)}><option value="">Choose item…</option>{items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select></label>
+        {variants.length > 0 && <label>Size<select required value={variant} onChange={(e) => setVariant(e.target.value)}><option value="">Choose size…</option>{variants.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></label>}
+        <label>Kind of order<select value={type} onChange={(e) => setType(e.target.value)}>{ORDER_TYPES.map((t) => <option key={t.code} value={t.code}>{t.label}</option>)}</select></label>
+        <label>Day and time<input type="datetime-local" required value={at} onChange={(e) => setAt(e.target.value)} /></label>
+        <button className="btn primary" disabled={busy || !outlet || !item}>Check price</button>
+      </div>
+      {error && <div role="alert" className="alert">{error}</div>}
+      {result && <p role="status" className="price-result">{result.ruleName
+        ? <><strong>{result.itemName}</strong> would cost <strong>₹{result.price}</strong> because of “{result.ruleName}” (usual price ₹{result.listPrice}).</>
+        : <><strong>{result.itemName}</strong> would cost <strong>₹{result.price}</strong>, the usual price. No rule applies then.</>}</p>}
+    </form>
+  )
 }
 
 /** S19 Price rules: a different price for part of the day, some days or one kind of order (happy hour, lunch menu, delivery-only prices). */
@@ -57,10 +94,17 @@ export default function PriceRulesPage() {
     e.preventDefault()
     if (draft.days.length === 0) { setError('Choose at least one day.'); return }
     if (draft.types.length === 0) { setError('Choose at least one kind of order.'); return }
-    const saved = await run(() => editing
-      ? api('/price-rules/' + editing, { method: 'PUT', body: JSON.stringify(toBody(draft)) })
-      : api('/price-rules?outletId=' + outlet, { method: 'POST', body: JSON.stringify(toBody(draft)) }), editing ? 'Rule changed. Orders already open keep the price they were given.' : 'Rule added.')
-    if (saved) { setDraft(blank()); setEditing(null) }
+    let clash: string[] = []
+    const saved = await run(async () => {
+      const r = await (editing
+        ? api<Rule>('/price-rules/' + editing, { method: 'PUT', body: JSON.stringify(toBody(draft)) })
+        : api<Rule>('/price-rules?outletId=' + outlet, { method: 'POST', body: JSON.stringify(toBody(draft)) }))
+      clash = r?.overlaps ?? []
+    }, editing ? 'Rule changed. Orders already open keep the price they were given.' : 'Rule added.')
+    if (saved) {
+      setDraft(blank()); setEditing(null)
+      if (clash.length > 0) setOk((o) => `${o ?? ''} Note: it runs at the same time as ${clash.join(', ')} for the same target, so the higher priority (then the lower price) wins.`.trim())
+    }
   }
   function edit(r: Rule) {
     setEditing(r.id); setOk(null); setError(null)
@@ -89,9 +133,12 @@ export default function PriceRulesPage() {
             <div className="price-week" role="img" aria-label={'Days: ' + DAYS.filter((d) => r.weekdays.includes(d.n)).map((d) => d.label).join(', ')}>
               {DAYS.map((d) => <span key={d.n} className={r.weekdays.includes(d.n) ? 'on' : ''}>{d.label}</span>)}</div>
             <p className="muted">{r.startTime}–{r.endTime} · {r.orderTypes.map(orderTypeLabel).join(', ')}{r.validFrom || r.validTo ? ` · ${r.validFrom ?? 'any day'} to ${r.validTo ?? 'any day'}` : ''}{r.priority ? ` · priority ${r.priority}` : ''}</p>
+            {(r.overlaps?.length ?? 0) > 0 && <p className="price-overlap" role="note">Runs at the same time as {r.overlaps!.join(', ')} for the same {r.scopeType === 'CATEGORY' ? 'category' : r.scopeType === 'VARIANT' ? 'size' : 'item'}. The rule with the higher priority wins; if the priority is the same, the lower price wins.</p>}
             <div className="row"><button className="btn" disabled={busy} onClick={() => edit(r)}>Edit</button><button className="btn" disabled={busy} onClick={() => void switchRule(r)}>{r.active ? 'Switch off' : 'Switch on'}</button><button className="btn" disabled={busy} onClick={() => remove(r)}>Delete</button></div>
           </li>))}</ul>}
       </section>
+
+      <Tester outlet={outlet} items={items} />
 
       <form className="panel stack price-form" onSubmit={(e) => void save(e)} aria-label={editing ? 'Change price rule' : 'Add price rule'}>
         <h3>{editing ? 'Change rule' : 'Add a rule'}</h3>

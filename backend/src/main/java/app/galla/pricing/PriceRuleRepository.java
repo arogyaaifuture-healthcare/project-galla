@@ -12,6 +12,9 @@ public interface PriceRuleRepository {
   Optional<UUID> ruleOutlet(UUID tenant, UUID rule);
   boolean itemInOutlet(UUID tenant, UUID outlet, UUID item);
   boolean itemHasSizes(UUID tenant, UUID item);
+  record Priced(String name, UUID categoryId, java.math.BigDecimal basePrice) {}
+  Optional<Priced> pricedItem(UUID tenant, UUID outlet, UUID item);
+  Optional<java.math.BigDecimal> variantPrice(UUID tenant, UUID item, UUID variant);
   boolean variantInOutlet(UUID tenant, UUID outlet, UUID variant);
   boolean categoryInOutlet(UUID tenant, UUID outlet, UUID category);
   List<Stored> rules(UUID tenant, UUID outlet);

@@ -85,4 +85,43 @@ class PriceRuleApiTest extends TenantApiBase {
     create(cashier, forItem(tea, "No")).andExpect(status().isForbidden());
     create(manager, forItem(tea, "Yes")).andExpect(status().isCreated());
   }
+
+  @Test void rulesThatCoverTheSameItemAtTheSameTimeAreFlaggedAndSwitchedOffOnesAreNot() throws Exception {
+    var a = register(); var tea = item(a, category(a, "Drinks"), "Tea");
+    var first = id(create(a, forItem(tea, "Happy hour")).andExpect(status().isCreated()).andExpect(jsonPath("$.overlaps.length()").value(0)));
+    var second = forItem(tea, "Evening special"); second.put("startTime", "18:00"); second.put("endTime", "20:00");
+    create(a, second).andExpect(status().isCreated()).andExpect(jsonPath("$.overlaps[0]").value("Happy hour"));
+    var list = body(get(a, URL + "?outletId=" + a.outlet()).andReturn());
+    for (var r : list) assertEquals(1, r.get("overlaps").size(), "both sides of the clash say so");
+    var later = forItem(tea, "Late night"); later.put("startTime", "21:00"); later.put("endTime", "23:00");
+    create(a, later).andExpect(status().isCreated()).andExpect(jsonPath("$.overlaps.length()").value(0));
+    var off = forItem(tea, "Happy hour"); off.put("active", false);
+    put(a, first, off).andExpect(status().isOk()).andExpect(jsonPath("$.overlaps.length()").value(0));
+    for (var r : body(get(a, URL + "?outletId=" + a.outlet()).andReturn())) assertEquals(0, r.get("overlaps").size());
+  }
+
+  @Test void theCheckerSaysWhichPriceAnItemGetsAtAGivenDayAndTime() throws Exception {
+    var a = register(); var cat = category(a, "Drinks"); var tea = item(a, cat, "Tea");
+    var weekdaysOnly = forItem(tea, "Weekday tea"); weekdaysOnly.put("weekdays", List.of(1, 2, 3, 4, 5)); weekdaysOnly.put("orderTypes", List.of("DINE_IN"));
+    var rid = id(create(a, weekdaysOnly).andExpect(status().isCreated()));
+    var q = "/check?outletId=" + a.outlet() + "&menuItemId=" + tea + "&orderType=DINE_IN&at=";
+    get(a, URL + q + "2026-12-07T18:00").andExpect(status().isOk()).andExpect(jsonPath("$.price").value("80.00")).andExpect(jsonPath("$.listPrice").value("100.00")).andExpect(jsonPath("$.ruleName").value("Weekday tea")).andExpect(jsonPath("$.ruleId").value(rid.toString()));   // a Monday
+    get(a, URL + q + "2026-12-07T20:00").andExpect(jsonPath("$.price").value("100.00")).andExpect(jsonPath("$.ruleName").doesNotExist());
+    get(a, URL + q + "2026-12-12T18:00").andExpect(jsonPath("$.price").value("100.00"));   // a Saturday
+    get(a, URL + "/check?outletId=" + a.outlet() + "&menuItemId=" + tea + "&orderType=DELIVERY&at=2026-12-07T18:00").andExpect(jsonPath("$.price").value("100.00"));
+    get(a, URL + "/check?outletId=" + a.outlet() + "&menuItemId=" + tea + "&orderType=BOGUS&at=2026-12-07T18:00").andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("ORDER_TYPE_INVALID"));
+    assertEquals(0, jdbc.queryForObject("select count(*) from orders where tenant_id=?", Integer.class, a.tenant()), "checking stores nothing");
+  }
+
+  @Test void theCheckerNeedsASizeForSizedItemsAndRefusesOtherRestaurantsItems() throws Exception {
+    var a = register(); var curry = item(a, category(a, "Mains"), "Curry"); var variant = UUID.randomUUID();
+    jdbc.update("insert into item_variants (id, tenant_id, menu_item_id, name, price) values (?,?,?,?,?)", variant, a.tenant(), curry, "Half", 60);
+    var v = rule("Half price"); v.put("scopeType", "VARIANT"); v.put("variantId", variant); v.put("price", "45"); create(a, v).andExpect(status().isCreated());
+    var q = "/check?outletId=" + a.outlet() + "&menuItemId=" + curry + "&orderType=TAKEAWAY&at=2026-12-07T18:00";
+    get(a, URL + q).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("VARIANT_REQUIRED"));
+    get(a, URL + q + "&variantId=" + variant).andExpect(status().isOk()).andExpect(jsonPath("$.listPrice").value("60.00")).andExpect(jsonPath("$.price").value("45.00"));
+    var b = register();
+    get(b, URL + q).andExpect(status().isNotFound());
+    get(staff(a, "CASHIER"), URL + q).andExpect(status().isForbidden());
+  }
 }

@@ -25,9 +25,13 @@ public final class PricingDtos {
 
   public record RuleView(UUID id, String name, String scopeType, UUID menuItemId, UUID variantId, UUID categoryId, String targetName,
       List<Integer> weekdays, String startTime, String endTime, String validFrom, String validTo, List<String> orderTypes,
-      String action, String price, String percentOff, int priority, boolean active, boolean activeNow) {}
+      String action, String price, String percentOff, int priority, boolean active, boolean activeNow,
+      List<String> overlaps) {}
 
   /** What the order screen needs: who a rule covers and whether it is running right now. The server still decides the real price when a line is added. */
   public record PosPriceRule(UUID id, String name, String scopeType, UUID menuItemId, UUID variantId, UUID categoryId, List<String> orderTypes,
       String action, String price, String percentOff, boolean activeNow) {}
+
+  /** The answer to "what would this item cost then?". {@code ruleId} and {@code ruleName} are empty when the usual menu price applies. */
+  public record PriceCheck(String itemName, String listPrice, String price, UUID ruleId, String ruleName) {}
 }

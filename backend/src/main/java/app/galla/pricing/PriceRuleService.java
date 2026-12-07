@@ -12,4 +12,6 @@ public interface PriceRuleService {
   /** Active rules only, in the form the resolver uses. */
   List<Rule> activeRules(UUID tenant, UUID outlet);
   List<PosPriceRule> posRules(UUID tenant, UUID outlet);
+  /** The price an item (and size, if it has sizes) would get for this kind of order at this local date and time in the outlet. Nothing is stored. */
+  PriceCheck check(UUID tenant, UUID outlet, UUID item, UUID variant, String orderType, java.time.LocalDateTime at);
 }

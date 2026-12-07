@@ -17,6 +17,13 @@ public class PriceRuleController {
 
   @GetMapping @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
   List<RuleView> list(@RequestParam UUID outletId) { return svc.rules(CurrentUser.get().tenantId(), outletId); }
+  /** "What is the price of this item on this day and time?" for the owner to test a rule before the rush. */
+  @GetMapping("/check") @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
+  PriceCheck check(@RequestParam UUID outletId, @RequestParam UUID menuItemId, @RequestParam(required = false) UUID variantId,
+      @RequestParam String orderType,
+      @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME) java.time.LocalDateTime at) {
+    return svc.check(CurrentUser.get().tenantId(), outletId, menuItemId, variantId, orderType, at);
+  }
   @RequiresActiveSubscription @PostMapping @PreAuthorize("hasAnyRole('OWNER','MANAGER')") @ResponseStatus(HttpStatus.CREATED)
   RuleView create(@RequestParam UUID outletId, @Valid @RequestBody RuleBody in) { var c = CurrentUser.get(); return svc.create(c.tenantId(), c.userId(), outletId, in); }
   @RequiresActiveSubscription @PutMapping("/{id}") @PreAuthorize("hasAnyRole('OWNER','MANAGER')")

@@ -14,3 +14,6 @@
 .price-checks { display: flex; flex-wrap: wrap; gap: 10px 16px; }
 .price-checks label, .price-form .price-active { display: flex; align-items: center; gap: 6px; }
 .price-page .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.price-overlap { color: #9a4a00; background: #fff4e0; border-radius: 10px; padding: 6px 10px; font-size: .8rem; }
+.price-result { font-size: .95rem; }
+.price-page label { display: grid; gap: 4px; }

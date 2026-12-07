@@ -19,7 +19,14 @@ class PriceRuleApplyApiTest extends TenantApiBase {
     m.put("action", action); m.put(action.equals("PRICE_OVERRIDE") ? "price" : "percentOff", amount); return m;
   }
   private UUID itemRule(Acct a, UUID item, Map<String, Object> m) throws Exception { m.put("scopeType", "ITEM"); m.put("menuItemId", item); return save(a, m); }
-  private UUID save(Acct a, Map<String, Object> m) throws Exception { return id(post(a, "/api/v1/price-rules?outletId=" + a.outlet(), m).andExpect(status().isCreated())); }
+  /** Saves the rule, plus a twin that runs 23:59 to 00:00, so the rule really covers every minute and the test cannot fail at midnight. Returns the first rule's id. */
+  private UUID save(Acct a, Map<String, Object> m) throws Exception {
+    var first = id(post(a, "/api/v1/price-rules?outletId=" + a.outlet(), m).andExpect(status().isCreated()));
+    if ("00:00".equals(m.get("startTime")) && "23:59".equals(m.get("endTime"))) {
+      var twin = new HashMap<>(m); twin.put("startTime", "23:59"); twin.put("endTime", "00:00"); post(a, "/api/v1/price-rules?outletId=" + a.outlet(), twin).andExpect(status().isCreated());
+    }
+    return first;
+  }
   private UUID order(Acct a, String type) throws Exception { return id(post(a, "/api/v1/orders", Map.of("outletId", a.outlet(), "orderType", type)).andExpect(status().isCreated())); }
   private com.fasterxml.jackson.databind.JsonNode add(Acct a, UUID order, UUID item) throws Exception {
     return body(post(a, "/api/v1/orders/" + order + "/items", Map.of("menuItemId", item, "quantity", "2")).andExpect(status().isCreated()).andReturn()).get("items").get(0);
@@ -74,7 +81,18 @@ class PriceRuleApplyApiTest extends TenantApiBase {
     var a = register(); var tea = item(a, category(a, "Drinks"), "Tea");
     var before = get(a, "/api/v1/catalog/pos?outletId=" + a.outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.priceRules.length()").value(0)).andReturn().getResponse().getHeader("ETag");
     itemRule(a, tea, rule("Happy hour", "PRICE_OVERRIDE", "80"));
-    var r = get(a, "/api/v1/catalog/pos?outletId=" + a.outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.priceRules.length()").value(1)).andExpect(jsonPath("$.priceRules[0].activeNow").value(true)).andReturn();
+    var r = get(a, "/api/v1/catalog/pos?outletId=" + a.outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.priceRules.length()").value(2)).andExpect(jsonPath("$.priceRules[0].activeNow").value(true)).andReturn();   // the rule and its 23:59 twin
     assertNotEquals(before, r.getResponse().getHeader("ETag"));
+  }
+
+  @Test void aBillUsesTheRulePriceForTheLine() throws Exception {
+    var a = register(); var tea = item(a, category(a, "Drinks"), "Tea"); itemRule(a, tea, rule("Happy hour", "PRICE_OVERRIDE", "80"));
+    var o = order(a, "TAKEAWAY"); var line = add(a, o, tea);
+    var preview = body(post(a, "/api/v1/orders/" + o + "/bills/preview", Map.of()).andExpect(status().isOk()).andReturn());
+    assertEquals("160.00", preview.get("subtotal").asText()); assertEquals("160.00", preview.get("grandTotal").asText());
+    var bill = body(post(a, "/api/v1/orders/" + o + "/bills", Map.of()).andExpect(status().isCreated()).andReturn());
+    assertEquals("160.00", bill.get("grandTotal").asText());
+    assertEquals("80.00", bill.get("lines").get(0).get("unitPrice").asText());
+    assertEquals(line.get("id").asText(), bill.get("lines").get(0).get("orderItemId").asText());
   }
 }

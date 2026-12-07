@@ -18,6 +18,7 @@ function mock(state: { rules: object[]; sent: { url: string; method: string; bod
       if (state.fail) return json({ code: 'RULE_ITEM_HAS_SIZES', title: 'x', detail: 'This item has sizes, so one fixed price cannot fit.' }, 422)
       return json({})
     }
+    if (url.includes('/price-rules/check')) return json({ itemName: 'Tea', listPrice: '100.00', price: '80.00', ruleId: 'r1', ruleName: 'Happy hour' })
     if (url.includes('/price-rules')) return json(state.rules)
     if (url.includes('/outlets')) return json([{ id: 'o1', name: 'Spice' }])
     if (url.includes('/menu/categories')) return json([{ id: 'c1', name: 'Drinks' }])
@@ -76,6 +77,26 @@ describe('Price rules page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
     await screen.findByText('Rule deleted.')
     expect(state.sent[1]).toMatchObject({ method: 'DELETE' })
+  })
+
+  it('tests the price of an item at a day and time', async () => {
+    const state = { rules: [rule()], sent: [] as { url: string; method: string; body?: unknown }[] }
+    mock(state)
+    const spy = vi.spyOn(globalThis, 'fetch')
+    render(<PriceRulesPage />)
+    const form = await screen.findByRole('form', { name: 'Price tester' })
+    await userEvent.selectOptions(within(form).getByLabelText('Item'), 'i1')
+    await userEvent.selectOptions(within(form).getByLabelText('Kind of order'), 'TAKEAWAY')
+    await userEvent.click(within(form).getByRole('button', { name: 'Check price' }))
+    expect(await within(form).findByRole('status')).toHaveTextContent('Tea would cost ₹80.00 because of “Happy hour” (usual price ₹100.00).')
+    const called = spy.mock.calls.map((c) => String(c[0])).find((u) => u.includes('/price-rules/check'))!
+    expect(called).toContain('menuItemId=i1'); expect(called).toContain('orderType=TAKEAWAY'); expect(called).toContain('outletId=o1'); expect(called).toMatch(/at=\d{4}-\d{2}-\d{2}T\d{2}%3A\d{2}/)
+  })
+
+  it('warns when two rules run at the same time for the same item', async () => {
+    mock({ rules: [rule({ overlaps: ['Evening special'] })], sent: [] })
+    render(<PriceRulesPage />)
+    expect(await screen.findByRole('note')).toHaveTextContent(/same time as Evening special for the same item/)
   })
 
   it('words the effect of a rule', () => {

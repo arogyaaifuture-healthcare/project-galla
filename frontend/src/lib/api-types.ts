@@ -2004,6 +2004,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/price-rules/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["check"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/price-rules/{id}": {
         parameters: {
             query?: never;
@@ -3807,6 +3823,14 @@ export interface components {
             /** Format: uuid */
             variantId?: string;
         };
+        PriceCheck: {
+            itemName?: string;
+            listPrice?: string;
+            price?: string;
+            /** Format: uuid */
+            ruleId?: string;
+            ruleName?: string;
+        };
         PrintIn: {
             duplicate?: boolean;
             /** Format: uuid */
@@ -3994,6 +4018,7 @@ export interface components {
             menuItemId?: string;
             name?: string;
             orderTypes?: string[];
+            overlaps?: string[];
             percentOff?: string;
             price?: string;
             /** Format: int32 */
@@ -7843,6 +7868,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RuleView"];
+                };
+            };
+        };
+    };
+    check: {
+        parameters: {
+            query: {
+                outletId: string;
+                menuItemId: string;
+                variantId?: string;
+                orderType: string;
+                at: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PriceCheck"];
                 };
             };
         };

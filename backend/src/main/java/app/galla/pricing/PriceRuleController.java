@@ -20,7 +20,7 @@ public class PriceRuleController {
   /** "What is the price of this item on this day and time?" for the owner to test a rule before the rush. */
   @GetMapping("/check") @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
   PriceCheck check(@RequestParam UUID outletId, @RequestParam UUID menuItemId, @RequestParam(required = false) UUID variantId,
-      @RequestParam @jakarta.validation.constraints.Pattern(regexp = "DINE_IN|TAKEAWAY|DELIVERY") String orderType,
+      @RequestParam String orderType,
       @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME) java.time.LocalDateTime at) {
     return svc.check(CurrentUser.get().tenantId(), outletId, menuItemId, variantId, orderType, at);
   }

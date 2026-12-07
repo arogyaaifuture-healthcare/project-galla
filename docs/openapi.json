@@ -3135,6 +3135,27 @@
         },
         "type" : "object"
       },
+      "PriceCheck" : {
+        "properties" : {
+          "itemName" : {
+            "type" : "string"
+          },
+          "listPrice" : {
+            "type" : "string"
+          },
+          "price" : {
+            "type" : "string"
+          },
+          "ruleId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "ruleName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "PrintIn" : {
         "properties" : {
           "duplicate" : {
@@ -3695,6 +3716,12 @@
             "type" : "string"
           },
           "orderTypes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "overlaps" : {
             "items" : {
               "type" : "string"
             },
@@ -9193,6 +9220,65 @@
               }
             },
             "description" : "Created"
+          }
+        },
+        "tags" : [ "price-rule-controller" ]
+      }
+    },
+    "/api/v1/price-rules/check" : {
+      "get" : {
+        "operationId" : "check",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "menuItemId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "variantId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "orderType",
+          "required" : true,
+          "schema" : {
+            "pattern" : "DINE_IN|TAKEAWAY|DELIVERY",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "at",
+          "required" : true,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PriceCheck"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "price-rule-controller" ]

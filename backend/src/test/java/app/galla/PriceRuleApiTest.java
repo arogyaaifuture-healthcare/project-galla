@@ -90,7 +90,7 @@ class PriceRuleApiTest extends TenantApiBase {
     var a = register(); var tea = item(a, category(a, "Drinks"), "Tea");
     var first = id(create(a, forItem(tea, "Happy hour")).andExpect(status().isCreated()).andExpect(jsonPath("$.overlaps.length()").value(0)));
     var second = forItem(tea, "Evening special"); second.put("startTime", "18:00"); second.put("endTime", "20:00");
-    create(a, second).andExpect(status().isCreated()).andExpect(jsonPath("$.overlaps[0]").value("Happy hour"));
+    create(a, second).andExpect(status().isCreated()).andExpect(jsonPath("$.overlaps[0].name").value("Happy hour")).andExpect(jsonPath("$.overlaps[0].winner").value("LOWER_PRICE"));
     var list = body(get(a, URL + "?outletId=" + a.outlet()).andReturn());
     for (var r : list) assertEquals(1, r.get("overlaps").size(), "both sides of the clash say so");
     var later = forItem(tea, "Late night"); later.put("startTime", "21:00"); later.put("endTime", "23:00");
@@ -123,5 +123,38 @@ class PriceRuleApiTest extends TenantApiBase {
     var b = register();
     get(b, URL + q).andExpect(status().isNotFound());
     get(staff(a, "CASHIER"), URL + q).andExpect(status().isForbidden());
+  }
+
+  @Test void anItemRuleAndACategoryRuleThatRunTogetherAreFlaggedWithWhoWins() throws Exception {
+    var a = register(); var cat = category(a, "Drinks"); var tea = item(a, cat, "Tea");
+    var pct = rule("Drinks 10%"); pct.put("scopeType", "CATEGORY"); pct.put("categoryId", cat); pct.put("action", "PERCENT_OFF"); pct.remove("price"); pct.put("percentOff", "10");
+    id(create(a, pct).andExpect(status().isCreated()));
+    create(a, forItem(tea, "Tea special")).andExpect(status().isCreated()).andExpect(jsonPath("$.overlaps[0].name").value("Drinks 10%")).andExpect(jsonPath("$.overlaps[0].winner").value("THIS"));
+    var list = body(get(a, URL + "?outletId=" + a.outlet()).andReturn());
+    for (var r : list) {
+      assertEquals(1, r.get("overlaps").size());
+      assertEquals(r.get("name").asText().equals("Tea special") ? "THIS" : "OTHER", r.get("overlaps").get(0).get("winner").asText(), "the more specific item rule wins when priorities are equal");
+    }
+    var other = register(); var o2 = category(other, "Mains"); var curry = item(other, o2, "Curry");
+    var strongCat = rule("Mains 20%"); strongCat.put("scopeType", "CATEGORY"); strongCat.put("categoryId", o2); strongCat.put("action", "PERCENT_OFF"); strongCat.remove("price"); strongCat.put("percentOff", "20"); strongCat.put("priority", 9);
+    create(other, strongCat).andExpect(status().isCreated());
+    create(other, forItem(curry, "Curry price")).andExpect(status().isCreated()).andExpect(jsonPath("$.overlaps[0].winner").value("OTHER"));
+  }
+
+  @Test void aPercentRuleOnAnItemAndARuleOnOneOfItsSizesClashButAFixedItemPriceDoesNot() throws Exception {
+    var a = register(); var curry = item(a, category(a, "Mains"), "Curry"); var plain = item(a, category(a, "Sides"), "Naan"); var variant = UUID.randomUUID();
+    jdbc.update("insert into item_variants (id, tenant_id, menu_item_id, name, price) values (?,?,?,?,?)", variant, a.tenant(), curry, "Half", 60);
+    var size = rule("Half price"); size.put("scopeType", "VARIANT"); size.put("variantId", variant); size.put("price", "45");
+    id(create(a, size).andExpect(status().isCreated()));
+    var pct = forItem(curry, "Curry 10%"); pct.put("action", "PERCENT_OFF"); pct.remove("price"); pct.put("percentOff", "10");
+    create(a, pct).andExpect(status().isCreated()).andExpect(jsonPath("$.overlaps[0].name").value("Half price")).andExpect(jsonPath("$.overlaps[0].winner").value("OTHER"));
+    create(a, forItem(plain, "Naan special")).andExpect(status().isCreated()).andExpect(jsonPath("$.overlaps.length()").value(0));
+  }
+
+  @Test void aRestaurantThatAlreadyHasAMenuVersionKeepsCountingFromIt() throws Exception {
+    var a = register(); var tea = item(a, category(a, "Drinks"), "Tea");
+    jdbc.update("insert into outlet_menu_versions(outlet_id, tenant_id, version) values (?,?,?) on conflict (outlet_id) do update set version = 5", a.outlet(), a.tenant(), 5);
+    create(a, forItem(tea, "Happy hour")).andExpect(status().isCreated());
+    assertEquals(6, version(a));
   }
 }

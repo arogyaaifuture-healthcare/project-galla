@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../../lib/api'
-import { DAYS, ORDER_TYPES, effect, orderTypeLabel, type Check, type Rule } from './model'
+import { DAYS, ORDER_TYPES, effect, orderTypeLabel, overlapText, type Check, type Overlap, type Rule } from './model'
 import './pricing.css'
 
 type Named = { id: string; name: string }
@@ -94,7 +94,7 @@ export default function PriceRulesPage() {
     e.preventDefault()
     if (draft.days.length === 0) { setError('Choose at least one day.'); return }
     if (draft.types.length === 0) { setError('Choose at least one kind of order.'); return }
-    let clash: string[] = []
+    let clash: Overlap[] = []
     const saved = await run(async () => {
       const r = await (editing
         ? api<Rule>('/price-rules/' + editing, { method: 'PUT', body: JSON.stringify(toBody(draft)) })
@@ -103,7 +103,7 @@ export default function PriceRulesPage() {
     }, editing ? 'Rule changed. Orders already open keep the price they were given.' : 'Rule added.')
     if (saved) {
       setDraft(blank()); setEditing(null)
-      if (clash.length > 0) setOk((o) => `${o ?? ''} Note: it runs at the same time as ${clash.join(', ')} for the same target, so the higher priority (then the lower price) wins.`.trim())
+      if (clash.length > 0) setOk((o) => `${o ?? ''} Note: ${clash.map(overlapText).join(' ')}`.trim())
     }
   }
   function edit(r: Rule) {
@@ -133,7 +133,7 @@ export default function PriceRulesPage() {
             <div className="price-week" role="img" aria-label={'Days: ' + DAYS.filter((d) => r.weekdays.includes(d.n)).map((d) => d.label).join(', ')}>
               {DAYS.map((d) => <span key={d.n} className={r.weekdays.includes(d.n) ? 'on' : ''}>{d.label}</span>)}</div>
             <p className="muted">{r.startTime}–{r.endTime} · {r.orderTypes.map(orderTypeLabel).join(', ')}{r.validFrom || r.validTo ? ` · ${r.validFrom ?? 'any day'} to ${r.validTo ?? 'any day'}` : ''}{r.priority ? ` · priority ${r.priority}` : ''}</p>
-            {(r.overlaps?.length ?? 0) > 0 && <p className="price-overlap" role="note">Runs at the same time as {r.overlaps!.join(', ')} for the same {r.scopeType === 'CATEGORY' ? 'category' : r.scopeType === 'VARIANT' ? 'size' : 'item'}. The rule with the higher priority wins; if the priority is the same, the lower price wins.</p>}
+            {(r.overlaps ?? []).map((o) => <p key={o.name} className="price-overlap" role="note">{overlapText(o)}</p>)}
             <div className="row"><button className="btn" disabled={busy} onClick={() => edit(r)}>Edit</button><button className="btn" disabled={busy} onClick={() => void switchRule(r)}>{r.active ? 'Switch off' : 'Switch on'}</button><button className="btn" disabled={busy} onClick={() => remove(r)}>Delete</button></div>
           </li>))}</ul>}
       </section>

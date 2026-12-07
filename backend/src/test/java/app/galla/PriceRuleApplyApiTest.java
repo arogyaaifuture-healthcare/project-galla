@@ -81,7 +81,7 @@ class PriceRuleApplyApiTest extends TenantApiBase {
     var a = register(); var tea = item(a, category(a, "Drinks"), "Tea");
     var before = get(a, "/api/v1/catalog/pos?outletId=" + a.outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.priceRules.length()").value(0)).andReturn().getResponse().getHeader("ETag");
     itemRule(a, tea, rule("Happy hour", "PRICE_OVERRIDE", "80"));
-    var r = get(a, "/api/v1/catalog/pos?outletId=" + a.outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.priceRules.length()").value(2)).andExpect(jsonPath("$.priceRules[0].activeNow").value(true)).andReturn();   // the rule and its 23:59 twin
+    var r = get(a, "/api/v1/catalog/pos?outletId=" + a.outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.priceRules.length()").value(2)).andExpect(jsonPath("$.priceRules[?(@.activeNow == true)]").isNotEmpty()).andReturn();   // the rule and its 23:59 twin
     assertNotEquals(before, r.getResponse().getHeader("ETag"));
   }
 

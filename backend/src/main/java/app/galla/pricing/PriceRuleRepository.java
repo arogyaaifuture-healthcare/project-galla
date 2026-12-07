@@ -7,7 +7,8 @@ import java.util.UUID;
 /** Port for time-based price rules. Tenant-scoped. */
 public interface PriceRuleRepository {
   /** A rule row with the name of what it points at; {@code rule.id} is null before it is saved. */
-  record Stored(Rule rule, boolean active, String targetName) {}
+  /** {@code targetItemId} and {@code targetCategoryId} are the item and category the rule ends up touching, which is how an item rule is compared with a category rule. */
+  record Stored(Rule rule, boolean active, String targetName, UUID targetItemId, UUID targetCategoryId) {}
   Optional<String> outletTimezone(UUID tenant, UUID outlet);
   Optional<UUID> ruleOutlet(UUID tenant, UUID rule);
   boolean itemInOutlet(UUID tenant, UUID outlet, UUID item);

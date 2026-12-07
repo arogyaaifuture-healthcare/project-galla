@@ -38,4 +38,29 @@ class RuleOverlapTest {
     var r = rule(ITEM, WEEK, "17:00", "19:00", ALL, null, null);
     assertFalse(clash(r, r));
   }
+
+  private static final UUID CAT = UUID.randomUUID();
+  private static PriceResolver.Rule scoped(String scope, UUID item, UUID variant, UUID category, String action, int priority) {
+    return new PriceResolver.Rule(UUID.randomUUID(), "r", scope, item, variant, category, WEEK, LocalTime.parse("17:00"), LocalTime.parse("19:00"), null, null, ALL, action, "PRICE_OVERRIDE".equals(action) ? java.math.BigDecimal.TEN : null,
+        "PERCENT_OFF".equals(action) ? java.math.BigDecimal.TEN : null, priority);
+  }
+
+  @Test void categoryRulesClashWithItemAndSizeRulesInsideThatCategoryOnly() {
+    var cat = scoped("CATEGORY", null, null, CAT, "PERCENT_OFF", 0);
+    assertTrue(RuleOverlap.clash(new RuleOverlap.Located(cat, null, CAT), new RuleOverlap.Located(scoped("ITEM", ITEM, null, null, "PRICE_OVERRIDE", 0), ITEM, CAT)));
+    assertTrue(RuleOverlap.clash(new RuleOverlap.Located(scoped("VARIANT", null, UUID.randomUUID(), null, "PRICE_OVERRIDE", 0), ITEM, CAT), new RuleOverlap.Located(cat, null, CAT)), "either way round");
+    assertFalse(RuleOverlap.clash(new RuleOverlap.Located(cat, null, CAT), new RuleOverlap.Located(scoped("ITEM", ITEM, null, null, "PRICE_OVERRIDE", 0), ITEM, UUID.randomUUID())), "item in another category");
+  }
+  @Test void anItemRuleClashesWithItsSizeRulesOnlyWhenItIsAPercentOff() {
+    var size = new RuleOverlap.Located(scoped("VARIANT", null, UUID.randomUUID(), null, "PRICE_OVERRIDE", 0), ITEM, CAT);
+    assertTrue(RuleOverlap.clash(new RuleOverlap.Located(scoped("ITEM", ITEM, null, null, "PERCENT_OFF", 0), ITEM, CAT), size));
+    assertFalse(RuleOverlap.clash(new RuleOverlap.Located(scoped("ITEM", ITEM, null, null, "PRICE_OVERRIDE", 0), ITEM, CAT), size), "a fixed item price never touches sized lines");
+    assertFalse(RuleOverlap.clash(new RuleOverlap.Located(scoped("ITEM", UUID.randomUUID(), null, null, "PERCENT_OFF", 0), UUID.randomUUID(), CAT), size), "another item");
+  }
+  @Test void winnerIsPriorityThenSpecificityThenLowerPrice() {
+    var item = scoped("ITEM", ITEM, null, null, "PRICE_OVERRIDE", 0); var cat = scoped("CATEGORY", null, null, CAT, "PERCENT_OFF", 0);
+    assertEquals("THIS", RuleOverlap.winner(item, cat)); assertEquals("OTHER", RuleOverlap.winner(cat, item));
+    assertEquals("OTHER", RuleOverlap.winner(item, scoped("CATEGORY", null, null, CAT, "PERCENT_OFF", 3)), "priority beats specificity");
+    assertEquals("LOWER_PRICE", RuleOverlap.winner(item, scoped("ITEM", ITEM, null, null, "PRICE_OVERRIDE", 0)));
+  }
 }

@@ -17,7 +17,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcPriceRuleRepository implements PriceRuleRepository {
   private static final String SELECT = "SELECT r.id, r.name, r.scope_type, r.menu_item_id, r.variant_id, r.category_id, r.weekdays::text AS weekdays, r.start_time, r.end_time, r.valid_from, r.valid_to, r.order_types::text AS order_types, "
-      + "r.action, r.price, r.percent_off, r.priority, r.active, CASE r.scope_type WHEN 'ITEM' THEN i.name WHEN 'VARIANT' THEN vi.name || ' - ' || v.name ELSE c.name END AS target_name "
+      + "r.action, r.price, r.percent_off, r.priority, r.active, CASE r.scope_type WHEN 'ITEM' THEN i.name WHEN 'VARIANT' THEN vi.name || ' - ' || v.name ELSE c.name END AS target_name, "
+      + "COALESCE(r.menu_item_id, v.menu_item_id) AS target_item_id, CASE r.scope_type WHEN 'ITEM' THEN i.category_id WHEN 'VARIANT' THEN vi.category_id ELSE r.category_id END AS target_category_id "
       + "FROM price_rules r LEFT JOIN menu_items i ON i.id = r.menu_item_id LEFT JOIN item_variants v ON v.id = r.variant_id LEFT JOIN menu_items vi ON vi.id = v.menu_item_id LEFT JOIN menu_categories c ON c.id = r.category_id ";
   private final JdbcClient db;
   JdbcPriceRuleRepository(JdbcClient db) { this.db = db; }
@@ -29,7 +30,7 @@ class JdbcPriceRuleRepository implements PriceRuleRepository {
     var rule = new Rule(r.getObject("id", UUID.class), r.getString("name"), r.getString("scope_type"), r.getObject("menu_item_id", UUID.class), r.getObject("variant_id", UUID.class), r.getObject("category_id", UUID.class),
         days, r.getObject("start_time", LocalTime.class), r.getObject("end_time", LocalTime.class), r.getObject("valid_from", LocalDate.class), r.getObject("valid_to", LocalDate.class),
         new TreeSet<>(parts(r.getString("order_types"))), r.getString("action"), r.getBigDecimal("price"), r.getBigDecimal("percent_off"), r.getInt("priority"));
-    return new Stored(rule, r.getBoolean("active"), r.getString("target_name"));
+    return new Stored(rule, r.getBoolean("active"), r.getString("target_name"), r.getObject("target_item_id", UUID.class), r.getObject("target_category_id", UUID.class));
   }
   private static boolean any(JdbcClient.StatementSpec s) { return !s.query().listOfRows().isEmpty(); }
 

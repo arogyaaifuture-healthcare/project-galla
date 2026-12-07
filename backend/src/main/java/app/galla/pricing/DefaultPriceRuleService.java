@@ -33,10 +33,12 @@ class DefaultPriceRuleService implements PriceRuleService {
         r.validFrom() == null ? null : r.validFrom().toString(), r.validTo() == null ? null : r.validTo().toString(), new java.util.ArrayList<>(new TreeSet<>(r.orderTypes())), r.action(),
         r.price() == null ? null : r.price().setScale(2).toPlainString(), r.percentOff() == null ? null : r.percentOff().setScale(2).toPlainString(), r.priority(), s.active(), s.active() && PriceResolver.inWindow(r, now), overlaps(s, all));
   }
-  /** Names of the other switched-on rules that cover the same target at the same time. Empty for a switched-off rule. */
-  private static List<String> overlaps(Stored s, List<Stored> all) {
+  /** The other switched-on rules that can match the same lines at the same time, and which of the two wins. Empty for a switched-off rule. */
+  private static RuleOverlap.Located located(Stored s) { return new RuleOverlap.Located(s.rule(), s.targetItemId(), s.targetCategoryId()); }
+  private static List<Overlap> overlaps(Stored s, List<Stored> all) {
     if (!s.active()) return List.of();
-    return all.stream().filter(o -> o.active() && RuleOverlap.clash(s.rule(), o.rule())).map(o -> o.rule().name()).sorted().toList();
+    return all.stream().filter(o -> o.active() && RuleOverlap.clash(located(s), located(o)))
+        .map(o -> new Overlap(o.rule().name(), o.rule().scope(), RuleOverlap.winner(s.rule(), o.rule()))).sorted(java.util.Comparator.comparing(Overlap::name)).toList();
   }
   @Override public List<RuleView> rules(UUID t, UUID outlet) { var z = zone(t, outlet); var all = repo.rules(t, outlet); return all.stream().map(s -> view(s, z, all)).toList(); }
 

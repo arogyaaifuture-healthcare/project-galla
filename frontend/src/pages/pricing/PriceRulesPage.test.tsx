@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PriceRulesPage from './PriceRulesPage'
-import { effect } from './model'
+import { effect, overlapText } from './model'
 
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status })
 afterEach(() => vi.restoreAllMocks())
@@ -93,13 +93,18 @@ describe('Price rules page', () => {
     expect(called).toContain('menuItemId=i1'); expect(called).toContain('orderType=TAKEAWAY'); expect(called).toContain('outletId=o1'); expect(called).toMatch(/at=\d{4}-\d{2}-\d{2}T\d{2}%3A\d{2}/)
   })
 
-  it('warns when two rules run at the same time for the same item', async () => {
-    mock({ rules: [rule({ overlaps: ['Evening special'] })], sent: [] })
+  it('warns when another rule runs at the same time and says which one wins', async () => {
+    mock({ rules: [rule({ overlaps: [{ name: 'Evening special', scopeType: 'CATEGORY', winner: 'OTHER' }] })], sent: [] })
     render(<PriceRulesPage />)
-    expect(await screen.findByRole('note')).toHaveTextContent(/same time as Evening special for the same item/)
+    expect(await screen.findByRole('note')).toHaveTextContent('Runs at the same time as “Evening special” (a category rule). “Evening special” wins.')
   })
 
   it('words the effect of a rule', () => {
     expect(effect({ action: 'PERCENT_OFF', percentOff: '12.50', price: null })).toBe('12.5% off')
+  })
+
+  it('words each way a clash can be decided', () => {
+    expect(overlapText({ name: 'Lunch', scopeType: 'ITEM', winner: 'THIS' })).toBe('Runs at the same time as “Lunch” (an item rule). This rule wins.')
+    expect(overlapText({ name: 'Lunch', scopeType: 'VARIANT', winner: 'LOWER_PRICE' })).toBe('Runs at the same time as “Lunch” (a size rule). Both have the same priority and kind, so the lower price wins.')
   })
 })

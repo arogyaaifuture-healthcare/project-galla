@@ -9,7 +9,7 @@ import java.util.UUID;
 public interface OrderRepository {
   record OutletClock(String timezone, int dayStartHour) {}
   record TableRow(UUID id, UUID outletId, String name, boolean active) {}
-  record OrderRow(UUID id, UUID outletId, int orderNo, LocalDate businessDate, String orderType, UUID tableId, String status, long version, String orderSource) {}
+  record OrderRow(UUID id, UUID outletId, int orderNo, LocalDate businessDate, String orderType, UUID tableId, String status, long version, String orderSource, UUID tableAreaId) {}
   record MenuRow(UUID id, UUID categoryId, String name, BigDecimal basePrice, UUID taxProfileId, UUID stationId, boolean available, boolean active) {}
   record VariantRow(UUID id, String name, BigDecimal price) {}
   record ModifierRow(UUID id, UUID groupId, String name, BigDecimal price, int minSelect, int maxSelect) {}

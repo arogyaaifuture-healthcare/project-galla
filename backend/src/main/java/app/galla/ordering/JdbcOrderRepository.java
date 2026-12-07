@@ -49,9 +49,9 @@ class JdbcOrderRepository implements OrderRepository {
         .param("t", t).param("o", o).param("n", no).param("d", d).param("ty", type).param("tb", table).param("g", guests).param("no", notes).param("by", by).query(UUID.class).single();
   }
   @Override public Optional<OrderRow> lockOrder(UUID t, UUID id) {
-    return db.sql("SELECT id,outlet_id,order_no,business_date,order_type,table_id,status,version,order_source FROM orders WHERE id=:id AND tenant_id=:t FOR UPDATE").param("id", id).param("t", t)
+    return db.sql("SELECT id,outlet_id,order_no,business_date,order_type,table_id,status,version,order_source,(SELECT dt.area_id FROM dining_tables dt WHERE dt.id = orders.table_id) AS table_area_id FROM orders WHERE id=:id AND tenant_id=:t FOR UPDATE").param("id", id).param("t", t)
         .query((r, i) -> new OrderRow(r.getObject("id", UUID.class), r.getObject("outlet_id", UUID.class), r.getInt("order_no"), r.getObject("business_date", LocalDate.class),
-            r.getString("order_type"), r.getObject("table_id", UUID.class), r.getString("status"), r.getLong("version"), r.getString("order_source"))).optional();
+            r.getString("order_type"), r.getObject("table_id", UUID.class), r.getString("status"), r.getLong("version"), r.getString("order_source"), r.getObject("table_area_id", UUID.class))).optional();
   }
   private static final String SUMMARY = """
       SELECT o.id, o.outlet_id, o.order_no, o.business_date, o.order_type, o.table_id, d.name AS table_name, o.status, o.guest_count, o.created_at,

@@ -106,7 +106,7 @@ class DefaultOrderService implements OrderService {
     // Partner orders keep the platform's own prices; everything else gets the rule that is running right now (plan 25.5).
     if (!"PARTNER".equals(o.orderSource())) {
       var clk = repo.outletClock(t, o.outletId()).orElseThrow(() -> ApiException.notFound("Outlet"));
-      var hit = app.galla.pricing.PriceResolver.resolve(priceRules.activeRules(t, o.outletId()), java.time.ZoneId.of(clk.timezone()), clock.instant(), o.orderType(), item.id(), variant == null ? null : variant.id(), item.categoryId(), list);
+      var hit = app.galla.pricing.PriceResolver.resolve(priceRules.activeRules(t, o.outletId()), java.time.ZoneId.of(clk.timezone()), clock.instant(), o.orderType(), o.tableId(), o.tableAreaId(), item.id(), variant == null ? null : variant.id(), item.categoryId(), list);
       if (hit.isPresent()) { unit = hit.get().price(); source = "PRICE_RULE"; ruleId = hit.get().rule().id(); ruleName = hit.get().rule().name(); }
     }
     var listUnit = list;

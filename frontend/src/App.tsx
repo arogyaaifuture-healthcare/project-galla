@@ -23,7 +23,7 @@ import OrdersPage from './pages/OrdersPage'
 import PrintersCard from './pages/PrintersCard'
 import HelpPage from './pages/HelpPage'
 import FeedbackPrompt from './pages/FeedbackPrompt'
-import Shell, { useReadyCount, type NavItem } from './components/Shell'
+import Shell, { useReadyCount, useWaitingOnlineCount, type NavItem } from './components/Shell'
 import ActionSoundControl from './components/ActionSoundControl'
 import DayClosedBanner from './components/DayClosedBanner'
 import OnlineOrdersPage from './pages/online/OnlineOrdersPage'
@@ -60,11 +60,12 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
   const [restaurant, setRestaurant] = useState('')
   useEffect(() => { void api<{ name: string }[]>('/outlets').then((l) => setRestaurant(l[0]?.name ?? '')).catch(() => undefined) }, [])
   const ready = useReadyCount(sees)
+  const waitingOnline = useWaitingOnlineCount(takesOnline)
   const mainNav: NavItem[] = [
     ...(sells ? [{ id: 'pos', label: 'Dashboard', icon: '🏠' }] : []),
     ...(sees ? [{ id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }] : []),
     { id: 'menu', label: 'Menu', icon: '🍴' },
-    ...(takesOnline ? [{ id: 'online', label: 'Online orders', icon: '🛵' }] : []),
+    ...(takesOnline ? [{ id: 'online', label: 'Online orders', icon: '🛵', badge: waitingOnline }] : []),
     ...(boss ? [{ id: 'orders', label: 'Orders', icon: '🧾' }, { id: 'reports', label: 'Reports', icon: '📊' }, { id: 'dayclose', label: 'Day Close', icon: '📅' }] : []),
     { id: 'settings', label: 'Settings', icon: '⚙️' },
     { id: 'help', label: 'Help', icon: '❓' }]
@@ -76,7 +77,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
     { id: 'settings', label: 'Settings', icon: '⚙️' },
     ...(boss ? [{ id: 'subscription', label: 'Subscription', icon: '👑' }] : [])]
   const secondaryNav: NavItem[] = [
-    ...(takesOnline ? [{ id: 'online', label: 'Online orders', icon: '🛵' }] : []),
+    ...(takesOnline ? [{ id: 'online', label: 'Online orders', icon: '🛵', badge: waitingOnline }] : []),
     ...(boss ? [{ id: 'orders', label: 'Order history', icon: '🧾' }, { id: 'reports', label: 'Reports', icon: '📊' }, { id: 'dayclose', label: 'Day close', icon: '📅' }] : []),
     { id: 'help', label: 'Help', icon: '❓' },
     ...(boss ? [{ id: 'activity', label: 'Activity', icon: '📜' }] : [])]

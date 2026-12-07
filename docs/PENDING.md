@@ -29,5 +29,11 @@ Acceptance: BX01–BX91 as Java tests, V013's DB cases, E2E 34–44.
 Also asked for, not yet planned: breakfast/lunch/dinner menus shown by time of day; owner to confirm starter-menu prices.
 Outside Phase 1B: 2R registers, 2O offline, 2W WhatsApp.
 
+## Phase 6 — Zomato / Swiggy / online orders (see `ZOMATO_SWIGGY_INTEGRATION.md`)
+Built and merged (#50, #51, #54-#63): integration accounts with encrypted write-only credentials; idempotent order inbox and status machine with accept-by expiry; item mapping with re-check of waiting orders; accept into a PARTNER delivery order priced from the Galla menu (manual and per-store auto-accept in a savepoint); platform cancel of an accepted order; public signed webhook (raw body, 256 KB, 401/404/422 rules); `PlatformAdapter` interface; fake `provx` platform (off unless `GALLA_INTEGRATION_FAKE_PLATFORM=true`); outbound job queue and worker (retries, backoff, row-lock claiming); staff status moves; settlements, payouts, reconciliation report and CSV; screens: Online orders (Inbox, Item mapping, Reconciliation, Platform stores).
+Not built: real Zomato/Swiggy adapter (slice 7, blocked on platform approval, documentation and credentials); supervised pilot (slice 8); E2E 51-55 browser tests against the fake; rate limiting on the public webhook route; a nav badge showing waiting online orders; kitchen-screen display of the platform name on partner orders.
+Needs a person: set `GALLA_INTEGRATION_KEY` in the AWS environment (generate with `openssl rand -base64 32`, never share it); apply to Zomato/Swiggy or a middleware partner and share the documentation (the Zomato developer pages could not be read from here); choose the pilot restaurant; test sound on the real kitchen tablet.
+Until slice 7 passes the platform's own certification, Galla must not be described to restaurants as "integrated with Zomato/Swiggy". Manual entry of partner orders remains the fallback.
+
 ## Screen redesign
 POS order screen restyled to the supplied design (soft green, rounded cards, category rail, order panel). Other screens keep the current look until asked.

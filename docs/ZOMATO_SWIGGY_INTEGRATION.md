@@ -51,6 +51,8 @@ Everything is behind an off-by-default per-outlet switch, new routes only, no ch
 | 7 | **Real adapter** (Zomato and/or Swiggy, or the middleware's API) | **Yes: documentation and credentials** |
 | 8 | Supervised pilot on one outlet, then rollout | Yes |
 
+**Status (7 Dec 2026): slices 1 to 6 are built, tested and merged**, screens included (slice 5 was brought forward and the reconciliation screens followed slice 6). Slices 7 and 8 wait for the owner. Browser E2E 51 to 55 against the fake are not yet written. Details and the owner's to-do list are in `PENDING.md`.
+
 Acceptance follows plan Phase 6: the IG, DB, API and webhook tests, and E2E 51 to 55 against the fake, before any real adapter is switched on.
 
 ## 5. Honest limits

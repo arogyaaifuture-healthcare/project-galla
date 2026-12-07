@@ -1,6 +1,5 @@
 package app.galla.pricing;
 import app.galla.pricing.PriceResolver.Rule;
-import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;

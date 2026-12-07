@@ -27,9 +27,10 @@ import Shell, { useReadyCount, useWaitingOnlineCount, type NavItem } from './com
 import ActionSoundControl from './components/ActionSoundControl'
 import DayClosedBanner from './components/DayClosedBanner'
 import OnlineOrdersPage from './pages/online/OnlineOrdersPage'
+import PriceRulesPage from './pages/pricing/PriceRulesPage'
 import Landing from './pages/landing/Landing'
 import './pages/workspace.css'
-type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'kitchen' | 'online' | 'help' | 'password'
+type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'kitchen' | 'online' | 'pricing' | 'help' | 'password'
 
 function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
   if (!sub) return null
@@ -65,6 +66,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
     ...(sells ? [{ id: 'pos', label: 'Dashboard', icon: '🏠' }] : []),
     ...(sees ? [{ id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }] : []),
     { id: 'menu', label: 'Menu', icon: '🍴' },
+    ...(boss ? [{ id: 'pricing', label: 'Price rules', icon: '🏷️' }] : []),
     ...(takesOnline ? [{ id: 'online', label: 'Online orders', icon: '🛵', badge: waitingOnline }] : []),
     ...(boss ? [{ id: 'orders', label: 'Orders', icon: '🧾' }, { id: 'reports', label: 'Reports', icon: '📊' }, { id: 'dayclose', label: 'Day Close', icon: '📅' }] : []),
     { id: 'settings', label: 'Settings', icon: '⚙️' },
@@ -73,7 +75,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
     ...(sells ? [{ id: 'pos', label: 'Tables', icon: '🪑' }] : []),
     ...(sees ? [{ id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }] : []),
     { id: 'menu', label: 'Menu', icon: '🍴' },
-    ...(boss ? [{ id: 'tools', label: 'Menu tools', icon: '🛠️' }, { id: 'setup', label: 'Setup', icon: '🎛️' }, { id: 'staff', label: 'Staff', icon: '👥' }] : []),
+    ...(boss ? [{ id: 'pricing', label: 'Price rules', icon: '🏷️' }, { id: 'tools', label: 'Menu tools', icon: '🛠️' }, { id: 'setup', label: 'Setup', icon: '🎛️' }, { id: 'staff', label: 'Staff', icon: '👥' }] : []),
     { id: 'settings', label: 'Settings', icon: '⚙️' },
     ...(boss ? [{ id: 'subscription', label: 'Subscription', icon: '👑' }] : [])]
   const secondaryNav: NavItem[] = [
@@ -97,6 +99,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
         {page === 'pos' && sells && <PosPage role={session.user.role} restaurant="" />}
         {page === 'kitchen' && sees && <KitchenPage canAct={['OWNER', 'MANAGER', 'KITCHEN'].includes(session.user.role)} />}
         {page === 'online' && takesOnline && <OnlineOrdersPage canManage={boss} canAct={takesOnline} />}
+        {page === 'pricing' && boss && <PriceRulesPage />}
         {page === 'menu' && <MenuPage session={session} />}
         {page === 'tools' && boss && <MenuTools />}
         {page === 'setup' && boss && <SetupPage isOwner={session.user.role === 'OWNER'} />}

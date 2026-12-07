@@ -519,3 +519,7 @@
     min-height: 40px;
   }
 }
+
+/* A price rule (happy hour, lunch price) that is running now */
+.p2-rule-tag { display: inline-block; font-style: normal; font-size: .72rem; font-weight: 700; color: #9a4a00; background: #ffe9cf; border-radius: 999px; padding: 1px 8px; margin-top: 2px; }
+.p2-rule-note { color: #9a4a00; font-weight: 600; }

@@ -38,7 +38,16 @@ const platformCodeLogin = async (page) => {
   await page.getByLabel('6-digit code from your email').fill(code); await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 }
 const expectText = async (page, text, t = 15000) => page.waitForFunction((needle) => document.body.innerText.includes(needle), text, { timeout: t })
-const shellNavButton = (page, nav, name) => page.getByRole('navigation', { name: nav }).getByRole('button', { name, exact: true })
+// The side list ('Main') has every page as a button. In the top bar ('Primary') Tables and Online orders are buttons and every other page sits in the
+// Orders, Menu or Settings menu, so those are reached by opening the menu first.
+const MENU_OF = { Kitchen: 'Orders', 'Order history': 'Orders', Reports: 'Orders', 'Day close': 'Orders', 'Price rules': 'Menu', 'Menu tools': 'Menu', Setup: 'Settings', Staff: 'Settings', Settings: 'Settings', Subscription: 'Settings', Activity: 'Settings', Help: 'Settings' }
+const shellNavButton = (page, nav, name) => {
+  if (nav === 'Main' || !MENU_OF[name]) return page.getByRole('navigation', { name: nav === 'Workspace' ? 'Primary' : nav }).getByRole('button', { name, exact: true })
+  const menu = MENU_OF[name]
+  const opener = page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: new RegExp('^' + menu) })
+  const item = page.getByRole('menu', { name: menu }).getByRole('menuitem', { name, exact: true })
+  return { click: async () => { await opener.click(); await item.click() }, waitFor: (o) => opener.waitFor(o) }
+}
 const restaurantSignOut = async (page) => {
   await page.getByRole('button', { name: 'Profile and account information' }).click()
   await page.getByRole('button', { name: 'Sign out' }).click()

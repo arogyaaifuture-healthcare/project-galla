@@ -596,3 +596,28 @@
   .menu-tools-group { transition: none; }
   .menu-tools-group:hover { transform: none; }
 }
+
+/* Top bar groups: one button that opens a small menu of pages */
+.sh-group { position: relative; display: inline-flex; }
+.sh-pills .sh-group-btn { gap: 8px; }
+.sh-pills .sh-group-btn > svg:last-child { margin-left: -2px; opacity: .7; }
+.sh-pills .sh-group-btn[aria-expanded="true"] > svg:last-child { transform: rotate(180deg); }
+.sh-menu { position: fixed; z-index: 60; display: grid; gap: 2px; min-width: 212px; max-width: calc(100vw - 16px); padding: 8px; border: 1px solid #f1dfd0; border-radius: 18px; background: #fff; box-shadow: 0 18px 40px #3a1d0a33, 0 2px 0 #ecd6c4; }
+.sh-pills .sh-menu button { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 12px; background: transparent; box-shadow: none; font-weight: 600; text-align: left; }
+.sh-pills .sh-menu button:hover { background: #fff3e6; }
+.sh-pills .sh-menu button.on { background: linear-gradient(135deg, var(--o1), var(--o2)); color: #fff; box-shadow: 0 4px 12px #e8590c66; }
+.sh-pills .sh-menu button.on > span { color: #fff; }
+
+/* The menu belongs to the top bar, which must paint above the page content that follows it */
+.sh-primary { z-index: 5; }
+
+/* Sidebar: the logo stays put and the list keeps its natural height. The chef only gets the room that is left; with no room he disappears, and if the list still does not fit it scrolls inside the sidebar */
+@media (min-width: 901px) {
+  .sh-nav { flex: 0 1 auto; min-height: 96px; overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; scrollbar-width: thin; scrollbar-color: #ffffff40 transparent; }
+  .sh-nav::-webkit-scrollbar { width: 6px; }
+  .sh-nav::-webkit-scrollbar-thumb { background: #ffffff40; border-radius: 6px; }
+  .sh-nav::-webkit-scrollbar-track { background: transparent; }
+  .sh-side .sh-chef { flex: 1 1 0; min-height: 0; margin-top: 8px; padding: 10px 0 0; overflow: hidden; container-type: size; display: flex; align-items: flex-end; justify-content: center; }
+  .sh-side .sh-chef img { width: auto; height: auto; max-width: 100%; max-height: 100%; margin: 0 auto; object-fit: contain; object-position: center bottom; }
+}
+@container (max-height: 120px) { .sh-chef img { display: none; } }

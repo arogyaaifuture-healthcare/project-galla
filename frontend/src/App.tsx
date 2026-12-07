@@ -71,22 +71,23 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
     ...(boss ? [{ id: 'orders', label: 'Orders', icon: '🧾' }, { id: 'reports', label: 'Reports', icon: '📊' }, { id: 'dayclose', label: 'Day Close', icon: '📅' }] : []),
     { id: 'settings', label: 'Settings', icon: '⚙️' },
     { id: 'help', label: 'Help', icon: '❓' }]
+  // The top bar: the busiest pages stay one click away, the rest sit in three menus. A menu with a single page for this role is shown as that page.
+  const group = (id: string, label: string, glyph: string, kids: (NavItem | false)[]): NavItem[] => {
+    const items = kids.filter((k): k is NavItem => k !== false)
+    return items.length === 0 ? [] : items.length === 1 ? items : [{ id, label, icon: '', glyph, children: items }]
+  }
   const topNav: NavItem[] = [
     ...(sells ? [{ id: 'pos', label: 'Tables', icon: '🪑' }] : []),
-    ...(sees ? [{ id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }] : []),
-    { id: 'menu', label: 'Menu', icon: '🍴' },
-    ...(boss ? [{ id: 'pricing', label: 'Price rules', icon: '🏷️' }, { id: 'tools', label: 'Menu tools', icon: '🛠️' }, { id: 'setup', label: 'Setup', icon: '🎛️' }, { id: 'staff', label: 'Staff', icon: '👥' }] : []),
-    { id: 'settings', label: 'Settings', icon: '⚙️' },
-    ...(boss ? [{ id: 'subscription', label: 'Subscription', icon: '👑' }] : [])]
-  const secondaryNav: NavItem[] = [
     ...(takesOnline ? [{ id: 'online', label: 'Online orders', icon: '🛵', badge: waitingOnline }] : []),
-    ...(boss ? [{ id: 'orders', label: 'Order history', icon: '🧾' }, { id: 'reports', label: 'Reports', icon: '📊' }, { id: 'dayclose', label: 'Day close', icon: '📅' }] : []),
-    { id: 'help', label: 'Help', icon: '❓' },
-    ...(boss ? [{ id: 'activity', label: 'Activity', icon: '📜' }] : [])]
+    ...group('g-orders', 'Orders', 'orders', [sees && { id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }, boss && { id: 'orders', label: 'Order history', icon: '🧾' },
+      boss && { id: 'reports', label: 'Reports', icon: '📊' }, boss && { id: 'dayclose', label: 'Day close', icon: '📅' }]),
+    ...group('g-menu', 'Menu', 'menu', [{ id: 'menu', label: 'Menu', icon: '🍴' }, boss && { id: 'pricing', label: 'Price rules', icon: '🏷️' }, boss && { id: 'tools', label: 'Menu tools', icon: '🛠️' }]),
+    ...group('g-settings', 'Settings', 'settings', [boss && { id: 'setup', label: 'Setup', icon: '🎛️' }, boss && { id: 'staff', label: 'Staff', icon: '👥' }, { id: 'settings', label: 'Settings', icon: '⚙️' },
+      boss && { id: 'subscription', label: 'Subscription', icon: '👑' }, boss && { id: 'activity', label: 'Activity', icon: '📜' }, { id: 'help', label: 'Help', icon: '❓' }])]
   useEffect(() => { if (boss) api<Sub>('/subscription').then(setSub).catch(() => setSub(null)) }, [boss, page])
 
   return (
-    <Shell main={mainNav} topNav={topNav} secondaryNav={secondaryNav} page={page} onPage={(id) => setPage(id as Page)} userName={session.user.name} role={session.user.role} restaurant={restaurant}
+    <Shell main={mainNav} topNav={topNav} page={page} onPage={(id) => setPage(id as Page)} userName={session.user.name} role={session.user.role} restaurant={restaurant}
       trial={boss && sub?.status === 'TRIALING' ? { days: sub.daysLeft, onPlan: () => setPage('subscription') } : null} ready={ready} onLogout={onLogout}
       soundControl={sells ? <ActionSoundControl monitorOrders={!locked} /> : null}>
       {page === 'password' ? <AccountPassword onDone={onSession} /> : locked ? (

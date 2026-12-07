@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { api } from '../lib/api'
 import './shell.css'
 
-export type NavItem = { id: string; label: string; icon: string; badge?: number }
+/** A page link, or (with children) a group that opens a small menu of page links. A group's glyph is named by `glyph`, since its id is not a page. */
+export type NavItem = { id: string; label: string; icon: string; badge?: number; glyph?: string; children?: NavItem[] }
 type Props = {
-  main: NavItem[]; topNav: NavItem[]; secondaryNav: NavItem[]; page: string; onPage: (id: string) => void
+  main: NavItem[]; topNav: NavItem[]; page: string; onPage: (id: string) => void
   userName: string; role: string; restaurant: string; trial?: { days: number; onPlan: () => void } | null
   ready: number; onLogout: () => void; children: ReactNode; soundControl?: ReactNode
 }
@@ -83,7 +84,7 @@ function ChevronDownIcon() {
 }
 
 /** Whole-app frame: dark sidebar for daily work, top bar, pill row for the owner's tools, status strip. */
-export default function Shell({ main, topNav, secondaryNav, page, onPage, userName, role, restaurant, trial, ready, onLogout, children, soundControl }: Props) {
+export default function Shell({ main, topNav, page, onPage, userName, role, restaurant, trial, ready, onLogout, children, soundControl }: Props) {
   const [now, setNow] = useState(() => new Date())
   const [online, setOnline] = useState(() => navigator.onLine)
   const [bell, setBell] = useState(false)
@@ -143,11 +144,56 @@ export default function Shell({ main, topNav, secondaryNav, page, onPage, userNa
             </div>}
           </div>
         </header>
-        {topNav.length > 0 && <nav aria-label="Primary" className="sh-pills sh-primary">{topNav.map((n) => <button key={n.id} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} onClick={() => onPage(n.id)}><span aria-hidden="true"><NavGlyph id={n.id} area="primary" /></span>{n.label}</button>)}</nav>}
-        {secondaryNav.length > 0 && <nav aria-label="Workspace" className="sh-pills sh-secondary">{secondaryNav.map((n) => <button key={n.id} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} onClick={() => onPage(n.id)}><span aria-hidden="true"><NavGlyph id={n.id} area="secondary" /></span>{n.label}</button>)}</nav>}
+        {topNav.length > 0 && <nav aria-label="Primary" className="sh-pills sh-primary">{topNav.map((n) => n.children ? <NavGroup key={n.id} item={n} page={page} onPage={onPage} /> : <button key={n.id} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} onClick={() => onPage(n.id)}><span aria-hidden="true"><NavGlyph id={n.glyph ?? n.id} area="primary" /></span>{n.label}{!!n.badge && <span className="sh-badge">{n.badge}</span>}</button>)}</nav>}
         <div className="sh-content">{children}</div>
         <footer className="sh-foot"><span className={online ? 'on' : 'off'}><i aria-hidden="true" />{online ? 'Online' : 'Offline'}</span><span><ClockIcon />{fmtTime(now)}</span><span>{svg(<><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4m10-4v4M3 10h18" /></>, 16)}{fmtDate(now)}</span><em>Taste the Happiness… ♡</em></footer>
       </div>
+    </div>)
+}
+
+/**
+ * A top-bar button that opens a small menu of pages. It is "on" when the current page is inside it and carries the total of its pages' badges, so a waiting
+ * count is not hidden. The menu is placed with fixed coordinates so the scrolling top bar on a phone cannot clip it.
+ */
+function NavGroup({ item, page, onPage }: { item: NavItem; page: string; onPage: (id: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const [pos, setPos] = useState({ top: 0, left: 0 })
+  const wrap = useRef<HTMLDivElement>(null)
+  const kids = item.children ?? []
+  const inside = kids.some((k) => k.id === page)
+  const badge = kids.reduce((n, k) => n + (k.badge ?? 0), 0)
+  const place = () => {
+    const r = wrap.current?.getBoundingClientRect(); if (!r) return
+    setPos({ top: r.bottom + 6, left: Math.max(8, Math.min(r.left, window.innerWidth - 232)) })
+  }
+  const show = () => { place(); setOpen(true) }
+  useEffect(() => {
+    if (!open) return
+    const outside = (e: PointerEvent) => { if (e.target instanceof Node && !wrap.current?.contains(e.target)) setOpen(false) }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); wrap.current?.querySelector<HTMLButtonElement>('.sh-group-btn')?.focus() } }
+    // The menu is fixed, so when the bar scrolls sideways (on a phone) it follows its button instead of being left behind.
+    const close = () => setOpen(false)
+    document.addEventListener('pointerdown', outside); document.addEventListener('keydown', key)
+    window.addEventListener('resize', close); window.addEventListener('scroll', place, true)
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', key); window.removeEventListener('resize', close); window.removeEventListener('scroll', place, true) }
+  }, [open])
+  useEffect(() => { if (open) wrap.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus({ preventScroll: true }) }, [open])
+  const move = (e: ReactKeyboardEvent) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+    e.preventDefault()
+    const items = [...(wrap.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])]; const at = items.indexOf(document.activeElement as HTMLButtonElement)
+    items[(at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus({ preventScroll: true })
+  }
+  return (
+    <div className="sh-group" ref={wrap}>
+      <button className={'sh-group-btn' + (inside ? ' on' : '')} aria-haspopup="menu" aria-expanded={open} onClick={() => (open ? setOpen(false) : show())}
+        onKeyDown={(e) => { if (e.key === 'ArrowDown' && !open) { e.preventDefault(); show() } }}>
+        <span aria-hidden="true"><NavGlyph id={item.glyph ?? item.id} area="primary" /></span>{item.label}{badge > 0 && <span className="sh-badge">{badge}</span>}<ChevronDownIcon />
+      </button>
+      {open && <div className="sh-menu" role="menu" aria-label={item.label} style={{ top: pos.top, left: pos.left }} onKeyDown={move}>
+        {kids.map((k) => <button key={k.id} role="menuitem" className={page === k.id ? 'on' : ''} aria-current={page === k.id ? 'page' : undefined} onClick={() => { setOpen(false); onPage(k.id) }}>
+          <span aria-hidden="true"><NavGlyph id={k.glyph ?? k.id} area="primary" /></span>{k.label}{!!k.badge && <span className="sh-badge">{k.badge}</span>}</button>)}
+      </div>}
     </div>)
 }
 

@@ -49,9 +49,9 @@ class JdbcOrderRepository implements OrderRepository {
         .param("t", t).param("o", o).param("n", no).param("d", d).param("ty", type).param("tb", table).param("g", guests).param("no", notes).param("by", by).query(UUID.class).single();
   }
   @Override public Optional<OrderRow> lockOrder(UUID t, UUID id) {
-    return db.sql("SELECT id,outlet_id,order_no,business_date,order_type,table_id,status,version FROM orders WHERE id=:id AND tenant_id=:t FOR UPDATE").param("id", id).param("t", t)
+    return db.sql("SELECT id,outlet_id,order_no,business_date,order_type,table_id,status,version,order_source FROM orders WHERE id=:id AND tenant_id=:t FOR UPDATE").param("id", id).param("t", t)
         .query((r, i) -> new OrderRow(r.getObject("id", UUID.class), r.getObject("outlet_id", UUID.class), r.getInt("order_no"), r.getObject("business_date", LocalDate.class),
-            r.getString("order_type"), r.getObject("table_id", UUID.class), r.getString("status"), r.getLong("version"))).optional();
+            r.getString("order_type"), r.getObject("table_id", UUID.class), r.getString("status"), r.getLong("version"), r.getString("order_source"))).optional();
   }
   private static final String SUMMARY = """
       SELECT o.id, o.outlet_id, o.order_no, o.business_date, o.order_type, o.table_id, d.name AS table_name, o.status, o.guest_count, o.created_at,
@@ -79,13 +79,14 @@ class JdbcOrderRepository implements OrderRepository {
         .param("o", order).param("t", t).query((r, i) -> {
           mods.computeIfAbsent(r.getObject("order_item_id", UUID.class), k -> new ArrayList<>()).add(new ModifierView(r.getString("name_snapshot"), Money.round(r.getBigDecimal("price")).toPlainString())); return 0; }).list();
     return db.sql("""
-        SELECT i.id, i.menu_item_id, i.variant_id, i.name_snapshot, i.quantity, i.unit_price, i.notes, i.status, i.kot_id, k.kot_no, i.station_id, i.kitchen_status
+        SELECT i.id, i.menu_item_id, i.variant_id, i.name_snapshot, i.quantity, i.unit_price, i.notes, i.status, i.kot_id, k.kot_no, i.station_id, i.kitchen_status, i.price_rule_name, i.list_unit_price
         FROM order_items i LEFT JOIN kots k ON k.id=i.kot_id WHERE i.order_id=:o AND i.tenant_id=:t ORDER BY i.created_at, i.id""").param("o", order).param("t", t)
         .query((r, i) -> {
           var id = r.getObject("id", UUID.class); var q = r.getBigDecimal("quantity"); var p = r.getBigDecimal("unit_price");
           return new ItemView(id, r.getObject("menu_item_id", UUID.class), r.getObject("variant_id", UUID.class), r.getString("name_snapshot"), plain(q), Money.round(p).toPlainString(),
               Money.round(p.multiply(q)).toPlainString(), r.getString("notes"), r.getString("status"), r.getObject("kot_id", UUID.class), (Integer) r.getObject("kot_no"),
-              r.getObject("station_id", UUID.class), mods.getOrDefault(id, List.of()), r.getString("kitchen_status"));
+              r.getObject("station_id", UUID.class), mods.getOrDefault(id, List.of()), r.getString("kitchen_status"), r.getString("price_rule_name"),
+              r.getBigDecimal("list_unit_price") == null ? null : Money.round(r.getBigDecimal("list_unit_price")).toPlainString());
         }).list();
   }
   @Override public List<KotView> kots(UUID t, UUID order) {
@@ -100,8 +101,8 @@ class JdbcOrderRepository implements OrderRepository {
   }
 
   @Override public Optional<MenuRow> menuItem(UUID t, UUID outlet, UUID id) {
-    return db.sql("SELECT id,name,base_price,tax_profile_id,station_id,available,active FROM menu_items WHERE id=:id AND tenant_id=:t AND outlet_id=:o").param("id", id).param("t", t).param("o", outlet)
-        .query((r, i) -> new MenuRow(r.getObject("id", UUID.class), r.getString("name"), r.getBigDecimal("base_price"), r.getObject("tax_profile_id", UUID.class), r.getObject("station_id", UUID.class),
+    return db.sql("SELECT id,category_id,name,base_price,tax_profile_id,station_id,available,active FROM menu_items WHERE id=:id AND tenant_id=:t AND outlet_id=:o").param("id", id).param("t", t).param("o", outlet)
+        .query((r, i) -> new MenuRow(r.getObject("id", UUID.class), r.getObject("category_id", UUID.class), r.getString("name"), r.getBigDecimal("base_price"), r.getObject("tax_profile_id", UUID.class), r.getObject("station_id", UUID.class),
             r.getBoolean("available"), r.getBoolean("active"))).optional();
   }
   @Override public List<VariantRow> variants(UUID t, UUID item) {
@@ -117,10 +118,10 @@ class JdbcOrderRepository implements OrderRepository {
   }
   @Override public UUID insertItem(UUID t, UUID order, NewItem n, List<ModifierRow> chosen) {
     var id = db.sql("""
-        INSERT INTO order_items(id,tenant_id,order_id,menu_item_id,variant_id,name_snapshot,unit_price,quantity,tax_profile_id,station_id,notes,price_source,list_unit_price)
-        VALUES (gen_random_uuid(),:t,:o,:mi,:v,:n,:p,:q,:tp,:st,:no,'LIST',:p) RETURNING id""")
+        INSERT INTO order_items(id,tenant_id,order_id,menu_item_id,variant_id,name_snapshot,unit_price,quantity,tax_profile_id,station_id,notes,price_source,list_unit_price,price_rule_id,price_rule_name)
+        VALUES (gen_random_uuid(),:t,:o,:mi,:v,:n,:p,:q,:tp,:st,:no,:ps,:lp,:ri,:rn) RETURNING id""")
         .param("t", t).param("o", order).param("mi", n.menuItemId()).param("v", n.variantId()).param("n", n.name()).param("p", n.unitPrice()).param("q", n.quantity())
-        .param("tp", n.taxProfileId()).param("st", n.stationId()).param("no", n.notes()).query(UUID.class).single();
+        .param("tp", n.taxProfileId()).param("st", n.stationId()).param("no", n.notes()).param("ps", n.priceSource()).param("lp", n.listUnitPrice()).param("ri", n.priceRuleId()).param("rn", n.priceRuleName()).query(UUID.class).single();
     for (var m : chosen) db.sql("INSERT INTO order_item_modifiers(order_item_id,modifier_id,name_snapshot,price) VALUES (:i,:m,:n,:p)").param("i", id).param("m", m.id()).param("n", m.name()).param("p", m.price()).update();
     return id;
   }

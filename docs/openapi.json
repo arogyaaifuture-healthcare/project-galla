@@ -9257,7 +9257,6 @@
           "name" : "orderType",
           "required" : true,
           "schema" : {
-            "pattern" : "DINE_IN|TAKEAWAY|DELIVERY",
             "type" : "string"
           }
         }, {

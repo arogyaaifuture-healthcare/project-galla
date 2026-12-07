@@ -23,8 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 /** Order lifecycle (plan 5.1), KOT creation (5.2), table status (5.10) and transfer/merge (5.11). */
 @Service
 class DefaultOrderService implements OrderService {
-  private final OrderRepository repo; private final OverrideService override; private final AuditLog audit; private final Clock clock; private final app.galla.reporting.DayCloseGuard dayClose; private final org.springframework.context.ApplicationEventPublisher events;
-  DefaultOrderService(OrderRepository repo, OverrideService override, AuditLog audit, Clock clock, app.galla.reporting.DayCloseGuard dayClose, org.springframework.context.ApplicationEventPublisher events) { this.events = events; this.repo = repo; this.override = override; this.audit = audit; this.clock = clock; this.dayClose = dayClose; }
+  private final OrderRepository repo; private final OverrideService override; private final AuditLog audit; private final Clock clock; private final app.galla.reporting.DayCloseGuard dayClose; private final org.springframework.context.ApplicationEventPublisher events; private final app.galla.pricing.PriceRuleService priceRules;
+  DefaultOrderService(app.galla.pricing.PriceRuleService priceRules, OrderRepository repo, OverrideService override, AuditLog audit, Clock clock, app.galla.reporting.DayCloseGuard dayClose, org.springframework.context.ApplicationEventPublisher events) { this.priceRules = priceRules; this.events = events; this.repo = repo; this.override = override; this.audit = audit; this.clock = clock; this.dayClose = dayClose; }
 
   private void log(UUID t, UUID u, String action, UUID id, Map<String, Object> data) { audit.record(AuditEvent.tenantUser(t, u, action, "order", id, data)); }
   private static ApiException unprocessable(String code, String msg) { return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, code, msg); }
@@ -101,14 +101,23 @@ class DefaultOrderService implements OrderService {
       if (g[2] < g[0]) throw unprocessable("MODIFIER_MIN", "Select at least " + g[0] + " option(s) in each required group");
       if (g[2] > g[1]) throw unprocessable("MODIFIER_MAX", "Select at most " + g[1] + " option(s) in a group");
     }
-    var unit = variant != null ? variant.price() : item.basePrice();
-    for (var m : chosen) unit = unit.add(m.price());
+    var list = variant != null ? variant.price() : item.basePrice();
+    var unit = list; var source = "LIST"; UUID ruleId = null; String ruleName = null;
+    // Partner orders keep the platform's own prices; everything else gets the rule that is running right now (plan 25.5).
+    if (!"PARTNER".equals(o.orderSource())) {
+      var clk = repo.outletClock(t, o.outletId()).orElseThrow(() -> ApiException.notFound("Outlet"));
+      var hit = app.galla.pricing.PriceResolver.resolve(priceRules.activeRules(t, o.outletId()), java.time.ZoneId.of(clk.timezone()), clock.instant(), o.orderType(), item.id(), variant == null ? null : variant.id(), item.categoryId(), list);
+      if (hit.isPresent()) { unit = hit.get().price(); source = "PRICE_RULE"; ruleId = hit.get().rule().id(); ruleName = hit.get().rule().name(); }
+    }
+    var listUnit = list;
+    for (var m : chosen) { unit = unit.add(m.price()); listUnit = listUnit.add(m.price()); }
     var name = variant != null ? item.name() + " (" + variant.name() + ")" : item.name();
     var qty = quantity(in.quantity());
     var id = repo.insertItem(t, order, new NewItem(item.id(), variant == null ? null : variant.id(), name, Money.round(unit), qty, item.taxProfileId(), item.stationId(),
-        in.notes() == null || in.notes().isBlank() ? null : in.notes().trim()), chosen);
+        in.notes() == null || in.notes().isBlank() ? null : in.notes().trim(), source, Money.round(listUnit), ruleId, ruleName), chosen);
     if ("BILLED".equals(o.status())) repo.setStatus(t, order, "OPEN", null);   // new unbilled item: the order is running again (plan 5.1)
-    log(t, user, "ORDER_ITEM_ADDED", order, Map.of("item", name, "quantity", qty.toPlainString(), "itemLineId", id.toString()));
+    log(t, user, "ORDER_ITEM_ADDED", order, ruleName == null ? Map.of("item", name, "quantity", qty.toPlainString(), "itemLineId", id.toString())
+        : Map.of("item", name, "quantity", qty.toPlainString(), "itemLineId", id.toString(), "priceRule", ruleName));
     return detail(t, order);
   }
 

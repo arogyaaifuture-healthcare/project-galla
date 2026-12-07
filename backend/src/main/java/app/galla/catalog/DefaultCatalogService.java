@@ -26,8 +26,8 @@ class DefaultCatalogService implements CatalogService {
   private static final Pattern PRICE = Pattern.compile("^\\d{1,8}(\\.\\d{1,2})?$");
   private static final Pattern CODE = Pattern.compile("^[A-Za-z0-9-]{1,12}$");
   private static final Set<String> FOOD = Set.of("VEG", "NON_VEG", "EGG", "NA");
-  private final CatalogRepository repo; private final AuditLog audit; private final ObjectMapper om;
-  DefaultCatalogService(CatalogRepository repo, AuditLog audit, ObjectMapper om) { this.repo = repo; this.audit = audit; this.om = om; }
+  private final CatalogRepository repo; private final AuditLog audit; private final ObjectMapper om; private final app.galla.pricing.PriceRuleService priceRules;
+  DefaultCatalogService(CatalogRepository repo, AuditLog audit, ObjectMapper om, app.galla.pricing.PriceRuleService priceRules) { this.repo = repo; this.audit = audit; this.om = om; this.priceRules = priceRules; }
 
   private void log(UUID t, UUID u, String action, String type, UUID id, Map<String, Object> d) { audit.record(AuditEvent.tenantUser(t, u, action, type, id, d)); }
   private UUID itemOutlet(UUID t, UUID item) { return repo.itemOutlet(t, item).orElseThrow(() -> ApiException.notFound("Menu item")); }
@@ -97,10 +97,10 @@ class DefaultCatalogService implements CatalogService {
   /** One snapshot for the order screen. The ETag is a hash of the content, so any change to any item changes it and an unchanged catalog costs a 304. */
   @Override public PosCatalog pos(UUID t, UUID outlet) {
     requireOutlet(t, outlet);
-    var cats = repo.posCategories(t, outlet); var items = repo.posItems(t, outlet); var groups = repo.groups(t, outlet).stream().filter(GroupView::active).toList();
+    var cats = repo.posCategories(t, outlet); var items = repo.posItems(t, outlet); var groups = repo.groups(t, outlet).stream().filter(GroupView::active).toList(); var rules = priceRules.posRules(t, outlet);
     try {
-      var digest = MessageDigest.getInstance("SHA-256").digest(om.writeValueAsBytes(List.of(cats, items, groups)));
-      return new PosCatalog("\"" + HexFormat.of().formatHex(digest, 0, 16) + "\"", cats, items, groups);
+      var digest = MessageDigest.getInstance("SHA-256").digest(om.writeValueAsBytes(List.of(cats, items, groups, rules)));
+      return new PosCatalog("\"" + HexFormat.of().formatHex(digest, 0, 16) + "\"", cats, items, groups, rules);
     } catch (Exception e) { throw new IllegalStateException(e); }
   }
 

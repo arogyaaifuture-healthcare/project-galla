@@ -3312,11 +3312,13 @@ export interface components {
             /** Format: int32 */
             kotNo?: number;
             lineTotal?: string;
+            listUnitPrice?: string;
             /** Format: uuid */
             menuItemId?: string;
             modifiers?: components["schemas"]["ModifierView"][];
             name?: string;
             notes?: string;
+            priceRuleName?: string;
             quantity?: string;
             /** Format: uuid */
             stationId?: string;
@@ -3762,6 +3764,7 @@ export interface components {
             etag?: string;
             groups?: components["schemas"]["GroupView"][];
             items?: components["schemas"]["PosItem"][];
+            priceRules?: components["schemas"]["PosPriceRule"][];
         };
         PosCategory: {
             /** Format: uuid */
@@ -3786,6 +3789,23 @@ export interface components {
             /** Format: uuid */
             taxProfileId?: string;
             variants?: components["schemas"]["VariantView"][];
+        };
+        PosPriceRule: {
+            action?: string;
+            activeNow?: boolean;
+            /** Format: uuid */
+            categoryId?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            menuItemId?: string;
+            name?: string;
+            orderTypes?: string[];
+            percentOff?: string;
+            price?: string;
+            scopeType?: string;
+            /** Format: uuid */
+            variantId?: string;
         };
         PrintIn: {
             duplicate?: boolean;

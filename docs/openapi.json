@@ -1735,6 +1735,9 @@
           "lineTotal" : {
             "type" : "string"
           },
+          "listUnitPrice" : {
+            "type" : "string"
+          },
           "menuItemId" : {
             "format" : "uuid",
             "type" : "string"
@@ -1749,6 +1752,9 @@
             "type" : "string"
           },
           "notes" : {
+            "type" : "string"
+          },
+          "priceRuleName" : {
             "type" : "string"
           },
           "quantity" : {
@@ -3009,6 +3015,12 @@
               "$ref" : "#/components/schemas/PosItem"
             },
             "type" : "array"
+          },
+          "priceRules" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PosPriceRule"
+            },
+            "type" : "array"
           }
         },
         "type" : "object"
@@ -3074,6 +3086,51 @@
               "$ref" : "#/components/schemas/VariantView"
             },
             "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "PosPriceRule" : {
+        "properties" : {
+          "action" : {
+            "type" : "string"
+          },
+          "activeNow" : {
+            "type" : "boolean"
+          },
+          "categoryId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "menuItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "orderTypes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "percentOff" : {
+            "type" : "string"
+          },
+          "price" : {
+            "type" : "string"
+          },
+          "scopeType" : {
+            "type" : "string"
+          },
+          "variantId" : {
+            "format" : "uuid",
+            "type" : "string"
           }
         },
         "type" : "object"

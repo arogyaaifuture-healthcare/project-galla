@@ -2,7 +2,7 @@
 export type Rule = {
   id: string; name: string; scopeType: string; menuItemId?: string | null; variantId?: string | null; categoryId?: string | null; targetName?: string | null
   weekdays: number[]; startTime: string; endTime: string; validFrom?: string | null; validTo?: string | null; orderTypes: string[]
-  action: string; price?: string | null; percentOff?: string | null; priority: number; active: boolean; activeNow: boolean; overlaps?: Overlap[]
+  action: string; price?: string | null; percentOff?: string | null; percentMore?: string | null; tableIds?: string[]; areaIds?: string[]; priority: number; active: boolean; activeNow: boolean; overlaps?: Overlap[]
 }
 
 /** Another rule that can match the same order lines at the same time. winner: THIS (the rule it is listed on), OTHER, or LOWER_PRICE. */
@@ -20,7 +20,8 @@ export type Check = { itemName: string; listPrice: string; price: string; ruleId
 export const DAYS = [{ n: 1, label: 'Mon' }, { n: 2, label: 'Tue' }, { n: 3, label: 'Wed' }, { n: 4, label: 'Thu' }, { n: 5, label: 'Fri' }, { n: 6, label: 'Sat' }, { n: 7, label: 'Sun' }] as const
 export const ORDER_TYPES = [{ code: 'DINE_IN', label: 'Dine-in' }, { code: 'TAKEAWAY', label: 'Takeaway' }, { code: 'DELIVERY', label: 'Delivery' }] as const
 
-/** What the rule does, in words an owner would say: "₹80" or "10% off". */
-export const effect = (r: Pick<Rule, 'action' | 'price' | 'percentOff'>) => (r.action === 'PRICE_OVERRIDE' ? `₹${r.price}` : `${Number(r.percentOff)}% off`)
+/** What the rule does, in words an owner would say: "₹80", "10% off" or "10% extra". */
+export const effect = (r: Pick<Rule, 'action' | 'price' | 'percentOff' | 'percentMore'>) =>
+  r.action === 'PRICE_OVERRIDE' ? `₹${r.price}` : r.action === 'PERCENT_MORE' ? `${Number(r.percentMore)}% extra` : `${Number(r.percentOff)}% off`
 
 export const orderTypeLabel = (c: string) => ORDER_TYPES.find((o) => o.code === c)?.label ?? c

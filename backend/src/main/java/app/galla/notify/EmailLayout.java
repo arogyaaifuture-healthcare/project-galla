@@ -27,13 +27,16 @@ final class EmailLayout {
 
   /** The sign-in code email: the code is the hero of the message. */
   static String code(String title, String greeting, String code, String note) {
+    return code(title, greeting, code, note, "Your sign-in code", "If you did not ask for this code, ignore this email: nobody can sign in without it.");
+  }
+  static String code(String title, String greeting, String code, String note, String label, String footer) {
     String box = "<table role=\"presentation\" align=\"center\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:8px auto 22px\"><tr><td align=\"center\" style=\"background:#f3f0ff;border:1px solid #d9d2ff;border-radius:14px;padding:16px 34px\">"
-        + "<div style=\"font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#6b5bd6;font-weight:700;margin-bottom:6px\">Your sign-in code</div>"
+        + "<div style=\"font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#6b5bd6;font-weight:700;margin-bottom:6px\">" + esc(label) + "</div>"
         + "<div style=\"font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:38px;font-weight:800;letter-spacing:.3em;color:#1f1b3a;padding-left:.3em\">" + esc(code) + "</div></td></tr></table>";
     String p = "<p style=\"margin:0 0 16px;font-size:15px;line-height:1.65;color:#374151\">" + esc(greeting) + "</p>" + box
         + "<p style=\"margin:0 0 16px;font-size:15px;line-height:1.65;color:#374151\">" + esc(note) + "</p>"
-        + "<p style=\"margin:0;font-size:13px;line-height:1.6;color:#6b7280\">If you did not ask for this code, ignore this email: nobody can sign in without it.</p>";
-    return page(title, "Your Galla sign-in code is " + code, p, "");
+        + "<p style=\"margin:0;font-size:13px;line-height:1.6;color:#6b7280\">" + esc(footer) + "</p>";
+    return page(title, title + " is " + code, p, "");
   }
 
   private static String preheader(String s) { String t = s.replaceAll("\\s+", " ").trim(); return t.length() > 110 ? t.substring(0, 110) : t; }

@@ -14,8 +14,8 @@ import java.time.Duration;
 @RestController @RequestMapping("/api/v1")
 public class AuthController {
   private static final String COOKIE = "galla_rt";
-  private final AuthService auth; private final boolean secureCookie; private final int days;
-  public AuthController(AuthService auth, @Value("${galla.cookie.secure:true}") boolean secureCookie, @Value("${galla.auth.refresh-days:30}") int days) { this.auth = auth; this.secureCookie = secureCookie; this.days = days; }
+  private final AuthService auth; private final PasswordResetService reset; private final boolean secureCookie; private final int days;
+  public AuthController(AuthService auth, PasswordResetService reset, @Value("${galla.cookie.secure:true}") boolean secureCookie, @Value("${galla.auth.refresh-days:30}") int days) { this.auth = auth; this.reset = reset; this.secureCookie = secureCookie; this.days = days; }
 
   private static String ua(HttpServletRequest r) { return r.getHeader(HttpHeaders.USER_AGENT); }
   private ResponseCookie cookie(String value, Duration age) {
@@ -53,5 +53,8 @@ public class AuthController {
   @app.galla.subscription.AllowedWhenInactive @PostMapping("/auth/change-password") TokenResponse changePassword(@Valid @RequestBody ChangePasswordRequest r, HttpServletRequest req, HttpServletResponse res) {
     var c = CurrentUser.get(); return send(auth.changePassword(c.userId(), c.tenantId(), r.currentPassword(), r.newPassword(), ua(req)), res);
   }
+  /** Same answer whether or not the address has an account, so nobody can use this to find out who is registered. */
+  @app.galla.subscription.AllowedWhenInactive @PostMapping("/auth/password-reset/request") org.springframework.http.ResponseEntity<Void> requestReset(@Valid @RequestBody PasswordResetRequest r) { reset.request(r.email()); return org.springframework.http.ResponseEntity.accepted().build(); }
+  @app.galla.subscription.AllowedWhenInactive @PostMapping("/auth/password-reset/confirm") void confirmReset(@Valid @RequestBody PasswordResetConfirm r) { reset.confirm(r.email(), r.code(), r.newPassword()); }
   @GetMapping("/me") UserView me() { var c = CurrentUser.get(); return auth.me(c.userId(), c.tenantId()); }
 }

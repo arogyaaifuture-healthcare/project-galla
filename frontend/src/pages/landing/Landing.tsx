@@ -22,12 +22,18 @@ const STEPS = [
 const FEATURES = [
   ['⚡', 'Fast billing', 'Dine-in, takeaway and delivery on one screen, built for a busy counter.', 'live'],
   ['🍽️', 'Tables & KOT', 'Live floor view, kitchen tickets, transfer and merge tables.', 'live'],
+  ['👨‍🍳', 'Kitchen board', 'Tickets by station with item status: preparing, ready, served.', 'live'],
   ['🇮🇳', 'GST done right', 'Tax profiles, CGST/SGST and invoice numbering.', 'live'],
   ['📲', 'UPI QR payments', 'Show a QR, get paid, reconcile without the guesswork.', 'live'],
+  ['🖨️', 'Bills & KOT printing', 'Print bills and kitchen tickets, with an optional print agent for thermal printers.', 'live'],
+  ['🏷️', 'Price rules', 'Happy hour, lunch prices and table-wise prices that switch on by themselves.', 'live'],
+  ['🕒', 'Breakfast, lunch & dinner menus', 'Serve parts of your menu only at the hours you choose.', 'live'],
+  ['📊', 'Reports & day close', 'Daily sales, payments, items and cashier collections, then close the day.', 'live'],
+  ['👥', 'Staff roles & activity log', 'Owner, manager, cashier, captain and more, with a record of who did what.', 'live'],
+  ['🛵', 'Online orders', 'One inbox for delivery orders. A direct Zomato and Swiggy connection is on the way.', 'soon'],
   ['📶', 'Works offline', 'Keep billing when the internet drops. Syncs when it returns.', 'soon'],
-  ['💬', 'WhatsApp bills', 'Send the bill to the guest’s phone instead of printing.', 'soon'],
+  ['💬', 'WhatsApp bills & ordering', 'Send the bill to the guest’s phone, and take orders on WhatsApp.', 'soon'],
   ['📦', 'Inventory', 'Know what is running low before the rush finds out.', 'soon'],
-  ['📊', 'Reports', 'Daily sales, payments, items and cashier collections.', 'live'],
 ] as const
 
 /** A feature card: a soft spotlight follows the pointer and the card leans toward it. Pure decoration; touch and reduced-motion users just see the card. */

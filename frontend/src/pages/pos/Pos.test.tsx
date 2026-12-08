@@ -421,6 +421,23 @@ describe('PosPage', () => {
     expect(screen.queryByRole('button', { name: /Send to kitchen/ })).toBeNull()
   })
 
+  it('dims a category outside its menu time, shows its hours and does not let it be ordered', async () => {
+    const timed = { ...catalog, categories: [{ id: 'c1', name: 'Breads', servedNow: true, servedDuring: null }, { id: 'c2', name: 'Breakfast', servedNow: false, servedDuring: 'Morning 07:00–11:30' }],
+      items: [...catalog.items, { id: 'i2', categoryId: 'c2', name: 'Poha', shortCode: 'PH', basePrice: '30.00', foodType: 'VEG', available: true, variants: [], groupIds: [] }] }
+    const calls = server([...floor, [/^POST \/orders$/, () => json(order(), 201)], [/^GET \/orders\/ord1$/, () => json(order())], [/^GET \/catalog\/pos/, () => json(timed)]])
+    render(<PosPage role="CASHIER" restaurant="Spice Hub" />)
+    await userEvent.click(await screen.findByRole('button', { name: /Table T1, Free/ }))
+    await screen.findByRole('button', { name: /Butter Naan/ })
+    expect(screen.queryByRole('button', { name: /Poha/ })).toBeNull()                        // not in "All items"
+    const rail = screen.getByRole('button', { name: /Breakfast/ })
+    expect(rail).toHaveTextContent('Not served now'); expect(rail).toHaveAttribute('title', 'Served Morning 07:00–11:30')
+    await userEvent.click(rail)
+    const poha = await screen.findByRole('button', { name: /Poha/ })
+    expect(poha).toBeDisabled(); expect(poha).toHaveTextContent('Served Morning 07:00–11:30')
+    await userEvent.click(poha)
+    expect(calls.some((c) => c.path === '/orders/ord1/items')).toBe(false)
+  })
+
   it('does not play the kitchen confirmation when sending fails', async () => {
     const play = vi.spyOn(sound, 'playActionSound').mockImplementation(() => {})
     server([...floor,

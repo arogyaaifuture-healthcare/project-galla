@@ -75,7 +75,7 @@ class JdbcCatalogRepository implements CatalogRepository {
     db.sql("UPDATE menu_items SET updated_at=now(), version=version+1 WHERE id=:i AND tenant_id=:t").param("i", item).param("t", t).update();
   }
 
-  @Override public List<PosCategory> posCategories(UUID t, UUID o) { return db.sql("SELECT id,name FROM menu_categories WHERE tenant_id=:t AND outlet_id=:o AND active ORDER BY sort_order, name").param("t", t).param("o", o).query((r, i) -> new PosCategory(r.getObject("id", UUID.class), r.getString("name"))).list(); }
+  @Override public List<PosCategory> posCategories(UUID t, UUID o) { return db.sql("SELECT id,name FROM menu_categories WHERE tenant_id=:t AND outlet_id=:o AND active ORDER BY sort_order, name").param("t", t).param("o", o).query((r, i) -> new PosCategory(r.getObject("id", UUID.class), r.getString("name"), true, null)).list(); }
   @Override public List<PosItem> posItems(UUID t, UUID o) {
     Map<UUID, List<VariantView>> vars = new HashMap<>(); Map<UUID, List<UUID>> groups = new HashMap<>();
     db.sql("SELECT v.id,v.name,v.price,v.active,v.menu_item_id FROM item_variants v JOIN menu_items i ON i.id=v.menu_item_id WHERE i.tenant_id=:t AND i.outlet_id=:o AND v.active ORDER BY v.sort_order, v.name").param("t", t).param("o", o)

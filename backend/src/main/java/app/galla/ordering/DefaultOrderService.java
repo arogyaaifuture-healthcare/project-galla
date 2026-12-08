@@ -23,8 +23,9 @@ import org.springframework.transaction.annotation.Transactional;
 /** Order lifecycle (plan 5.1), KOT creation (5.2), table status (5.10) and transfer/merge (5.11). */
 @Service
 class DefaultOrderService implements OrderService {
+  private final app.galla.menutimes.MenuTimeService menuTimes;
   private final OrderRepository repo; private final OverrideService override; private final AuditLog audit; private final Clock clock; private final app.galla.reporting.DayCloseGuard dayClose; private final org.springframework.context.ApplicationEventPublisher events; private final app.galla.pricing.PriceRuleService priceRules;
-  DefaultOrderService(app.galla.pricing.PriceRuleService priceRules, OrderRepository repo, OverrideService override, AuditLog audit, Clock clock, app.galla.reporting.DayCloseGuard dayClose, org.springframework.context.ApplicationEventPublisher events) { this.priceRules = priceRules; this.events = events; this.repo = repo; this.override = override; this.audit = audit; this.clock = clock; this.dayClose = dayClose; }
+  DefaultOrderService(app.galla.menutimes.MenuTimeService menuTimes, app.galla.pricing.PriceRuleService priceRules, OrderRepository repo, OverrideService override, AuditLog audit, Clock clock, app.galla.reporting.DayCloseGuard dayClose, org.springframework.context.ApplicationEventPublisher events) { this.menuTimes = menuTimes; this.priceRules = priceRules; this.events = events; this.repo = repo; this.override = override; this.audit = audit; this.clock = clock; this.dayClose = dayClose; }
 
   private void log(UUID t, UUID u, String action, UUID id, Map<String, Object> data) { audit.record(AuditEvent.tenantUser(t, u, action, "order", id, data)); }
   private static ApiException unprocessable(String code, String msg) { return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, code, msg); }
@@ -85,6 +86,8 @@ class DefaultOrderService implements OrderService {
     var o = lock(t, order); requireOpenForEdit(o);
     var item = repo.menuItem(t, o.outletId(), in.menuItemId()).filter(MenuRow::active).orElseThrow(() -> ApiException.notFound("Menu item"));
     if (!item.available()) throw ApiException.conflict("ITEM_UNAVAILABLE", item.name() + " is not available right now");
+    // Menu times (breakfast, lunch, dinner) apply to the restaurant's own orders; partner orders carry what the platform's customer already ordered.
+    if (!"PARTNER".equals(o.orderSource())) { var why = menuTimes.refusal(t, o.outletId(), item.categoryId()); if (why.isPresent()) throw ApiException.conflict("ITEM_NOT_SERVED_NOW", why.get()); }
     var variants = repo.variants(t, item.id());
     VariantRow variant = null;
     if (in.variantId() != null) variant = variants.stream().filter(v -> v.id().equals(in.variantId())).findFirst().orElseThrow(() -> ApiException.notFound("Variant"));

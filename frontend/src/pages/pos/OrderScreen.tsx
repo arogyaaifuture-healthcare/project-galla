@@ -67,14 +67,16 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
   useEffect(() => { api<PosCatalog>('/catalog/pos?outletId=' + outletId).then(setCat).catch((e) => setError(msg(e))) }, [outletId])
 
   const mostOrdered = useMemo(() => { const top = [...(cat?.items ?? [])].sort((a, b) => (b.soldRecently ?? 0) - (a.soldRecently ?? 0))[0]; return top && (top.soldRecently ?? 0) > 0 ? top.id : null }, [cat])
+  /** Categories outside their menu time right now (breakfast in the evening): shown dimmed, with their hours, and not orderable. The server refuses them too. */
+  const later = useMemo(() => new Map((cat?.categories ?? []).filter((c) => c.servedNow === false).map((c) => [c.id, c.servedDuring ?? ''] as const)), [cat])
   const items = useMemo(() => {
     const s = q.trim().toLowerCase()
     const typeOf: Partial<Record<Filter, string>> = { veg: 'VEG', nonveg: 'NON_VEG', egg: 'EGG' }
-    const list = (cat?.items ?? []).filter((i) => (category === 'all' || i.categoryId === category) && (!s || i.name.toLowerCase().includes(s) || (i.shortCode ?? '').toLowerCase() === s) && (!typeOf[filter] || i.foodType === typeOf[filter]))
+    const list = (cat?.items ?? []).filter((i) => (category === 'all' ? !later.has(i.categoryId ?? '') : i.categoryId === category) && (!s || i.name.toLowerCase().includes(s) || (i.shortCode ?? '').toLowerCase() === s) && (!typeOf[filter] || i.foodType === typeOf[filter]))
     if (filter === 'popular') return [...list].sort((a, b) => (b.soldRecently ?? 0) - (a.soldRecently ?? 0))
     if (filter === 'az') return [...list].sort((a, b) => a.name.localeCompare(b.name))
     return list
-  }, [cat, category, q, filter])
+  }, [cat, category, q, filter, later])
   const pageCount = Math.max(1, Math.ceil(items.length / MENU_PAGE_SIZE))
   const currentPage = Math.min(menuPage, pageCount)
   const visibleItems = items.slice((currentPage - 1) * MENU_PAGE_SIZE, currentPage * MENU_PAGE_SIZE)
@@ -86,7 +88,7 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
   const post = (path: string, body: unknown, headers?: Record<string, string>) => api<OrderDetail>('/orders/' + orderId + path, { method: 'POST', body: JSON.stringify(body), headers })
   const addItem = (item: PosItem, v: { variantId?: string; modifierIds: string[]; quantity: string; notes?: string }) =>
     act(async () => { setOrder(await post('/items', { menuItemId: item.id, variantId: v.variantId, modifierIds: v.modifierIds, quantity: v.quantity, notes: v.notes })); setPicking(null) })
-  const tap = (i: PosItem) => { if (!i.available) return; if (i.variants.length === 0 && i.groupIds.length === 0) void addItem(i, { modifierIds: [], quantity: '1' }); else setPicking(i) }
+  const tap = (i: PosItem) => { if (!i.available || later.has(i.categoryId ?? '')) return; if (i.variants.length === 0 && i.groupIds.length === 0) void addItem(i, { modifierIds: [], quantity: '1' }); else setPicking(i) }
   const send = () => act(async () => { const updated = await post('/kots', {}, { 'Idempotency-Key': newIdempotencyKey() }); setOrder(updated); playActionSound('kitchen') })
   const setQty = (id: string, quantity: string) => act(async () => setOrder(await api<OrderDetail>(`/orders/${orderId}/items/${id}`, { method: 'PATCH', body: JSON.stringify({ quantity }) })))
   const removeDraft = (id: string) => act(async () => setOrder(await api<OrderDetail>(`/orders/${orderId}/items/${id}`, { method: 'DELETE' })))
@@ -140,7 +142,7 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
             <button className={'p2-cat all' + (category === 'all' ? ' on' : '')} aria-pressed={category === 'all'} onClick={() => { setCategory('all'); setMenuPage(1) }}><span className="p2-cat-icon" aria-hidden="true"><img src="/foods/category-indian.jpg" alt="" /></span><span>All Items</span></button>
             {cat?.categories.map((c) => {
               const photo = categoryPhoto(c.name)
-              return <button key={c.id} className={'p2-cat' + (category === c.id ? ' on' : '')} aria-pressed={category === c.id} onClick={() => { setCategory(c.id); setMenuPage(1) }}><span className="p2-cat-icon" aria-hidden="true">{photo ? <img src={photo} alt="" /> : categoryIcon(c.name)}</span><span>{c.name}</span></button>
+              return <button key={c.id} className={'p2-cat' + (category === c.id ? ' on' : '') + (later.has(c.id) ? ' later' : '')} aria-pressed={category === c.id} title={later.has(c.id) ? 'Served ' + later.get(c.id) : undefined} onClick={() => { setCategory(c.id); setMenuPage(1) }}><span className="p2-cat-icon" aria-hidden="true">{photo ? <img src={photo} alt="" /> : categoryIcon(c.name)}</span><span>{c.name}{later.has(c.id) && <small className="p2-cat-later">Not served now</small>}</span></button>
             })}
           </div>
         </nav>
@@ -156,10 +158,10 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
           {!cat ? <p role="status">Loading menu…</p> : items.length === 0 ? <p className="muted">No items match.</p> : (
             <div ref={menuGridRef} className={`p2-grid ${viewMode}`} aria-label="Menu items" tabIndex={-1}>
               {visibleItems.map((i) => (
-              <button key={i.id} className={'p2-card' + (i.id === mostOrdered ? ' top' : '')} disabled={closed || busy || !i.available} onClick={() => tap(i)}>
+              <button key={i.id} className={'p2-card' + (i.id === mostOrdered ? ' top' : '')} disabled={closed || busy || !i.available || later.has(i.categoryId ?? '')} onClick={() => tap(i)}>
                 {i.id === mostOrdered && <span className="p2-ribbon"><CrownIcon />Most Ordered</span>}
                 <span className="p2-plate"><FoodImage name={i.name} category={activeCategoryName} foodType={i.foodType} className="p2-photo" /></span>
-                <span className="p2-card-foot"><span className="p2-card-text"><strong>{dot(i.foodType)}{i.name}</strong><span className="p2-price">{i.variants.length ? 'from ' + rupees(Math.min(...i.variants.map((v) => Number(v.price))).toFixed(2)) : rupees(i.basePrice)}</span>{!i.available && <em>Not available</em>}{i.available && (() => { const r = runningRuleFor(i, cat?.priceRules, o.orderType, o.tableId, tables.find((x) => x.id === o.tableId)?.areaId); return r ? <em className="p2-rule-tag">{r.scopeType === 'VARIANT' ? r.name : `${r.name} · ${effect(r)}`}</em> : null })()}</span><span className="p2-plus" aria-hidden="true"><PlusIcon /></span></span>
+                <span className="p2-card-foot"><span className="p2-card-text"><strong>{dot(i.foodType)}{i.name}</strong><span className="p2-price">{i.variants.length ? 'from ' + rupees(Math.min(...i.variants.map((v) => Number(v.price))).toFixed(2)) : rupees(i.basePrice)}</span>{!i.available && <em>Not available</em>}{i.available && later.has(i.categoryId ?? '') && <em className="p2-later-tag">Served {later.get(i.categoryId ?? '')}</em>}{i.available && !later.has(i.categoryId ?? '') && (() => { const r = runningRuleFor(i, cat?.priceRules, o.orderType, o.tableId, tables.find((x) => x.id === o.tableId)?.areaId); return r ? <em className="p2-rule-tag">{r.scopeType === 'VARIANT' ? r.name : `${r.name} · ${effect(r)}`}</em> : null })()}</span><span className="p2-plus" aria-hidden="true"><PlusIcon /></span></span>
               </button>))}
             </div>)}
           <Pagination page={currentPage} pageSize={MENU_PAGE_SIZE} totalItems={items.length} label="Menu items" onPageChange={setMenuPage} />

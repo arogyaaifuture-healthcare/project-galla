@@ -99,7 +99,7 @@ class DeviceApiTest extends TenantApiBase {
     revoke(mgr, id).andExpect(status().isForbidden()); post(mgr, "/api/v1/devices/" + id + "/pairing-code", Map.of()).andExpect(status().isForbidden());
   }
   @Test void otherRestaurantsCannotSeeOrTouchMyTerminals() throws Exception {
-    var a = register(); var b = register(); var id = id(add(a, "Counter 1", "A").andReturn());
+    var a = register(); var b = register(); var id = id(add(a, "Counter 1", "A"));
     get(b, "/api/v1/devices?outletId=" + a.outlet()).andExpect(status().isNotFound());
     add(b, "Hack", "A").andExpect(status().isCreated());   // same letter in their own outlet is fine
     post(b, "/api/v1/devices", Map.of("outletId", a.outlet(), "name", "Hack", "seriesCode", "D")).andExpect(status().isNotFound());

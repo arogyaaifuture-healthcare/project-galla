@@ -35,7 +35,7 @@ class MenuTimeApiTest extends TenantApiBase {
     var a = register(); var breakfast = category(a, "Breakfast"); var mains = category(a, "Mains"); var poha = item(a, breakfast, "Poha"); var curry = item(a, mains, "Curry");
     post(a, "/api/v1/menu-times?outletId=" + a.outlet(), closedNow(a, "Morning", breakfast)).andExpect(status().isCreated());
     var o = order(a);
-    add(a, o, poha).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ITEM_NOT_SERVED_NOW")).andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("Breakfast is not served right now")));
+    add(a, o, poha).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ITEM_NOT_SERVED_NOW")).andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Breakfast is not served right now")));
     add(a, o, curry).andExpect(status().isCreated());
   }
   @Test void aCategoryInsideItsWindowCanBeOrdered() throws Exception {

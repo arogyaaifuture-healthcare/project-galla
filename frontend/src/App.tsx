@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { setSnapshotOwner, clearSnapshot } from './lib/offline/snapshot'
 import { api, setToken, refreshSession, logoutSession, hasSessionHint, setSessionHint, type Session } from './lib/api'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import Login from './ui/Login'
@@ -128,10 +129,11 @@ export default function App() {
   const sessionRef = useRef<Session | null>(null)
   const [platform, setPlatform] = useState<'login' | 'in' | null>(null)
   const [restoring, setRestoring] = useState(true)
-  const onSession = (s: Session) => { sessionRef.current = s; setToken(s.accessToken); setSessionHint(true); setSession(s) }
-  const logout = () => { sessionRef.current = null; void logoutSession(); setToken(null); setSession(null); setPlatform(null) }
+  // Saved menu and tables belong to the signed-in restaurant only; the owner is set before any screen asks for data.
+  const onSession = (s: Session) => { void setSnapshotOwner(s.user.tenantId); sessionRef.current = s; setToken(s.accessToken); setSessionHint(true); setSession(s) }
+  const logout = () => { sessionRef.current = null; void clearSnapshot(); void logoutSession(); setToken(null); setSession(null); setPlatform(null) }
   // Reopening the tab or reloading keeps you signed in while the refresh cookie is valid.
-  useEffect(() => { if (!hasSessionHint()) { setRestoring(false); return } refreshSession().then((s) => { if (s) { sessionRef.current = s; setSession(s) } }).finally(() => setRestoring(false)) }, [])
+  useEffect(() => { if (!hasSessionHint()) { setRestoring(false); return } refreshSession().then((s) => { if (s) { void setSnapshotOwner(s.user.tenantId); sessionRef.current = s; setSession(s) } }).finally(() => setRestoring(false)) }, [])
   useEffect(() => { const f = () => { sessionRef.current = null; setToken(null); setSession(null) }; window.addEventListener('galla:expired', f); return () => window.removeEventListener('galla:expired', f) }, [])
   if (restoring) return <main className="stage"><p role="status" className="muted">Loading…</p></main>
   return (

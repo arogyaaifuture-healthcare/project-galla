@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { api } from '../lib/api'
+import { SAVED_EVENT, LIVE_EVENT } from '../lib/offline/snapshot'
 import './shell.css'
 
 /** A page link, or (with children) a group that opens a small menu of page links. A group's glyph is named by `glyph`, since its id is not a page. */
@@ -88,6 +89,7 @@ export default function Shell({ main, topNav, page, onPage, userName, role, rest
   const [now, setNow] = useState(() => new Date())
   const [online, setOnline] = useState(() => navigator.onLine)
   const [bell, setBell] = useState(false)
+  const [savedAt, setSavedAt] = useState<number | null>(null)
   const [profileOpen, setProfileOpen] = useState(false)
   const profileRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -95,6 +97,12 @@ export default function Shell({ main, topNav, page, onPage, userName, role, rest
     const up = () => setOnline(true), down = () => setOnline(false)
     window.addEventListener('online', up); window.addEventListener('offline', down)
     return () => { clearInterval(t); window.removeEventListener('online', up); window.removeEventListener('offline', down) }
+  }, [])
+  // Shown while what is on screen came from the copy saved on this terminal instead of the server.
+  useEffect(() => {
+    const saved = (e: Event) => setSavedAt((e as CustomEvent<{ savedAt: number }>).detail.savedAt), live = () => setSavedAt(null)
+    window.addEventListener(SAVED_EVENT, saved); window.addEventListener(LIVE_EVENT, live)
+    return () => { window.removeEventListener(SAVED_EVENT, saved); window.removeEventListener(LIVE_EVENT, live) }
   }, [])
   useEffect(() => {
     if (!profileOpen) return
@@ -145,7 +153,7 @@ export default function Shell({ main, topNav, page, onPage, userName, role, rest
           </div>
         </header>
         {topNav.length > 0 && <nav aria-label="Primary" className="sh-pills sh-primary">{topNav.map((n) => n.children ? <NavGroup key={n.id} item={n} page={page} onPage={onPage} /> : <button key={n.id} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} onClick={() => onPage(n.id)}><span aria-hidden="true"><NavGlyph id={n.glyph ?? n.id} area="primary" /></span>{n.label}{!!n.badge && <span className="sh-badge">{n.badge}</span>}</button>)}</nav>}
-        <div className="sh-content">{children}</div>
+        <div className="sh-content">{savedAt !== null && <div className="sh-offline" role="status"><strong>No internet.</strong> Showing the menu and tables saved at {new Date(savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. New orders and bills need the internet for now.</div>}{children}</div>
         <footer className="sh-foot"><span className={online ? 'on' : 'off'}><i aria-hidden="true" />{online ? 'Online' : 'Offline'}</span><span><ClockIcon />{fmtTime(now)}</span><span>{svg(<><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4m10-4v4M3 10h18" /></>, 16)}{fmtDate(now)}</span><em>Taste the Happiness… ♡</em></footer>
       </div>
     </div>)

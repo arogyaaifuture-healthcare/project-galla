@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import Shell, { type NavItem } from './Shell'
 
@@ -115,5 +115,17 @@ describe('Shell navigation groups', () => {
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowDown' }); expect(document.activeElement).toBe(items[1])
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowDown' }); expect(document.activeElement).toBe(items[0])
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowUp' }); expect(document.activeElement).toBe(items[1])
+  })
+})
+
+describe('Shell saved-copy notice', () => {
+  it('tells the cashier when the screen is using the saved menu, and goes away when the internet is back', () => {
+    renderShell()
+    expect(screen.queryByText('No internet.')).toBeNull()
+    act(() => { window.dispatchEvent(new CustomEvent('galla:saved-copy', { detail: { savedAt: new Date(2026, 11, 8, 14, 5).getTime() } })) })
+    const note = screen.getByText('No internet.').closest('[role=status]') as HTMLElement
+    expect(note).toHaveTextContent('No internet.'); expect(note).toHaveTextContent('Showing the menu and tables saved at'); expect(note).toHaveTextContent('New orders and bills need the internet for now.')
+    act(() => { window.dispatchEvent(new CustomEvent('galla:live')) })
+    expect(screen.queryByText('No internet.')).toBeNull()
   })
 })

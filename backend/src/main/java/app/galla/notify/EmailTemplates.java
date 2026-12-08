@@ -28,6 +28,14 @@ public final class EmailTemplates {
   }
 
 
+  public static Rendered passwordResetCode(String name, String code, int minutes) {
+    String who = name == null ? "" : name.replaceAll("[\\r\\n\\u2028\\u2029]+", " ").trim();
+    String note = "It works once and expires in " + minutes + " minutes.";
+    String foot = "If you did not ask to reset your password, ignore this email: your password stays as it is.";
+    String text = "Hello " + who + ",\n\nYour Galla password reset code is " + code + "\n" + note + "\n\n" + foot + "\n\n— Galla";
+    return new Rendered("Your Galla password reset code", text, EmailLayout.code("Your Galla password reset code", "Hello " + who + ",", code, "Enter it on the Galla page, together with the new password you want. " + note, "Your reset code", foot));
+  }
+
   /** Lists travel in the payload as one string: rows are separated by control character 1, columns by control character 2. */
   private static final String ROW = String.valueOf((char) 1), COL = String.valueOf((char) 2);
   public static String rows(java.util.List<String[]> rows) {

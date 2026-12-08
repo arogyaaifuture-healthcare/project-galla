@@ -1,6 +1,7 @@
 import { PasswordInput } from '../components/ui/PasswordInput'
 import { useState, type FormEvent } from 'react'
 import { api, ApiError, type Session } from '../lib/api'
+import ForgotPassword from './ForgotPassword'
 export const ROLES = ['OWNER', 'MANAGER', 'CASHIER', 'CAPTAIN', 'KITCHEN', 'RIDER', 'INVENTORY', 'ACCOUNTANT'] as const
 const label = (r: string) => r.charAt(0) + r.slice(1).toLowerCase()
 
@@ -11,6 +12,8 @@ export default function Login({ onSession, onPlatform }: { onSession: (s: Sessio
   const [error, setError] = useState<string | null>(null)
   const [fields, setFields] = useState<Record<string, string>>({})
   const [pending, setPending] = useState<string | null>(null)
+  const [forgot, setForgot] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -30,6 +33,8 @@ export default function Login({ onSession, onPlatform }: { onSession: (s: Sessio
     } finally { setBusy(false) }
   }
 
+  if (forgot) return <ForgotPassword onBack={() => setForgot(false)} onDone={(e) => { setForgot(false); setMode('login'); setNotice(`Password changed for ${e}. Sign in with your new password.`) }} />
+
   if (pending) return (
     <section className="panel login stack" role="status" aria-label="Request received">
       <h2>Request received</h2><p>{pending}</p>
@@ -40,6 +45,7 @@ export default function Login({ onSession, onPlatform }: { onSession: (s: Sessio
     <form className="panel login" onSubmit={submit} aria-label={mode === 'login' ? 'Sign in' : 'Create account'} noValidate>
       <h1>Galla</h1>
       <p className="muted">{mode === 'login' ? 'Restaurant billing that stays fast.' : 'Ask for your account. We approve new restaurants personally and email you.'}</p>
+      {notice && <div role="status" className="alert info">{notice}</div>}
       {error && <div role="alert" className="alert">{error}</div>}
       {mode === 'login' && (
         <label>Sign in as
@@ -52,8 +58,9 @@ export default function Login({ onSession, onPlatform }: { onSession: (s: Sessio
       <label>Email<input name="email" type="email" autoComplete="username" required /><span className="field-error">{fields.email}</span></label>
       <label>Password<PasswordInput name="password"  autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={mode === 'register' ? 10 : undefined} />
         <span className="field-error">{fields.password}</span></label>
+      {mode === 'login' && <button type="button" className="link" onClick={() => { setForgot(true); setError(null); setNotice(null) }}>Forgot password?</button>}
       <button className="btn primary" type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}</button>
-      <button type="button" className="btn" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(null); setFields({}) }}>
+      <button type="button" className="btn" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(null); setNotice(null); setFields({}) }}>
         {mode === 'login' ? 'New restaurant? Create an account' : 'Have an account? Sign in'}</button>
       {onPlatform && <button type="button" className="link" onClick={onPlatform}>Galla owner? Platform sign-in</button>}
     </form>)

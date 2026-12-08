@@ -27,6 +27,7 @@ const FEATURES = [
   ['📲', 'UPI QR payments', 'Show a QR, get paid, reconcile without the guesswork.', 'live'],
   ['🖨️', 'Bills & KOT printing', 'Print bills and kitchen tickets, with an optional print agent for thermal printers.', 'live'],
   ['🏷️', 'Price rules', 'Happy hour, lunch prices and table-wise prices that switch on by themselves.', 'live'],
+  ['🕒', 'Breakfast, lunch & dinner menus', 'Serve parts of your menu only at the hours you choose.', 'live'],
   ['📊', 'Reports & day close', 'Daily sales, payments, items and cashier collections, then close the day.', 'live'],
   ['👥', 'Staff roles & activity log', 'Owner, manager, cashier, captain and more, with a record of who did what.', 'live'],
   ['🛵', 'Online orders', 'One inbox for delivery orders. A direct Zomato and Swiggy connection is on the way.', 'soon'],

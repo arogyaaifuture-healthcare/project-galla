@@ -9,7 +9,7 @@ describe('Landing', () => {
     expect(screen.getByRole('heading', { name: /last smile/ })).toBeInTheDocument()
     expect(screen.getAllByRole('img', { name: 'Galla' }).length).toBeGreaterThan(0)
     expect(screen.getByRole('form', { name: 'Sign in' })).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'What you get' }).querySelectorAll('article')).toHaveLength(13)
+    expect(screen.getByRole('region', { name: 'What you get' }).querySelectorAll('article')).toHaveLength(14)
     expect(screen.getByRole('region', { name: 'How a table goes with Galla' }).querySelectorAll('article')).toHaveLength(4)
   })
   it('marks the not-yet-built features as Soon and lights the card under the pointer', () => {

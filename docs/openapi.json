@@ -1124,6 +1124,107 @@
         },
         "type" : "object"
       },
+      "DeviceCreated" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "pairingCode" : {
+            "type" : "string"
+          },
+          "pairingExpiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "seriesCode" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "DeviceIn" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "seriesCode" : {
+            "minLength" : 1,
+            "pattern" : "^[AC-Z]$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "outletId", "seriesCode" ],
+        "type" : "object"
+      },
+      "DeviceView" : {
+        "properties" : {
+          "appVersion" : {
+            "type" : "string"
+          },
+          "clockSkewSeconds" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastReportedFiscalYear" : {
+            "type" : "string"
+          },
+          "lastReportedSeq" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lastSeenAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "online" : {
+            "type" : "boolean"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "pairedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "pairingExpiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "pendingCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "seriesCode" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "timesPaired" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "DisableRequest" : {
         "properties" : {
           "code" : {
@@ -1395,6 +1496,53 @@
             "type" : "array"
           },
           "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "HeartbeatIn" : {
+        "properties" : {
+          "appVersion" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "clientTime" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "fiscalYear" : {
+            "maxLength" : 12,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "localSeq" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "pendingCount" : {
+            "format" : "int32",
+            "maximum" : 1000000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "clientTime" ],
+        "type" : "object"
+      },
+      "HeartbeatOut" : {
+        "properties" : {
+          "clockSkewSeconds" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "serverTime" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
             "type" : "string"
           }
         },
@@ -2641,6 +2789,51 @@
           }
         },
         "required" : [ "outletId", "pin" ],
+        "type" : "object"
+      },
+      "PairIn" : {
+        "properties" : {
+          "pairingCode" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "pairingCode" ],
+        "type" : "object"
+      },
+      "Paired" : {
+        "properties" : {
+          "deviceId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "deviceKey" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "seriesCode" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PairingCode" : {
+        "properties" : {
+          "pairingCode" : {
+            "type" : "string"
+          },
+          "pairingExpiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "PasswordResetConfirm" : {
@@ -5601,6 +5794,152 @@
           }
         },
         "tags" : [ "day-close-controller" ]
+      }
+    },
+    "/api/v1/devices" : {
+      "get" : {
+        "operationId" : "list_7",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DeviceView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "device-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_8",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeviceIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeviceCreated"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "device-controller" ]
+      }
+    },
+    "/api/v1/devices/pair" : {
+      "post" : {
+        "operationId" : "pair",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "User-Agent",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PairIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Paired"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "device-controller" ]
+      }
+    },
+    "/api/v1/devices/{id}/pairing-code" : {
+      "post" : {
+        "operationId" : "pairingCode",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PairingCode"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "device-controller" ]
+      }
+    },
+    "/api/v1/devices/{id}/revoke" : {
+      "post" : {
+        "operationId" : "revoke",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeviceView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "device-controller" ]
       }
     },
     "/api/v1/feedback" : {
@@ -10491,7 +10830,7 @@
     },
     "/api/v1/starter-menus" : {
       "get" : {
-        "operationId" : "list_7",
+        "operationId" : "list_8",
         "responses" : {
           "200" : {
             "content" : {
@@ -10852,7 +11191,7 @@
     },
     "/api/v1/support-access/{id}" : {
       "delete" : {
-        "operationId" : "revoke",
+        "operationId" : "revoke_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -10868,6 +11207,42 @@
           }
         },
         "tags" : [ "support-access-controller" ]
+      }
+    },
+    "/api/v1/sync/heartbeat" : {
+      "post" : {
+        "operationId" : "heartbeat",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Device-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HeartbeatIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HeartbeatOut"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "device-controller" ]
       }
     },
     "/api/v1/tax-profiles" : {

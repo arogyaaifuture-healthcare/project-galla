@@ -523,3 +523,9 @@
 /* A price rule (happy hour, lunch price) that is running now */
 .p2-rule-tag { display: inline-block; font-style: normal; font-size: .72rem; font-weight: 700; color: #9a4a00; background: #ffe9cf; border-radius: 999px; padding: 1px 8px; margin-top: 2px; }
 .p2-rule-note { color: #9a4a00; font-weight: 600; }
+
+/* Categories outside their menu time */
+.p2-cat.later { opacity: .6; }
+.p2-cat .p2-cat-later { display: block; font-size: .68rem; font-weight: 700; color: #9c3d12; }
+.p2-cat.on .p2-cat-later { color: #fff; }
+.p2-later-tag { color: #9c3d12; font-style: normal; font-weight: 700; }

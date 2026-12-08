@@ -11,6 +11,9 @@ public final class AuthDtos {
   public record LoginRequest(@NotBlank @Email String email, @NotBlank String password, @Pattern(regexp = "OWNER|MANAGER|CASHIER|CAPTAIN|KITCHEN|RIDER|INVENTORY|ACCOUNTANT") String role) {}
   public record UserView(UUID id, UUID tenantId, String name, String email, String role, boolean mustChangePassword) {}
   public record ChangePasswordRequest(@NotBlank String currentPassword, @NotBlank @Size(min = 10, max = 100, message = "Password must be 10 to 100 characters") String newPassword) {}
+  public record PasswordResetRequest(@NotBlank @Email @Size(max = 200) String email) {}
+  public record PasswordResetConfirm(@NotBlank @Email @Size(max = 200) String email, @NotBlank @Pattern(regexp = "\\d{6}", message = "The code has 6 digits") String code,
+      @NotBlank @Size(min = 10, max = 100, message = "Password must be 10 to 100 characters") String newPassword) {}
   /** Answer to a registration that must wait for the super admin; no session is started. */
   public record PendingRegistration(String status, String message) {}
   public record TokenResponse(String accessToken, long expiresInSeconds, UserView user) {}

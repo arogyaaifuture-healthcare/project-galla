@@ -1,0 +1,4 @@
+/* Terminals reuse the price-rules page styling (pricing.css). */
+.term-letter { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 8px; background: #e8641c; color: #fff; font-weight: 800; }
+.term-code { border: 2px solid #e8641c; }
+.term-code-value { margin: 0; font: 800 2rem/1.2 ui-monospace, monospace; letter-spacing: .12em; user-select: all; }

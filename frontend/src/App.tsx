@@ -30,9 +30,11 @@ import DayClosedBanner from './components/DayClosedBanner'
 import OnlineOrdersPage from './pages/online/OnlineOrdersPage'
 import PriceRulesPage from './pages/pricing/PriceRulesPage'
 import MenuTimesPage from './pages/menutimes/MenuTimesPage'
+import TerminalsPage from './pages/terminals/TerminalsPage'
+import { useHeartbeat } from './pages/terminals/useHeartbeat'
 import Landing from './pages/landing/Landing'
 import './pages/workspace.css'
-type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'kitchen' | 'online' | 'pricing' | 'menutimes' | 'help' | 'password'
+type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'kitchen' | 'online' | 'pricing' | 'menutimes' | 'terminals' | 'help' | 'password'
 
 function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
   if (!sub) return null
@@ -60,6 +62,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
       for (const p of warm) void api(p).catch(() => undefined)
     }).catch(() => undefined)
   }, [boss])
+  useHeartbeat(session.user.tenantId)
   const [restaurant, setRestaurant] = useState('')
   useEffect(() => { void api<{ name: string }[]>('/outlets').then((l) => setRestaurant(l[0]?.name ?? '')).catch(() => undefined) }, [])
   const ready = useReadyCount(sees)
@@ -84,7 +87,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
     ...group('g-orders', 'Orders', 'orders', [sees && { id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }, boss && { id: 'orders', label: 'Order history', icon: '🧾' },
       boss && { id: 'reports', label: 'Reports', icon: '📊' }, boss && { id: 'dayclose', label: 'Day close', icon: '📅' }]),
     ...group('g-menu', 'Menu', 'menu', [{ id: 'menu', label: 'Menu', icon: '🍴' }, boss && { id: 'pricing', label: 'Price rules', icon: '🏷️' }, boss && { id: 'menutimes', label: 'Menu times', icon: '🕒' }, boss && { id: 'tools', label: 'Menu tools', icon: '🛠️' }]),
-    ...group('g-settings', 'Settings', 'settings', [boss && { id: 'setup', label: 'Setup', icon: '🎛️' }, boss && { id: 'staff', label: 'Staff', icon: '👥' }, { id: 'settings', label: 'Settings', icon: '⚙️' },
+    ...group('g-settings', 'Settings', 'settings', [boss && { id: 'setup', label: 'Setup', icon: '🎛️' }, boss && { id: 'staff', label: 'Staff', icon: '👥' }, boss && { id: 'terminals', label: 'Terminals', icon: '🖥️' }, { id: 'settings', label: 'Settings', icon: '⚙️' },
       boss && { id: 'subscription', label: 'Subscription', icon: '👑' }, boss && { id: 'activity', label: 'Activity', icon: '📜' }, { id: 'help', label: 'Help', icon: '❓' }])]
   useEffect(() => { if (boss) api<Sub>('/subscription').then(setSub).catch(() => setSub(null)) }, [boss, page])
 
@@ -104,6 +107,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
         {page === 'online' && takesOnline && <OnlineOrdersPage canManage={boss} canAct={takesOnline} />}
         {page === 'pricing' && boss && <PriceRulesPage />}
         {page === 'menutimes' && boss && <MenuTimesPage />}
+        {page === 'terminals' && boss && <TerminalsPage isOwner={session.user.role === 'OWNER'} tenantId={session.user.tenantId} />}
         {page === 'menu' && <MenuPage session={session} />}
         {page === 'tools' && boss && <MenuTools />}
         {page === 'setup' && boss && <SetupPage isOwner={session.user.role === 'OWNER'} />}

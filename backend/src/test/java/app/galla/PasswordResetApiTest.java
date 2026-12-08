@@ -1,6 +1,5 @@
 package app.galla;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import app.galla.notify.EmailSender;
 import java.util.List;
@@ -33,9 +32,9 @@ class PasswordResetApiTest extends TenantApiBase {
   @BeforeEach void reset() { rec.sent.clear(); rec.fail = false; jdbc.update("update password_reset_codes set created_at = created_at - interval '2 minutes'"); }
 
   String emailOf(Acct a) { return jdbc.queryForObject("select email from users where id=?", String.class, a.user()); }
-  ResultActions request(String email) throws Exception { return mvc.perform(post("/api/v1/auth/password-reset/request").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("email", email)))); }
-  ResultActions confirm(String email, String code, String pw) throws Exception { return mvc.perform(post("/api/v1/auth/password-reset/confirm").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("email", email, "code", code, "newPassword", pw)))); }
-  ResultActions login(String email, String pw) throws Exception { return mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("email", email, "password", pw)))); }
+  ResultActions request(String email) throws Exception { return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/auth/password-reset/request").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("email", email)))); }
+  ResultActions confirm(String email, String code, String pw) throws Exception { return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/auth/password-reset/confirm").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("email", email, "code", code, "newPassword", pw)))); }
+  ResultActions login(String email, String pw) throws Exception { return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("email", email, "password", pw)))); }
   String lastCode() { var m = CODE.matcher(rec.sent.get(rec.sent.size() - 1).body()); assertTrue(m.find(), "mail has a code"); return m.group(1); }
 
   @Test void forgottenPasswordIsReplacedWithTheEmailedCode() throws Exception {

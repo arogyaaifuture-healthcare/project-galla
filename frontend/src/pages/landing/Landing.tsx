@@ -2,7 +2,15 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from '
 import { api } from '../../lib/api'
 import Logo from '../../components/brand/Logo'
 import Scene from './Scene'
+import { CONTACT } from '../../lib/contact'
 import './landing.css'
+
+// What really happens when a new restaurant signs up: registration is approved by the Galla team, who then email the owner.
+const START = [
+  { icon: '📝', title: 'Create your account', text: 'Tell us the restaurant name and your email. It takes a minute.' },
+  { icon: '✅', title: 'We approve it', text: 'We look at every new restaurant personally and email you as soon as it is ready.' },
+  { icon: '🚀', title: 'Start billing', text: 'Add your menu and tables, then take your first order. The first 30 days are free.' },
+] as const
 
 const STEPS = [
   { icon: '🍳', title: 'Order fires to the kitchen', text: 'Each KOT lands on the right station the moment the captain sends it.' },
@@ -47,7 +55,13 @@ export default function Landing({ children }: { children: ReactNode }) {
   return (
     <main className="stage landing">
       <div className="aurora" aria-hidden="true"><i /><i /><i /></div>
-      <header className="land-top"><Logo size={40} />{env && env !== 'prod' && <span className="env-badge" role="note">{env.toUpperCase()} environment</span>}</header>
+      <header className="land-top">
+        <Logo size={40} />{env && env !== 'prod' && <span className="env-badge" role="note">{env.toUpperCase()} environment</span>}
+        <nav className="land-nav" aria-label="Page sections">
+          <a href="#features">Features</a><a href="#start">How to start</a><a href="#contact">Contact us</a>
+          <a className="land-call" href={CONTACT.phoneHref} aria-label={`Call us on ${CONTACT.phoneDisplay}`}>📞 <span>{CONTACT.phoneDisplay}</span></a>
+        </nav>
+      </header>
       <section className="land-hero">
         <div className="land-copy">
           <p className="eyebrow">Restaurant billing, made for India</p>
@@ -65,12 +79,43 @@ export default function Landing({ children }: { children: ReactNode }) {
             <h3>{s.title}</h3><p>{s.text}</p>
           </article>))}
       </section>
-      <section className="land-features" aria-label="What you get">
+      <section className="land-features" id="features" aria-label="What you get">
         <h2>Everything a restaurant counter needs</h2>
         <div className="feat-grid">
           {FEATURES.map(([icon, title, text, status], i) => <FeatureCard key={title} icon={icon} title={title} text={text} status={status} i={i} />)}
         </div>
       </section>
-      <footer className="land-foot"><Logo size={26} /> <span className="muted">© Galla · Billing for restaurants</span></footer>
+      <section className="land-start" id="start" aria-label="How to get started">
+        <h2>Up and running in three steps</h2>
+        <ol className="start-grid">
+          {START.map((s, i) => (
+            <li key={s.title} className="step" style={{ ['--i' as string]: i }}>
+              <span className="step-n" aria-hidden="true">{i + 1}</span><span className="step-icon" aria-hidden="true">{s.icon}</span>
+              <h3>{s.title}</h3><p>{s.text}</p>
+            </li>))}
+        </ol>
+      </section>
+      <section className="land-contact" id="contact" aria-label="Contact us">
+        <h2>Talk to us</h2>
+        <p className="land-sub">Want to use Galla in your restaurant, or have a question first? Call, message us on WhatsApp or write to us. We are happy to help.</p>
+        <div className="contact-grid">
+          <article className="contact-card">
+            <span className="feat-icon" aria-hidden="true">📞</span><h3>Call us</h3><p className="contact-value">{CONTACT.phoneDisplay}</p>
+            <a className="btn primary" href={CONTACT.phoneHref}>Call now</a>
+          </article>
+          <article className="contact-card">
+            <span className="feat-icon" aria-hidden="true">💬</span><h3>WhatsApp</h3><p className="contact-value">{CONTACT.phoneDisplay}</p>
+            <a className="btn wa" href={CONTACT.whatsappHref} target="_blank" rel="noopener noreferrer">Chat on WhatsApp<span className="sr-only"> (opens in a new tab)</span></a>
+          </article>
+          <article className="contact-card">
+            <span className="feat-icon" aria-hidden="true">✉️</span><h3>Email</h3><p className="contact-value">{CONTACT.email}</p>
+            <a className="btn" href={CONTACT.emailHref}>Write to us</a>
+          </article>
+        </div>
+      </section>
+      <footer className="land-foot">
+        <Logo size={26} /> <span className="muted">© Galla · Billing for restaurants</span>
+        <span className="foot-links"><a href={CONTACT.phoneHref}>{CONTACT.phoneDisplay}</a><a href={CONTACT.emailHref}>{CONTACT.email}</a></span>
+      </footer>
     </main>)
 }

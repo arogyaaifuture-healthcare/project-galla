@@ -91,3 +91,27 @@
 @keyframes sweep{0%,55%{transform:translateX(-100%)}85%,100%{transform:translateX(100%)}}
 @media (hover:none){.feat{transform:none!important}.feat:hover{box-shadow:none}}
 @media (prefers-reduced-motion:reduce){.feat,.feat:hover{transform:none!important}.feat::after{display:none}}
+
+/* Header navigation, how-to-start and contact sections */
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.land-top{flex-wrap:wrap}
+.land-nav{display:flex;align-items:center;gap:6px 20px;flex-wrap:wrap}
+.land-nav a{color:var(--text);text-decoration:none;font-weight:600;font-size:.95rem;opacity:.85}
+.land-nav a:hover,.land-nav a:focus-visible{opacity:1;text-decoration:underline}
+.land-nav .land-call{border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:6px 14px;opacity:1;white-space:nowrap}
+.land-start,.land-contact{max-width:1280px;margin:0 auto;padding:16px clamp(16px,4vw,48px) 40px}
+.land-start h2,.land-contact h2{text-align:center;font-size:clamp(1.5rem,3vw,2.2rem);margin:0 0 24px}
+.land-contact .land-sub{text-align:center;margin:-8px auto 24px}
+.start-grid{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.contact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.contact-card{display:grid;gap:8px;justify-items:start;background:#ffffff0a;border:1px solid var(--border);border-radius:18px;padding:22px;backdrop-filter:blur(6px)}
+.contact-card h3{margin:6px 0 0;font-size:1.1rem}
+.contact-value{margin:0 0 8px;font-weight:700;font-size:1.15rem;word-break:break-word}
+.contact-card .btn{text-decoration:none;display:inline-block}
+.btn.wa{background:#25d366;border-color:#25d366;color:#06240f;font-weight:700}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.foot-links{display:flex;gap:6px 18px;flex-wrap:wrap;justify-content:center}
+.foot-links a{color:var(--muted);text-decoration:none}.foot-links a:hover{text-decoration:underline}
+.land-foot{flex-wrap:wrap}
+@media (max-width:640px){.land-nav a:not(.land-call){display:none}.land-top{gap:10px}}

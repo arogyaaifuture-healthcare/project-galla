@@ -388,6 +388,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_7"];
+        put?: never;
+        post: operations["create_8"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devices/pair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devices/{id}/pairing-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pairingCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devices/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/feedback": {
         parameters: {
             query?: never;
@@ -2411,7 +2475,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_7"];
+        get: operations["list_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2606,7 +2670,23 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["revoke"];
+        delete: operations["revoke_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["heartbeat"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3178,6 +3258,47 @@ export interface components {
             messages?: components["schemas"]["Message"][];
             ticket?: components["schemas"]["Ticket"];
         };
+        DeviceCreated: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            pairingCode?: string;
+            /** Format: date-time */
+            pairingExpiresAt?: string;
+            seriesCode?: string;
+        };
+        DeviceIn: {
+            name: string;
+            /** Format: uuid */
+            outletId: string;
+            seriesCode: string;
+        };
+        DeviceView: {
+            appVersion?: string;
+            /** Format: int32 */
+            clockSkewSeconds?: number;
+            /** Format: uuid */
+            id?: string;
+            lastReportedFiscalYear?: string;
+            /** Format: int32 */
+            lastReportedSeq?: number;
+            /** Format: date-time */
+            lastSeenAt?: string;
+            name?: string;
+            online?: boolean;
+            /** Format: uuid */
+            outletId?: string;
+            /** Format: date-time */
+            pairedAt?: string;
+            /** Format: date-time */
+            pairingExpiresAt?: string;
+            /** Format: int32 */
+            pendingCount?: number;
+            seriesCode?: string;
+            status?: string;
+            /** Format: int32 */
+            timesPaired?: number;
+        };
         DisableRequest: {
             code: string;
             password?: string;
@@ -3276,6 +3397,23 @@ export interface components {
             minSelect?: number;
             modifiers?: components["schemas"]["ModifierView"][];
             name?: string;
+        };
+        HeartbeatIn: {
+            appVersion?: string;
+            /** Format: date-time */
+            clientTime: string;
+            fiscalYear?: string;
+            /** Format: int32 */
+            localSeq?: number;
+            /** Format: int32 */
+            pendingCount?: number;
+        };
+        HeartbeatOut: {
+            /** Format: int32 */
+            clockSkewSeconds?: number;
+            /** Format: date-time */
+            serverTime?: string;
+            status?: string;
         };
         HourRow: {
             amount?: string;
@@ -3709,6 +3847,23 @@ export interface components {
             /** Format: uuid */
             outletId: string;
             pin: string;
+        };
+        PairIn: {
+            pairingCode: string;
+        };
+        Paired: {
+            /** Format: uuid */
+            deviceId?: string;
+            deviceKey?: string;
+            name?: string;
+            /** Format: uuid */
+            outletId?: string;
+            seriesCode?: string;
+        };
+        PairingCode: {
+            pairingCode?: string;
+            /** Format: date-time */
+            pairingExpiresAt?: string;
         };
         PasswordResetConfirm: {
             code: string;
@@ -5054,6 +5209,122 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Closing"];
+                };
+            };
+        };
+    };
+    list_7: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeviceView"][];
+                };
+            };
+        };
+    };
+    create_8: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeviceCreated"];
+                };
+            };
+        };
+    };
+    pair: {
+        parameters: {
+            query?: never;
+            header?: {
+                "User-Agent"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PairIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Paired"];
+                };
+            };
+        };
+    };
+    pairingCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PairingCode"];
+                };
+            };
+        };
+    };
+    revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeviceView"];
                 };
             };
         };
@@ -8713,7 +8984,7 @@ export interface operations {
             };
         };
     };
-    list_7: {
+    list_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -9041,7 +9312,7 @@ export interface operations {
             };
         };
     };
-    revoke: {
+    revoke_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -9058,6 +9329,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    heartbeat: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Device-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeartbeatIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HeartbeatOut"];
+                };
             };
         };
     };

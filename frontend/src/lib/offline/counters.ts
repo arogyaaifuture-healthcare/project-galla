@@ -5,7 +5,7 @@ import type { Terminal } from './terminal'
 /** Thrown when a terminal has used all 999,999 bill numbers of a financial year. */
 export class BillSeriesFull extends Error { constructor() { super('This counter has used all its bill numbers for the year. Ask the owner to add another counter.') } }
 
-type Kind = 'BILL' | 'ORDER' | 'KOT'
+type Kind = 'BILL' | 'ORDER' | 'KOT' | 'SYNC'
 const keyOf = (t: Terminal, kind: Kind, scope: string) => `${t.deviceId}|${kind}|${scope}`
 
 /**
@@ -34,6 +34,11 @@ export async function nextOrderNo(t: Terminal, businessDate: string, now: number
 }
 export async function nextKotNo(t: Terminal, businessDate: string, now: number = Date.now()): Promise<string> {
   return deviceNo(t.seriesCode, await next(t, 'KOT', businessDate, Number.MAX_SAFE_INTEGER, () => new Error('unreachable'), now))
+}
+
+/** Next number in this terminal's own send sequence. The server refuses a number it has seen, which is how a repeated command is told apart from a new one. */
+export async function nextSyncSeq(t: Terminal, now: number = Date.now()): Promise<number> {
+  return next(t, 'SYNC', 'all', Number.MAX_SAFE_INTEGER, () => new Error('unreachable'), now)
 }
 
 /** The most recent bill counter of this terminal, reported to the server with each heartbeat so a lost browser can resume safely. */

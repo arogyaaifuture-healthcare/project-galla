@@ -112,7 +112,7 @@ export async function generateBill(c: BillContext, orderId: string, input: BillI
     const paidNow = r.grandTotal.isZero(); const id = idOf(c)
     const bill: Bill = { ...previewOf(c, k), header: c.header ?? null, id, orderId, orderNo: 0, deviceOrderNo: o.orderNo, billNumber: n.number, status: paidNow ? 'PAID' : 'GENERATED', generatedAt: at.toISOString(),
       discountReason: k.reason || null, amountPaid: '0.00', remaining: m(r.grandTotal), customerName: input.customerName?.trim() || null, customerPhone: input.customerPhone?.trim() || null, payments: [] }
-    const row: LocalBill = { id, tenantId: c.terminal.tenantId, orderId, deviceId: c.terminal.deviceId, userId: c.userId, seq: n.seq, fiscalYear: fy, businessDate: businessDate(at.toISOString(), c.pack.timezone, c.pack.dayStartHour), itemIds: k.items.map((i) => i.id), bill }
+    const row: LocalBill = { id, tenantId: c.terminal.tenantId, orderId, deviceId: c.terminal.deviceId, userId: c.userId, seq: n.seq, fiscalYear: fy, businessDate: businessDate(at.toISOString(), c.pack.timezone, c.pack.dayStartHour), itemIds: k.items.map((i) => i.id), discount: k.discount ? { type: k.discount[0], value: k.discount[1] } : null, bill }
     await offlineDb.bills.put(row)
     for (const i of o.items) if (row.itemIds.includes(i.id)) i.billId = id
     recompute(o, [...(await offlineDb.bills.where('orderId').equals(orderId).toArray())])

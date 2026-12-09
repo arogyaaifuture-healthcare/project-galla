@@ -7,17 +7,20 @@ export type SavedCopy = { key: string; tenantId: string; path: string; savedAt: 
 export type SavedTerminal = { key: 'this'; tenantId: string; deviceId: string; outletId: string; name: string; seriesCode: string; deviceKey: string; pairedAt: number }
 
 /** The last number this terminal handed out. Kept for good (also across sign-out): forgetting it could make a number repeat. */
-export type SavedCounter = { key: string; deviceId: string; kind: 'BILL' | 'ORDER' | 'KOT'; scope: string; last: number; updatedAt: number }
+export type SavedCounter = { key: string; deviceId: string; kind: 'BILL' | 'ORDER' | 'KOT' | 'SYNC'; scope: string; last: number; updatedAt: number }
 
 /** An order made on this terminal while offline, kept until it has reached the server. */
 export type LocalItem = { id: string; menuItemId: string; variantId: string | null; name: string; quantity: string; unitPrice: string; listUnitPrice: string; notes: string | null
-  status: 'ACTIVE' | 'CANCELLED'; kotId: string | null; stationId: string | null; taxProfileId: string | null; modifiers: { name: string; price: string }[]; createdAt: string; billId: string | null }
+  status: 'ACTIVE' | 'CANCELLED'; kotId: string | null; stationId: string | null; taxProfileId: string | null; modifiers: { id?: string; name: string; price: string }[]; createdAt: string; billId: string | null }
 export type LocalKot = { id: string; kotNo: string; stationId: string | null; stationName: string | null; itemIds: string[]; sentAt: string }
 export type LocalOrder = { id: string; tenantId: string; outletId: string; deviceId: string; orderNo: string; orderType: string; tableId: string | null; tableName: string | null
   status: 'OPEN' | 'BILLED' | 'PAID' | 'CANCELLED'; notes: string | null; items: LocalItem[]; kots: LocalKot[]; createdAt: string; businessDate: string }
 
 /** A bill made on this terminal while offline, exactly as the bill screen reads it, plus what is needed to sync it. */
-export type LocalBill = { id: string; tenantId: string; orderId: string; deviceId: string; userId: string; seq: number; fiscalYear: string; businessDate: string; itemIds: string[]; bill: import('../../pages/pos/types').Bill }
+export type LocalBill = { id: string; tenantId: string; orderId: string; deviceId: string; userId: string; seq: number; fiscalYear: string; businessDate: string; itemIds: string[]; discount?: { type: 'PERCENT' | 'AMOUNT'; value: string } | null; bill: import('../../pages/pos/types').Bill }
+
+/** The sync state of one order on this terminal: what the server has been sent, and how many tries failed. Kept apart from the order so the order itself never changes because of syncing. */
+export type SyncState = { orderId: string; tenantId: string; commandId: string; deviceSeq: number; fingerprint: string; status: 'PENDING' | 'SYNCED' | 'PARKED'; serverOrderNo: number | null; failures: number; nextTryAt: number; lastError: string | null; updatedAt: number }
 
 class OfflineDb extends Dexie {
   snapshot!: EntityTable<SavedCopy, 'key'>
@@ -25,6 +28,7 @@ class OfflineDb extends Dexie {
   counters!: EntityTable<SavedCounter, 'key'>
   orders!: EntityTable<LocalOrder, 'id'>
   bills!: EntityTable<LocalBill, 'id'>
+  sync!: EntityTable<SyncState, 'orderId'>
   constructor() {
     super('galla-offline')
     this.version(1).stores({ snapshot: 'key, tenantId' })
@@ -32,6 +36,7 @@ class OfflineDb extends Dexie {
     this.version(3).stores({ snapshot: 'key, tenantId', terminal: 'key', counters: 'key, deviceId' })
     this.version(4).stores({ snapshot: 'key, tenantId', terminal: 'key', counters: 'key, deviceId', orders: 'id, tenantId, status' })
     this.version(5).stores({ snapshot: 'key, tenantId', terminal: 'key', counters: 'key, deviceId', orders: 'id, tenantId, status', bills: 'id, tenantId, orderId' })
+    this.version(6).stores({ snapshot: 'key, tenantId', terminal: 'key', counters: 'key, deviceId', orders: 'id, tenantId, status', bills: 'id, tenantId, orderId', sync: 'orderId, tenantId, status' })
   }
 }
 export const offlineDb = new OfflineDb()

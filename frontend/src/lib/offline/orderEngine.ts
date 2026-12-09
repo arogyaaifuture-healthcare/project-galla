@@ -80,7 +80,7 @@ export async function addItem(c: EngineContext, orderId: string, input: ItemInpu
     const unit = money(new Decimal(variant ? variant.price : item.basePrice).plus(extra))
     const line: LocalItem = { id: idOf(c), menuItemId: item.id, variantId: variant?.id ?? null, name: variant ? `${item.name} (${variant.name})` : item.name, quantity: cleanQuantity(input.quantity), unitPrice: unit, listUnitPrice: unit,
       notes: input.notes && input.notes.trim() ? input.notes.trim() : null, status: 'ACTIVE', kotId: null, stationId: item.stationId ?? null, taxProfileId: item.taxProfileId ?? null,
-      modifiers: chosen.map((x) => ({ name: x.m.name, price: x.m.price })), createdAt: nowOf(c).toISOString(), billId: null }
+      modifiers: chosen.map((x) => ({ id: x.m.id, name: x.m.name, price: x.m.price })), createdAt: nowOf(c).toISOString(), billId: null }
     o.items.push(line)
     if (o.status === 'BILLED') o.status = 'OPEN'   // a new unbilled line: the order is running again (plan 5.1)
   })

@@ -26,7 +26,7 @@ class BillingPackApiTest extends TenantApiBase {
   }
   @Test void noServiceTaxMeansAnEmptyList() throws Exception {
     var a = register();
-    get(a, "/api/v1/sync/billing-pack?outletId=" + a.outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.serviceChargeTax", hasSize(0))).andExpect(jsonPath("$.itemTaxes", hasSize(0)));
+    get(a, "/api/v1/sync/billing-pack?outletId=" + a.outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.serviceChargeTax", hasSize(0))).andExpect(jsonPath("$.itemTaxes", hasSize(0))).andExpect(jsonPath("$.shiftsRequired").value(false)).andExpect(jsonPath("$.offlineMaxHours").value(72));
   }
   @Test void cashiersAndManagersMayReadItButKitchenMayNot() throws Exception {
     var a = register();

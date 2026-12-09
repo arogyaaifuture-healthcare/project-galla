@@ -25,12 +25,12 @@ export const TERMINAL_SWITCHED_OFF = 'galla:terminal-off'
 
 /**
  * Tells the server this terminal is alive. Returns false when the owner switched it off (or the key is no longer known), and then the pairing is removed from this device.
- * It also tells the server the terminal's latest bill number, so a replacement terminal can resume safely. `pendingCount` is 0 until offline bills exist.
+ * It also tells the server the terminal's latest bill number, so a replacement terminal can resume safely. `pendingCount` is how many orders on this counter the server does not have yet.
  */
-export async function sendHeartbeat(t: Terminal): Promise<'ok' | 'switched-off' | 'unreachable'> {
+export async function sendHeartbeat(t: Terminal, pendingCount = 0): Promise<'ok' | 'switched-off' | 'unreachable'> {
   try {
     const c = await lastBillCounter(t)
-    await api('/sync/heartbeat', { method: 'POST', headers: { 'X-Device-Key': t.deviceKey }, body: JSON.stringify({ pendingCount: 0, localSeq: c?.seq, fiscalYear: c?.fiscalYear, appVersion: 'web', clientTime: new Date().toISOString() }) })
+    await api('/sync/heartbeat', { method: 'POST', headers: { 'X-Device-Key': t.deviceKey }, body: JSON.stringify({ pendingCount, localSeq: c?.seq, fiscalYear: c?.fiscalYear, appVersion: 'web', clientTime: new Date().toISOString() }) })
     return 'ok'
   } catch (e) {
     if (e instanceof ApiError && (e.code === 'DEVICE_REVOKED' || e.code === 'DEVICE_NOT_PAIRED')) { await forgetThisDevice(); return 'switched-off' }

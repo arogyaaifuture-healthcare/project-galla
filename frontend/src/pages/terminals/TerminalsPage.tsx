@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { forgetThisDevice, pairThisDevice, thisTerminal, TERMINAL_CHANGED, TERMINAL_SWITCHED_OFF, type Terminal } from '../../lib/offline/terminal'
+import SyncIssues from './SyncIssues'
 import { clockOff, freeLetters, statusText, type NewTerminal, type TerminalRow } from './model'
 import '../pricing/pricing.css'
 import './terminals.css'
@@ -99,6 +100,8 @@ export default function TerminalsPage({ isOwner, tenantId }: { isOwner: boolean;
             {isOwner && r.status !== 'REVOKED' && <div className="row"><button className="btn" disabled={busy} onClick={() => newCode(r)}>{r.status === 'PENDING' ? 'New pairing code' : 'Pair again'}</button><button className="btn" disabled={busy} onClick={() => switchOff(r)}>Switch off</button></div>}
           </li>) })}</ul>}
       </section>
+
+      {outlet && <SyncIssues outletId={outlet} isOwner={isOwner} />}
 
       {isOwner && <form className="panel stack price-form" onSubmit={(e) => void add(e)} aria-label="Add counter">
         <h3>Add a counter</h3>

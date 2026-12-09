@@ -8,7 +8,7 @@ Billing and tables, KOT and kitchen board, GST, UPI QR, printing, reports, day c
 ## 2. Pending, in the order we will do them
 | # | Item | State today | Notes |
 |---|---|---|---|
-| 1 | **Offline billing (2O)**: keep taking orders, KOTs, bills and cash when the internet drops; sync later without duplicates | Not built. Only an Online/Offline indicator exists | Chosen first by you. Plan section 24. Riskiest item, so it ships in small slices (see section 3) |
+| 1 | **Offline billing (2O)**: keep taking orders, KOTs, bills and cash when the internet drops; sync later without duplicates | **Built, in testing** (all slices below except the items under 7). Verified by automated tests only; not yet tried on a real counter with the internet unplugged | Chosen first by you. Plan section 24. Riskiest item, so it ships in small slices (see section 3) |
 | 2 | **WhatsApp bill**: cashier types customer name and mobile at billing, bill goes to that WhatsApp number | Not built | Plan section 23. Slice A needs nothing from Meta: a `wa.me` share link plus a public bill page. Slice B (automatic send) needs a Meta Business account and an approved template. Customer consent is recorded |
 | 3 | **WhatsApp ordering**: customer says hi on the restaurant number, gets the menu with prices, orders, order lands on the order screens | Not built | Needs Meta account and a number used only for the API (it cannot stay on the normal WhatsApp app). Built behind an off switch |
 | 4 | Everyday billing leftovers (plan section 25): combos, packaging line, open items, coupons, complimentary (NC) bills, tips, cashier shifts and cash movements, credit ledger / on-account, credit notes, kitchen expo view, barcode, customer display, central menu publish, report keys, screens S18–S26 | Not built | One PR per item. Owner still to confirm starter-menu prices |
@@ -27,6 +27,7 @@ Billing and tables, KOT and kitchen board, GST, UPI QR, printing, reports, day c
 4. **Offline bill and cash payment**, own bill-number series per terminal so numbers never clash.
 5. **Sync**: replay the queue when the internet returns, safely repeatable, with a clear list for anything that needs a person (e.g. same table used on two terminals).
 6. **Offline printing** through the print agent on the local network.
+7. **Not built yet (honest list):** quick PIN to switch cashier on a counter, printing through a print agent on the local network (the browser print dialog works offline), a screen for gaps in bill numbers, offline stock deduction, offline shifts (a restaurant that requires a cash shift cannot take payments offline), UPI offline, price rules and menu times offline (the saved list price is used and the server flags a difference), blocking a deactivated cashier, a late-sync rule for a day already closed, a per-IP limit on the public pairing address, and browser end-to-end tests.
 Each slice is released only when its tests pass, and the screen always shows plainly: Online, Working offline, Syncing, Needs attention.
 
 ## 4. What only you can do

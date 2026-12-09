@@ -16,17 +16,22 @@ export type LocalKot = { id: string; kotNo: string; stationId: string | null; st
 export type LocalOrder = { id: string; tenantId: string; outletId: string; deviceId: string; orderNo: string; orderType: string; tableId: string | null; tableName: string | null
   status: 'OPEN' | 'BILLED' | 'PAID' | 'CANCELLED'; notes: string | null; items: LocalItem[]; kots: LocalKot[]; createdAt: string; businessDate: string }
 
+/** A bill made on this terminal while offline, exactly as the bill screen reads it, plus what is needed to sync it. */
+export type LocalBill = { id: string; tenantId: string; orderId: string; deviceId: string; userId: string; seq: number; fiscalYear: string; businessDate: string; itemIds: string[]; bill: import('../../pages/pos/types').Bill }
+
 class OfflineDb extends Dexie {
   snapshot!: EntityTable<SavedCopy, 'key'>
   terminal!: EntityTable<SavedTerminal, 'key'>
   counters!: EntityTable<SavedCounter, 'key'>
   orders!: EntityTable<LocalOrder, 'id'>
+  bills!: EntityTable<LocalBill, 'id'>
   constructor() {
     super('galla-offline')
     this.version(1).stores({ snapshot: 'key, tenantId' })
     this.version(2).stores({ snapshot: 'key, tenantId', terminal: 'key' })
     this.version(3).stores({ snapshot: 'key, tenantId', terminal: 'key', counters: 'key, deviceId' })
     this.version(4).stores({ snapshot: 'key, tenantId', terminal: 'key', counters: 'key, deviceId', orders: 'id, tenantId, status' })
+    this.version(5).stores({ snapshot: 'key, tenantId', terminal: 'key', counters: 'key, deviceId', orders: 'id, tenantId, status', bills: 'id, tenantId, orderId' })
   }
 }
 export const offlineDb = new OfflineDb()

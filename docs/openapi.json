@@ -596,6 +596,54 @@
         },
         "type" : "object"
       },
+      "BillingPack" : {
+        "properties" : {
+          "cashierDiscountLimitPercent" : {
+            "type" : "number"
+          },
+          "dayStartHour" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "fetchedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "fiscalYearStartMonth" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "itemTaxes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ItemTax"
+            },
+            "type" : "array"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "pricesIncludeTax" : {
+            "type" : "boolean"
+          },
+          "roundOffMode" : {
+            "type" : "string"
+          },
+          "serviceChargePercent" : {
+            "type" : "number"
+          },
+          "serviceChargeTax" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TaxPart"
+            },
+            "type" : "array"
+          },
+          "timezone" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "BillingSettings" : {
         "properties" : {
           "cashierDiscountLimitPercent" : {
@@ -1859,6 +1907,21 @@
           },
           "quantity" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ItemTax" : {
+        "properties" : {
+          "menuItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "parts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TaxPart"
+            },
+            "type" : "array"
           }
         },
         "type" : "object"
@@ -4547,6 +4610,17 @@
           },
           "ratePercent" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "TaxPart" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "ratePercent" : {
+            "type" : "number"
           }
         },
         "type" : "object"
@@ -11207,6 +11281,33 @@
           }
         },
         "tags" : [ "support-access-controller" ]
+      }
+    },
+    "/api/v1/sync/billing-pack" : {
+      "get" : {
+        "operationId" : "pack",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BillingPack"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "billing-pack-controller" ]
       }
     },
     "/api/v1/sync/heartbeat" : {

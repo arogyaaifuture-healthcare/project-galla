@@ -5,7 +5,7 @@ import { offlineDb } from './db'
  * Orders, bills and reports are never saved here. A copy belongs to one restaurant: if another restaurant signs in on
  * the same device, the old copies are removed first, so nobody ever sees someone else's menu.
  */
-const SAVABLE = ['/outlets', '/catalog/pos', '/floor/areas', '/floor/tables', '/tax-profiles', '/stations', '/billing-settings', '/payment-accounts']
+const SAVABLE = ['/outlets', '/catalog/pos', '/floor/areas', '/floor/tables', '/tax-profiles', '/stations', '/billing-settings', '/payment-accounts', '/sync/billing-pack']
 export const isSavable = (path: string) => SAVABLE.some((p) => path === p || path.startsWith(p + '?') || path.startsWith(p + '/'))
 
 let owner: string | null = null

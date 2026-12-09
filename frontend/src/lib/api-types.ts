@@ -2676,6 +2676,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sync/billing-pack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pack"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/heartbeat": {
         parameters: {
             query?: never;
@@ -3079,6 +3095,23 @@ export interface components {
             taxSummary?: components["schemas"]["TaxPartView"][];
             taxTotal?: string;
             voidReason?: string;
+        };
+        BillingPack: {
+            cashierDiscountLimitPercent?: number;
+            /** Format: int32 */
+            dayStartHour?: number;
+            /** Format: date-time */
+            fetchedAt?: string;
+            /** Format: int32 */
+            fiscalYearStartMonth?: number;
+            itemTaxes?: components["schemas"]["ItemTax"][];
+            /** Format: uuid */
+            outletId?: string;
+            pricesIncludeTax?: boolean;
+            roundOffMode?: string;
+            serviceChargePercent?: number;
+            serviceChargeTax?: components["schemas"]["TaxPart"][];
+            timezone?: string;
         };
         BillingSettings: {
             cashierDiscountLimitPercent: string;
@@ -3520,6 +3553,11 @@ export interface components {
             amount?: string;
             name?: string;
             quantity?: string;
+        };
+        ItemTax: {
+            /** Format: uuid */
+            menuItemId?: string;
+            parts?: components["schemas"]["TaxPart"][];
         };
         ItemView: {
             /** Format: uuid */
@@ -4437,6 +4475,10 @@ export interface components {
         TaxComponentView: {
             name?: string;
             ratePercent?: string;
+        };
+        TaxPart: {
+            name?: string;
+            ratePercent?: number;
         };
         TaxPartView: {
             amount?: string;
@@ -9329,6 +9371,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    pack: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BillingPack"];
+                };
             };
         };
     };

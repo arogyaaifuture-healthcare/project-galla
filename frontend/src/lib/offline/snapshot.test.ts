@@ -8,7 +8,7 @@ beforeEach(async () => { await clearSnapshot(); await offlineDb.snapshot.clear()
 
 describe('saved copies', () => {
   it('knows which data may be saved: reference data yes, orders and reports never', () => {
-    for (const p of ['/outlets', '/outlets/o1', '/catalog/pos?outletId=o1', '/floor/tables?outletId=o1', '/tax-profiles', '/billing-settings?outletId=o1']) expect(isSavable(p), p).toBe(true)
+    for (const p of ['/outlets', '/outlets/o1', '/catalog/pos?outletId=o1', '/floor/tables?outletId=o1', '/tax-profiles', '/billing-settings?outletId=o1', '/sync/billing-pack?outletId=o1']) expect(isSavable(p), p).toBe(true)
     for (const p of ['/orders?outletId=o1', '/reports/daily-sales', '/users', '/auth/me', '/outletsx']) expect(isSavable(p), p).toBe(false)
   })
   it('saves and returns a copy for the signed-in restaurant only', async () => {

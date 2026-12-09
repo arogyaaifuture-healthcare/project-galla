@@ -59,9 +59,10 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
       const o = l[0]?.id; if (!o) return
       const warm = ['/floor/areas?outletId=' + o,
         ...(boss ? ['/tax-profiles', '/stations?outletId=' + o, '/billing-settings?outletId=' + o, '/payment-accounts?outletId=' + o, '/users', '/outlets/' + o] : ['/outlets/' + o])]
+      if (takesOnline) warm.push('/sync/billing-pack?outletId=' + o)   // the counter's settings and item taxes, saved for billing without internet
       for (const p of warm) void api(p).catch(() => undefined)
     }).catch(() => undefined)
-  }, [boss])
+  }, [boss, takesOnline])
   useHeartbeat(session.user.tenantId)
   const [restaurant, setRestaurant] = useState('')
   useEffect(() => { void api<{ name: string }[]>('/outlets').then((l) => setRestaurant(l[0]?.name ?? '')).catch(() => undefined) }, [])

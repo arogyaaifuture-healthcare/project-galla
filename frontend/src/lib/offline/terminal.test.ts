@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { __setCaching, setToken } from '../api'
+import { nextBillNumber } from './counters'
 import { offlineDb } from './db'
 import { forgetThisDevice, pairThisDevice, sendHeartbeat, thisTerminal } from './terminal'
 
@@ -27,6 +28,12 @@ describe('this device as a terminal', () => {
     expect(await sendHeartbeat((await thisTerminal('t1'))!)).toBe('ok')
     expect((f.mock.calls[0][1]?.headers as Record<string, string>)['X-Device-Key']).toBe('galla_dev_x')
     expect(String(f.mock.calls[0][0])).toContain('/sync/heartbeat')
+  })
+  it('the heartbeat also reports the latest bill counter', async () => {
+    const t = { key: 'this' as const, tenantId: 't1', deviceId: 'd1', outletId: 'o1', name: 'C1', seriesCode: 'C', deviceKey: 'k', pairedAt: 1 }
+    await offlineDb.counters.clear(); await nextBillNumber(t, '2026-27'); await nextBillNumber(t, '2026-27')
+    const f = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ status: 'ACTIVE' }))
+    await sendHeartbeat(t); expect(JSON.parse(f.mock.calls[0][1]?.body as string)).toMatchObject({ localSeq: 2, fiscalYear: '2026-27' })
   })
   it('a switched-off terminal forgets its pairing', async () => {
     await offlineDb.terminal.put({ key: 'this', tenantId: 't1', deviceId: 'd1', outletId: 'o1', name: 'C1', seriesCode: 'C', deviceKey: 'k', pairedAt: 1 })

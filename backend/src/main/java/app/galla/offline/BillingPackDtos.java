@@ -14,5 +14,5 @@ public final class BillingPackDtos {
    * calculator reads, and the tax of every item. Refreshed whenever the terminal is online.
    */
   public record BillingPack(UUID outletId, String timezone, int dayStartHour, int fiscalYearStartMonth, boolean pricesIncludeTax, String roundOffMode, BigDecimal serviceChargePercent,
-      List<TaxPart> serviceChargeTax, BigDecimal cashierDiscountLimitPercent, List<ItemTax> itemTaxes, Instant fetchedAt) {}
+      List<TaxPart> serviceChargeTax, BigDecimal cashierDiscountLimitPercent, boolean shiftsRequired, int offlineMaxHours, List<ItemTax> itemTaxes, Instant fetchedAt) {}
 }

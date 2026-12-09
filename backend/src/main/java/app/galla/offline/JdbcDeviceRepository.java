@@ -45,6 +45,7 @@ class JdbcDeviceRepository implements DeviceRepository {
         .param("n", Timestamp.from(now)).param("b", by).param("t", t).param("i", id).update() == 1;
   }
   @Override public Optional<Ref> byKeyHash(String h) { return db.sql("SELECT id, tenant_id, outlet_id, status, name, series_code FROM devices WHERE device_key_hash=:h").param("h", h).query(REF).optional(); }
+  @Override public Optional<Ref> byId(UUID t, UUID id) { return db.sql("SELECT id, tenant_id, outlet_id, status, name, series_code FROM devices WHERE tenant_id=:t AND id=:i").param("t", t).param("i", id).query(REF).optional(); }
   @Override public void heartbeat(UUID id, Instant now, int pending, Integer seq, String fy, String app, int skew) {
     boolean both = seq != null && fy != null && !fy.isBlank();
     db.sql("""

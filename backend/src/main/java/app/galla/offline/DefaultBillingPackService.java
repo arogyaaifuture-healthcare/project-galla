@@ -14,6 +14,6 @@ class DefaultBillingPackService implements BillingPackService {
     var s = repo.settings(t, outlet).orElseThrow(() -> ApiException.notFound("Outlet"));
     List<TaxPart> service = s.serviceTaxProfileId() == null ? List.of() : repo.profileParts(t, s.serviceTaxProfileId());
     var items = repo.itemParts(t, outlet).entrySet().stream().map(e -> new ItemTax(e.getKey(), e.getValue())).toList();
-    return new BillingPack(outlet, s.timezone(), s.dayStartHour(), s.fiscalYearStartMonth(), s.pricesIncludeTax(), s.roundOffMode(), s.serviceChargePercent(), service, s.cashierDiscountLimitPercent(), items, clock.instant());
+    return new BillingPack(outlet, s.timezone(), s.dayStartHour(), s.fiscalYearStartMonth(), s.pricesIncludeTax(), s.roundOffMode(), s.serviceChargePercent(), service, s.cashierDiscountLimitPercent(), s.shiftsRequired(), s.offlineMaxHours(), items, clock.instant());
   }
 }

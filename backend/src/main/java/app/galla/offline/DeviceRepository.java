@@ -19,5 +19,6 @@ public interface DeviceRepository {
   Optional<Ref> pair(String pairingHash, Instant now, String keyHash, String userAgent);
   boolean revoke(UUID tenant, UUID id, UUID by, Instant now);
   Optional<Ref> byKeyHash(String keyHash);
+  Optional<Ref> byId(UUID tenant, UUID id);
   void heartbeat(UUID id, Instant now, int pendingCount, Integer localSeq, String fiscalYear, String appVersion, int skewSeconds);
 }

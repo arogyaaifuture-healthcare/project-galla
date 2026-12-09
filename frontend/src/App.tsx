@@ -32,6 +32,8 @@ import PriceRulesPage from './pages/pricing/PriceRulesPage'
 import MenuTimesPage from './pages/menutimes/MenuTimesPage'
 import TerminalsPage from './pages/terminals/TerminalsPage'
 import { useHeartbeat } from './pages/terminals/useHeartbeat'
+import { useOfflineSupport } from './pages/terminals/useOfflineSupport'
+import { OfflineCard, OfflineLocked, SyncBanner } from './pages/terminals/OfflineUi'
 import Landing from './pages/landing/Landing'
 import './pages/workspace.css'
 type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'kitchen' | 'online' | 'pricing' | 'menutimes' | 'terminals' | 'help' | 'password'
@@ -64,6 +66,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
     }).catch(() => undefined)
   }, [boss, takesOnline])
   useHeartbeat(session.user.tenantId)
+  const offline = useOfflineSupport({ tenantId: session.user.tenantId, userId: session.user.id, role: session.user.role })
   const [restaurant, setRestaurant] = useState('')
   useEffect(() => { void api<{ name: string }[]>('/outlets').then((l) => setRestaurant(l[0]?.name ?? '')).catch(() => undefined) }, [])
   const ready = useReadyCount(sees)
@@ -102,8 +105,10 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
           {session.user.role === 'OWNER' && <SubscriptionPage isOwner />}</section>
       ) : (<>
         <Banner sub={sub?.status === 'TRIALING' ? null : sub} goPay={() => setPage('subscription')} />
+        <SyncBanner o={offline} />
         {['OWNER', 'MANAGER', 'CASHIER'].includes(session.user.role) && <DayClosedBanner page={page} canReopen={boss} goDayClose={() => setPage('dayclose')} />}
-        {page === 'pos' && sells && <PosPage role={session.user.role} restaurant="" />}
+        {offline.terminal && offline.lock !== 'OK' && page === 'pos' && <OfflineLocked o={offline} />}
+        {page === 'pos' && sells && !(offline.terminal && offline.lock !== 'OK') && <PosPage role={session.user.role} restaurant="" />}
         {page === 'kitchen' && sees && <KitchenPage canAct={['OWNER', 'MANAGER', 'KITCHEN'].includes(session.user.role)} />}
         {page === 'online' && takesOnline && <OnlineOrdersPage canManage={boss} canAct={takesOnline} />}
         {page === 'pricing' && boss && <PriceRulesPage />}
@@ -116,7 +121,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
         {page === 'settings' && <div className="workspace-page settings-page">
           <header className="workspace-heading"><span className="workspace-mark" aria-hidden="true">⚙️</span><div><p className="workspace-eyebrow">RESTAURANT SETTINGS</p><h2>Settings</h2><p>Manage your restaurant details and available account settings.</p></div></header>
           {sells && <section className="panel workspace-sound-info" aria-label="Sound notifications"><h2>Sound notifications</h2><p>Use the Sound button in the header to enable or mute confirmations for new orders, kitchen sends and recorded payments in this tab. The kitchen board has its own sound control.</p><p>New orders from other devices are checked every 15 seconds for the first outlet, using its latest 300 orders. Alerts can be delayed or missed while the tab is inactive or offline.</p></section>}
-          <OutletPage canEdit={boss} />{boss && <PaymentAccountsCard isOwner={session.user.role === 'OWNER'} />}{boss && <PrintersCard />}{boss && <OverridePinCard />}{session.user.role === 'OWNER' && <SupportAccessCard />}
+          <OfflineCard o={offline} /><OutletPage canEdit={boss} />{boss && <PaymentAccountsCard isOwner={session.user.role === 'OWNER'} />}{boss && <PrintersCard />}{boss && <OverridePinCard />}{session.user.role === 'OWNER' && <SupportAccessCard />}
         </div>}
         {page === 'subscription' && boss && <SubscriptionPage isOwner={session.user.role === 'OWNER'} />}
         {page === 'activity' && boss && <ActivityPage />}

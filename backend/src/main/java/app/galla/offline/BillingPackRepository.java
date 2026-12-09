@@ -8,7 +8,7 @@ import java.util.UUID;
 
 /** Port: the settings and taxes a terminal needs for offline billing. */
 public interface BillingPackRepository {
-  record OutletSettings(String timezone, int dayStartHour, int fiscalYearStartMonth, boolean pricesIncludeTax, String roundOffMode, BigDecimal serviceChargePercent, UUID serviceTaxProfileId, BigDecimal cashierDiscountLimitPercent) {}
+  record OutletSettings(String timezone, int dayStartHour, int fiscalYearStartMonth, boolean pricesIncludeTax, String roundOffMode, BigDecimal serviceChargePercent, UUID serviceTaxProfileId, BigDecimal cashierDiscountLimitPercent, boolean shiftsRequired, int offlineMaxHours) {}
   Optional<OutletSettings> settings(UUID tenant, UUID outlet);
   List<TaxPart> profileParts(UUID tenant, UUID profile);
   /** Tax parts of each active menu item of the outlet that has a tax profile, in a stable order. */

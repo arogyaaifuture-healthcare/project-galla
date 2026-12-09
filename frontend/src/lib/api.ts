@@ -1,6 +1,19 @@
 export type User = { id: string; tenantId: string; name: string; email: string; role: string; mustChangePassword?: boolean }
 export type Session = { accessToken: string; expiresInSeconds: number; user: User }
 import { isSavable, saveCopy, savedCopy, SAVED_EVENT, LIVE_EVENT } from './offline/snapshot'
+/** Lets the offline engines answer for orders made on a paired terminal (see offline/gateway.ts). Registered by the app; the API layer itself knows nothing about them. */
+export const LOCAL_NOT_HANDLED = Symbol('galla.local.not-handled')
+export type LocalHandler = {
+  /** True when this request is about an order or bill that exists only on this terminal so far (so the server cannot answer it, even with internet). */
+  claims(path: string, init: RequestInit): Promise<boolean>
+  /** Answers the request from this terminal. `offline` is true when the internet could not be reached. Returns LOCAL_NOT_HANDLED when it is not for the terminal. */
+  handle(path: string, init: RequestInit, offline: boolean): Promise<unknown>
+  /** Adds what happened on this terminal to a saved copy of a screen's data (e.g. which tables have a running order). */
+  overlay(path: string, data: unknown): Promise<unknown>
+}
+let local: LocalHandler | null = null
+export const setLocalHandler = (h: LocalHandler | null) => { local = h }
+
 export class ApiError extends Error {
   status: number
   code: string
@@ -68,6 +81,7 @@ export function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 async function call<T>(path: string, init: RequestInit): Promise<T> {
+  if (local && await local.claims(path, init)) { const r = await local.handle(path, init, false); if (r !== LOCAL_NOT_HANDLED) return r as T }
   let res: Response
   try {
     res = await send(path, init)
@@ -80,8 +94,9 @@ async function call<T>(path: string, init: RequestInit): Promise<T> {
     // The internet is down. Reference data (menu, tables, settings) is answered from the copy saved on this terminal.
     if ((!init.method || init.method === 'GET') && isSavable(path)) {
       const saved = await savedCopy<T>(path)
-      if (saved) { window.dispatchEvent(new CustomEvent(SAVED_EVENT, { detail: { savedAt: saved.savedAt } })); return saved.data }
+      if (saved) { window.dispatchEvent(new CustomEvent(SAVED_EVENT, { detail: { savedAt: saved.savedAt } })); return (local ? await local.overlay(path, saved.data) : saved.data) as T }
     }
+    if (local) { const r = await local.handle(path, init, true); if (r !== LOCAL_NOT_HANDLED) return r as T }
     throw new ApiError(0, 'NETWORK', 'Cannot reach the server. Check your internet and try again.')
   }
   if (res.status === 402) window.dispatchEvent(new CustomEvent('galla:inactive'))

@@ -2221,7 +2221,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["retry"];
+        post: operations["retry_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2692,6 +2692,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sync/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["commands"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/commands/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/conflicts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["conflicts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/conflicts/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/heartbeat": {
         parameters: {
             query?: never;
@@ -2702,6 +2766,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["heartbeat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["push"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3105,12 +3185,15 @@ export interface components {
             /** Format: int32 */
             fiscalYearStartMonth?: number;
             itemTaxes?: components["schemas"]["ItemTax"][];
+            /** Format: int32 */
+            offlineMaxHours?: number;
             /** Format: uuid */
             outletId?: string;
             pricesIncludeTax?: boolean;
             roundOffMode?: string;
             serviceChargePercent?: number;
             serviceChargeTax?: components["schemas"]["TaxPart"][];
+            shiftsRequired?: boolean;
             timezone?: string;
         };
         BillingSettings: {
@@ -3246,8 +3329,73 @@ export interface components {
         CodeRequest: {
             code: string;
         };
+        CommandIn: {
+            /** Format: uuid */
+            aggregateId: string;
+            /** Format: date-time */
+            clientCreatedAt: string;
+            /** Format: uuid */
+            commandId: string;
+            /** Format: uuid */
+            dependsOn?: string;
+            /** Format: int64 */
+            deviceSeq?: number;
+            payload: components["schemas"]["JsonNode"];
+            /** Format: int32 */
+            schemaVersion?: number;
+            type: string;
+        };
+        CommandResult: {
+            /** Format: uuid */
+            commandId?: string;
+            conflicts?: string[];
+            error?: string;
+            result?: string;
+            /** Format: int32 */
+            serverOrderNo?: number;
+        };
+        CommandView: {
+            /** Format: int32 */
+            attempts?: number;
+            /** Format: date-time */
+            clientCreatedAt?: string;
+            /** Format: uuid */
+            commandId?: string;
+            /** Format: uuid */
+            deviceId?: string;
+            deviceName?: string;
+            errorCode?: string;
+            /** Format: uuid */
+            id?: string;
+            payload?: string;
+            /** Format: date-time */
+            receivedAt?: string;
+            status?: string;
+            type?: string;
+        };
         ConfirmIn: {
             reference?: string;
+        };
+        ConflictView: {
+            /** Format: uuid */
+            billId?: string;
+            billNumber?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            details?: string;
+            /** Format: uuid */
+            deviceId?: string;
+            deviceName?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            orderId?: string;
+            resolutionNote?: string;
+            /** Format: date-time */
+            resolvedAt?: string;
+            severity?: string;
+            status?: string;
+            type?: string;
         };
         CreateRequest: {
             email: string;
@@ -4185,6 +4333,14 @@ export interface components {
             context?: string;
             show?: boolean;
         };
+        PushIn: {
+            commands: components["schemas"]["CommandIn"][];
+        };
+        PushOut: {
+            results?: components["schemas"]["CommandResult"][];
+            /** Format: date-time */
+            serverTime?: string;
+        };
         Readiness: {
             /** Format: int32 */
             openOrders?: number;
@@ -4259,6 +4415,9 @@ export interface components {
         };
         ResetPasswordRequest: {
             password: string;
+        };
+        ResolveIn: {
+            note: string;
         };
         Row: {
             /** Format: date */
@@ -8598,7 +8757,7 @@ export interface operations {
             };
         };
     };
-    retry: {
+    retry_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -9396,6 +9555,98 @@ export interface operations {
             };
         };
     };
+    commands: {
+        parameters: {
+            query: {
+                outletId: string;
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CommandView"][];
+                };
+            };
+        };
+    };
+    retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CommandResult"];
+                };
+            };
+        };
+    };
+    conflicts: {
+        parameters: {
+            query: {
+                outletId: string;
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConflictView"][];
+                };
+            };
+        };
+    };
+    resolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveIn"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     heartbeat: {
         parameters: {
             query?: never;
@@ -9418,6 +9669,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["HeartbeatOut"];
+                };
+            };
+        };
+    };
+    push: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Device-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PushOut"];
                 };
             };
         };

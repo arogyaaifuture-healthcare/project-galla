@@ -619,6 +619,10 @@
             },
             "type" : "array"
           },
+          "offlineMaxHours" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "outletId" : {
             "format" : "uuid",
             "type" : "string"
@@ -637,6 +641,9 @@
               "$ref" : "#/components/schemas/TaxPart"
             },
             "type" : "array"
+          },
+          "shiftsRequired" : {
+            "type" : "boolean"
           },
           "timezone" : {
             "type" : "string"
@@ -1023,11 +1030,170 @@
         "required" : [ "code" ],
         "type" : "object"
       },
+      "CommandIn" : {
+        "properties" : {
+          "aggregateId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "clientCreatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "commandId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "dependsOn" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "deviceSeq" : {
+            "format" : "int64",
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "payload" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "schemaVersion" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "type" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "aggregateId", "clientCreatedAt", "commandId", "payload", "type" ],
+        "type" : "object"
+      },
+      "CommandResult" : {
+        "properties" : {
+          "commandId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "conflicts" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "error" : {
+            "type" : "string"
+          },
+          "result" : {
+            "type" : "string"
+          },
+          "serverOrderNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "CommandView" : {
+        "properties" : {
+          "attempts" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "clientCreatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "commandId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "deviceId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "deviceName" : {
+            "type" : "string"
+          },
+          "errorCode" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "payload" : {
+            "type" : "string"
+          },
+          "receivedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ConfirmIn" : {
         "properties" : {
           "reference" : {
             "maxLength" : 60,
             "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ConflictView" : {
+        "properties" : {
+          "billId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "billNumber" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "details" : {
+            "type" : "string"
+          },
+          "deviceId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "deviceName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "orderId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "resolutionNote" : {
+            "type" : "string"
+          },
+          "resolvedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "severity" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "type" : {
             "type" : "string"
           }
         },
@@ -3733,6 +3899,33 @@
         },
         "type" : "object"
       },
+      "PushIn" : {
+        "properties" : {
+          "commands" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CommandIn"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "commands" ],
+        "type" : "object"
+      },
+      "PushOut" : {
+        "properties" : {
+          "results" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CommandResult"
+            },
+            "type" : "array"
+          },
+          "serverTime" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Readiness" : {
         "properties" : {
           "openOrders" : {
@@ -3965,6 +4158,17 @@
           }
         },
         "required" : [ "password" ],
+        "type" : "object"
+      },
+      "ResolveIn" : {
+        "properties" : {
+          "note" : {
+            "maxLength" : 300,
+            "minLength" : 5,
+            "type" : "string"
+          }
+        },
+        "required" : [ "note" ],
         "type" : "object"
       },
       "Row" : {
@@ -10240,7 +10444,7 @@
     },
     "/api/v1/print-jobs/{id}/retry" : {
       "post" : {
-        "operationId" : "retry",
+        "operationId" : "retry_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -11310,6 +11514,137 @@
         "tags" : [ "billing-pack-controller" ]
       }
     },
+    "/api/v1/sync/commands" : {
+      "get" : {
+        "operationId" : "commands",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CommandView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sync-controller" ]
+      }
+    },
+    "/api/v1/sync/commands/{id}/retry" : {
+      "post" : {
+        "operationId" : "retry",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommandResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sync-controller" ]
+      }
+    },
+    "/api/v1/sync/conflicts" : {
+      "get" : {
+        "operationId" : "conflicts",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ConflictView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sync-controller" ]
+      }
+    },
+    "/api/v1/sync/conflicts/{id}/resolve" : {
+      "post" : {
+        "operationId" : "resolve",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResolveIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "sync-controller" ]
+      }
+    },
     "/api/v1/sync/heartbeat" : {
       "post" : {
         "operationId" : "heartbeat",
@@ -11344,6 +11679,42 @@
           }
         },
         "tags" : [ "device-controller" ]
+      }
+    },
+    "/api/v1/sync/push" : {
+      "post" : {
+        "operationId" : "push",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Device-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PushIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PushOut"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sync-controller" ]
       }
     },
     "/api/v1/tax-profiles" : {

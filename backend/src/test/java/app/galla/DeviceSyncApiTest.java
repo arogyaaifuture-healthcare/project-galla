@@ -69,7 +69,7 @@ class DeviceSyncApiTest extends TenantApiBase {
     assertEquals(1, count("select count(*) from order_items where id=? and kot_id=?", line, kot));
     assertEquals(1, count("select count(*) from bills where id=? and bill_number='C-2026-27-000001' and series='C' and status='PAID' and amount_paid=210 and offline_created", bill));
     assertEquals(1, count("select count(*) from payments where bill_id=? and status='SUCCESS' and amount=210 and change_amount=290", bill));
-    assertEquals(1, count("select count(*) from bill_line_taxes t join bill_lines l on l.id=t.bill_line_id where l.bill_id=? and t.tax_amount=5", bill));
+    assertEquals(2, count("select count(*) from bill_line_taxes t join bill_lines l on l.id=t.bill_line_id where l.bill_id=? and t.tax_amount=5", bill));
     assertEquals(1, count("select count(*) from audit_logs where tenant_id=? and action='OFFLINE_ORDER_SYNCED'", a.tenant()));
     get(a, "/api/v1/orders/" + order).andExpect(status().isOk()).andExpect(jsonPath("$.order.status").value("PAID"));
   }

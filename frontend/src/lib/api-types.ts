@@ -244,6 +244,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bills/{id}/share-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create_9"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bills/{id}/share-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["revoke_2"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bills/{id}/upi-qr": {
         parameters: {
             query?: never;
@@ -286,6 +318,22 @@ export interface paths {
         get: operations["pos"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consent"];
+        put?: never;
+        post: operations["record"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2292,6 +2340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/bills/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bill_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/config": {
         parameters: {
             query?: never;
@@ -3464,6 +3528,18 @@ export interface components {
             status?: string;
             type?: string;
         };
+        ConsentIn: {
+            allowLandline?: boolean;
+            phone: string;
+            statementShown: string;
+            status: string;
+        };
+        ConsentView: {
+            phoneMasked?: string;
+            /** Format: date-time */
+            recordedAt?: string;
+            status?: string;
+        };
         CreateRequest: {
             email: string;
             name: string;
@@ -4460,6 +4536,45 @@ export interface components {
             context?: string;
             show?: boolean;
         };
+        PublicBill: {
+            amountPaid?: string;
+            billNumber?: string;
+            discountTotal?: string;
+            /** Format: date-time */
+            generatedAt?: string;
+            grandTotal?: string;
+            lines?: components["schemas"]["PublicLine"][];
+            outlet?: components["schemas"]["PublicOutlet"];
+            paid?: boolean;
+            paidWith?: string[];
+            pricesIncludeTax?: boolean;
+            roundOff?: string;
+            serviceChargeTotal?: string;
+            status?: string;
+            subtotal?: string;
+            taxes?: components["schemas"]["PublicTax"][];
+        };
+        PublicLine: {
+            name?: string;
+            quantity?: string;
+            total?: string;
+            unitPrice?: string;
+        };
+        PublicOutlet: {
+            addressLines?: string[];
+            currencySymbol?: string;
+            licenseLabel?: string;
+            licenseNo?: string;
+            name?: string;
+            phone?: string;
+            taxLabel?: string;
+            taxNo?: string;
+        };
+        PublicTax: {
+            amount?: string;
+            name?: string;
+            ratePercent?: string;
+        };
         PushIn: {
             commands: components["schemas"]["CommandIn"][];
         };
@@ -4657,6 +4772,21 @@ export interface components {
         Setup: {
             otpauthUri?: string;
             secret?: string;
+        };
+        ShareIn: {
+            allowLandline?: boolean;
+            consentConfirmed?: boolean;
+            customerName?: string;
+            phone?: string;
+            statementShown?: string;
+        };
+        ShareOut: {
+            consent?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            phoneE164?: string;
+            phoneMasked?: string;
+            token?: string;
         };
         Station: {
             cards?: components["schemas"]["Card"][];
@@ -5337,6 +5467,52 @@ export interface operations {
             };
         };
     };
+    create_9: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShareOut"];
+                };
+            };
+        };
+    };
+    revoke_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     upiQr: {
         parameters: {
             query?: never;
@@ -5409,6 +5585,55 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PosCatalog"];
+                };
+            };
+        };
+    };
+    consent: {
+        parameters: {
+            query: {
+                outletId: string;
+                phone: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConsentView"];
+                };
+            };
+        };
+    };
+    record: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConsentView"];
                 };
             };
         };
@@ -9053,6 +9278,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PrintResult"];
+                };
+            };
+        };
+    };
+    bill_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicBill"];
                 };
             };
         };

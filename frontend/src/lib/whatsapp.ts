@@ -3,8 +3,32 @@
 /** The exact sentence the cashier confirms with the customer. It is stored with the consent, word for word. */
 export const consentSentence = (restaurant: string) => `Customer agrees to receive this bill on WhatsApp from ${restaurant}.`
 
-export const billMessage = (restaurant: string, billNumber: string, total: string, link: string) =>
-  `Thank you for visiting ${restaurant}! Your bill ${billNumber} (${total}) is here: ${link}`
+/** "08/12/2026 22:18", the same day-first form the restaurant's bill shows. */
+export function billDate(iso: string): string {
+  const d = new Date(iso); if (Number.isNaN(d.getTime())) return ''
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+export type BillMessageInput = { restaurant: string; guestName?: string | null; amount: string; generatedAt: string; link: string }
+
+/** The message the guest receives: greeting, thank you, amount, date, link, and a one-line feedback question. */
+export function billMessage(m: BillMessageInput): string {
+  const name = (m.guestName ?? '').trim()
+  const when = billDate(m.generatedAt)
+  return [
+    `Dear ${name || 'guest'},`,
+    '',
+    `Thank you for your recent order at ${m.restaurant}!`,
+    'Your invoice is now available. ✨',
+    '',
+    `💰 Amount : ${m.amount}`,
+    ...(when ? [`📅 Date : ${when}`] : []),
+    `🔗 View Invoice : ${m.link}`,
+    '',
+    `How was your experience with your order at ${m.restaurant} today? Just reply to this message and tell us.`,
+  ].join('\n')
+}
 
 /** wa.me wants digits only; the text is URL-encoded. Without a phone it opens WhatsApp's own "choose a chat" screen. */
 export function waMeUrl(phoneE164: string | null | undefined, text: string): string {

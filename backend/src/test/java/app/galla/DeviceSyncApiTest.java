@@ -274,11 +274,16 @@ class DeviceSyncApiTest extends TenantApiBase {
     jdbc.update("update subscriptions set trial_ends_at = now() - interval '30 days' where tenant_id=?", a.tenant());
     UUID o = UUID.randomUUID(); var d = orderWith(t, m, 1, 1, o); d.put("createdAt", java.time.Instant.now().toString());
     ((List<Map<String, Object>>) d.get("bills")).get(0).put("generatedAt", java.time.Instant.now().toString());
-    push(t, cmd(UUID.randomUUID(), o, d)).andExpect(jsonPath("$.results[0].error").value("SUBSCRIPTION_INACTIVE"));
-    assertEquals(0, count("select count(*) from orders where id=?", o));
-    jdbc.update("update subscriptions set trial_ends_at = now() + interval '5 days' where tenant_id=?", a.tenant());
-    var rid = body(get(a, "/api/v1/sync/commands?outletId=" + a.outlet() + "&status=REJECTED").andReturn()).get(0).get("id").asText();
-    post(a, "/api/v1/sync/commands/" + rid + "/retry", Map.of()).andExpect(status().isOk()); assertEquals(1, count("select count(*) from orders where id=?", o));
+    try {
+      jdbc.update("update platform_settings set value='LOCKED' where key='expired_access_mode'");
+      push(t, cmd(UUID.randomUUID(), o, d)).andExpect(status().isPaymentRequired());   // locked mode: the counter keeps the order and tries again later
+      jdbc.update("update platform_settings set value='READ_ONLY' where key='expired_access_mode'");
+      push(t, cmd(UUID.randomUUID(), o, d)).andExpect(jsonPath("$.results[0].error").value("SUBSCRIPTION_INACTIVE"));   // read-only mode: kept on the server for the owner
+      assertEquals(0, count("select count(*) from orders where id=?", o));
+      jdbc.update("update subscriptions set trial_ends_at = now() + interval '5 days' where tenant_id=?", a.tenant());
+      var rid = body(get(a, "/api/v1/sync/commands?outletId=" + a.outlet() + "&status=REJECTED").andReturn()).get(0).get("id").asText();
+      post(a, "/api/v1/sync/commands/" + rid + "/retry", Map.of()).andExpect(status().isOk()); assertEquals(1, count("select count(*) from orders where id=?", o));
+    } finally { jdbc.update("update platform_settings set value='LOCKED' where key='expired_access_mode'"); }
   }
   @Test void ordersOfASwitchedOffTerminalCanBeTakenInForSevenDays() throws Exception {
     var a = register(); var t = terminal(a, "C"); var m = menu(a);

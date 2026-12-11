@@ -8,7 +8,7 @@ Every acceptance item in `TECHNICAL_PLAN.md` for Phase 0 and Phase 1 has a passi
 - Enter the platform UPI ID and payee name in the super admin console (Settings), then one small real UPI payment.
 - Offline billing: walk through `docs/OFFLINE_GO_LIVE.md` once on a real counter with the internet unplugged (only automated tests so far); set up the print agent's local token if you want printing with no internet.
 - Real receipt printer (browser print dialog today): model and paper width, check the layout.
-- WhatsApp bill sending (Phase 2W, not built).
+- WhatsApp bill, Slice A (manual share link, consent, public page, QR) is built. Slice B (automatic send through Meta, templates, delivery status, server PDF) is not built and needs a Meta Business account.
 - Slow tab switching on the live site: measure `/api/v1/...` time in the browser Network tab and note the AWS region (Mumbai `ap-south-1` is closest to India).
 - Deployment docs still describe Oracle; production runs on AWS + Cloudflare (docs untouched on purpose).
 

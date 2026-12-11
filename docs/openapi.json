@@ -1209,6 +1209,45 @@
         },
         "type" : "object"
       },
+      "ConsentIn" : {
+        "properties" : {
+          "allowLandline" : {
+            "type" : "boolean"
+          },
+          "phone" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "statementShown" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "status" : {
+            "minLength" : 1,
+            "pattern" : "OPTED_IN|OPTED_OUT",
+            "type" : "string"
+          }
+        },
+        "required" : [ "phone", "statementShown", "status" ],
+        "type" : "object"
+      },
+      "ConsentView" : {
+        "properties" : {
+          "phoneMasked" : {
+            "type" : "string"
+          },
+          "recordedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "CreateRequest" : {
         "properties" : {
           "email" : {
@@ -4077,6 +4116,129 @@
         },
         "type" : "object"
       },
+      "PublicBill" : {
+        "properties" : {
+          "amountPaid" : {
+            "type" : "string"
+          },
+          "billNumber" : {
+            "type" : "string"
+          },
+          "discountTotal" : {
+            "type" : "string"
+          },
+          "generatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "grandTotal" : {
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PublicLine"
+            },
+            "type" : "array"
+          },
+          "outlet" : {
+            "$ref" : "#/components/schemas/PublicOutlet"
+          },
+          "paid" : {
+            "type" : "boolean"
+          },
+          "paidWith" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "pricesIncludeTax" : {
+            "type" : "boolean"
+          },
+          "roundOff" : {
+            "type" : "string"
+          },
+          "serviceChargeTotal" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "subtotal" : {
+            "type" : "string"
+          },
+          "taxes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PublicTax"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "PublicLine" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PublicOutlet" : {
+        "properties" : {
+          "addressLines" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "currencySymbol" : {
+            "type" : "string"
+          },
+          "licenseLabel" : {
+            "type" : "string"
+          },
+          "licenseNo" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "taxLabel" : {
+            "type" : "string"
+          },
+          "taxNo" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PublicTax" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "ratePercent" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "PushIn" : {
         "properties" : {
           "commands" : {
@@ -4700,6 +4862,53 @@
             "type" : "string"
           },
           "secret" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ShareIn" : {
+        "properties" : {
+          "allowLandline" : {
+            "type" : "boolean"
+          },
+          "consentConfirmed" : {
+            "type" : "boolean"
+          },
+          "customerName" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "phone" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "statementShown" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ShareOut" : {
+        "properties" : {
+          "consent" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "phoneE164" : {
+            "type" : "string"
+          },
+          "phoneMasked" : {
+            "type" : "string"
+          },
+          "token" : {
             "type" : "string"
           }
         },
@@ -5986,6 +6195,63 @@
         "tags" : [ "print-controller" ]
       }
     },
+    "/api/v1/bills/{id}/share-link" : {
+      "post" : {
+        "operationId" : "create_9",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ShareIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShareOut"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "share-controller" ]
+      }
+    },
+    "/api/v1/bills/{id}/share-links" : {
+      "delete" : {
+        "operationId" : "revoke_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "share-controller" ]
+      }
+    },
     "/api/v1/bills/{id}/upi-qr" : {
       "post" : {
         "operationId" : "upiQr",
@@ -6091,6 +6357,75 @@
           }
         },
         "tags" : [ "catalog-controller" ]
+      }
+    },
+    "/api/v1/consents" : {
+      "get" : {
+        "operationId" : "consent",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "phone",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConsentView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "share-controller" ]
+      },
+      "post" : {
+        "operationId" : "record",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConsentIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConsentView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "share-controller" ]
       }
     },
     "/api/v1/day-closing/close" : {
@@ -10844,6 +11179,32 @@
           }
         },
         "tags" : [ "print-controller" ]
+      }
+    },
+    "/api/v1/public/bills/{token}" : {
+      "get" : {
+        "operationId" : "bill_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicBill"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "public-bill-controller" ]
       }
     },
     "/api/v1/public/config" : {

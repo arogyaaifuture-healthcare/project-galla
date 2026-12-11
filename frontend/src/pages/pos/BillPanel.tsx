@@ -6,6 +6,7 @@ import { playActionSound } from '../../lib/actionSounds'
 import { equalShares } from './money'
 import OverrideDialog from './OverrideDialog'
 import UpiPanel from './UpiPanel'
+import ShareBillCard from './ShareBillCard'
 import BillSheet, { type BillOutlet } from './BillSheet'
 import type { Bill, BillInput, BillPreview, OrderDetail } from './types'
 import { orderLabel } from './orderLabel'
@@ -171,6 +172,7 @@ function PaymentStep({ bill, outletId, restaurant, outletInfo, role, onChanged, 
       </>)}
       {printMsg && <p role="status" className="muted">{printMsg}</p>}
       <div className="row"><button className="btn" onClick={() => window.print()}>Print bill</button><button className="btn" disabled={busy} onClick={() => void sendPrint(false)}>Send to printer</button><button className="btn" disabled={busy} onClick={() => void sendPrint(true)}>Reprint (duplicate)</button>{!paid && <button className="btn" onClick={onBack}>Back</button>}<button className="btn" onClick={onClose}>{paid ? 'Done' : 'Close'}</button>{canVoid && <button className="btn" disabled={busy || noNet} title={noNet ? NEEDS_INTERNET_HINT : undefined} onClick={voidBill}>Void bill</button>}</div>
+      <ShareBillCard bill={bill} restaurant={restaurant} />
       <BillSheet bill={bill} restaurant={restaurant} outlet={outletInfo} />
     </section>
   )

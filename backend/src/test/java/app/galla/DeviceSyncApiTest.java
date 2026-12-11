@@ -293,7 +293,7 @@ class DeviceSyncApiTest extends TenantApiBase {
     post(staff(a, "MANAGER"), "/api/v1/sync/final/" + t.id(), Map.of("orders", List.of(ok))).andExpect(status().isForbidden());
     jdbc.update("update devices set revoked_at = now() - interval '8 days' where id=?", t.id());
     post(a, "/api/v1/sync/final/" + t.id(), Map.of("orders", List.of(ok))).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("FINAL_SYNC_WINDOW_PASSED"));
-    assertEquals(1, count("select count(*) from audit_logs where tenant_id=? and action='FINAL_SYNC'", a.tenant()));
+    assertEquals(2, count("select count(*) from audit_logs where tenant_id=? and action='FINAL_SYNC'", a.tenant()));   // the first import and the repeat; the refused calls are not audited
   }
   @Test void pairingAgainContinuesTheNumbersPastAnythingThatMayBePrinted() throws Exception {
     var a = register(); var created = body(post(a, "/api/v1/devices", Map.of("outletId", a.outlet(), "name", "Counter C", "seriesCode", "C")).andReturn());

@@ -21,10 +21,11 @@ public interface BillingPackRepository {
   record SubscriptionTimes(String status, java.time.Instant trialEndsAt, java.time.Instant periodEnd, int graceDays, boolean cancelAtPeriodEnd) {
     /** The moment selling stops (end of the grace period), or null when that is not known. At or before {@code now} it has already stopped. */
     public static java.time.Instant endsAccess(SubscriptionTimes s, java.time.Instant now) {
-      var e = app.galla.subscription.SubscriptionPolicy.effective(s.status(), s.trialEndsAt(), s.periodEnd(), s.graceDays(), s.cancelAtPeriodEnd(), now);
-      if (!e.fullAccess()) return now;
+      // The moment sales stopped being allowed: the end of the period (plus grace), even when that is already in the past, so a sale made before it is still accepted on sync.
+      if ("CANCELLED".equals(s.status())) return s.periodEnd() != null ? s.periodEnd() : now;
       boolean trial = "TRIALING".equals(s.status()); var end = trial ? s.trialEndsAt() : s.periodEnd();
-      return end == null ? null : s.cancelAtPeriodEnd() && !trial ? end : end.plus(java.time.Duration.ofDays(s.graceDays()));
+      if (end == null) return now;
+      return s.cancelAtPeriodEnd() && !trial ? end : end.plus(java.time.Duration.ofDays(s.graceDays()));
     }
   }
   Optional<SubscriptionTimes> subscription(UUID tenant);

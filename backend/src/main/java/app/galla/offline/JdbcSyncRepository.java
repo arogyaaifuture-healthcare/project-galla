@@ -113,8 +113,9 @@ class JdbcSyncRepository implements SyncRepository {
   @Override public Set<UUID> paymentIds(UUID t, UUID bill) { return ids("SELECT id FROM payments WHERE tenant_id=:t AND bill_id=:x", t, bill); }
   @Override public void insertPayment(UUID t, UUID o, UUID device, UUID bill, UUID by, PaymentDoc p) {
     db.sql("""
-        INSERT INTO payments(id,tenant_id,outlet_id,bill_id,method,amount,tendered_amount,change_amount,status,reference,created_by,created_at,confirmed_at,confirmed_by,origin_device_id,offline_created,client_created_at,synced_at,payment_account_id)
-        VALUES (:i,:t,:o,:b,:m,:a,:te,:c,'SUCCESS',:r,:by,:ca,:ca,:by,:dv,true,:ca,now(),CAST(:pa AS uuid))""")
+        INSERT INTO payments(id,tenant_id,outlet_id,bill_id,method,amount,tendered_amount,change_amount,status,reference,created_by,created_at,confirmed_at,confirmed_by,origin_device_id,offline_created,client_created_at,synced_at,payment_account_id,shift_id)
+        VALUES (:i,:t,:o,:b,:m,:a,:te,:c,'SUCCESS',:r,:by,:ca,:ca,:by,:dv,true,:ca,now(),CAST(:pa AS uuid),
+          (SELECT s.id FROM cashier_shifts s WHERE s.tenant_id=:t AND s.outlet_id=:o AND s.cashier_id=:by AND s.opened_at <= :ca AND (s.closed_at IS NULL OR s.closed_at >= :ca) ORDER BY s.opened_at DESC LIMIT 1))""")
         .param("i", p.id()).param("t", t).param("o", o).param("b", bill).param("m", p.method()).param("a", p.amount()).param("te", p.tendered()).param("c", p.change()).param("r", p.reference()).param("by", by)
         .param("ca", ts(p.createdAt())).param("dv", device).param("pa", p.paymentAccountId()).update();
   }
@@ -225,6 +226,10 @@ class JdbcSyncRepository implements SyncRepository {
   @Override public Optional<String> userStatus(UUID t, UUID user) { return user == null ? Optional.empty() : db.sql("SELECT status FROM users WHERE id=:u AND tenant_id=:t").param("u", user).param("t", t).query(String.class).optional(); }
   @Override public List<UUID> inactiveUserIds(UUID t) { return db.sql("SELECT id FROM users WHERE tenant_id=:t AND status<>'ACTIVE'").param("t", t).query(UUID.class).list(); }
   @Override public boolean paymentAccountExists(UUID t, UUID o, UUID account) { return db.sql("SELECT count(*) FROM outlet_payment_accounts WHERE id=:a AND tenant_id=:t AND outlet_id=:o").param("a", account).param("t", t).param("o", o).query(Integer.class).single() > 0; }
+  @Override public boolean shiftCoversPayment(UUID t, UUID o, UUID cashier, Instant at) {
+    return db.sql("SELECT (NOT (SELECT shifts_required FROM outlets WHERE id=:o AND tenant_id=:t)) OR EXISTS (SELECT 1 FROM cashier_shifts s WHERE s.tenant_id=:t AND s.outlet_id=:o AND s.cashier_id=:c AND s.opened_at <= :a AND (s.closed_at IS NULL OR s.closed_at >= :a))")
+        .param("t", t).param("o", o).param("c", cashier).param("a", java.sql.Timestamp.from(at)).query(Boolean.class).single();
+  }
   @Override public boolean dayClosed(UUID t, UUID o, LocalDate date) { return db.sql("SELECT count(*) FROM day_closings WHERE tenant_id=:t AND outlet_id=:o AND business_date=:d AND status='CLOSED'").param("t", t).param("o", o).param("d", date).query(Integer.class).single() > 0; }
   @Override public long nextDeviceSeq(UUID device) { return db.sql("SELECT coalesce(max(device_seq),0)+1 FROM sync_commands WHERE device_id=:d").param("d", device).query(Long.class).single(); }
 

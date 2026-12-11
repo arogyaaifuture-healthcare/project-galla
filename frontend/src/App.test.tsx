@@ -37,7 +37,7 @@ describe('App', () => {
     expect(within(primary).queryByRole('button', { name: 'Order history' })).toBeNull()
     await userEvent.click(within(primary).getByRole('button', { name: 'Orders' }))
     const menu = screen.getByRole('menu', { name: 'Orders' })
-    expect(within(menu).getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['Kitchen', 'Order history', 'Reports', 'Day close'])
+    expect(within(menu).getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['Kitchen', 'Shifts & cash', 'Order history', 'Reports', 'Day close'])
     await userEvent.click(within(menu).getByRole('menuitem', { name: 'Order history' }))
     expect(await screen.findByRole('heading', { name: 'Orders' })).toBeInTheDocument()
     expect(screen.queryByRole('menu')).toBeNull()

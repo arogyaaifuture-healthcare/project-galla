@@ -203,7 +203,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_3"];
+        get: operations["get_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -349,7 +349,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["close_1"];
+        post: operations["close_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -363,7 +363,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["current"];
+        get: operations["current_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -395,7 +395,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_2"];
+        get: operations["get_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -443,7 +443,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_7"];
+        get: operations["list_8"];
         put?: never;
         post: operations["create_8"];
         delete?: never;
@@ -891,7 +891,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_6"];
+        get: operations["list_7"];
         put?: never;
         post: operations["create_6"];
         delete?: never;
@@ -1147,7 +1147,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_5"];
+        get: operations["list_6"];
         put?: never;
         post: operations["create_5"];
         delete?: never;
@@ -1163,7 +1163,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
+        get: operations["get_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1387,7 +1387,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_4"];
+        get: operations["list_5"];
         put?: never;
         post: operations["add"];
         delete?: never;
@@ -2187,7 +2187,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         post: operations["create_4"];
         delete?: never;
@@ -2235,7 +2235,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         post: operations["create_3"];
         delete?: never;
@@ -2548,6 +2548,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
+        put?: never;
+        post: operations["open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shifts/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["current"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shifts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shifts/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["close_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shifts/{id}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["movement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/starter-menus": {
         parameters: {
             query?: never;
@@ -2555,7 +2635,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_8"];
+        get: operations["list_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3435,12 +3515,10 @@ export interface components {
             utr?: string;
         };
         CloseIn: {
-            businessDate?: string;
             countedCash: string;
-            force?: boolean;
-            openingCash?: string;
             /** Format: uuid */
-            outletId: string;
+            handoverTo?: string;
+            note?: string;
         };
         Closing: {
             businessDate?: string;
@@ -4052,6 +4130,12 @@ export interface components {
             amount?: string;
             method?: string;
         };
+        MethodTotal: {
+            amount?: string;
+            /** Format: int32 */
+            count?: number;
+            method?: string;
+        };
         ModifierIn: {
             name: string;
             price?: string;
@@ -4068,6 +4152,23 @@ export interface components {
         Moved: {
             /** Format: int32 */
             items?: number;
+        };
+        MovementIn: {
+            amount: string;
+            kind: string;
+            note?: string;
+            reasonCode: string;
+        };
+        MovementView: {
+            amount?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            createdBy?: string;
+            /** Format: uuid */
+            id?: string;
+            kind?: string;
+            note?: string;
+            reasonCode?: string;
         };
         NeededView: {
             externalItemId?: string;
@@ -4112,6 +4213,13 @@ export interface components {
             tenantId?: string;
             /** Format: date-time */
             trialEndsAt?: string;
+        };
+        OpenIn: {
+            /** Format: uuid */
+            deviceId?: string;
+            openingFloat: string;
+            /** Format: uuid */
+            outletId: string;
         };
         OrderDetail: {
             items?: components["schemas"]["ItemView"][];
@@ -4788,6 +4896,50 @@ export interface components {
             phoneMasked?: string;
             token?: string;
         };
+        ShiftSummary: {
+            /** Format: date */
+            businessDate?: string;
+            cashierName?: string;
+            /** Format: date-time */
+            closedAt?: string;
+            countedCash?: string;
+            expectedCash?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            openedAt?: string;
+            openingFloat?: string;
+            status?: string;
+            variance?: string;
+        };
+        ShiftView: {
+            /** Format: date */
+            businessDate?: string;
+            byMethod?: components["schemas"]["MethodTotal"][];
+            /** Format: uuid */
+            cashierId?: string;
+            cashierName?: string;
+            /** Format: date-time */
+            closedAt?: string;
+            closedBy?: string;
+            countedCash?: string;
+            /** Format: uuid */
+            deviceId?: string;
+            expectedCash?: string;
+            handoverTo?: string;
+            /** Format: uuid */
+            id?: string;
+            movements?: components["schemas"]["MovementView"][];
+            note?: string;
+            /** Format: date-time */
+            openedAt?: string;
+            openingFloat?: string;
+            /** Format: uuid */
+            outletId?: string;
+            status?: string;
+            totals?: components["schemas"]["Totals"];
+            variance?: string;
+        };
         Station: {
             cards?: components["schemas"]["Card"][];
             /** Format: uuid */
@@ -4990,6 +5142,16 @@ export interface components {
             /** Format: int64 */
             expiresInSeconds?: number;
             user?: components["schemas"]["UserView"];
+        };
+        Totals: {
+            cashPayments?: string;
+            cashRefunds?: string;
+            cashSettlements?: string;
+            cashTips?: string;
+            drops?: string;
+            openingFloat?: string;
+            payIns?: string;
+            payOuts?: string;
         };
         TransferIn: {
             /** Format: uuid */
@@ -5393,7 +5555,7 @@ export interface operations {
             };
         };
     };
-    get_3: {
+    get_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -5638,7 +5800,7 @@ export interface operations {
             };
         };
     };
-    close_1: {
+    close_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -5662,7 +5824,7 @@ export interface operations {
             };
         };
     };
-    current: {
+    current_1: {
         parameters: {
             query: {
                 outletId: string;
@@ -5707,7 +5869,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -5777,7 +5939,7 @@ export interface operations {
             };
         };
     };
-    list_7: {
+    list_8: {
         parameters: {
             query: {
                 outletId: string;
@@ -6568,7 +6730,7 @@ export interface operations {
             };
         };
     };
-    list_6: {
+    list_7: {
         parameters: {
             query: {
                 outletId: string;
@@ -7107,7 +7269,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_6: {
         parameters: {
             query: {
                 outletId: string;
@@ -7154,7 +7316,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -7623,7 +7785,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query: {
                 outletId: string;
@@ -8953,7 +9115,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query: {
                 outletId: string;
@@ -9074,7 +9236,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_3: {
         parameters: {
             query: {
                 outletId: string;
@@ -9618,7 +9780,150 @@ export interface operations {
             };
         };
     };
-    list_8: {
+    list_2: {
+        parameters: {
+            query: {
+                outletId: string;
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShiftSummary"][];
+                };
+            };
+        };
+    };
+    open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShiftView"];
+                };
+            };
+        };
+    };
+    current: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShiftView"];
+                };
+            };
+        };
+    };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShiftView"];
+                };
+            };
+        };
+    };
+    close_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShiftView"];
+                };
+            };
+        };
+    };
+    movement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MovementIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShiftView"];
+                };
+            };
+        };
+    };
+    list_9: {
         parameters: {
             query?: never;
             header?: never;

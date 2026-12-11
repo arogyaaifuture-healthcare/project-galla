@@ -24,6 +24,7 @@ class DefaultUpiPaymentService implements UpiPaymentService {
     var bill = repo.lockBill(t, billId).orElseThrow(() -> ApiException.notFound("Bill"));
     if ("VOID".equals(bill.status())) throw ApiException.conflict("BILL_VOID", "A void bill cannot take payments");
     if ("PAID".equals(bill.status())) throw ApiException.conflict("BILL_ALREADY_PAID", "This bill is already fully paid");
+    var shift = shifts.forPayment(t, bill.outletId(), user).orElse(null);   // 409 SHIFT_REQUIRED comes before any setup problem: it is the cashier's to fix
     var account = repo.usableAccount(t, bill.outletId(), accountId).orElseThrow(() -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "NO_PAYMENT_ACCOUNT",
         accountId == null ? "No UPI account is set up. Ask the owner to add a UPI ID in Settings." : "That UPI account is not available. Choose another one."));
     var remaining = Money.round(bill.grandTotal().subtract(repo.paidSoFar(t, billId)));
@@ -31,7 +32,6 @@ class DefaultUpiPaymentService implements UpiPaymentService {
     repo.failPending(t, billId);                                       // a new QR replaces the old one: only one live QR per bill
     var expires = clock.instant().plus(QR_VALID_FOR);
     var link = UpiLink.build(account.vpa(), account.payeeName() == null || account.payeeName().isBlank() ? account.label() : account.payeeName(), remaining, bill.billNumber());
-    var shift = shifts.forPayment(t, bill.outletId(), user).orElse(null);
     var id = repo.insertPendingUpi(t, bill.outletId(), billId, remaining, link, expires, account.id(), user, shift);
     audit.record(AuditEvent.tenantUser(t, user, "UPI_QR_CREATED", "bill", billId, Map.of("billNumber", bill.billNumber(), "amount", remaining.toPlainString(), "paymentId", id.toString(), "account", account.label())));
     return new UpiQr(id, link, remaining.toPlainString(), expires, "MANUAL", account.label(), account.payeeName(), account.vpa());

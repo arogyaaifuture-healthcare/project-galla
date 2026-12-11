@@ -963,28 +963,22 @@
       },
       "CloseIn" : {
         "properties" : {
-          "businessDate" : {
-            "pattern" : "^\\d{4}-\\d{2}-\\d{2}$",
-            "type" : "string"
-          },
           "countedCash" : {
             "minLength" : 1,
-            "pattern" : "^\\d{1,9}(\\.\\d{1,2})?$",
+            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
             "type" : "string"
           },
-          "force" : {
-            "type" : "boolean"
-          },
-          "openingCash" : {
-            "pattern" : "^\\d{1,9}(\\.\\d{1,2})?$",
-            "type" : "string"
-          },
-          "outletId" : {
+          "handoverTo" : {
             "format" : "uuid",
+            "type" : "string"
+          },
+          "note" : {
+            "maxLength" : 300,
+            "minLength" : 0,
             "type" : "string"
           }
         },
-        "required" : [ "countedCash", "outletId" ],
+        "required" : [ "countedCash" ],
         "type" : "object"
       },
       "Closing" : {
@@ -2709,6 +2703,21 @@
         },
         "type" : "object"
       },
+      "MethodTotal" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "method" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ModifierIn" : {
         "properties" : {
           "name" : {
@@ -2757,6 +2766,59 @@
           "items" : {
             "format" : "int32",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "MovementIn" : {
+        "properties" : {
+          "amount" : {
+            "minLength" : 1,
+            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "kind" : {
+            "pattern" : "PAY_IN|PAY_OUT|DROP",
+            "type" : "string"
+          },
+          "note" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "reasonCode" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "kind", "reasonCode" ],
+        "type" : "object"
+      },
+      "MovementView" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "reasonCode" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -2894,6 +2956,25 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "OpenIn" : {
+        "properties" : {
+          "deviceId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "openingFloat" : {
+            "minLength" : 1,
+            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "openingFloat", "outletId" ],
         "type" : "object"
       },
       "OrderDetail" : {
@@ -4914,6 +4995,120 @@
         },
         "type" : "object"
       },
+      "ShiftSummary" : {
+        "properties" : {
+          "businessDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "cashierName" : {
+            "type" : "string"
+          },
+          "closedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "countedCash" : {
+            "type" : "string"
+          },
+          "expectedCash" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "openedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "openingFloat" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "variance" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ShiftView" : {
+        "properties" : {
+          "businessDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "byMethod" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MethodTotal"
+            },
+            "type" : "array"
+          },
+          "cashierId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "cashierName" : {
+            "type" : "string"
+          },
+          "closedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "closedBy" : {
+            "type" : "string"
+          },
+          "countedCash" : {
+            "type" : "string"
+          },
+          "deviceId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "expectedCash" : {
+            "type" : "string"
+          },
+          "handoverTo" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "movements" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MovementView"
+            },
+            "type" : "array"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "openedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "openingFloat" : {
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "totals" : {
+            "$ref" : "#/components/schemas/Totals"
+          },
+          "variance" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Station" : {
         "properties" : {
           "cards" : {
@@ -5481,6 +5676,35 @@
           },
           "user" : {
             "$ref" : "#/components/schemas/UserView"
+          }
+        },
+        "type" : "object"
+      },
+      "Totals" : {
+        "properties" : {
+          "cashPayments" : {
+            "type" : "string"
+          },
+          "cashRefunds" : {
+            "type" : "string"
+          },
+          "cashSettlements" : {
+            "type" : "string"
+          },
+          "cashTips" : {
+            "type" : "string"
+          },
+          "drops" : {
+            "type" : "string"
+          },
+          "openingFloat" : {
+            "type" : "string"
+          },
+          "payIns" : {
+            "type" : "string"
+          },
+          "payOuts" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -6097,7 +6321,7 @@
     },
     "/api/v1/bills/{id}" : {
       "get" : {
-        "operationId" : "get_3",
+        "operationId" : "get_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -6430,7 +6654,7 @@
     },
     "/api/v1/day-closing/close" : {
       "post" : {
-        "operationId" : "close_1",
+        "operationId" : "close_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -6458,7 +6682,7 @@
     },
     "/api/v1/day-closing/current" : {
       "get" : {
-        "operationId" : "current",
+        "operationId" : "current_1",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -6522,7 +6746,7 @@
     },
     "/api/v1/day-closing/{id}" : {
       "get" : {
-        "operationId" : "get_2",
+        "operationId" : "get_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -6613,7 +6837,7 @@
     },
     "/api/v1/devices" : {
       "get" : {
-        "operationId" : "list_7",
+        "operationId" : "list_8",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -7636,7 +7860,7 @@
     },
     "/api/v1/menu-times" : {
       "get" : {
-        "operationId" : "list_6",
+        "operationId" : "list_7",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -8360,7 +8584,7 @@
     },
     "/api/v1/orders" : {
       "get" : {
-        "operationId" : "list_5",
+        "operationId" : "list_6",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -8423,7 +8647,7 @@
     },
     "/api/v1/orders/{id}" : {
       "get" : {
-        "operationId" : "get_1",
+        "operationId" : "get_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -9084,7 +9308,7 @@
     },
     "/api/v1/payment-accounts" : {
       "get" : {
-        "operationId" : "list_4",
+        "operationId" : "list_5",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -10734,7 +10958,7 @@
     },
     "/api/v1/price-rules" : {
       "get" : {
-        "operationId" : "list_3",
+        "operationId" : "list_4",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -10920,7 +11144,7 @@
     },
     "/api/v1/print-agents" : {
       "get" : {
-        "operationId" : "list_2",
+        "operationId" : "list_3",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -11731,9 +11955,200 @@
         "tags" : [ "reports-controller" ]
       }
     },
+    "/api/v1/shifts" : {
+      "get" : {
+        "operationId" : "list_2",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "date",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ShiftSummary"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "shift-controller" ]
+      },
+      "post" : {
+        "operationId" : "open",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OpenIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShiftView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "shift-controller" ]
+      }
+    },
+    "/api/v1/shifts/current" : {
+      "get" : {
+        "operationId" : "current",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShiftView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "shift-controller" ]
+      }
+    },
+    "/api/v1/shifts/{id}" : {
+      "get" : {
+        "operationId" : "get_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShiftView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "shift-controller" ]
+      }
+    },
+    "/api/v1/shifts/{id}/close" : {
+      "post" : {
+        "operationId" : "close_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CloseIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShiftView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "shift-controller" ]
+      }
+    },
+    "/api/v1/shifts/{id}/movements" : {
+      "post" : {
+        "operationId" : "movement",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MovementIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShiftView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "shift-controller" ]
+      }
+    },
     "/api/v1/starter-menus" : {
       "get" : {
-        "operationId" : "list_8",
+        "operationId" : "list_9",
         "responses" : {
           "200" : {
             "content" : {

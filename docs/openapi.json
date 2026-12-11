@@ -623,9 +623,19 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "offlineUntil" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
           "outletId" : {
             "format" : "uuid",
             "type" : "string"
+          },
+          "paymentAccounts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PackAccount"
+            },
+            "type" : "array"
           },
           "pricesIncludeTax" : {
             "type" : "boolean"
@@ -1307,6 +1317,23 @@
         },
         "type" : "object"
       },
+      "DayNumbers" : {
+        "properties" : {
+          "businessDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "kotNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "orderNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "DaysRequest" : {
         "properties" : {
           "days" : {
@@ -1501,6 +1528,17 @@
         },
         "type" : "object"
       },
+      "ExplainIn" : {
+        "properties" : {
+          "explanation" : {
+            "maxLength" : 300,
+            "minLength" : 5,
+            "type" : "string"
+          }
+        },
+        "required" : [ "explanation" ],
+        "type" : "object"
+      },
       "FeedbackBody" : {
         "properties" : {
           "category" : {
@@ -1582,6 +1620,67 @@
           "tenantId" : {
             "format" : "uuid",
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "FinalIn" : {
+        "properties" : {
+          "orders" : {
+            "items" : {
+              "$ref" : "#/components/schemas/JsonNode"
+            },
+            "maxItems" : 50,
+            "minItems" : 1,
+            "type" : "array"
+          }
+        },
+        "required" : [ "orders" ],
+        "type" : "object"
+      },
+      "GapView" : {
+        "properties" : {
+          "cause" : {
+            "type" : "string"
+          },
+          "detectedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "deviceId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "deviceName" : {
+            "type" : "string"
+          },
+          "explainedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "explanation" : {
+            "type" : "string"
+          },
+          "fiscalYear" : {
+            "type" : "string"
+          },
+          "fromSeq" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "series" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "toSeq" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -1751,6 +1850,13 @@
           "clockSkewSeconds" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "disabledUserIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
           },
           "serverTime" : {
             "format" : "date-time",
@@ -2662,6 +2768,32 @@
         "required" : [ "email", "name", "password", "role" ],
         "type" : "object"
       },
+      "OfflineSettings" : {
+        "properties" : {
+          "offlineEnabled" : {
+            "type" : "boolean"
+          },
+          "offlineMaxHours" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "OfflineSettingsIn" : {
+        "properties" : {
+          "offlineEnabled" : {
+            "type" : "boolean"
+          },
+          "offlineMaxHours" : {
+            "format" : "int32",
+            "maximum" : 720,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "OnboardBody" : {
         "properties" : {
           "outletName" : {
@@ -2832,12 +2964,18 @@
       },
       "OrderSummary" : {
         "properties" : {
+          "attentionReason" : {
+            "type" : "string"
+          },
           "businessDate" : {
             "format" : "date",
             "type" : "string"
           },
           "createdAt" : {
             "format" : "date-time",
+            "type" : "string"
+          },
+          "deviceOrderNo" : {
             "type" : "string"
           },
           "guestCount" : {
@@ -2851,6 +2989,9 @@
           "itemCount" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "needsAttention" : {
+            "type" : "boolean"
           },
           "orderNo" : {
             "format" : "int32",
@@ -3020,6 +3161,27 @@
         "required" : [ "outletId", "pin" ],
         "type" : "object"
       },
+      "PackAccount" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "isDefault" : {
+            "type" : "boolean"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "payeeName" : {
+            "type" : "string"
+          },
+          "vpa" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "PairIn" : {
         "properties" : {
           "pairingCode" : {
@@ -3033,6 +3195,12 @@
       },
       "Paired" : {
         "properties" : {
+          "days" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DayNumbers"
+            },
+            "type" : "array"
+          },
           "deviceId" : {
             "format" : "uuid",
             "type" : "string"
@@ -3047,8 +3215,18 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "resume" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Resume"
+            },
+            "type" : "array"
+          },
           "seriesCode" : {
             "type" : "string"
+          },
+          "syncSeq" : {
+            "format" : "int64",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -3928,6 +4106,14 @@
       },
       "Readiness" : {
         "properties" : {
+          "criticalDifferences" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "openNumberGaps" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "openOrders" : {
             "format" : "int32",
             "type" : "integer"
@@ -3941,6 +4127,10 @@
             "type" : "integer"
           },
           "unpaidBills" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "unsyncedOrders" : {
             "format" : "int32",
             "type" : "integer"
           }
@@ -4169,6 +4359,18 @@
           }
         },
         "required" : [ "note" ],
+        "type" : "object"
+      },
+      "Resume" : {
+        "properties" : {
+          "fiscalYear" : {
+            "type" : "string"
+          },
+          "seq" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
         "type" : "object"
       },
       "Row" : {
@@ -8415,6 +8617,68 @@
         "tags" : [ "outlet-controller" ]
       }
     },
+    "/api/v1/outlets/{id}/offline-settings" : {
+      "get" : {
+        "operationId" : "settings_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfflineSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "device-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateSettings",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OfflineSettingsIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfflineSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "device-controller" ]
+      }
+    },
     "/api/v1/outlets/{outletId}/role-permissions" : {
       "get" : {
         "operationId" : "permissions",
@@ -11632,6 +11896,110 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/ResolveIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "sync-controller" ]
+      }
+    },
+    "/api/v1/sync/final/{deviceId}" : {
+      "post" : {
+        "operationId" : "finalSync",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "deviceId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinalIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PushOut"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sync-controller" ]
+      }
+    },
+    "/api/v1/sync/gaps" : {
+      "get" : {
+        "operationId" : "gaps",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/GapView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sync-controller" ]
+      }
+    },
+    "/api/v1/sync/gaps/{id}/explain" : {
+      "post" : {
+        "operationId" : "explain",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExplainIn"
               }
             }
           },

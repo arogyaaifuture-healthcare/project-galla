@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { describe, expect, it, vi } from 'vitest'
-import { registerServiceWorker } from './serviceWorker'
+import { registerServiceWorker, UPDATE_CHECK_MS } from './serviceWorker'
 
 describe('registerServiceWorker', () => {
   it('does nothing in development', () => {
@@ -17,6 +17,21 @@ describe('registerServiceWorker', () => {
     registerServiceWorker({ PROD: true }, { serviceWorker: { register } as never })
     await Promise.resolve()
     expect(register).toHaveBeenCalledWith('/sw.js')
+  })
+  it('lets a waiting new version take over only when nothing is unsent', async () => {
+    vi.useFakeTimers(); Object.defineProperty(document, 'readyState', { value: 'complete', configurable: true })
+    const postMessage = vi.fn(); const reg = { waiting: { postMessage }, addEventListener: vi.fn() }; const register = vi.fn().mockResolvedValue(reg)
+    let empty = false; const canUpdate = vi.fn(async () => empty)
+    registerServiceWorker({ PROD: true }, { serviceWorker: { register } as never }, canUpdate)
+    await vi.advanceTimersByTimeAsync(0); expect(postMessage).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(UPDATE_CHECK_MS); expect(postMessage).not.toHaveBeenCalled()
+    empty = true; await vi.advanceTimersByTimeAsync(UPDATE_CHECK_MS); expect(postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' }); expect(postMessage).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
+  it('does nothing when no new version is waiting', async () => {
+    Object.defineProperty(document, 'readyState', { value: 'complete', configurable: true })
+    const canUpdate = vi.fn(async () => true); const register = vi.fn().mockResolvedValue({ waiting: null, addEventListener: vi.fn() })
+    registerServiceWorker({ PROD: true }, { serviceWorker: { register } as never }, canUpdate); await new Promise((r) => setTimeout(r, 0)); expect(canUpdate).not.toHaveBeenCalled()
   })
 })
 
@@ -61,6 +76,10 @@ describe('public/sw.js', () => {
     const w = worker(true); await w.ask('/foods/a.jpg'); await new Promise((r) => setTimeout(r, 0))
     const off = worker(false); off.stores.set('galla-shell-v1-files', w.stores.get('galla-shell-v1-files')!)
     expect(await (await off.ask('/foods/a.jpg'))!.text()).toBe('net:/foods/a.jpg')
+  })
+  it('does not take over by itself, only when the page says it is safe', async () => {
+    const w = worker(true); expect(w.scope.skipWaiting).not.toHaveBeenCalled(); w.handlers.message({ data: { type: 'SOMETHING_ELSE' } }); expect(w.scope.skipWaiting).not.toHaveBeenCalled()
+    w.handlers.message({ data: { type: 'SKIP_WAITING' } }); expect(w.scope.skipWaiting).toHaveBeenCalledTimes(1)
   })
   it('removes caches of an older version when it takes over', async () => {
     const w = worker(true); w.stores.set('galla-shell-v0-pages', new Map()); w.stores.set('galla-shell-v1-pages', new Map())

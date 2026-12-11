@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { PosCatalog } from '../../pages/pos/types'
-import { billsForOrder, generateBill, getBill, payBill, previewBill, type BillContext, type BillingPackData } from './billEngine'
+import { billsForOrder, cancelUpi, clearPendingUpi, confirmUpi, createUpiQr, generateBill, getBill, payBill, previewBill, upiLink, type BillContext, type BillingPackData } from './billEngine'
 import { offlineDb } from './db'
 import { addItem, getOrder, openOrder, sendToKitchen } from './orderEngine'
 import type { Terminal } from './terminal'
@@ -83,6 +83,42 @@ describe('what can be billed', () => {
   })
 })
 
+const upiPack: Partial<BillingPackData> = { paymentAccounts: [{ id: 'ac1', label: 'Counter UPI', vpa: 'shop@okbank', payeeName: 'Spice Hut', isDefault: true }, { id: 'ac2', label: 'Second', vpa: 'two@okbank', payeeName: null, isDefault: false }] }
+describe('UPI with no internet', () => {
+  beforeEach(() => clearPendingUpi())
+  it('builds the same link as the server (escaping, 2 decimals, bill number as note)', () => {
+    expect(upiLink('shop@okbank', "Raj's Café (Main)", '263', 'C-2026-27-000001')).toBe('upi://pay?pa=shop%40okbank&pn=Raj%27s%20Caf%C3%A9%20%28Main%29&am=263.00&cu=INR&tn=C-2026-27-000001')
+  })
+  it('shows a QR for the balance, then Payment received saves a finished UPI payment', async () => {
+    const b = await generateBill(ctx('MANAGER', upiPack), await order(), {})
+    const qr = await createUpiQr(ctx('MANAGER', upiPack), b.id)
+    expect(qr).toMatchObject({ amount: '263.00', accountLabel: 'Counter UPI', upiId: 'shop@okbank', confirmation: 'MANUAL' }); expect(qr.qrPayload).toBe(`upi://pay?pa=shop%40okbank&pn=Spice%20Hut&am=263.00&cu=INR&tn=${b.billNumber}`)
+    expect(new Date(qr.expiresAt).getTime()).toBe(new Date('2026-12-09T06:10:00Z').getTime())
+    const paid = await confirmUpi(ctx('MANAGER', upiPack), qr.paymentId, ' UTR99 ')
+    expect(paid).toMatchObject({ status: 'PAID', remaining: '0.00' }); expect(paid.payments[0]).toMatchObject({ id: qr.paymentId, method: 'UPI', amount: '263.00', reference: 'UTR99', paymentAccountId: 'ac1', status: 'SUCCESS' })
+    await fails(confirmUpi(ctx('MANAGER', upiPack), qr.paymentId, null), 'NOT_FOUND')
+  })
+  it('uses the chosen account, names the payee by label when there is none, and a new QR replaces the old one', async () => {
+    const b = await generateBill(ctx('MANAGER', upiPack), await order(), {})
+    const first = await createUpiQr(ctx('MANAGER', upiPack), b.id); const second = await createUpiQr(ctx('MANAGER', upiPack), b.id, 'ac2')
+    expect(second.qrPayload).toContain('pa=two%40okbank&pn=Second'); await fails(confirmUpi(ctx('MANAGER', upiPack), first.paymentId, null), 'NOT_FOUND')
+    await fails(createUpiQr(ctx('MANAGER', upiPack), b.id, 'nope'), 'NO_PAYMENT_ACCOUNT')
+  })
+  it('collects only what is still due after a cash part-payment', async () => {
+    const b = await generateBill(ctx('MANAGER', upiPack), await order(), {}); await payBill(ctx('MANAGER', upiPack), b.id, { method: 'CASH', amount: '63.00' })
+    expect((await createUpiQr(ctx('MANAGER', upiPack), b.id)).amount).toBe('200.00')
+  })
+  it('an expired QR cannot be confirmed, and a cancelled one is gone', async () => {
+    const b = await generateBill(ctx('MANAGER', upiPack), await order(), {}); const qr = await createUpiQr(ctx('MANAGER', upiPack), b.id)
+    await fails(confirmUpi({ ...ctx('MANAGER', upiPack), now: () => new Date('2026-12-09T06:10:00Z') }, qr.paymentId, null), 'PAYMENT_EXPIRED'); await fails(confirmUpi(ctx('MANAGER', upiPack), qr.paymentId, null), 'NOT_FOUND')
+    const again = await createUpiQr(ctx('MANAGER', upiPack), b.id); cancelUpi(again.paymentId); expect(() => cancelUpi(again.paymentId)).toThrow()
+  })
+  it('refuses a QR when no account is saved, or the bill is paid or void', async () => {
+    const b = await generateBill(ctx(), await order(), {}); await fails(createUpiQr(ctx(), b.id), 'NO_PAYMENT_ACCOUNT')
+    await payBill(ctx('MANAGER', upiPack), b.id, { method: 'CASH', amount: '263.00' }); await fails(createUpiQr(ctx('MANAGER', upiPack), b.id), 'BILL_ALREADY_PAID')
+  })
+})
+
 describe('payments', () => {
   it('cash with change, then the rest by card, closes the bill and the order', async () => {
     const id = await order(); const b = await generateBill(ctx(), id, {})
@@ -93,11 +129,11 @@ describe('payments', () => {
     expect(p2).toMatchObject({ status: 'PAID', remaining: '0.00', amountPaid: '263.00' }); expect((await getOrder(ctx(), id)).order.status).toBe('PAID')
     await fails(payBill(ctx(), b.id, { method: 'CASH', amount: '1' }), 'BILL_ALREADY_PAID')
   })
-  it('refuses overpaying, bad amounts, too little cash, UPI and unknown methods', async () => {
+  it('refuses overpaying, bad amounts, too little cash, UPI without an account and unknown methods', async () => {
     const b = await generateBill(ctx(), await order(), {})
     await fails(payBill(ctx(), b.id, { method: 'CASH', amount: '300' }), 'AMOUNT_EXCEEDS_REMAINING'); await fails(payBill(ctx(), b.id, { method: 'CASH', amount: '0' }), 'AMOUNT_INVALID')
     await fails(payBill(ctx(), b.id, { method: 'CASH', amount: '1.234' }), 'AMOUNT_INVALID'); await fails(payBill(ctx(), b.id, { method: 'CASH', amount: '100', tenderedAmount: '50' }), 'TENDERED_TOO_LOW')
-    await fails(payBill(ctx(), b.id, { method: 'CARD', amount: '100', tenderedAmount: '100' }), 'TENDERED_CASH_ONLY'); await fails(payBill(ctx(), b.id, { method: 'UPI', amount: '100' }), 'UPI_NEEDS_INTERNET')
+    await fails(payBill(ctx(), b.id, { method: 'CARD', amount: '100', tenderedAmount: '100' }), 'TENDERED_CASH_ONLY'); await fails(payBill(ctx(), b.id, { method: 'UPI', amount: '100' }), 'NO_PAYMENT_ACCOUNT')
     await fails(payBill(ctx(), b.id, { method: 'GOLD', amount: '100' }), 'METHOD_INVALID'); await fails(payBill(ctx(), 'ghost', { method: 'CASH', amount: '1' }), 'NOT_FOUND')
   })
   it('two payments at the same moment can never overpay', async () => {

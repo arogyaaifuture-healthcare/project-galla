@@ -8,6 +8,8 @@ import OverrideDialog from './OverrideDialog'
 import UpiPanel from './UpiPanel'
 import BillSheet, { type BillOutlet } from './BillSheet'
 import type { Bill, BillInput, BillPreview, OrderDetail } from './types'
+import { orderLabel } from './orderLabel'
+import { NEEDS_INTERNET_HINT, useNoInternet } from '../../lib/offline/useNoInternet'
 
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
 
@@ -63,14 +65,14 @@ export default function BillPanel({ order, outletId, restaurant, outletInfo, rol
 
   if (active) return <PaymentStep bill={active} outletId={outletId} restaurant={restaurant} outletInfo={outletInfo} role={role} onChanged={() => refreshActive(active.id)} onBack={() => { setActive(null); loadBills() }} onClose={onClose} />
   if (!billsLoaded) return <section className="panel stack" aria-label="Bill">
-    <h3>Bill for order #{order.order.orderNo}</h3>
+    <h3>Bill for order {orderLabel(order.order)}</h3>
     {error ? <><div role="alert" className="alert">{error}</div><button className="btn" onClick={() => void loadBills()}>Retry loading bills</button></> : <p role="status">Loading bills…</p>}
     <button className="btn" onClick={onClose}>Back to order</button>
   </section>
 
   return (
     <section className="panel stack" aria-label="Bill">
-      <h3>Bill for order #{order.order.orderNo}</h3>
+      <h3>Bill for order {orderLabel(order.order)}</h3>
       {error && <div role="alert" className="alert">{error}</div>}
       {bills.filter((b) => b.status !== 'VOID').length > 0 && (
         <div className="stack"><h4>Bills already made</h4>
@@ -111,6 +113,7 @@ function PaymentStep({ bill, outletId, restaurant, outletInfo, role, onChanged, 
   const [amount, setAmount] = useState(bill.remaining); const [tendered, setTendered] = useState('')
   const [ref, setRef] = useState(''); const [people, setPeople] = useState(2); const [showSplit, setShowSplit] = useState(false)
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false)
+  const noNet = useNoInternet()
   const [printMsg, setPrintMsg] = useState<string | null>(null)
   async function sendPrint(duplicate: boolean) {
     setBusy(true); setError(null); setPrintMsg(null)
@@ -167,7 +170,7 @@ function PaymentStep({ bill, outletId, restaurant, outletInfo, role, onChanged, 
         </>)}
       </>)}
       {printMsg && <p role="status" className="muted">{printMsg}</p>}
-      <div className="row"><button className="btn" onClick={() => window.print()}>Print bill</button><button className="btn" disabled={busy} onClick={() => void sendPrint(false)}>Send to printer</button><button className="btn" disabled={busy} onClick={() => void sendPrint(true)}>Reprint (duplicate)</button>{!paid && <button className="btn" onClick={onBack}>Back</button>}<button className="btn" onClick={onClose}>{paid ? 'Done' : 'Close'}</button>{canVoid && <button className="btn" disabled={busy} onClick={voidBill}>Void bill</button>}</div>
+      <div className="row"><button className="btn" onClick={() => window.print()}>Print bill</button><button className="btn" disabled={busy} onClick={() => void sendPrint(false)}>Send to printer</button><button className="btn" disabled={busy} onClick={() => void sendPrint(true)}>Reprint (duplicate)</button>{!paid && <button className="btn" onClick={onBack}>Back</button>}<button className="btn" onClick={onClose}>{paid ? 'Done' : 'Close'}</button>{canVoid && <button className="btn" disabled={busy || noNet} title={noNet ? NEEDS_INTERNET_HINT : undefined} onClick={voidBill}>Void bill</button>}</div>
       <BillSheet bill={bill} restaurant={restaurant} outlet={outletInfo} />
     </section>
   )

@@ -33,7 +33,7 @@ import MenuTimesPage from './pages/menutimes/MenuTimesPage'
 import TerminalsPage from './pages/terminals/TerminalsPage'
 import { useHeartbeat } from './pages/terminals/useHeartbeat'
 import { useOfflineSupport } from './pages/terminals/useOfflineSupport'
-import { OfflineCard, OfflineLocked, SyncBanner } from './pages/terminals/OfflineUi'
+import { OfflineCard, OfflineLocked, SignOutConfirm, SyncBanner } from './pages/terminals/OfflineUi'
 import Landing from './pages/landing/Landing'
 import './pages/workspace.css'
 type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'kitchen' | 'online' | 'pricing' | 'menutimes' | 'terminals' | 'help' | 'password'
@@ -66,7 +66,8 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
     }).catch(() => undefined)
   }, [boss, takesOnline])
   useHeartbeat(session.user.tenantId)
-  const offline = useOfflineSupport({ tenantId: session.user.tenantId, userId: session.user.id, role: session.user.role })
+  const [confirmOut, setConfirmOut] = useState(false)
+  const offline = useOfflineSupport({ tenantId: session.user.tenantId, userId: session.user.id, role: session.user.role, name: session.user.name })
   const [restaurant, setRestaurant] = useState('')
   useEffect(() => { void api<{ name: string }[]>('/outlets').then((l) => setRestaurant(l[0]?.name ?? '')).catch(() => undefined) }, [])
   const ready = useReadyCount(sees)
@@ -97,7 +98,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
 
   return (
     <Shell main={mainNav} topNav={topNav} page={page} onPage={(id) => setPage(id as Page)} userName={session.user.name} role={session.user.role} restaurant={restaurant}
-      trial={boss && sub?.status === 'TRIALING' ? { days: sub.daysLeft, onPlan: () => setPage('subscription') } : null} ready={ready} onLogout={onLogout}
+      trial={boss && sub?.status === 'TRIALING' ? { days: sub.daysLeft, onPlan: () => setPage('subscription') } : null} ready={ready} onLogout={() => { if (offline.terminal && offline.summary.pending + offline.summary.parked > 0) setConfirmOut(true); else onLogout() }}
       soundControl={sells ? <ActionSoundControl monitorOrders={!locked} /> : null}>
       {page === 'password' ? <AccountPassword onDone={onSession} /> : locked ? (
         <section className="panel stack" role="alert"><h2>Subscription ended</h2>
@@ -106,9 +107,10 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
       ) : (<>
         <Banner sub={sub?.status === 'TRIALING' ? null : sub} goPay={() => setPage('subscription')} />
         <SyncBanner o={offline} />
+        {confirmOut && <SignOutConfirm o={offline} canForce={boss} onCancel={() => setConfirmOut(false)} onSignOut={onLogout} />}
         {['OWNER', 'MANAGER', 'CASHIER'].includes(session.user.role) && <DayClosedBanner page={page} canReopen={boss} goDayClose={() => setPage('dayclose')} />}
         {offline.terminal && offline.lock !== 'OK' && page === 'pos' && <OfflineLocked o={offline} />}
-        {page === 'pos' && sells && !(offline.terminal && offline.lock !== 'OK') && <PosPage role={session.user.role} restaurant="" />}
+        {page === 'pos' && sells && !(offline.terminal && offline.lock !== 'OK') && <PosPage role={offline.role} restaurant="" />}
         {page === 'kitchen' && sees && <KitchenPage canAct={['OWNER', 'MANAGER', 'KITCHEN'].includes(session.user.role)} />}
         {page === 'online' && takesOnline && <OnlineOrdersPage canManage={boss} canAct={takesOnline} />}
         {page === 'pricing' && boss && <PriceRulesPage />}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { forgetThisDevice, pairThisDevice, thisTerminal, TERMINAL_CHANGED, TERMINAL_SWITCHED_OFF, type Terminal } from '../../lib/offline/terminal'
 import SyncIssues from './SyncIssues'
+import { GapsCard, ImportUnsent, OfflineSettingsCard } from './OfflineAdmin'
 import { clockOff, freeLetters, statusText, type NewTerminal, type TerminalRow } from './model'
 import '../pricing/pricing.css'
 import './terminals.css'
@@ -97,10 +98,13 @@ export default function TerminalsPage({ isOwner, tenantId }: { isOwner: boolean;
             {r.status === 'PENDING' && r.pairingExpiresAt && <p className="muted">Pairing code valid until {until(r.pairingExpiresAt)}. Get a new one if it ran out.</p>}
             {r.status === 'ACTIVE' && <p className="muted">Last seen {when(r.lastSeenAt)}{r.pendingCount > 0 ? ` · ${r.pendingCount} not yet sent to Galla` : ''}{r.timesPaired > 1 ? ` · paired ${r.timesPaired} times` : ''}</p>}
             {r.status === 'ACTIVE' && clockOff(r) && <p className="price-overlap">The clock on this counter is wrong by {Math.round(Math.abs(r.clockSkewSeconds ?? 0) / 60)} minutes. Fix the date and time on that device so bill times are right.</p>}
+            {isOwner && r.status === 'REVOKED' && <ImportUnsent deviceId={r.id} deviceName={r.name} />}
             {isOwner && r.status !== 'REVOKED' && <div className="row"><button className="btn" disabled={busy} onClick={() => newCode(r)}>{r.status === 'PENDING' ? 'New pairing code' : 'Pair again'}</button><button className="btn" disabled={busy} onClick={() => switchOff(r)}>Switch off</button></div>}
           </li>) })}</ul>}
       </section>
 
+      {outlet && <OfflineSettingsCard outletId={outlet} isOwner={isOwner} />}
+      {outlet && <GapsCard outletId={outlet} isOwner={isOwner} />}
       {outlet && <SyncIssues outletId={outlet} isOwner={isOwner} />}
 
       {isOwner && <form className="panel stack price-form" onSubmit={(e) => void add(e)} aria-label="Add counter">

@@ -55,7 +55,7 @@ class DefaultDayCloseService implements DayCloseService {
     BigDecimal opening = closed ? row.get().opening() : row.map(Row::opening).filter(x -> x.signum() > 0).orElseGet(() -> repo.lastCountedCash(t, outletId, d));
     BigDecimal expected = closed ? row.get().expected() : opening.add(repo.cashTaken(t, outletId, d));
     return new Current(outletId.toString(), d.toString(), closed ? "CLOSED" : "OPEN", row.map(r -> r.id().toString()).orElse(null), money(opening), money(expected),
-        new Readiness(repo.openOrders(t, outletId, d), repo.unpaidBills(t, outletId, d), repo.openShifts(t, outletId), repo.pendingUpi(t, outletId, d)), row.map(Row::reopenCount).orElse(0));
+        new Readiness(repo.openOrders(t, outletId, d), repo.unpaidBills(t, outletId, d), repo.openShifts(t, outletId), repo.pendingUpi(t, outletId, d), repo.unsyncedOrders(t, outletId), repo.openNumberGaps(t, outletId), repo.criticalDifferences(t, outletId)), row.map(Row::reopenCount).orElse(0));
   }
 
   private Summary summary(UUID t, Outlet o, LocalDate d, Cash cash, int openOrders) {
@@ -65,6 +65,10 @@ class DefaultDayCloseService implements DayCloseService {
     if (day.bills().unpaidCount() > 0) warnings.add(day.bills().unpaidCount() + (day.bills().unpaidCount() == 1 ? " bill is not paid" : " bills are not paid"));
     int pendingUpi = repo.pendingUpi(t, o.id(), d);
     if (pendingUpi > 0) warnings.add(pendingUpi + (pendingUpi == 1 ? " UPI payment was never confirmed" : " UPI payments were never confirmed"));
+    int unsynced = repo.unsyncedOrders(t, o.id()), gaps = repo.openNumberGaps(t, o.id()), critical = repo.criticalDifferences(t, o.id());
+    if (unsynced > 0) warnings.add(unsynced + (unsynced == 1 ? " order made without internet has not reached Galla yet" : " orders made without internet have not reached Galla yet"));
+    if (gaps > 0) warnings.add(gaps + (gaps == 1 ? " bill number from a counter is missing" : " bill numbers from counters are missing") + " (see Terminals)");
+    if (critical > 0) warnings.add(critical + (critical == 1 ? " offline bill does not add up and needs checking" : " offline bills do not add up and need checking") + " (see Terminals)");
     var subtotal = new BigDecimal(day.sales().subtotal());
     if (subtotal.signum() > 0) {
       var share = new BigDecimal(day.sales().discounts()).multiply(BigDecimal.valueOf(100)).divide(subtotal, 1, RoundingMode.HALF_UP);

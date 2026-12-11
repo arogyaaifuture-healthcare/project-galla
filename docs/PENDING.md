@@ -6,6 +6,7 @@ Every acceptance item in `TECHNICAL_PLAN.md` for Phase 0 and Phase 1 has a passi
 ## Phase 0 / Phase 1 — needs a person (not testable in CI)
 - Live smoke test on the deployed site: super admin emailed-code sign-in (proves SMTP), restaurant registers → super admin approves → approval email, plan selection, QR payment, super admin confirms → restaurant unlocked.
 - Enter the platform UPI ID and payee name in the super admin console (Settings), then one small real UPI payment.
+- Offline billing: walk through `docs/OFFLINE_GO_LIVE.md` once on a real counter with the internet unplugged (only automated tests so far); set up the print agent's local token if you want printing with no internet.
 - Real receipt printer (browser print dialog today): model and paper width, check the layout.
 - WhatsApp bill sending (Phase 2W, not built).
 - Slow tab switching on the live site: measure `/api/v1/...` time in the browser Network tab and note the AWS region (Mumbai `ap-south-1` is closest to India).

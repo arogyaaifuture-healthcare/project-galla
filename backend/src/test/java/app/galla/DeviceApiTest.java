@@ -63,6 +63,14 @@ class DeviceApiTest extends TenantApiBase {
     var d = body(get(a, "/api/v1/devices?outletId=" + a.outlet()).andReturn()).get(0);
     assertEquals(3, d.get("pendingCount").asInt()); assertEquals(7, d.get("lastReportedSeq").asInt()); assertEquals("2026-27", d.get("lastReportedFiscalYear").asText()); assertTrue(d.get("online").asBoolean());
   }
+  @Test void heartbeatNamesPeopleWhoCanNoLongerSignIn() throws Exception {
+    var a = register(); var created = body(add(a, "Counter 1", "A").andReturn());
+    var key = body(pair(created.get("pairingCode").asText()).andReturn()).get("deviceKey").asText();
+    var cashier = staff(a, "CASHIER");
+    beat(a, key, 0).andExpect(status().isOk()).andExpect(jsonPath("$.disabledUserIds").isEmpty());
+    jdbc.update("update users set status='DISABLED' where id=?", cashier.user());
+    beat(a, key, 0).andExpect(status().isOk()).andExpect(jsonPath("$.disabledUserIds[0]").value(cashier.user().toString()));
+  }
   @Test void heartbeatNeedsAValidKeyOfThisRestaurant() throws Exception {
     var a = register(); var b = register();
     var key = body(pair(body(add(a, "Counter 1", "A").andReturn()).get("pairingCode").asText()).andReturn()).get("deviceKey").asText();

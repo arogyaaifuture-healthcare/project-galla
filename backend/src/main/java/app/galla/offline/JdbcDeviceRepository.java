@@ -20,7 +20,7 @@ class JdbcDeviceRepository implements DeviceRepository {
       return new DeviceView(r.getObject("id", UUID.class), r.getObject("outlet_id", UUID.class), r.getString("name"), r.getString("series_code"), r.getString("status"), at(r, "registered_at"), r.getInt("registration_count"),
           seen, seen != null && !seen.isBefore(onlineSince), r.getInt("pending_count"), seq, r.getString("last_reported_fiscal_year"), skew, r.getString("app_version"), at(r, "pairing_expires_at")); };
   }
-  private static final RowMapper<Ref> REF = (r, i) -> new Ref(r.getObject("id", UUID.class), r.getObject("tenant_id", UUID.class), r.getObject("outlet_id", UUID.class), r.getString("status"), r.getString("name"), r.getString("series_code"));
+  private static final RowMapper<Ref> REF = (r, i) -> new Ref(r.getObject("id", UUID.class), r.getObject("tenant_id", UUID.class), r.getObject("outlet_id", UUID.class), r.getString("status"), r.getString("name"), r.getString("series_code"), r.getInt("registration_count"));
 
   @Override public Optional<Boolean> offlineEnabled(UUID t, UUID o) { return db.sql("SELECT offline_enabled FROM outlets WHERE id=:o AND tenant_id=:t").param("o", o).param("t", t).query(Boolean.class).optional(); }
   @Override public UUID insert(UUID t, UUID o, String name, String series, String hash, Instant expires, UUID by) {
@@ -37,15 +37,15 @@ class JdbcDeviceRepository implements DeviceRepository {
         UPDATE devices SET status='ACTIVE', device_key_hash=:k, registered_at=CAST(:n AS timestamptz), registration_count=registration_count+1, pairing_code_hash=NULL, pairing_expires_at=NULL,
                user_agent=left(:ua, 300), updated_at=now(), version=version+1
         WHERE pairing_code_hash=:h AND pairing_expires_at > :n AND status<>'REVOKED'
-        RETURNING id, tenant_id, outlet_id, status, name, series_code""")
+        RETURNING id, tenant_id, outlet_id, status, name, series_code, registration_count""")
         .param("k", keyHash).param("n", Timestamp.from(now)).param("ua", userAgent).param("h", hash).query(REF).optional();
   }
   @Override public boolean revoke(UUID t, UUID id, UUID by, Instant now) {
     return db.sql("UPDATE devices SET status='REVOKED', revoked_at=:n, revoked_by=:b, pairing_code_hash=NULL, pairing_expires_at=NULL, updated_at=now(), version=version+1 WHERE tenant_id=:t AND id=:i AND status<>'REVOKED'")
         .param("n", Timestamp.from(now)).param("b", by).param("t", t).param("i", id).update() == 1;
   }
-  @Override public Optional<Ref> byKeyHash(String h) { return db.sql("SELECT id, tenant_id, outlet_id, status, name, series_code FROM devices WHERE device_key_hash=:h").param("h", h).query(REF).optional(); }
-  @Override public Optional<Ref> byId(UUID t, UUID id) { return db.sql("SELECT id, tenant_id, outlet_id, status, name, series_code FROM devices WHERE tenant_id=:t AND id=:i").param("t", t).param("i", id).query(REF).optional(); }
+  @Override public Optional<Ref> byKeyHash(String h) { return db.sql("SELECT id, tenant_id, outlet_id, status, name, series_code, registration_count FROM devices WHERE device_key_hash=:h").param("h", h).query(REF).optional(); }
+  @Override public Optional<Ref> byId(UUID t, UUID id) { return db.sql("SELECT id, tenant_id, outlet_id, status, name, series_code, registration_count FROM devices WHERE tenant_id=:t AND id=:i").param("t", t).param("i", id).query(REF).optional(); }
   @Override public void heartbeat(UUID id, Instant now, int pending, Integer seq, String fy, String app, int skew) {
     boolean both = seq != null && fy != null && !fy.isBlank();
     db.sql("""
@@ -54,5 +54,13 @@ class JdbcDeviceRepository implements DeviceRepository {
                last_reported_fiscal_year = CASE WHEN :both THEN :fy ELSE last_reported_fiscal_year END
         WHERE id=:i""")
         .param("n", Timestamp.from(now)).param("p", pending).param("a", app).param("s", skew).param("both", both).param("q", seq).param("fy", fy).param("i", id).update();
+  }
+
+  @Override public Optional<Instant> revokedAt(UUID t, UUID id) { return db.sql("SELECT revoked_at FROM devices WHERE id=:i AND tenant_id=:t").param("i", id).param("t", t).query((r, i) -> at(r, "revoked_at")).optional(); }
+  @Override public Optional<app.galla.offline.DeviceDtos.OfflineSettings> offlineSettings(UUID t, UUID o) {
+    return db.sql("SELECT offline_enabled, offline_max_hours FROM outlets WHERE id=:o AND tenant_id=:t").param("o", o).param("t", t).query((r, i) -> new app.galla.offline.DeviceDtos.OfflineSettings(r.getBoolean(1), r.getInt(2))).optional();
+  }
+  @Override public boolean updateOfflineSettings(UUID t, UUID o, boolean enabled, int hours) {
+    return db.sql("UPDATE outlets SET offline_enabled=:e, offline_max_hours=:h WHERE id=:o AND tenant_id=:t").param("e", enabled).param("h", hours).param("o", o).param("t", t).update() == 1;
   }
 }

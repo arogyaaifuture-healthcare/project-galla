@@ -54,14 +54,15 @@ class JdbcOrderRepository implements OrderRepository {
             r.getString("order_type"), r.getObject("table_id", UUID.class), r.getString("status"), r.getLong("version"), r.getString("order_source"), r.getObject("table_area_id", UUID.class))).optional();
   }
   private static final String SUMMARY = """
-      SELECT o.id, o.outlet_id, o.order_no, o.business_date, o.order_type, o.table_id, d.name AS table_name, o.status, o.guest_count, o.created_at,
+      SELECT o.id, o.outlet_id, o.order_no, o.business_date, o.order_type, o.table_id, d.name AS table_name, o.status, o.guest_count, o.created_at, o.needs_attention, o.attention_reason,
+        CASE WHEN o.device_order_no IS NULL THEN NULL ELSE (SELECT dv.series_code FROM devices dv WHERE dv.id=o.origin_device_id) || '-' || o.device_order_no END AS device_order_no,
         COALESCE((SELECT sum(round(i.unit_price*i.quantity, 2)) FROM order_items i WHERE i.order_id=o.id AND i.status='ACTIVE'), 0) AS subtotal,
         (SELECT count(*) FROM order_items i WHERE i.order_id=o.id AND i.status='ACTIVE') AS item_count
       FROM orders o LEFT JOIN dining_tables d ON d.id=o.table_id """;
   private static OrderSummary summary(ResultSet r, int i) throws SQLException {
     return new OrderSummary(r.getObject("id", UUID.class), r.getObject("outlet_id", UUID.class), r.getInt("order_no"), r.getObject("business_date", LocalDate.class), r.getString("order_type"),
         r.getObject("table_id", UUID.class), r.getString("table_name"), r.getString("status"), (Integer) r.getObject("guest_count"), Money.round(r.getBigDecimal("subtotal")).toPlainString(),
-        r.getInt("item_count"), r.getTimestamp("created_at").toInstant());
+        r.getInt("item_count"), r.getTimestamp("created_at").toInstant(), r.getString("device_order_no"), r.getBoolean("needs_attention"), r.getString("attention_reason"));
   }
   @Override public Optional<OrderSummary> summary(UUID t, UUID id) {
     return db.sql(SUMMARY + " WHERE o.tenant_id=:t AND o.id=:id").param("t", t).param("id", id).query(JdbcOrderRepository::summary).optional();

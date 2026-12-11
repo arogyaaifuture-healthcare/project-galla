@@ -4,6 +4,8 @@ import { rupees } from "../../lib/format";
 import { orderCreationStarted, orderCreationFinished, playActionSound } from "../../lib/actionSounds";
 import OrderScreen from "./OrderScreen";
 import type { Area, Outlet, OrderSummary, Table } from "./types";
+import { orderLabel } from './orderLabel'
+import AttentionOrders from './AttentionOrders'
 
 const msg = (e: unknown) =>
   e instanceof ApiError ? e.message : "Something went wrong. Please try again.";
@@ -736,6 +738,7 @@ export default function PosPage({
               className="pos-dashboard-card pos-dashboard-attention"
               aria-label="Needs attention"
             >
+              <AttentionOrders orders={orders} onChanged={() => { if (outlet) void refresh(outlet) }} />
               <div className="pos-dashboard-section-head">
                 <div>
                   <h3>Needs attention</h3>
@@ -760,11 +763,11 @@ export default function PosPage({
                             type="button"
                             className="pos-dashboard-attention-order"
                             onClick={() => setOpen(order.id)}
-                            aria-label={`Order ${order.orderNo}, ${orderLocation(order)}, opened ${elapsedTime(order.createdAt)} ago`}
+                            aria-label={`Order ${order.deviceOrderNo ? orderLabel(order) : order.orderNo}, ${orderLocation(order)}, opened ${elapsedTime(order.createdAt)} ago`}
                           >
                             <span className="pos-dashboard-attention-main">
                               <strong>
-                                Order #{order.orderNo} · {orderLocation(order)}
+                                Order {orderLabel(order)} · {orderLocation(order)}
                               </strong>
                               <small>{order.itemCount} items · Open</small>
                             </span>
@@ -1002,7 +1005,7 @@ export default function PosPage({
                         <span className="pos-dashboard-order-main">
                           <span className="pos-dashboard-order-topline">
                             <strong>
-                              #{o.orderNo} ·{" "}
+                              {orderLabel(o)} ·{" "}
                               {o.orderType === "TAKEAWAY"
                                 ? "Takeaway"
                                 : "Delivery"}

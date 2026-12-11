@@ -1300,6 +1300,22 @@ export interface paths {
         patch: operations["patch_2"];
         trace?: never;
     };
+    "/api/v1/outlets/{id}/offline-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings_1"];
+        put: operations["updateSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/outlets/{outletId}/role-permissions": {
         parameters: {
             query?: never;
@@ -2756,6 +2772,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sync/final/{deviceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["finalSync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/gaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["gaps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/gaps/{id}/explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["explain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/heartbeat": {
         parameters: {
             query?: never;
@@ -3187,8 +3251,11 @@ export interface components {
             itemTaxes?: components["schemas"]["ItemTax"][];
             /** Format: int32 */
             offlineMaxHours?: number;
+            /** Format: date-time */
+            offlineUntil?: string;
             /** Format: uuid */
             outletId?: string;
+            paymentAccounts?: components["schemas"]["PackAccount"][];
             pricesIncludeTax?: boolean;
             roundOffMode?: string;
             serviceChargePercent?: number;
@@ -3430,6 +3497,14 @@ export interface components {
             sales?: components["schemas"]["Sales"];
             topItems?: components["schemas"]["ItemSale"][];
         };
+        DayNumbers: {
+            /** Format: date */
+            businessDate?: string;
+            /** Format: int32 */
+            kotNo?: number;
+            /** Format: int32 */
+            orderNo?: number;
+        };
         DaysRequest: {
             /** Format: int32 */
             days?: number;
@@ -3502,6 +3577,9 @@ export interface components {
             occurredAt?: string;
             status?: string;
         };
+        ExplainIn: {
+            explanation: string;
+        };
         FeedbackBody: {
             category: string;
             context?: string;
@@ -3532,6 +3610,29 @@ export interface components {
             restaurant?: string;
             /** Format: uuid */
             tenantId?: string;
+        };
+        FinalIn: {
+            orders: components["schemas"]["JsonNode"][];
+        };
+        GapView: {
+            cause?: string;
+            /** Format: date-time */
+            detectedAt?: string;
+            /** Format: uuid */
+            deviceId?: string;
+            deviceName?: string;
+            /** Format: date-time */
+            explainedAt?: string;
+            explanation?: string;
+            fiscalYear?: string;
+            /** Format: int32 */
+            fromSeq?: number;
+            /** Format: uuid */
+            id?: string;
+            series?: string;
+            status?: string;
+            /** Format: int32 */
+            toSeq?: number;
         };
         GraceBody: {
             /** Format: int32 */
@@ -3592,6 +3693,7 @@ export interface components {
         HeartbeatOut: {
             /** Format: int32 */
             clockSkewSeconds?: number;
+            disabledUserIds?: string[];
             /** Format: date-time */
             serverTime?: string;
             status?: string;
@@ -3905,6 +4007,16 @@ export interface components {
             password: string;
             role: string;
         };
+        OfflineSettings: {
+            offlineEnabled?: boolean;
+            /** Format: int32 */
+            offlineMaxHours?: number;
+        };
+        OfflineSettingsIn: {
+            offlineEnabled?: boolean;
+            /** Format: int32 */
+            offlineMaxHours?: number;
+        };
         OnboardBody: {
             outletName?: string;
             ownerEmail: string;
@@ -3962,16 +4074,19 @@ export interface components {
             table?: string;
         };
         OrderSummary: {
+            attentionReason?: string;
             /** Format: date */
             businessDate?: string;
             /** Format: date-time */
             createdAt?: string;
+            deviceOrderNo?: string;
             /** Format: int32 */
             guestCount?: number;
             /** Format: uuid */
             id?: string;
             /** Format: int32 */
             itemCount?: number;
+            needsAttention?: boolean;
             /** Format: int32 */
             orderNo?: number;
             orderType?: string;
@@ -4034,17 +4149,29 @@ export interface components {
             outletId: string;
             pin: string;
         };
+        PackAccount: {
+            /** Format: uuid */
+            id?: string;
+            isDefault?: boolean;
+            label?: string;
+            payeeName?: string;
+            vpa?: string;
+        };
         PairIn: {
             pairingCode: string;
         };
         Paired: {
+            days?: components["schemas"]["DayNumbers"][];
             /** Format: uuid */
             deviceId?: string;
             deviceKey?: string;
             name?: string;
             /** Format: uuid */
             outletId?: string;
+            resume?: components["schemas"]["Resume"][];
             seriesCode?: string;
+            /** Format: int64 */
+            syncSeq?: number;
         };
         PairingCode: {
             pairingCode?: string;
@@ -4343,6 +4470,10 @@ export interface components {
         };
         Readiness: {
             /** Format: int32 */
+            criticalDifferences?: number;
+            /** Format: int32 */
+            openNumberGaps?: number;
+            /** Format: int32 */
             openOrders?: number;
             /** Format: int32 */
             openShifts?: number;
@@ -4350,6 +4481,8 @@ export interface components {
             pendingUpi?: number;
             /** Format: int32 */
             unpaidBills?: number;
+            /** Format: int32 */
+            unsyncedOrders?: number;
         };
         ReasonCodeIn: {
             code: string;
@@ -4418,6 +4551,11 @@ export interface components {
         };
         ResolveIn: {
             note: string;
+        };
+        Resume: {
+            fiscalYear?: string;
+            /** Format: int32 */
+            seq?: number;
         };
         Row: {
             /** Format: date */
@@ -7164,6 +7302,54 @@ export interface operations {
             };
         };
     };
+    settings_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OfflineSettings"];
+                };
+            };
+        };
+    };
+    updateSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfflineSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OfflineSettings"];
+                };
+            };
+        };
+    };
     permissions: {
         parameters: {
             query?: never;
@@ -9635,6 +9821,79 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ResolveIn"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    finalSync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinalIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PushOut"];
+                };
+            };
+        };
+    };
+    gaps: {
+        parameters: {
+            query: {
+                outletId: string;
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GapView"][];
+                };
+            };
+        };
+    };
+    explain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExplainIn"];
             };
         };
         responses: {

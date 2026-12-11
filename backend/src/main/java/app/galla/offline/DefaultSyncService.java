@@ -5,6 +5,7 @@ import app.galla.billing.BillCalculator;
 import app.galla.billing.BillCalculator.*;
 import app.galla.common.ApiException;
 import app.galla.offline.BillingPackDtos.TaxPart;
+import app.galla.offline.BillingPackRepository.SubscriptionTimes;
 import app.galla.offline.DeviceRepository.Ref;
 import app.galla.offline.SyncDtos.*;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -37,7 +38,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 class DefaultSyncService implements SyncService {
   private static final Logger LOG = LoggerFactory.getLogger(DefaultSyncService.class);
-  static final int MAX_BATCH = 50, MAX_ITEMS = 500, MAX_BILLS = 50;
+  static final int MAX_BATCH = 50, MAX_ITEMS = 500, MAX_BILLS = 50; static final long MAX_SKEW_SECONDS = 900;
   private static final Pattern FY = Pattern.compile("^[0-9]{4}(-[0-9]{2})?$");
   private final SyncRepository sync; private final DeviceRepository devices; private final BillingPackRepository packs; private final AuditLog audit; private final Clock clock; private final ObjectMapper mapper; private final TransactionTemplate tx;
   DefaultSyncService(SyncRepository sync, DeviceRepository devices, BillingPackRepository packs, AuditLog audit, Clock clock, ObjectMapper mapper, PlatformTransactionManager tm) {
@@ -58,6 +59,7 @@ class DefaultSyncService implements SyncService {
 
   @Override public PushOut push(UUID tenant, UUID user, String deviceKey, PushIn in) {
     var device = authenticate(tenant, deviceKey);
+    if (!devices.offlineEnabled(tenant, device.outletId()).orElse(false)) throw ApiException.conflict("OFFLINE_DISABLED", "Offline billing is switched off for this outlet");
     if (in.commands().size() > MAX_BATCH) throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "SYNC_BATCH_TOO_LARGE", "Send at most " + MAX_BATCH + " commands at a time");
     var ctx = new Ctx(tenant, user, device);
     var results = new ArrayList<CommandResult>();
@@ -122,12 +124,17 @@ class DefaultSyncService implements SyncService {
     UUID rowId = existing != null ? existing : sync.insertCommand(t, dev.outletId(), dev.id(), cmd, hash, json, "RECEIVED", null);
     var items = doc.items() == null ? List.<ItemDoc>of() : doc.items(); var kots = doc.kots() == null ? List.<KotDoc>of() : doc.kots(); var bills = doc.bills() == null ? List.<BillDoc>of() : doc.bills();
     validate(x, doc, items, kots, bills);
+    subscriptionCheck(t, doc, bills);
 
     var conflicts = new ArrayList<String>();
     var serverNo = sync.serverOrderNo(t, doc.id());
     boolean isNew = serverNo.isEmpty();
     if (isNew && sync.orderTenant(doc.id()).isPresent()) throw new Rejected("ID_CONFLICT");
     int orderNo = isNew ? sync.insertOrder(t, dev.outletId(), dev.id(), x.user(), doc) : serverNo.get();
+    if (isNew) {
+      long skew = Math.abs(java.time.Duration.between(clock.instant(), cmd.clientCreatedAt() == null ? clock.instant() : cmd.clientCreatedAt()).getSeconds());
+      if (skew > MAX_SKEW_SECONDS) { sync.insertConflict(t, dev.outletId(), dev.id(), cmd.commandId(), doc.id(), null, "CLOCK_SKEW", "WARN", json("skewSeconds", skew)); conflicts.add("CLOCK_SKEW"); }
+    }
     if (isNew && doc.tableId() != null) sync.otherActiveOrderOnTable(t, doc.tableId(), doc.id()).ifPresent(other -> {
       boolean thisIsLater = doc.createdAt().isAfter(other.clientCreatedAt());
       var flagged = thisIsLater ? doc.id() : other.id();
@@ -156,6 +163,14 @@ class DefaultSyncService implements SyncService {
       boolean newBill = !haveBills.contains(b.id());
       if (newBill) {
         sync.insertBill(t, dev.outletId(), dev.id(), doc.id(), sync.userInTenant(t, b.userId()) ? b.userId() : x.user(), b);
+        switch (sync.registerSeq(t, dev.outletId(), dev.id(), b.id(), b.series(), b.fiscalYear(), b.seq())) {
+          case GAP_OPENED -> { sync.insertConflict(t, dev.outletId(), dev.id(), cmd.commandId(), doc.id(), b.id(), "NUMBER_GAP", "WARN", json("seq", b.seq(), "note", "Earlier numbers of this counter have not arrived yet")); conflicts.add("NUMBER_GAP"); }
+          case IN_EXPLAINED_GAP -> { sync.insertConflict(t, dev.outletId(), dev.id(), cmd.commandId(), doc.id(), b.id(), "NUMBER_GAP", "WARN", json("seq", b.seq(), "note", "This number arrived inside a gap that was already explained")); conflicts.add("NUMBER_GAP"); }
+          default -> { }
+        }
+        var who = sync.userStatus(t, b.userId());
+        if (who.isPresent() && !"ACTIVE".equals(who.get())) { sync.insertConflict(t, dev.outletId(), dev.id(), cmd.commandId(), doc.id(), b.id(), "USER_DEACTIVATED", "WARN", json("note", "The cashier's account was switched off before this bill reached Galla")); conflicts.add("USER_DEACTIVATED"); }
+        if (sync.dayClosed(t, dev.outletId(), doc.businessDate())) { sync.insertConflict(t, dev.outletId(), dev.id(), cmd.commandId(), doc.id(), b.id(), "LATE_FOR_CLOSED_DAY", "WARN", json("businessDate", doc.businessDate().toString())); conflicts.add("LATE_FOR_CLOSED_DAY"); }
         var why = calcMismatch(t, dev.outletId(), b, byItem);
         if (why.isPresent()) { sync.insertConflict(t, dev.outletId(), dev.id(), cmd.commandId(), doc.id(), b.id(), "CALC_MISMATCH", "CRITICAL", why.get()); conflicts.add("CALC_MISMATCH"); }
       }
@@ -198,9 +213,20 @@ class DefaultSyncService implements SyncService {
       }
       if (b.payments() != null) for (var p : b.payments()) {
         if (p.id() == null || p.amount() == null || p.amount().signum() <= 0 || p.createdAt() == null) throw new Rejected("PAYLOAD_INVALID");
-        if (!Set.of("CASH", "CARD", "OTHER").contains(p.method())) throw new Rejected("PAYMENT_METHOD_INVALID");
+        if (!Set.of("CASH", "CARD", "OTHER", "UPI").contains(p.method())) throw new Rejected("PAYMENT_METHOD_INVALID");
+        if ("UPI".equals(p.method()) && (p.paymentAccountId() == null || !sync.paymentAccountExists(x.tenant(), x.device().outletId(), p.paymentAccountId()))) throw new Rejected("PAYMENT_ACCOUNT_INVALID");
+        if (!"UPI".equals(p.method()) && p.paymentAccountId() != null) throw new Rejected("PAYLOAD_INVALID");
       }
     }
+  }
+
+  /** A sale made after the subscription ended is not taken in; the payload is kept so the owner can retry it once the subscription is active again. */
+  private void subscriptionCheck(UUID t, OrderDoc doc, List<BillDoc> bills) {
+    var until = packs.subscription(t).map(s -> SubscriptionTimes.endsAccess(s, clock.instant())).orElse(null);
+    if (until == null) return;
+    var latest = doc.createdAt();
+    for (var b : bills) if (b.generatedAt() != null && b.generatedAt().isAfter(latest)) latest = b.generatedAt();
+    if (!latest.isBefore(until)) throw new Rejected("SUBSCRIPTION_INACTIVE");
   }
 
   /** Works the bill out again here (plan 24.5). A difference is a CRITICAL conflict; the bill stays as the guest got it. */
@@ -268,5 +294,46 @@ class DefaultSyncService implements SyncService {
       tx.executeWithoutResult(s -> sync.rejectStored(t, dev.outletId(), dev.id(), cmd, row.payloadHash(), payload, r.code));
       throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, r.code, "The command is still rejected: " + r.code);
     }
+  }
+
+  @Override public List<GapView> gaps(UUID t, UUID outlet, String status) {
+    if (packs.settings(t, outlet).isEmpty()) throw ApiException.notFound("Outlet");
+    return sync.gaps(t, outlet, status == null || status.isBlank() ? null : status);
+  }
+  @Override public void explainGap(UUID t, UUID user, UUID id, String explanation) {
+    if (!sync.explainGap(t, id, user, explanation, clock.instant())) {
+      if (!sync.gapExists(t, id)) throw ApiException.notFound("Gap");
+      throw ApiException.conflict("GAP_NOT_OPEN", "This gap was already filled or explained");
+    }
+    audit.record(AuditEvent.tenantUser(t, user, "BILL_GAP_EXPLAINED", "bill_number_gap", id, Map.of("explanation", explanation.trim())));
+  }
+
+  /** Owner: takes in the unsent-orders file of a terminal that was switched off. Only what was made before it was switched off, and only within 7 days. */
+  @Override public PushOut finalSync(UUID t, UUID user, UUID deviceId, FinalIn in) {
+    var dev = devices.byId(t, deviceId).orElseThrow(() -> ApiException.notFound("Terminal"));
+    if (!"REVOKED".equals(dev.status())) throw ApiException.conflict("DEVICE_NOT_REVOKED", "This terminal is still switched on. It sends its own orders.");
+    var revokedAt = devices.revokedAt(t, deviceId).orElseThrow();
+    if (clock.instant().isAfter(revokedAt.plus(FINAL_SYNC_WINDOW))) throw ApiException.conflict("FINAL_SYNC_WINDOW_PASSED", "Orders from a switched-off terminal can be taken in for 7 days after it was switched off");
+    var ctx = new Ctx(t, user, dev); var results = new ArrayList<CommandResult>();
+    for (var node : in.orders()) {
+      var order = node == null ? null : tryParse(node);
+      var id = UUID.nameUUIDFromBytes((deviceId + ":" + DefaultDeviceService.hash(String.valueOf(node))).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+      if (order == null) { results.add(new CommandResult(id, "REJECTED", "PAYLOAD_INVALID", null, List.of())); continue; }
+      if (createdAfter(order, revokedAt)) { results.add(new CommandResult(id, "REJECTED", "CREATED_AFTER_SWITCH_OFF", null, List.of())); continue; }
+      var cmd = new CommandIn(id, sync.nextDeviceSeq(deviceId), ORDER_SYNC, 1, order.id(), null, clock.instant(), node);
+      results.add(one(ctx, cmd));
+    }
+    audit.record(AuditEvent.tenantUser(t, user, "FINAL_SYNC", "device", deviceId, Map.of("orders", in.orders().size())));
+    return new PushOut(results, clock.instant());
+  }
+  static final java.time.Duration FINAL_SYNC_WINDOW = java.time.Duration.ofDays(7);
+  private OrderDoc tryParse(JsonNode n) { try { return parse(n); } catch (Rejected r) { return null; } }
+  private static boolean createdAfter(OrderDoc d, java.time.Instant at) {
+    if (d.createdAt().isAfter(at)) return true;
+    if (d.bills() != null) for (var b : d.bills()) {
+      if (b.generatedAt() != null && b.generatedAt().isAfter(at)) return true;
+      if (b.payments() != null) for (var p : b.payments()) if (p.createdAt() != null && p.createdAt().isAfter(at)) return true;
+    }
+    return false;
   }
 }

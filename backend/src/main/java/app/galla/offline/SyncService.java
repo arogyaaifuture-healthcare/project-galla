@@ -11,4 +11,7 @@ public interface SyncService {
   List<CommandView> commands(UUID tenant, UUID outlet, String status);
   /** Owner: tries a rejected command again after the cause was fixed. The payload was kept, so nothing is lost. */
   CommandResult retry(UUID tenant, UUID user, UUID id);
+  List<GapView> gaps(UUID tenant, UUID outlet, String status);
+  void explainGap(UUID tenant, UUID user, UUID id, String explanation);
+  PushOut finalSync(UUID tenant, UUID user, UUID deviceId, FinalIn in);
 }

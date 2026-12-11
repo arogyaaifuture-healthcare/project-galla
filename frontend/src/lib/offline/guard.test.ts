@@ -12,5 +12,9 @@ describe('how long a counter may work offline', () => {
   it('locks when the device clock is set back while offline, but forgives a small drift', () => {
     noteOffline(10 * H); noteOffline(20 * H); expect(lockState(72, 20 * H - CLOCK_TOLERANCE_MS + 1)).toBe('OK'); expect(lockState(72, 15 * H)).toBe('CLOCK_BACK')
   })
-  it('explains each case in plain words', () => { expect(lockMessage('EXPIRED', 72)).toContain('72 hours'); expect(lockMessage('CLOCK_BACK', 72)).toContain('clock') })
+  it('stops selling at the subscription end even with offline hours left', () => {
+    noteOffline(0); const until = new Date(10 * H).toISOString(); expect(lockState(72, 9 * H, until)).toBe('OK'); expect(lockState(72, 11 * H, until)).toBe('SUBSCRIPTION'); expect(lockState(72, 11 * H, null)).toBe('OK')
+  })
+  it('does not apply a subscription end while online', () => { expect(lockState(72, 11 * H, new Date(10 * H).toISOString())).toBe('OK') })
+  it('explains each case in plain words', () => { expect(lockMessage('EXPIRED', 72)).toContain('72 hours'); expect(lockMessage('CLOCK_BACK', 72)).toContain('clock'); expect(lockMessage('SUBSCRIPTION', 72)).toContain('subscription') })
 })

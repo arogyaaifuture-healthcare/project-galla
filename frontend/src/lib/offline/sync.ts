@@ -2,6 +2,7 @@ import DecimalLib from 'decimal.js'
 import { api, ApiError } from '../api'
 import { nextSyncSeq } from './counters'
 import { offlineDb, type LocalBill, type LocalOrder, type SyncState } from './db'
+import { writeLog } from './log'
 import { forgetThisDevice, type Terminal } from './terminal'
 
 /**
@@ -32,7 +33,7 @@ export function orderDoc(o: LocalOrder, bills: LocalBill[], t: Terminal): Doc {
         customerName: b.customerName, customerPhone: b.customerPhone ?? null, userId: r.userId, generatedAt: b.generatedAt,
         lines: b.lines.map((l) => ({ lineNo: l.lineNo, type: l.type, orderItemId: l.orderItemId, name: l.name, quantity: l.quantity, unitPrice: l.unitPrice, gross: l.gross, discount: l.discount, taxable: two(new Decimal(l.total).minus(l.tax)),
           tax: l.tax, total: l.total, taxes: l.taxes.map((x) => ({ name: x.name, ratePercent: x.ratePercent, amount: x.amount })) })),
-        payments: b.payments.map((p) => ({ id: p.id, method: p.method, amount: p.amount, tendered: p.tenderedAmount, change: p.changeAmount, reference: null, createdAt: p.createdAt })) }
+        payments: b.payments.map((p) => ({ id: p.id, method: p.method, amount: p.amount, tendered: p.tenderedAmount, change: p.changeAmount, reference: p.reference ?? null, createdAt: p.createdAt, ...(p.paymentAccountId ? { paymentAccountId: p.paymentAccountId } : {}) })) }
     }),
   }
 }
@@ -59,19 +60,36 @@ export async function isCurrent(orderId: string): Promise<boolean> {
   return fingerprint(orderDoc(o, bills, t)) === s.fingerprint
 }
 
-export type SyncSummary = { pending: number; parked: number; synced: number; lastError: string | null; nextTryAt: number | null }
+/** `oldestAt` is when the oldest order still waiting to be sent was made (ms), so the screen can turn amber after 1 hour and red after 12. */
+export type SyncSummary = { pending: number; parked: number; synced: number; lastError: string | null; nextTryAt: number | null; oldestAt: number | null }
 export async function syncSummary(tenantId: string): Promise<SyncSummary> {
-  const t = await offlineDb.terminal.get('this'); const empty = { pending: 0, parked: 0, synced: 0, lastError: null, nextTryAt: null }
+  const t = await offlineDb.terminal.get('this'); const empty: SyncSummary = { pending: 0, parked: 0, synced: 0, lastError: null, nextTryAt: null, oldestAt: null }
   if (!t || t.tenantId !== tenantId) return empty
   const docs = await documents(t); const states = new Map((await offlineDb.sync.where('tenantId').equals(tenantId).toArray()).map((s) => [s.orderId, s]))
-  let pending = 0, parked = 0, synced = 0; let lastError: string | null = null; let next: number | null = null
+  let pending = 0, parked = 0, synced = 0; let lastError: string | null = null; let next: number | null = null; let oldest: number | null = null
+  const waiting = (d: { order: LocalOrder }) => { const at = Date.parse(d.order.createdAt); if (!Number.isNaN(at)) oldest = oldest === null ? at : Math.min(oldest, at) }
   for (const d of docs) {
     const s = states.get(d.order.id)
     if (s && s.fingerprint === d.fp && s.status === 'SYNCED') synced++
-    else if (s && s.fingerprint === d.fp && s.status === 'PARKED') { parked++; lastError = s.lastError ?? lastError }
-    else { pending++; if (s?.lastError) lastError = s.lastError; if (s && s.fingerprint === d.fp && s.nextTryAt > 0) next = next === null ? s.nextTryAt : Math.min(next, s.nextTryAt) }
+    else if (s && s.fingerprint === d.fp && s.status === 'PARKED') { parked++; waiting(d); lastError = s.lastError ?? lastError }
+    else { pending++; waiting(d); if (s?.lastError) lastError = s.lastError; if (s && s.fingerprint === d.fp && s.nextTryAt > 0) next = next === null ? s.nextTryAt : Math.min(next, s.nextTryAt) }
   }
-  return { pending, parked, synced, lastError, nextTryAt: next }
+  return { pending, parked, synced, lastError, nextTryAt: next, oldestAt: oldest }
+}
+
+/** True when this device holds no orders Galla is still waiting for (also true on a device that is not a paired counter). */
+export async function queueIsEmpty(): Promise<boolean> {
+  try {
+    const t = await offlineDb.terminal.get('this'); if (!t) return true
+    const s = await syncSummary(t.tenantId); return s.pending + s.parked === 0
+  } catch { return true }
+}
+
+/** How worried the screen should look about the oldest unsent order: amber after 1 hour, red after 12 hours. */
+export function queueAge(oldestAt: number | null, now: number = Date.now()): 'fresh' | 'amber' | 'red' {
+  if (oldestAt === null) return 'fresh'
+  const hours = (now - oldestAt) / 3_600_000
+  return hours >= 12 ? 'red' : hours >= 1 ? 'amber' : 'fresh'
 }
 
 type Command = { commandId: string; deviceSeq: number; type: 'ORDER_SYNC'; schemaVersion: 1; aggregateId: string; clientCreatedAt: string; payload: Doc }
@@ -108,6 +126,7 @@ export async function syncNow(t: Terminal, opts: { now?: number; force?: boolean
     try { answer = await send(t, commands) } catch (e) {
       if (e instanceof ApiError && (e.code === 'DEVICE_REVOKED' || e.code === 'DEVICE_NOT_PAIRED')) { await forgetThisDevice(); return 'switched-off' }
       const network = e instanceof ApiError && e.status === 0
+      void writeLog(t.tenantId, 'SYNC', network ? `No internet: ${chunk.length} order(s) kept for later` : `Server refused ${chunk.length} order(s): ${e instanceof Error ? e.message : 'error'}`, now)
       for (const c of chunk) {
         const failures = c.state.failures + 1
         await offlineDb.sync.put({ ...c.state, failures, status: !network && e instanceof ApiError && e.status < 500 && failures >= PARK_AFTER ? 'PARKED' : 'PENDING', nextTryAt: now + backoffMs(failures), lastError: network ? null : (e instanceof Error ? e.message : 'Could not send'), updatedAt: now })
@@ -115,6 +134,8 @@ export async function syncNow(t: Terminal, opts: { now?: number; force?: boolean
       return network ? 'offline' : 'sent'
     }
     const byId = new Map(answer.results.map((r) => [r.commandId, r]))
+    const bad = answer.results.filter((r) => r.result === 'REJECTED').length
+    void writeLog(t.tenantId, 'SYNC', `Sent ${chunk.length} order(s): ${chunk.length - bad} accepted${bad ? `, ${bad} refused` : ''}`, now)
     for (const c of chunk) {
       const r = byId.get(c.state.commandId)
       if (r && r.result !== 'REJECTED') { await offlineDb.sync.put({ ...c.state, status: 'SYNCED', serverOrderNo: r.serverOrderNo ?? c.state.serverOrderNo, failures: 0, nextTryAt: 0, lastError: null, updatedAt: now }); continue }

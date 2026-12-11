@@ -32,4 +32,13 @@ public class SyncController {
   List<CommandView> commands(@RequestParam UUID outletId, @RequestParam(required = false) String status) { return sync.commands(CurrentUser.get().tenantId(), outletId, status); }
   @RequiresActiveSubscription @PreAuthorize("hasRole('OWNER')") @PostMapping("/commands/{id}/retry")
   CommandResult retry(@PathVariable UUID id) { var c = CurrentUser.get(); return sync.retry(c.tenantId(), c.userId(), id); }
+
+  @PreAuthorize("hasAnyRole('OWNER','MANAGER')") @GetMapping("/gaps")
+  List<GapView> gaps(@RequestParam UUID outletId, @RequestParam(required = false) String status) { return sync.gaps(CurrentUser.get().tenantId(), outletId, status); }
+  @RequiresActiveSubscription @PreAuthorize("hasRole('OWNER')") @PostMapping("/gaps/{id}/explain") @ResponseStatus(HttpStatus.NO_CONTENT)
+  void explain(@PathVariable UUID id, @Valid @RequestBody ExplainIn in) { var c = CurrentUser.get(); sync.explainGap(c.tenantId(), c.userId(), id, in.explanation()); }
+
+  /** Orders saved from a switched-off terminal (its "Download unsent orders" file). Allowed when the subscription lapsed, like any sale that already happened. */
+  @AllowedWhenInactive @PreAuthorize("hasRole('OWNER')") @PostMapping("/final/{deviceId}")
+  PushOut finalSync(@PathVariable UUID deviceId, @Valid @RequestBody FinalIn in) { var c = CurrentUser.get(); return sync.finalSync(c.tenantId(), c.userId(), deviceId, in); }
 }

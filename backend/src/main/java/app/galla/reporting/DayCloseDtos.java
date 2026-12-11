@@ -12,7 +12,7 @@ public final class DayCloseDtos {
   private DayCloseDtos() {}
   public static final String MONEY = "^\\d{1,9}(\\.\\d{1,2})?$";
   /** What stops a clean close: orders still running, bills not yet paid (a warning only) and cashier shifts still open. */
-  public record Readiness(int openOrders, int unpaidBills, int openShifts, int pendingUpi) {}
+  public record Readiness(int openOrders, int unpaidBills, int openShifts, int pendingUpi, int unsyncedOrders, int openNumberGaps, int criticalDifferences) {}
   public record Current(String outletId, String businessDate, String status, String closingId, String openingCash, String expectedCash, Readiness readiness, int reopenCount) {}
   public record CloseIn(@NotNull UUID outletId, @NotBlank @Pattern(regexp = MONEY, message = "Enter the counted cash as an amount like 2450.50") String countedCash,
       @Pattern(regexp = MONEY, message = "Enter the opening cash as an amount like 2000") String openingCash,

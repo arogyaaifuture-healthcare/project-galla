@@ -26,8 +26,10 @@ class DefaultDeviceService implements DeviceService {
   private static final String KEY_PREFIX = "galla_dev_";
   /** No 0/O/1/I: a code read out loud or typed from a screen is not mistaken. 10 characters of 32 is 50 bits. */
   private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  private final DeviceRepository repo; private final AuditLog audit; private final Clock clock; private final SecureRandom random = new SecureRandom();
-  DefaultDeviceService(DeviceRepository repo, AuditLog audit, Clock clock) { this.repo = repo; this.audit = audit; this.clock = clock; }
+  private final DeviceRepository repo; private final SyncRepository sync; private final AuditLog audit; private final Clock clock; private final int safetySkip; private final SecureRandom random = new SecureRandom();
+  DefaultDeviceService(DeviceRepository repo, SyncRepository sync, AuditLog audit, Clock clock, @org.springframework.beans.factory.annotation.Value("${galla.offline.safety-skip:10}") int safetySkip) {
+    this.repo = repo; this.sync = sync; this.audit = audit; this.clock = clock; this.safetySkip = Math.max(1, safetySkip);
+  }
 
   static String hash(String secret) {
     try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(secret.getBytes(StandardCharsets.UTF_8))); }
@@ -68,8 +70,11 @@ class DefaultDeviceService implements DeviceService {
     var key = KEY_PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     var d = repo.pair(hash(clean(pairingCode)), clock.instant(), hash(key), userAgent == null ? "" : userAgent)
         .orElseThrow(() -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "PAIRING_CODE_INVALID", "That code is not correct, was already used, or has expired. Ask the owner for a new one."));
-    audit.record(AuditEvent.system(d.tenantId(), "DEVICE_PAIRED", "device", d.id(), Map.of("name", d.name(), "series", d.seriesCode())));
-    return new Paired(d.id(), d.outletId(), d.name(), d.seriesCode(), key);
+    // paired before = browser data lost (or a deliberate re-pairing): continue each year's numbers past anything that may already be printed
+    var resume = d.registrationCount() > 1 ? sync.resumeAfterStorageLoss(d.tenantId(), d.outletId(), d.id(), d.seriesCode(), safetySkip) : List.<Resume>of();
+    audit.record(AuditEvent.system(d.tenantId(), d.registrationCount() > 1 ? "DEVICE_REPAIRED" : "DEVICE_PAIRED", "device", d.id(), Map.of("name", d.name(), "series", d.seriesCode(), "resumed", resume.size())));
+    boolean again = d.registrationCount() > 1;
+    return new Paired(d.id(), d.outletId(), d.name(), d.seriesCode(), key, resume, again ? sync.lastDeviceSeq(d.id()) : 0, again ? sync.dayNumbers(d.id()) : List.<DayNumbers>of());
   }
   @Override @Transactional public HeartbeatOut heartbeat(UUID tenant, String deviceKey, HeartbeatIn in) {
     if (deviceKey == null || !deviceKey.startsWith(KEY_PREFIX) || deviceKey.length() > 100) throw notPaired();
@@ -78,6 +83,13 @@ class DefaultDeviceService implements DeviceService {
     var now = clock.instant(); long skew = Duration.between(now, in.clientTime()).getSeconds();
     int clamped = (int) Math.max(-86_400L * 365, Math.min(86_400L * 365, skew));
     repo.heartbeat(d.id(), now, in.pendingCount(), in.localSeq(), in.fiscalYear(), in.appVersion(), clamped);
-    return new HeartbeatOut(now, d.status(), clamped);
+    return new HeartbeatOut(now, d.status(), clamped, sync.inactiveUserIds(tenant));
+  }
+
+  @Override public OfflineSettings settings(UUID t, UUID outlet) { return repo.offlineSettings(t, outlet).orElseThrow(() -> ApiException.notFound("Outlet")); }
+  @Override @Transactional public OfflineSettings updateSettings(UUID t, UUID user, UUID outlet, OfflineSettingsIn in) {
+    if (!repo.updateOfflineSettings(t, outlet, in.offlineEnabled(), in.offlineMaxHours())) throw ApiException.notFound("Outlet");
+    audit.record(AuditEvent.tenantUser(t, user, "OFFLINE_SETTINGS_CHANGED", "outlet", outlet, Map.of("enabled", in.offlineEnabled(), "maxHours", in.offlineMaxHours())));
+    return new OfflineSettings(in.offlineEnabled(), in.offlineMaxHours());
   }
 }

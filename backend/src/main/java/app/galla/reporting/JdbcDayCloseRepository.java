@@ -53,6 +53,9 @@ class JdbcDayCloseRepository implements DayCloseRepository {
   @Override public int openShifts(UUID t, UUID o) {
     return db.sql("SELECT count(*) FROM cashier_shifts WHERE tenant_id = :t AND outlet_id = :o AND status = 'OPEN'").param("t", t).param("o", o).query(Integer.class).single();
   }
+  @Override public int unsyncedOrders(UUID t, UUID o) { return db.sql("SELECT coalesce(sum(pending_count),0) FROM devices WHERE tenant_id=:t AND outlet_id=:o AND status='ACTIVE'").param("t", t).param("o", o).query(Integer.class).single(); }
+  @Override public int openNumberGaps(UUID t, UUID o) { return db.sql("SELECT count(*) FROM bill_number_gaps WHERE tenant_id=:t AND outlet_id=:o AND status='OPEN'").param("t", t).param("o", o).query(Integer.class).single(); }
+  @Override public int criticalDifferences(UUID t, UUID o) { return db.sql("SELECT count(*) FROM sync_conflicts WHERE tenant_id=:t AND outlet_id=:o AND severity='CRITICAL' AND status<>'RESOLVED'").param("t", t).param("o", o).query(Integer.class).single(); }
   @Override public int pendingUpi(UUID t, UUID o, LocalDate d) {
     return db.sql("SELECT count(*) FROM payments p JOIN bills b ON b.id = p.bill_id JOIN orders od ON od.id = b.order_id WHERE b.tenant_id = :t AND b.outlet_id = :o AND od.business_date = :d AND p.method = 'UPI' AND p.status = 'PENDING' AND b.status <> 'VOID'")
         .param("t", t).param("o", o).param("d", d).query(Integer.class).single();

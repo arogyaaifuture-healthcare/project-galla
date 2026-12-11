@@ -5,7 +5,7 @@ import type { PosCatalog } from '../../pages/pos/types'
 import { generateBill, payBill, type BillContext } from './billEngine'
 import { offlineDb } from './db'
 import { addItem, openOrder, sendToKitchen } from './orderEngine'
-import { backoffMs, exportUnsynced, isCurrent, orderDoc, pruneSynced, PARK_AFTER, serverNumberOf, syncNow, syncSummary, type Sender } from './sync'
+import { queueIsEmpty, queueAge, backoffMs, exportUnsynced, isCurrent, orderDoc, pruneSynced, PARK_AFTER, serverNumberOf, syncNow, syncSummary, type Sender } from './sync'
 import type { Terminal } from './terminal'
 
 const terminal: Terminal = { key: 'this', tenantId: 't1', deviceId: 'd1', outletId: 'o1', name: 'Counter 1', seriesCode: 'C', deviceKey: 'k', pairedAt: 1 }
@@ -38,6 +38,26 @@ describe('the document that is sent', () => {
     await generateBill(c, id, { discountType: 'PERCENT', discountValue: '10', discountReason: 'Regular guest' })
     const d = orderDoc((await offlineDb.orders.get(id))!, await offlineDb.bills.toArray(), terminal) as Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
     expect(d.bills[0]).toMatchObject({ discountType: 'PERCENT', discountValue: '10', discountTotal: '10.00', discountReason: 'Regular guest' })
+  })
+})
+
+describe('how old the queue is', () => {
+  it('turns amber after an hour and red after twelve', () => {
+    const now = Date.parse('2026-12-09T12:00:00Z')
+    expect(queueAge(null, now)).toBe('fresh'); expect(queueAge(now - 59 * 60_000, now)).toBe('fresh'); expect(queueAge(now - 60 * 60_000, now)).toBe('amber')
+    expect(queueAge(now - 11 * 3_600_000, now)).toBe('amber'); expect(queueAge(now - 12 * 3_600_000, now)).toBe('red')
+  })
+  it('the summary says when the oldest waiting order was made', async () => {
+    await paidOrder(); const s = await syncSummary('t1')
+    expect(s.pending).toBe(1); expect(s.oldestAt).toBe(Date.parse('2026-12-09T06:00:00Z'))
+    await syncNow(terminal, { send: applied() }); expect((await syncSummary('t1')).oldestAt).toBeNull()
+  })
+})
+
+describe('queue empty check (used before an app update takes over)', () => {
+  it('is true with nothing waiting and false while an order is unsent', async () => {
+    expect(await queueIsEmpty()).toBe(true); await paidOrder(); expect(await queueIsEmpty()).toBe(false)
+    await syncNow(terminal, { send: applied() }); expect(await queueIsEmpty()).toBe(true)
   })
 })
 

@@ -22,6 +22,11 @@ export type LocalBill = { id: string; tenantId: string; orderId: string; deviceI
 /** The sync state of one order on this terminal: what the server has been sent, and how many tries failed. Kept apart from the order so the order itself never changes because of syncing. */
 export type SyncState = { orderId: string; tenantId: string; commandId: string; deviceSeq: number; fingerprint: string; status: 'PENDING' | 'SYNCED' | 'PARKED'; serverOrderNo: number | null; failures: number; nextTryAt: number; lastError: string | null; updatedAt: number }
 
+/** A person who has signed in on this terminal, so they can switch back with a quick PIN with no internet. Only a salted PBKDF2 hash is kept, never the password. */
+export type StaffEntry = { key: string; tenantId: string; userId: string; name: string; role: string; salt: string | null; hash: string | null; failures: number; disabled: boolean; updatedAt: number }
+/** What happened on this terminal (sends, answers, prints), newest last; only the latest 500 are kept. */
+export type LogEntry = { id?: number; tenantId: string; at: number; kind: 'SYNC' | 'PRINT' | 'LOCK' | 'INFO'; text: string }
+
 class OfflineDb extends Dexie {
   snapshot!: EntityTable<SavedCopy, 'key'>
   terminal!: EntityTable<SavedTerminal, 'key'>
@@ -29,6 +34,8 @@ class OfflineDb extends Dexie {
   orders!: EntityTable<LocalOrder, 'id'>
   bills!: EntityTable<LocalBill, 'id'>
   sync!: EntityTable<SyncState, 'orderId'>
+  staff!: EntityTable<StaffEntry, 'key'>
+  log!: EntityTable<LogEntry, 'id'>
   constructor() {
     super('galla-offline')
     this.version(1).stores({ snapshot: 'key, tenantId' })
@@ -37,6 +44,7 @@ class OfflineDb extends Dexie {
     this.version(4).stores({ snapshot: 'key, tenantId', terminal: 'key', counters: 'key, deviceId', orders: 'id, tenantId, status' })
     this.version(5).stores({ snapshot: 'key, tenantId', terminal: 'key', counters: 'key, deviceId', orders: 'id, tenantId, status', bills: 'id, tenantId, orderId' })
     this.version(6).stores({ snapshot: 'key, tenantId', terminal: 'key', counters: 'key, deviceId', orders: 'id, tenantId, status', bills: 'id, tenantId, orderId', sync: 'orderId, tenantId, status' })
+    this.version(7).stores({ snapshot: 'key, tenantId', terminal: 'key', counters: 'key, deviceId', orders: 'id, tenantId, status', bills: 'id, tenantId, orderId', sync: 'orderId, tenantId, status', staff: 'key, tenantId', log: '++id, tenantId, at' })
   }
 }
 export const offlineDb = new OfflineDb()

@@ -13,4 +13,6 @@ public interface DeviceService {
   Paired pair(String pairingCode, String userAgent);
   /** A signed-in user on a paired terminal reports how it is doing. */
   HeartbeatOut heartbeat(UUID tenant, String deviceKey, HeartbeatIn in);
+  OfflineSettings settings(UUID tenant, UUID outlet);
+  OfflineSettings updateSettings(UUID tenant, UUID user, UUID outlet, OfflineSettingsIn in);
 }

@@ -3,13 +3,15 @@
  * - /assets/* (file names carry a hash): cache first, they never change.
  * - Other same-site files (images, icons): show the saved copy, refresh it in the background.
  * - /api/* and anything not a GET: never touched here. Data for offline billing is kept by the app itself, not by this file.
+ * - A new version waits until the app says it is safe (no unsent offline orders), then takes over. It never swaps in the middle of unsent work.
  */
 const VERSION = 'galla-shell-v1'
 const PAGES = VERSION + '-pages'
 const ASSETS = VERSION + '-assets'
 const FILES = VERSION + '-files'
 
-self.addEventListener('install', () => { self.skipWaiting() })
+// No skipWaiting() here: a new version stays waiting until the page sends SKIP_WAITING (see src/lib/serviceWorker.ts). On the very first install there is nothing to wait for.
+self.addEventListener('message', (event) => { if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting() })
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {

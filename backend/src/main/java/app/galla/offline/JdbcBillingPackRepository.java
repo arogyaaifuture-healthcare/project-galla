@@ -30,4 +30,14 @@ class JdbcBillingPackRepository implements BillingPackRepository {
         .query((r, i) -> { out.computeIfAbsent(r.getObject("id", UUID.class), k -> new ArrayList<>()).add(new TaxPart(r.getString("name"), r.getBigDecimal("rate_percent"))); return 0; }).list();
     return out;
   }
+
+  @Override public List<BillingPackDtos.PackAccount> paymentAccounts(UUID t, UUID outlet) {
+    return db.sql("SELECT id, label, vpa, payee_name, is_default FROM outlet_payment_accounts WHERE tenant_id=:t AND outlet_id=:o AND active AND vpa IS NOT NULL AND qr_mode='GENERATED' ORDER BY is_default DESC, label, id")
+        .param("t", t).param("o", outlet).query((r, i) -> new BillingPackDtos.PackAccount(r.getObject("id", UUID.class), r.getString("label"), r.getString("vpa"), r.getString("payee_name"), r.getBoolean("is_default"))).list();
+  }
+  @Override public Optional<SubscriptionTimes> subscription(UUID t) {
+    return db.sql("SELECT status, trial_ends_at, current_period_end, grace_days, cancel_at_period_end FROM subscriptions WHERE tenant_id=:t").param("t", t)
+        .query((r, i) -> new SubscriptionTimes(r.getString("status"), at(r, "trial_ends_at"), at(r, "current_period_end"), r.getInt("grace_days"), r.getBoolean("cancel_at_period_end"))).optional();
+  }
+  private static java.time.Instant at(java.sql.ResultSet r, String c) throws java.sql.SQLException { var x = r.getTimestamp(c); return x == null ? null : x.toInstant(); }
 }

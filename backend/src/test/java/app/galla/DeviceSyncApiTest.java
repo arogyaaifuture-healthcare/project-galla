@@ -48,7 +48,7 @@ class DeviceSyncApiTest extends TenantApiBase {
     d.put("items", items); d.put("kots", kots); d.put("bills", bills); return d;
   }
   private Map<String, Object> cmd(UUID commandId, UUID order, Object payload) {
-    var c = new LinkedHashMap<String, Object>(); c.put("commandId", commandId); c.put("deviceSeq", ++seq); c.put("type", "ORDER_SYNC"); c.put("schemaVersion", 1); c.put("aggregateId", order); c.put("clientCreatedAt", "2026-12-09T06:04:00Z"); c.put("payload", payload); return c;
+    var c = new LinkedHashMap<String, Object>(); c.put("commandId", commandId); c.put("deviceSeq", ++seq); c.put("type", "ORDER_SYNC"); c.put("schemaVersion", 1); c.put("aggregateId", order); c.put("clientCreatedAt", java.time.Instant.now().toString()); c.put("payload", payload); return c;
   }
   private ResultActions push(Acct a, String key, Object... commands) throws Exception {
     var rq = MockMvcRequestBuilders.post("/api/v1/sync/push").header("Authorization", "Bearer " + a.token()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("commands", List.of(commands))));
@@ -71,7 +71,7 @@ class DeviceSyncApiTest extends TenantApiBase {
     assertEquals(1, count("select count(*) from payments where bill_id=? and status='SUCCESS' and amount=210 and change_amount=290", bill));
     assertEquals(2, count("select count(*) from bill_line_taxes t join bill_lines l on l.id=t.bill_line_id where l.bill_id=? and t.tax_amount=5", bill));
     assertEquals(1, count("select count(*) from audit_logs where tenant_id=? and action='OFFLINE_ORDER_SYNCED'", a.tenant()));
-    get(a, "/api/v1/orders/" + order).andExpect(status().isOk()).andExpect(jsonPath("$.order.status").value("PAID"));
+    get(a, "/api/v1/orders/" + order).andExpect(status().isOk()).andExpect(jsonPath("$.order.status").value("PAID")).andExpect(jsonPath("$.order.deviceOrderNo").value("C-1")).andExpect(jsonPath("$.order.needsAttention").value(false));
   }
   @Test void sendingTheSameCommandAgainChangesNothing() throws Exception {
     var a = register(); var t = terminal(a, "C"); var m = menu(a);
@@ -145,9 +145,26 @@ class DeviceSyncApiTest extends TenantApiBase {
     push(t, wrongVersion).andExpect(jsonPath("$.results[0].error").value("UNSUPPORTED_SCHEMA_VERSION"));
     push(t, cmd(UUID.randomUUID(), order, Map.of("junk", true))).andExpect(jsonPath("$.results[0].error").value("PAYLOAD_INVALID"));
     var upi = bill(UUID.randomUUID(), line, "C", 1, "210", true); ((List<Map<String, Object>>) (List<?>) upi.get("payments")).size();
-    var bad = new LinkedHashMap<String, Object>(upi); bad.put("payments", List.of(Map.of("id", UUID.randomUUID(), "method", "UPI", "amount", "210", "createdAt", "2026-12-09T06:03:00Z")));
+    var bad = new LinkedHashMap<String, Object>(upi); bad.put("payments", List.of(Map.of("id", UUID.randomUUID(), "method", "WALLET", "amount", "210", "createdAt", "2026-12-09T06:03:00Z")));
     push(t, cmd(UUID.randomUUID(), order, doc(order, 1, List.of(item(line, m, "2", "100", null)), List.of(), List.of(bad)))).andExpect(jsonPath("$.results[0].error").value("PAYMENT_METHOD_INVALID"));
     get(a, "/api/v1/sync/commands?outletId=" + a.outlet() + "&status=REJECTED").andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(6))).andExpect(jsonPath("$[0].payload").isNotEmpty());
+  }
+  @Test void aUpiPaymentNeedsTheRestaurantsOwnAccountAndIsStoredWithIt() throws Exception {
+    var a = register(); var t = terminal(a, "C"); var m = menu(a); UUID order = UUID.randomUUID(), line = UUID.randomUUID();
+    var acct = body(post(a, "/api/v1/payment-accounts", Map.of("outletId", a.outlet(), "label", "Counter UPI", "vpa", "shop@okbank", "payeeName", "Shop")).andExpect(status().isCreated()).andReturn()).get("id").asText();
+    get(a, "/api/v1/sync/billing-pack?outletId=" + a.outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.paymentAccounts[0].vpa").value("shop@okbank")).andExpect(jsonPath("$.paymentAccounts[0].id").value(acct));
+    UUID bill = UUID.randomUUID(); var b = bill(bill, line, "C", 1, "210", false);
+    UUID payId = UUID.randomUUID();
+    b.put("payments", List.of(new LinkedHashMap<>(Map.of("id", payId, "method", "UPI", "amount", "210", "reference", "UTR123", "createdAt", "2026-12-09T06:03:00Z", "paymentAccountId", UUID.randomUUID()))));
+    push(t, cmd(UUID.randomUUID(), order, doc(order, 1, List.of(item(line, m, "2", "100", null)), List.of(), List.of(b)))).andExpect(jsonPath("$.results[0].error").value("PAYMENT_ACCOUNT_INVALID"));
+    var noAccount = bill(UUID.randomUUID(), line, "C", 1, "210", false); noAccount.put("payments", List.of(Map.of("id", UUID.randomUUID(), "method", "UPI", "amount", "210", "createdAt", "2026-12-09T06:03:00Z")));
+    push(t, cmd(UUID.randomUUID(), order, doc(order, 1, List.of(item(line, m, "2", "100", null)), List.of(), List.of(noAccount)))).andExpect(jsonPath("$.results[0].error").value("PAYMENT_ACCOUNT_INVALID"));
+    var cashWithAccount = bill(UUID.randomUUID(), line, "C", 1, "210", false); cashWithAccount.put("payments", List.of(Map.of("id", UUID.randomUUID(), "method", "CASH", "amount", "210", "createdAt", "2026-12-09T06:03:00Z", "paymentAccountId", UUID.fromString(acct))));
+    push(t, cmd(UUID.randomUUID(), order, doc(order, 1, List.of(item(line, m, "2", "100", null)), List.of(), List.of(cashWithAccount)))).andExpect(jsonPath("$.results[0].error").value("PAYLOAD_INVALID"));
+    b.put("payments", List.of(new LinkedHashMap<>(Map.of("id", payId, "method", "UPI", "amount", "210", "reference", "UTR123", "createdAt", "2026-12-09T06:03:00Z", "paymentAccountId", UUID.fromString(acct)))));
+    push(t, cmd(UUID.randomUUID(), order, doc(order, 1, List.of(item(line, m, "2", "100", null)), List.of(), List.of(b)))).andExpect(jsonPath("$.results[0].result").value("APPLIED"));
+    assertEquals(1, count("select count(*) from payments where id=? and method='UPI' and status='SUCCESS' and reference='UTR123' and payment_account_id=?", payId, UUID.fromString(acct)));
+    assertEquals(1, count("select count(*) from bills where id=? and status='PAID'", bill));
   }
   @Test void theSameCommandIdWithAnotherPayloadIsRefused() throws Exception {
     var a = register(); var t = terminal(a, "C"); var m = menu(a); UUID order = UUID.randomUUID(), c1 = UUID.randomUUID();
@@ -195,5 +212,119 @@ class DeviceSyncApiTest extends TenantApiBase {
     post(a, "/api/v1/sync/commands/" + rid + "/retry", Map.of()).andExpect(status().isOk()).andExpect(jsonPath("$.result").value(anyOf(is("APPLIED"), is("CONFLICT_FLAGGED"))));
     assertEquals(1, count("select count(*) from orders where id=?", order)); assertEquals(0, count("select count(*) from sync_commands where tenant_id=? and status='REJECTED'", a.tenant()));
     post(a, "/api/v1/sync/commands/" + rid + "/retry", Map.of()).andExpect(status().isConflict());
+  }
+
+  // ---------------------------------------------------------------- numbers, flags, switched-off terminals, settings
+  private Map<String, Object> orderWith(Term t, Menu m, int no, int seq, UUID order) throws Exception {
+    UUID line = UUID.randomUUID();
+    return doc(order, no, List.of(item(line, m, "2", "100", null)), List.of(), List.of(bill(UUID.randomUUID(), line, "C", seq, "210", true)));
+  }
+  private void send(Term t, Menu m, int no, int seq, String result) throws Exception {
+    UUID o = UUID.randomUUID(); push(t, cmd(UUID.randomUUID(), o, orderWith(t, m, no, seq, o))).andExpect(jsonPath("$.results[0].result").value(result));
+  }
+
+  @Test void aSkippedBillNumberOpensAGapThatClosesWhenTheNumbersArrive() throws Exception {
+    var a = register(); var t = terminal(a, "C"); var m = menu(a);
+    send(t, m, 1, 1, "APPLIED");
+    send(t, m, 4, 4, "CONFLICT_FLAGGED");
+    var open = body(get(a, "/api/v1/sync/gaps?outletId=" + a.outlet() + "&status=OPEN").andExpect(status().isOk()).andReturn());
+    assertEquals(1, open.size()); assertEquals(2, open.get(0).get("fromSeq").asInt()); assertEquals(3, open.get(0).get("toSeq").asInt()); assertEquals("Counter C", open.get(0).get("deviceName").asText()); assertEquals("NOT_YET_SYNCED", open.get(0).get("cause").asText());
+    assertEquals(1, count("select count(*) from sync_conflicts where tenant_id=? and conflict_type='NUMBER_GAP'", a.tenant()));
+    send(t, m, 2, 2, "APPLIED");
+    var left = body(get(a, "/api/v1/sync/gaps?outletId=" + a.outlet() + "&status=OPEN").andReturn()); assertEquals(1, left.size()); assertEquals(3, left.get(0).get("fromSeq").asInt()); assertEquals(3, left.get(0).get("toSeq").asInt());
+    send(t, m, 3, 3, "APPLIED");
+    assertEquals(0, body(get(a, "/api/v1/sync/gaps?outletId=" + a.outlet() + "&status=OPEN").andReturn()).size());
+    assertEquals(1, count("select count(*) from bill_number_gaps where tenant_id=? and status='FILLED' and filled_at is not null", a.tenant()));
+    assertEquals(4, count("select last_no from bill_counters where outlet_id=? and series='C'", a.outlet()));
+  }
+  @Test void aNumberInTheMiddleOfAGapSplitsIt() throws Exception {
+    var a = register(); var t = terminal(a, "C"); var m = menu(a);
+    send(t, m, 1, 1, "APPLIED"); send(t, m, 6, 6, "CONFLICT_FLAGGED"); send(t, m, 3, 3, "APPLIED");
+    var open = body(get(a, "/api/v1/sync/gaps?outletId=" + a.outlet() + "&status=OPEN").andReturn());
+    assertEquals(2, open.size()); assertEquals("2-2", open.get(0).get("fromSeq").asInt() + "-" + open.get(0).get("toSeq").asInt()); assertEquals("4-5", open.get(1).get("fromSeq").asInt() + "-" + open.get(1).get("toSeq").asInt());
+  }
+  @Test void onlyTheOwnerExplainsAGapAndALateNumberInsideItIsFlagged() throws Exception {
+    var a = register(); var t = terminal(a, "C"); var m = menu(a); send(t, m, 1, 1, "APPLIED"); send(t, m, 3, 3, "CONFLICT_FLAGGED");
+    var gap = body(get(a, "/api/v1/sync/gaps?outletId=" + a.outlet() + "&status=OPEN").andReturn()).get(0).get("id").asText(); var mgr = staff(a, "MANAGER");
+    get(mgr, "/api/v1/sync/gaps?outletId=" + a.outlet()).andExpect(status().isOk());
+    post(mgr, "/api/v1/sync/gaps/" + gap + "/explain", Map.of("explanation", "Torn slip")).andExpect(status().isForbidden());
+    post(a, "/api/v1/sync/gaps/" + gap + "/explain", Map.of("explanation", "no")).andExpect(status().isUnprocessableEntity());
+    post(a, "/api/v1/sync/gaps/" + gap + "/explain", Map.of("explanation", "Slip 2 was torn and voided on paper")).andExpect(status().isNoContent());
+    post(a, "/api/v1/sync/gaps/" + gap + "/explain", Map.of("explanation", "Slip 2 was torn again")).andExpect(status().isConflict());
+    assertEquals(1, count("select count(*) from audit_logs where tenant_id=? and action='BILL_GAP_EXPLAINED'", a.tenant()));
+    send(t, m, 2, 2, "CONFLICT_FLAGGED");
+    assertEquals(2, count("select count(*) from sync_conflicts where tenant_id=? and conflict_type='NUMBER_GAP'", a.tenant()));
+  }
+  @Test void aCounterClockFarFromTheServerIsFlagged() throws Exception {
+    var a = register(); var t = terminal(a, "C"); var m = menu(a); UUID o = UUID.randomUUID(); var c = cmd(UUID.randomUUID(), o, orderWith(t, m, 1, 1, o)); c.put("clientCreatedAt", java.time.Instant.now().minusSeconds(7200).toString());
+    push(t, c).andExpect(jsonPath("$.results[0].conflicts[0]").value("CLOCK_SKEW"));
+    assertEquals(1, count("select count(*) from sync_conflicts where order_id=? and conflict_type='CLOCK_SKEW' and severity='WARN'", o));
+  }
+  @Test void aBillByASwitchedOffCashierAndABillForAClosedDayAreFlagged() throws Exception {
+    var a = register(); var t = terminal(a, "C"); var m = menu(a); var cashier = staff(a, "CASHIER");
+    jdbc.update("update users set status='DISABLED' where id=?", cashier.user());
+    jdbc.update("insert into day_closings(tenant_id,outlet_id,business_date,status,closed_at) values (?,?,date '2026-12-09','CLOSED',now())", a.tenant(), a.outlet());
+    UUID o = UUID.randomUUID(), line = UUID.randomUUID(); var b = bill(UUID.randomUUID(), line, "C", 1, "210", true); b.put("userId", cashier.user());
+    push(t, cmd(UUID.randomUUID(), o, doc(o, 1, List.of(item(line, m, "2", "100", null)), List.of(), List.of(b)))).andExpect(jsonPath("$.results[0].result").value("CONFLICT_FLAGGED"));
+    assertEquals(1, count("select count(*) from sync_conflicts where order_id=? and conflict_type='USER_DEACTIVATED'", o)); assertEquals(1, count("select count(*) from sync_conflicts where order_id=? and conflict_type='LATE_FOR_CLOSED_DAY'", o));
+    get(a, "/api/v1/day-closing/current?outletId=" + a.outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.readiness.criticalDifferences").value(0));
+  }
+  @Test void aSaleAfterTheSubscriptionEndedIsKeptForLaterAndTakenInOnRetry() throws Exception {
+    var a = register(); var t = terminal(a, "C"); var m = menu(a);
+    jdbc.update("update subscriptions set trial_ends_at = now() - interval '30 days' where tenant_id=?", a.tenant());
+    UUID o = UUID.randomUUID(); var d = orderWith(t, m, 1, 1, o); d.put("createdAt", java.time.Instant.now().toString());
+    ((List<Map<String, Object>>) d.get("bills")).get(0).put("generatedAt", java.time.Instant.now().toString());
+    push(t, cmd(UUID.randomUUID(), o, d)).andExpect(jsonPath("$.results[0].error").value("SUBSCRIPTION_INACTIVE"));
+    assertEquals(0, count("select count(*) from orders where id=?", o));
+    jdbc.update("update subscriptions set trial_ends_at = now() + interval '5 days' where tenant_id=?", a.tenant());
+    var rid = body(get(a, "/api/v1/sync/commands?outletId=" + a.outlet() + "&status=REJECTED").andReturn()).get(0).get("id").asText();
+    post(a, "/api/v1/sync/commands/" + rid + "/retry", Map.of()).andExpect(status().isOk()); assertEquals(1, count("select count(*) from orders where id=?", o));
+  }
+  @Test void ordersOfASwitchedOffTerminalCanBeTakenInForSevenDays() throws Exception {
+    var a = register(); var t = terminal(a, "C"); var m = menu(a);
+    post(a, "/api/v1/sync/final/" + t.id(), Map.of("orders", List.of(Map.of("x", 1)))).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DEVICE_NOT_REVOKED"));
+    post(a, "/api/v1/devices/" + t.id() + "/revoke", Map.of()).andExpect(status().isOk());
+    UUID o1 = UUID.randomUUID(), o2 = UUID.randomUUID(), o3 = UUID.randomUUID(); var late = orderWith(t, m, 3, 3, o3); late.put("createdAt", java.time.Instant.now().plusSeconds(3600).toString());
+    var ok = orderWith(t, m, 1, 1, o1);
+    var res = body(post(a, "/api/v1/sync/final/" + t.id(), Map.of("orders", List.of(ok, late, Map.of("junk", true)))).andExpect(status().isOk()).andReturn()).get("results");
+    assertEquals("APPLIED", res.get(0).get("result").asText()); assertEquals("CREATED_AFTER_SWITCH_OFF", res.get(1).get("error").asText()); assertEquals("PAYLOAD_INVALID", res.get(2).get("error").asText());
+    assertEquals(1, count("select count(*) from orders where id=?", o1)); assertEquals(0, count("select count(*) from orders where id=?", o3));
+    var again = body(post(a, "/api/v1/sync/final/" + t.id(), Map.of("orders", List.of(ok))).andReturn()).get("results"); assertEquals("DUPLICATE", again.get(0).get("result").asText());
+    post(staff(a, "MANAGER"), "/api/v1/sync/final/" + t.id(), Map.of("orders", List.of(ok))).andExpect(status().isForbidden());
+    jdbc.update("update devices set revoked_at = now() - interval '8 days' where id=?", t.id());
+    post(a, "/api/v1/sync/final/" + t.id(), Map.of("orders", List.of(ok))).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("FINAL_SYNC_WINDOW_PASSED"));
+    assertEquals(1, count("select count(*) from audit_logs where tenant_id=? and action='FINAL_SYNC'", a.tenant()));
+  }
+  @Test void pairingAgainContinuesTheNumbersPastAnythingThatMayBePrinted() throws Exception {
+    var a = register(); var created = body(post(a, "/api/v1/devices", Map.of("outletId", a.outlet(), "name", "Counter C", "seriesCode", "C")).andReturn());
+    var first = body(mvc.perform(MockMvcRequestBuilders.post("/api/v1/devices/pair").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("pairingCode", created.get("pairingCode").asText())))).andExpect(status().isOk()).andReturn());
+    assertEquals(0, first.get("resume").size()); assertEquals(0, first.get("syncSeq").asLong()); var m = menu(a); var t = new Term(a, first.get("deviceKey").asText(), UUID.fromString(created.get("id").asText()));
+    send(t, m, 1, 1, "APPLIED"); send(t, m, 2, 2, "APPLIED");
+    var code = body(post(a, "/api/v1/devices/" + t.id() + "/pairing-code", Map.of()).andExpect(status().isOk()).andReturn()).get("pairingCode").asText();
+    var again = body(mvc.perform(MockMvcRequestBuilders.post("/api/v1/devices/pair").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("pairingCode", code)))).andExpect(status().isOk()).andReturn());
+    assertEquals(1, again.get("resume").size()); assertEquals(2, again.get("syncSeq").asLong()); assertEquals("2026-27", again.get("resume").get(0).get("fiscalYear").asText()); assertEquals(13, again.get("resume").get(0).get("seq").asInt());
+    assertEquals(1, count("select count(*) from bill_number_gaps where outlet_id=? and cause='STORAGE_LOST' and status='OPEN' and from_seq=3 and to_seq=12", a.outlet()));
+    assertEquals(1, count("select count(*) from audit_logs where tenant_id=? and action='DEVICE_REPAIRED'", a.tenant()));
+  }
+  @Test void offlineSettingsCanBeReadByManagersAndChangedOnlyByTheOwner() throws Exception {
+    var a = register(); var mgr = staff(a, "MANAGER"); var url = "/api/v1/outlets/" + a.outlet() + "/offline-settings";
+    get(mgr, url).andExpect(status().isOk()).andExpect(jsonPath("$.offlineMaxHours").value(72));
+    mvc.perform(MockMvcRequestBuilders.put(url).header("Authorization", "Bearer " + mgr.token()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("offlineEnabled", true, "offlineMaxHours", 48)))).andExpect(status().isForbidden());
+    mvc.perform(MockMvcRequestBuilders.put(url).header("Authorization", "Bearer " + a.token()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("offlineEnabled", true, "offlineMaxHours", 0)))).andExpect(status().isUnprocessableEntity());
+    var t = terminal(a, "C"); var m = menu(a);
+    mvc.perform(MockMvcRequestBuilders.put(url).header("Authorization", "Bearer " + a.token()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("offlineEnabled", false, "offlineMaxHours", 48)))).andExpect(status().isOk()).andExpect(jsonPath("$.offlineMaxHours").value(48));
+    UUID o = UUID.randomUUID(); push(t, cmd(UUID.randomUUID(), o, orderWith(t, m, 1, 1, o))).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("OFFLINE_DISABLED"));
+    post(a, "/api/v1/devices", Map.of("outletId", a.outlet(), "name", "Another", "seriesCode", "D")).andExpect(status().isConflict());
+    assertEquals(1, count("select count(*) from audit_logs where tenant_id=? and action='OFFLINE_SETTINGS_CHANGED'", a.tenant()));
+  }
+  @Test void guessingPairingCodesIsSlowedDown() throws Exception {
+    for (int i = 0; i < 20; i++) mvc.perform(MockMvcRequestBuilders.post("/api/v1/devices/pair").header("CF-Connecting-IP", "198.51.100.77").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("pairingCode", "WRONGCODE" + i)))).andExpect(status().isUnprocessableEntity());
+    mvc.perform(MockMvcRequestBuilders.post("/api/v1/devices/pair").header("CF-Connecting-IP", "198.51.100.77").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("pairingCode", "WRONGCODEX")))).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("TOO_MANY_ATTEMPTS"));
+    mvc.perform(MockMvcRequestBuilders.post("/api/v1/devices/pair").header("CF-Connecting-IP", "198.51.100.78").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("pairingCode", "WRONGCODEX")))).andExpect(status().isUnprocessableEntity());
+  }
+  @Test void dayCloseWarnsAboutWhatOfflineCountersHaveNotSentOrNotExplained() throws Exception {
+    var a = register(); var t = terminal(a, "C"); var m = menu(a); send(t, m, 1, 1, "APPLIED"); send(t, m, 4, 4, "CONFLICT_FLAGGED");
+    jdbc.update("update devices set pending_count=3 where id=?", t.id());
+    get(a, "/api/v1/day-closing/current?outletId=" + a.outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.readiness.openNumberGaps").value(1)).andExpect(jsonPath("$.readiness.unsyncedOrders").value(3));
   }
 }

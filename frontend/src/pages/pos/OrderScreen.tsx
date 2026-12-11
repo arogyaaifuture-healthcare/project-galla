@@ -13,6 +13,8 @@ import type { OrderDetail, PosCatalog, PosItem, Table } from './types'
 import { runningRuleFor } from './priceRules'
 import { effect } from '../pricing/model'
 import './pos2.css'
+import { orderLabel } from './orderLabel'
+import { NEEDS_INTERNET_HINT, useNoInternet } from '../../lib/offline/useNoInternet'
 
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
 const dot = (t: string) => <span className={'dot ' + t.toLowerCase()} aria-label={t === 'VEG' ? 'Veg' : t === 'NON_VEG' ? 'Non-veg' : t === 'EGG' ? 'Egg' : ''} />
@@ -59,6 +61,7 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
   const [picking, setPicking] = useState<PosItem | null>(null)
   const [billing, setBilling] = useState(false)
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false)
+  const noNet = useNoInternet()
   const [pin, setPin] = useState<null | { reason: string; run: (token: string) => void }>(null)
   const canBill = ['OWNER', 'MANAGER', 'CASHIER'].includes(role)
 
@@ -170,10 +173,10 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
         <aside className="p2-order" aria-label="Order">
           <div className="p2-order-head"><CartIcon /><h3>Quick Actions</h3><span className="p2-count" aria-label={`${lines.length} lines`}>{lines.length}</span></div>
           <div className="p2-order-body">
-            <p className="p2-meta">#{o.orderNo} · {label} · {o.status === 'BILLED' ? 'Bill generated' : o.status.toLowerCase()}</p>
+            <p className="p2-meta">{orderLabel(o)} · {label} · {o.status === 'BILLED' ? 'Bill generated' : o.status.toLowerCase()}</p>
             {o.orderType === 'DINE_IN' && !closed && o.status === 'OPEN' && free.length > 0
               ? <label className="p2-table"><span className="p2-led" aria-hidden="true" /><span className="sr-only">Move this order to another table</span>
-                  <select aria-label="Table" value="" disabled={busy} onChange={(e) => { if (e.target.value) void moveTo(e.target.value) }}><option value="">{label}</option>{free.map((t) => <option key={t.id} value={t.id}>Move to Table {t.name}</option>)}</select><ChevronIcon /></label>
+                  <select aria-label="Table" value="" disabled={busy || noNet} title={noNet ? NEEDS_INTERNET_HINT : undefined} onChange={(e) => { if (e.target.value) void moveTo(e.target.value) }}><option value="">{label}</option>{free.map((t) => <option key={t.id} value={t.id}>Move to Table {t.name}</option>)}</select><ChevronIcon /></label>
               : <span className="p2-table static"><span className="p2-led" aria-hidden="true" /><span>{label}</span></span>}
             {ready.length > 0 && <div className="p2-ready-items">
               <button className="p2-ready-toggle" aria-expanded={showReady} onClick={() => setShowReady((shown) => !shown)}>Ready to pick up <span>{ready.length}</span></button>
@@ -187,7 +190,7 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
                     {i.priceRuleName && <small className="p2-rule-note">{i.priceRuleName}{i.listUnitPrice ? ` · usual price ${rupees(i.listUnitPrice)}` : ''}</small>}
                     <span className="p2-line-price">{rupees(i.lineTotal)}</span>
                     {i.kotId && <small className="muted">{i.quantity} × · KOT {i.kotNo}{i.kitchenStatus === 'PREPARING' ? ' · Preparing' : i.kitchenStatus === 'READY' ? ' · ' + READY : i.kitchenStatus === 'SERVED' ? ' · Served' : ''}</small>}</div>
-                  {i.kotId ? (!closed && <button className="p2-link" disabled={busy} onClick={() => cancelLine(i.id, i.name)}>Cancel item</button>) : (
+                  {i.kotId ? (!closed && <button className="p2-link" disabled={busy || noNet} title={noNet ? NEEDS_INTERNET_HINT : undefined} onClick={() => cancelLine(i.id, i.name)}>Cancel item</button>) : (
                     <div className="p2-stepper"><button aria-label={'Less ' + i.name} disabled={busy || Number(i.quantity) <= 1} onClick={() => setQty(i.id, String(Number(i.quantity) - 1))}>−</button><span aria-label={'Quantity of ' + i.name}>{i.quantity}</span><button aria-label={'More ' + i.name} disabled={busy} onClick={() => setQty(i.id, String(Number(i.quantity) + 1))}>+</button>
                       <button className="p2-x" aria-label={'Remove ' + i.name} disabled={busy} onClick={() => removeDraft(i.id)}>×</button></div>)}
                 </li>))}</ul>)}
@@ -203,7 +206,7 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
               {lines.length > 0 && <button className="p2-clear" disabled={busy || drafts.length === 0} onClick={() => void clearDrafts(drafts.map((d) => d.id))}><TrashIcon />Clear Order</button>}
               {drafts.length > 0 && <button className={'p2-send' + (canBill ? '' : ' solo')} disabled={busy || o.status !== 'OPEN'} onClick={send}>Send to kitchen ({drafts.length})</button>}
               {canBill && lines.length > 0 && <button className="p2-pay" disabled={busy || o.itemCount === 0} onClick={() => setBilling(true)}><CardIcon />Proceed to Pay<ArrowIcon /></button>}
-              <div className="p2-foot-links"><button className="p2-link" onClick={onBack}>← Tables</button>{o.status === 'OPEN' && <button className="p2-link" disabled={busy} onClick={cancelOrder}>Cancel order</button>}</div>
+              <div className="p2-foot-links"><button className="p2-link" onClick={onBack}>← Tables</button>{o.status === 'OPEN' && <button className="p2-link" disabled={busy || noNet} title={noNet ? NEEDS_INTERNET_HINT : undefined} onClick={cancelOrder}>Cancel order</button>}</div>
             </>}
             {closed && <><p role="status" className="ok">This order is {o.status.toLowerCase()}.</p><button className="p2-link" onClick={onBack}>← Tables</button></>}
           </div>

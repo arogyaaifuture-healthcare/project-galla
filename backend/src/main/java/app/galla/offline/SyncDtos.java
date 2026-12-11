@@ -28,7 +28,7 @@ public final class SyncDtos {
   public record KotDoc(UUID id, int deviceKotNo, UUID stationId, Instant sentAt) {}
   public record TaxDoc(String name, BigDecimal ratePercent, BigDecimal amount) {}
   public record LineDoc(int lineNo, String type, UUID orderItemId, String name, BigDecimal quantity, BigDecimal unitPrice, BigDecimal gross, BigDecimal discount, BigDecimal taxable, BigDecimal tax, BigDecimal total, List<TaxDoc> taxes) {}
-  public record PaymentDoc(UUID id, String method, BigDecimal amount, BigDecimal tendered, BigDecimal change, String reference, Instant createdAt) {}
+  public record PaymentDoc(UUID id, String method, BigDecimal amount, BigDecimal tendered, BigDecimal change, String reference, Instant createdAt, UUID paymentAccountId) {}
   public record BillDoc(UUID id, String series, String fiscalYear, int seq, String billNumber, boolean pricesIncludeTax, BigDecimal subtotal, String discountType, BigDecimal discountValue, BigDecimal discountTotal, String discountReason,
       BigDecimal serviceChargeTotal, BigDecimal taxTotal, BigDecimal totalBeforeRoundOff, BigDecimal roundOff, BigDecimal grandTotal, String customerName, String customerPhone, UUID userId, Instant generatedAt,
       List<LineDoc> lines, List<PaymentDoc> payments) {}
@@ -37,4 +37,8 @@ public final class SyncDtos {
   public record ConflictView(UUID id, UUID deviceId, String deviceName, UUID orderId, UUID billId, String billNumber, String type, String severity, String details, String status, String resolutionNote, Instant createdAt, Instant resolvedAt) {}
   public record ResolveIn(@NotBlank @Size(min = 5, max = 300) String note) {}
   public record CommandView(UUID id, UUID commandId, UUID deviceId, String deviceName, String type, String status, String errorCode, int attempts, Instant clientCreatedAt, Instant receivedAt, String payload) {}
+  public record GapView(UUID id, UUID deviceId, String deviceName, String series, String fiscalYear, int fromSeq, int toSeq, String cause, String status, String explanation, Instant detectedAt, Instant explainedAt) {}
+  public record ExplainIn(@NotBlank @Size(min = 5, max = 300) String explanation) {}
+  /** The unsent orders file of a terminal that was switched off, as saved by "Download unsent orders". */
+  public record FinalIn(@NotNull @Size(min = 1, max = 50) List<JsonNode> orders) {}
 }

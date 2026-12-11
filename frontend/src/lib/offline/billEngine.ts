@@ -14,7 +14,10 @@ import type { EngineContext } from './orderEngine'
 export type BillingPackData = {
   timezone: string; dayStartHour: number; fiscalYearStartMonth: number; pricesIncludeTax: boolean; roundOffMode: string; serviceChargePercent: number | string
   serviceChargeTax: { name: string; ratePercent: number | string }[]; cashierDiscountLimitPercent: number | string | null; itemTaxes: { menuItemId: string; parts: { name: string; ratePercent: number | string }[] }[]
+  /** The restaurant's own UPI accounts, so a QR can be made with no internet. */
+  paymentAccounts?: PackAccount[]
 }
+export type PackAccount = { id: string; label: string; vpa: string; payeeName: string | null; isDefault: boolean }
 export type BillContext = EngineContext & { pack: BillingPackData; role: string; userId: string; header?: BillHeader | null }
 
 const Decimal = DecimalLib.clone({ precision: 28, rounding: DecimalLib.ROUND_HALF_UP })
@@ -121,17 +124,16 @@ export async function generateBill(c: BillContext, orderId: string, input: BillI
   })
 }
 
-export type PaymentInput = { method: string; amount: string; tenderedAmount?: string | null; reference?: string | null }
+export type PaymentInput = { method: string; amount: string; tenderedAmount?: string | null; reference?: string | null; paymentAccountId?: string | null; paymentId?: string }
 
-/** Cash, card and other manual payments. UPI needs its QR and confirmation, which come with the server's flow. */
+/** Cash, card, other and UPI payments. A UPI payment is saved only once the cashier confirms the credit, so it is always a finished payment. */
 export async function payBill(c: BillContext, billId: string, input: PaymentInput): Promise<Bill> {
   const at = nowOf(c)
   return offlineDb.transaction('rw', offlineDb.orders, offlineDb.bills, async () => {
     const row = await offlineDb.bills.get(billId); if (!row) throw notFound('Bill'); const b = row.bill
     if (b.status === 'VOID') throw conflict('BILL_VOID', 'A void bill cannot take payments')
     if (b.status === 'PAID') throw conflict('BILL_ALREADY_PAID', 'This bill is already fully paid')
-    if (input.method === 'UPI') throw unprocessable('UPI_NEEDS_INTERNET', 'UPI payments need the internet for now. Take cash or card, or wait until the internet is back.')
-    if (!['CASH', 'CARD', 'OTHER'].includes(input.method)) throw unprocessable('METHOD_INVALID', 'Choose cash, card or other')
+    if (!['CASH', 'CARD', 'OTHER', 'UPI'].includes(input.method)) throw unprocessable('METHOD_INVALID', 'Choose cash, card or other')
     if (!/^\d{1,10}(\.\d{1,2})?$/.test(input.amount)) throw unprocessable('AMOUNT_INVALID', 'Amount must have at most 2 decimals')
     const amount = new Decimal(input.amount)
     if (amount.lte(0)) throw unprocessable('AMOUNT_INVALID', 'Amount must be greater than zero')
@@ -143,7 +145,9 @@ export async function payBill(c: BillContext, billId: string, input: PaymentInpu
       if (t.lt(amount)) throw unprocessable('TENDERED_TOO_LOW', 'The cash given is less than the amount being paid')
       tendered = m(t); change = m(t.minus(amount))
     } else if (input.tenderedAmount) throw unprocessable('TENDERED_CASH_ONLY', 'Cash given only applies to cash payments')
-    const p: Payment = { id: idOf(c), method: input.method, amount: m(amount), tenderedAmount: tendered, changeAmount: change, status: 'SUCCESS', createdAt: at.toISOString() }
+    if (input.method === 'UPI' && !(c.pack.paymentAccounts ?? []).some((a) => a.id === input.paymentAccountId)) throw unprocessable('NO_PAYMENT_ACCOUNT', 'That UPI account is not available. Choose another one.')
+    const ref = input.reference?.trim() ? input.reference.trim().slice(0, 60) : null
+    const p: Payment = { id: input.paymentId ?? idOf(c), method: input.method, amount: m(amount), tenderedAmount: tendered, changeAmount: change, status: 'SUCCESS', createdAt: at.toISOString(), reference: ref, paymentAccountId: input.method === 'UPI' ? input.paymentAccountId ?? null : null }
     const total = paid.plus(amount)
     b.payments = [...b.payments, p]; b.amountPaid = m(total); b.remaining = m(new Decimal(b.grandTotal).minus(total))
     if (total.eq(b.grandTotal)) b.status = 'PAID'
@@ -153,6 +157,40 @@ export async function payBill(c: BillContext, billId: string, input: PaymentInpu
     return b
   })
 }
+
+/** UPI QR shown while offline (plan 24.2). The link is built exactly as the server builds it, from the restaurant's own saved UPI ID, and is valid for 10 minutes. */
+export type LocalUpiQr = { paymentId: string; qrPayload: string; amount: string; expiresAt: string; confirmation: 'MANUAL'; accountLabel: string; payeeName: string | null; upiId: string }
+type PendingUpi = { billId: string; accountId: string; amount: string; expiresAt: number }
+const pendingUpi = new Map<string, PendingUpi>()
+export const QR_VALID_MS = 10 * 60_000
+/** Same escaping as the server (Java's URLEncoder with "+" shown as %20). */
+const enc = (s: string) => encodeURIComponent(s).replace(/[!'()~]/g, (ch) => '%' + ch.charCodeAt(0).toString(16).toUpperCase())
+export const upiLink = (vpa: string, payee: string, amount: string, note: string) => `upi://pay?pa=${enc(vpa)}&pn=${enc(payee)}&am=${new Decimal(amount).toFixed(2)}&cu=INR&tn=${enc(note)}`
+
+export async function createUpiQr(c: BillContext, billId: string, accountId?: string | null): Promise<LocalUpiQr> {
+  const row = await offlineDb.bills.get(billId); if (!row) throw notFound('Bill'); const b = row.bill
+  if (b.status === 'VOID') throw conflict('BILL_VOID', 'A void bill cannot take payments')
+  if (b.status === 'PAID') throw conflict('BILL_ALREADY_PAID', 'This bill is already fully paid')
+  const list = c.pack.paymentAccounts ?? []; const a = accountId ? list.find((x) => x.id === accountId) : list.find((x) => x.isDefault)
+  if (!a) throw unprocessable('NO_PAYMENT_ACCOUNT', accountId ? 'That UPI account is not available. Choose another one.' : 'No UPI account is set up. Ask the owner to add a UPI ID in Settings.')
+  const remaining = new Decimal(b.grandTotal).minus(b.amountPaid)
+  if (remaining.lte(0)) throw conflict('BILL_ALREADY_PAID', 'This bill is already fully paid')
+  for (const [k, v] of pendingUpi) if (v.billId === billId) pendingUpi.delete(k)   // a new QR replaces the old one
+  const id = idOf(c); const expires = nowOf(c).getTime() + QR_VALID_MS
+  pendingUpi.set(id, { billId, accountId: a.id, amount: m(remaining), expiresAt: expires })
+  const payee = a.payeeName && a.payeeName.trim() ? a.payeeName : a.label
+  return { paymentId: id, qrPayload: upiLink(a.vpa, payee, m(remaining), b.billNumber), amount: m(remaining), expiresAt: new Date(expires).toISOString(), confirmation: 'MANUAL', accountLabel: a.label, payeeName: a.payeeName, upiId: a.vpa }
+}
+export const isPendingUpi = (paymentId: string) => pendingUpi.has(paymentId)
+export const clearPendingUpi = () => pendingUpi.clear()
+
+export async function confirmUpi(c: BillContext, paymentId: string, reference: string | null): Promise<Bill> {
+  const p = pendingUpi.get(paymentId); if (!p) throw notFound('Payment')
+  if (nowOf(c).getTime() >= p.expiresAt) { pendingUpi.delete(paymentId); throw conflict('PAYMENT_EXPIRED', 'This QR has expired. Create a new QR for the balance.') }
+  const bill = await payBill(c, p.billId, { method: 'UPI', amount: p.amount, reference, paymentAccountId: p.accountId, paymentId })
+  pendingUpi.delete(paymentId); return bill
+}
+export function cancelUpi(paymentId: string): void { if (!pendingUpi.delete(paymentId)) throw notFound('Payment') }
 
 export async function getBill(billId: string): Promise<Bill> { const r = await offlineDb.bills.get(billId); if (!r) throw notFound('Bill'); return r.bill }
 export async function billsForOrder(orderId: string): Promise<Bill[]> {

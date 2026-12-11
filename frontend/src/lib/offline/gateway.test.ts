@@ -48,9 +48,31 @@ describe('the order screens with no internet', () => {
   it('says plainly what needs the internet', async () => {
     const id = ((await post('/orders', { outletId: 'o1', orderType: 'TAKEAWAY' })) as OrderDetail).order.id; await post(`/orders/${id}/items`, { menuItemId: 'a', quantity: '1' })
     const bill = await post(`/orders/${id}/bills`, {}) as Bill
-    await expect(post(`/bills/${bill.id}/upi-qr`, {})).rejects.toMatchObject({ code: 'UPI_NEEDS_INTERNET' })
     await expect(post(`/bills/${bill.id}/void`, { reason: 'x' })).rejects.toMatchObject({ code: 'NEEDS_INTERNET' })
     await expect(post(`/orders/${id}/cancel`, { reason: 'x' })).rejects.toMatchObject({ code: 'NEEDS_INTERNET' })
+  })
+  it('takes a UPI payment with the restaurant’s own QR and sends it with the account', async () => {
+    await save(pack({ paymentAccounts: [{ id: 'ac1', label: 'Counter UPI', vpa: 'shop@okbank', payeeName: 'Spice Hut', isDefault: true }] }))
+    const id = ((await post('/orders', { outletId: 'o1', orderType: 'TAKEAWAY' })) as OrderDetail).order.id; await post(`/orders/${id}/items`, { menuItemId: 'a', quantity: '2' })
+    const bill = await post(`/orders/${id}/bills`, {}) as Bill
+    const accounts = await api<{ id: string; label: string }[]>('/payment-accounts?outletId=o1'); expect(accounts).toMatchObject([{ id: 'ac1', label: 'Counter UPI' }]); expect(JSON.stringify(accounts)).not.toContain('okbank')
+    const qr = await post(`/bills/${bill.id}/upi-qr`, {}) as { paymentId: string; qrPayload: string; amount: string }
+    expect(qr.qrPayload).toContain('upi://pay?pa=shop%40okbank&pn=Spice%20Hut&am=210.00'); expect(qr.amount).toBe('210.00')
+    await post(`/payments/${qr.paymentId}/confirm`, { reference: 'UTR1' })
+    expect((await api<Bill>(`/bills/${bill.id}`)).payments[0]).toMatchObject({ method: 'UPI', reference: 'UTR1', paymentAccountId: 'ac1' })
+    let sentDoc: { bills: { payments: Record<string, unknown>[] }[] } | undefined
+    await syncNow(terminal, { send: async (_t, commands) => { sentDoc = commands[0].payload as typeof sentDoc; return { results: [{ commandId: commands[0].commandId, result: 'APPLIED' }] } } })
+    expect(sentDoc?.bills[0].payments[0]).toMatchObject({ method: 'UPI', reference: 'UTR1', paymentAccountId: 'ac1', amount: '210.00' })
+  })
+  it('shows the server number next to the counter number once the order has been sent', async () => {
+    const id = ((await post('/orders', { outletId: 'o1', orderType: 'TAKEAWAY' })) as OrderDetail).order.id; await post(`/orders/${id}/items`, { menuItemId: 'a', quantity: '1' })
+    expect((await api<OrderDetail>(`/orders/${id}`)).order.orderNo).toBe(0)
+    await syncNow(terminal, { send: async (_t, cs) => ({ results: cs.map((c) => ({ commandId: c.commandId, result: 'APPLIED' as const, serverOrderNo: 45 })) }) })
+    expect((await api<OrderDetail>(`/orders/${id}`)).order).toMatchObject({ orderNo: 45, deviceOrderNo: 'C-1' })
+    expect((await api<{ orderNo: number }[]>('/orders?outletId=o1&status=OPEN'))[0].orderNo).toBe(45)
+  })
+  it('a QR that was never made on this counter is left to the server', async () => {
+    await expect(post('/payments/ghost/confirm', {})).rejects.toMatchObject({ code: 'NETWORK' })
   })
   it('does not take payments where a cash shift is required', async () => {
     await save(pack({ shiftsRequired: true }))
@@ -69,6 +91,16 @@ describe('the order screens with no internet', () => {
     const first = await post(`/bills/${bill.id}/print`, {}) as { mode: string; html: string }; const again = await post(`/bills/${bill.id}/print`, { duplicate: true }) as { html: string }
     expect(first.mode).toBe('HTML'); expect(first.html).toContain('C-2026-27-000001'); expect(first.html).not.toContain('DUPLICATE'); expect(again.html).toContain('** DUPLICATE **')
     expect(((await post(`/kots/${sent.kots[0].id}/print`, {})) as { html: string }).html).toContain('KOT C-1')
+  })
+  it('prints through the local print agent when one is set up, and falls back to the dialog when it does not answer', async () => {
+    const id = ((await post('/orders', { outletId: 'o1', orderType: 'TAKEAWAY' })) as OrderDetail).order.id; await post(`/orders/${id}/items`, { menuItemId: 'a', quantity: '1' })
+    const sent = await post(`/orders/${id}/kots`, {}) as OrderDetail; const bill = await post(`/orders/${id}/bills`, {}) as Bill
+    localStorage.setItem('galla.localPrint', 'tok'); let agentUp = true; const agent: Record<string, unknown>[] = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => { if (!String(url).startsWith('http://127.0.0.1:9171')) throw new TypeError('Failed to fetch'); if (!agentUp) throw new TypeError('no agent'); agent.push(JSON.parse(String(init?.body))); return new Response('{"ok":true}', { status: 200 }) }))
+    expect(await post(`/bills/${bill.id}/print`, {})).toMatchObject({ mode: 'JOB' }); expect(await post(`/kots/${sent.kots[0].id}/print`, {})).toMatchObject({ mode: 'JOB' })
+    expect(agent.map((d) => d.type)).toEqual(['BILL', 'KOT'])
+    agentUp = false; expect(await post(`/bills/${bill.id}/print`, {})).toMatchObject({ mode: 'HTML' })
+    localStorage.clear()
   })
   it('stops billing when the offline limit has passed, and tells the user why', async () => {
     await save(pack({ offlineMaxHours: 1 })); await post('/orders', { outletId: 'o1', orderType: 'TAKEAWAY' })

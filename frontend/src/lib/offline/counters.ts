@@ -41,6 +41,15 @@ export async function nextSyncSeq(t: Terminal, now: number = Date.now()): Promis
   return next(t, 'SYNC', 'all', Number.MAX_SAFE_INTEGER, () => new Error('unreachable'), now)
 }
 
+/** Moves a counter up to at least `floor` and never down. Used after a re-pairing, so a number the server already has is not handed out again. */
+export async function raiseCounter(t: Terminal, kind: Kind, scope: string, floor: number, now: number = Date.now()): Promise<void> {
+  const key = keyOf(t, kind, scope)
+  await offlineDb.transaction('rw', offlineDb.counters, async () => {
+    const row = await offlineDb.counters.get(key)
+    if ((row?.last ?? 0) < floor) await offlineDb.counters.put({ key, deviceId: t.deviceId, kind, scope, last: floor, updatedAt: now })
+  })
+}
+
 /** The most recent bill counter of this terminal, reported to the server with each heartbeat so a lost browser can resume safely. */
 export async function lastBillCounter(t: Terminal): Promise<{ seq: number; fiscalYear: string } | null> {
   try {

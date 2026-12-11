@@ -10,7 +10,15 @@ describe('whatsapp helpers', () => {
   it('builds the message and link', () => {
     const link = publicBillUrl('https://galla.org.in', 'tok_1')
     expect(link).toBe('https://galla.org.in/b/tok_1')
-    expect(billMessage('Spice', 'B-1', '₹331.00', link)).toContain('https://galla.org.in/b/tok_1')
+    const m = billMessage({ restaurant: 'Spice', guestName: ' Jatin ', amount: '₹331.00', generatedAt: '2026-12-08T16:48:00', link })
+    expect(m).toContain('Dear Jatin,')
+    expect(m).toContain('Thank you for your recent order at Spice!')
+    expect(m).toContain('💰 Amount : ₹331.00')
+    expect(m).toContain('📅 Date : 08/12/2026 16:48')
+    expect(m).toContain('🔗 View Invoice : https://galla.org.in/b/tok_1')
+    expect(m).toContain('How was your experience with your order at Spice today?')
+    expect(billMessage({ restaurant: 'Spice', amount: '₹1.00', generatedAt: 'bad', link })).toMatch(/^Dear guest,/)
+    expect(billMessage({ restaurant: 'Spice', amount: '₹1.00', generatedAt: 'bad', link })).not.toContain('Date')
     expect(consentSentence('Spice')).toBe('Customer agrees to receive this bill on WhatsApp from Spice.')
   })
   it('reads the token only from /b/<token>', () => {

@@ -19,7 +19,7 @@ export default function ShareBillCard({ bill, restaurant }: { bill: Bill; restau
   const [copied, setCopied] = useState(false)
   const noNet = useNoInternet()
   const sentence = consentSentence(restaurant)
-  const text = (url: string) => billMessage(restaurant, bill.billNumber, rupees(bill.grandTotal), url)
+  const text = (url: string) => billMessage({ restaurant, guestName: bill.customerName, amount: rupees(bill.grandTotal), generatedAt: bill.generatedAt, link: url })
 
   async function make(withPhone: boolean, allowLandline = false) {
     setBusy(true); setError(null); setAskLandline(false)

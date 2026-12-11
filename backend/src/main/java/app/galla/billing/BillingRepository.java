@@ -13,13 +13,13 @@ public interface BillingRepository {
   record NewBill(UUID outletId, UUID orderId, String fiscalYear, int seq, String number, boolean pricesIncludeTax, BigDecimal subtotal, String discountType, BigDecimal discountValue, BigDecimal discountTotal,
       String discountReason, BigDecimal serviceChargeTotal, BigDecimal taxTotal, BigDecimal beforeRoundOff, BigDecimal roundOff, BigDecimal grandTotal, String customerName, String customerPhone, UUID generatedBy, boolean paid) {}
   record BillRow(UUID id, UUID orderId, UUID outletId, String status, BigDecimal grandTotal, String billNumber) {}
-  record NewPayment(UUID outletId, UUID billId, String method, BigDecimal amount, BigDecimal tendered, BigDecimal change, String reference, UUID by) {}
+  record NewPayment(UUID outletId, UUID billId, String method, BigDecimal amount, BigDecimal tendered, BigDecimal change, String reference, UUID by, UUID shiftId) {}
 
   record UpiAccount(UUID id, String label, String vpa, String payeeName) {}
   record PendingPayment(UUID id, UUID billId, UUID outletId, String method, BigDecimal amount, String status, java.time.Instant expiresAt) {}
   /** The chosen account, or the outlet's default one if {@code accountId} is null. Empty if it is missing, switched off, belongs to another outlet or has no UPI ID. */
   Optional<UpiAccount> usableAccount(UUID tenant, UUID outlet, UUID accountId);
-  UUID insertPendingUpi(UUID tenant, UUID outlet, UUID bill, BigDecimal amount, String qrPayload, java.time.Instant expiresAt, UUID account, UUID by);
+  UUID insertPendingUpi(UUID tenant, UUID outlet, UUID bill, BigDecimal amount, String qrPayload, java.time.Instant expiresAt, UUID account, UUID by, UUID shiftId);
   /** Marks any waiting UPI payment of the bill as failed (a new QR replaces it). Returns how many. */
   int failPending(UUID tenant, UUID bill);
   Optional<PendingPayment> payment(UUID tenant, UUID id);

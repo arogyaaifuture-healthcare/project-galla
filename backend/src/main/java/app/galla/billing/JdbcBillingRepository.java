@@ -119,11 +119,11 @@ class JdbcBillingRepository implements BillingRepository {
     return db.sql("SELECT id, label, vpa, payee_name FROM outlet_payment_accounts WHERE tenant_id=:t AND outlet_id=:o AND active AND vpa IS NOT NULL AND qr_mode='GENERATED' AND (CAST(:a AS uuid) IS NULL AND is_default OR id=CAST(:a AS uuid))")
         .param("t", t).param("o", outlet).param("a", accountId).query((r, i) -> new UpiAccount(r.getObject("id", UUID.class), r.getString("label"), r.getString("vpa"), r.getString("payee_name"))).optional();
   }
-  @Override public UUID insertPendingUpi(UUID t, UUID outlet, UUID bill, BigDecimal amount, String qr, java.time.Instant expires, UUID account, UUID by) {
+  @Override public UUID insertPendingUpi(UUID t, UUID outlet, UUID bill, BigDecimal amount, String qr, java.time.Instant expires, UUID account, UUID by, UUID shift) {
     return db.sql("""
-        INSERT INTO payments(id,tenant_id,outlet_id,bill_id,method,amount,status,confirmation,qr_payload,expires_at,payment_account_id,created_by)
-        VALUES (gen_random_uuid(),:t,:o,:b,'UPI',:a,'PENDING','MANUAL',:q,:e,:acc,:by) RETURNING id""")
-        .param("t", t).param("o", outlet).param("b", bill).param("a", amount).param("q", qr).param("e", java.sql.Timestamp.from(expires)).param("acc", account).param("by", by).query(UUID.class).single();
+        INSERT INTO payments(id,tenant_id,outlet_id,bill_id,method,amount,status,confirmation,qr_payload,expires_at,payment_account_id,created_by,shift_id)
+        VALUES (gen_random_uuid(),:t,:o,:b,'UPI',:a,'PENDING','MANUAL',:q,:e,:acc,:by,CAST(:sh AS uuid)) RETURNING id""")
+        .param("t", t).param("o", outlet).param("b", bill).param("a", amount).param("q", qr).param("e", java.sql.Timestamp.from(expires)).param("acc", account).param("by", by).param("sh", shift).query(UUID.class).single();
   }
   @Override public int failPending(UUID t, UUID bill) { return db.sql("UPDATE payments SET status='FAILED' WHERE bill_id=:b AND tenant_id=:t AND method='UPI' AND status='PENDING'").param("b", bill).param("t", t).update(); }
   @Override public Optional<PendingPayment> payment(UUID t, UUID id) {
@@ -139,9 +139,9 @@ class JdbcBillingRepository implements BillingRepository {
   @Override public BigDecimal paidSoFar(UUID t, UUID bill) { return db.sql("SELECT COALESCE(sum(amount),0) FROM payments WHERE bill_id=:b AND tenant_id=:t AND status='SUCCESS'").param("b", bill).param("t", t).query(BigDecimal.class).single(); }
   @Override public UUID insertPayment(UUID t, NewPayment p) {
     return db.sql("""
-        INSERT INTO payments(id,tenant_id,outlet_id,bill_id,method,amount,tendered_amount,change_amount,status,reference,created_by,confirmed_at,confirmed_by)
-        VALUES (gen_random_uuid(),:t,:o,:b,:m,:a,:te,:c,'SUCCESS',:r,:by,now(),:by) RETURNING id""")
-        .param("t", t).param("o", p.outletId()).param("b", p.billId()).param("m", p.method()).param("a", p.amount()).param("te", p.tendered()).param("c", p.change()).param("r", p.reference()).param("by", p.by())
+        INSERT INTO payments(id,tenant_id,outlet_id,bill_id,method,amount,tendered_amount,change_amount,status,reference,created_by,confirmed_at,confirmed_by,shift_id)
+        VALUES (gen_random_uuid(),:t,:o,:b,:m,:a,:te,:c,'SUCCESS',:r,:by,now(),:by,CAST(:sh AS uuid)) RETURNING id""")
+        .param("t", t).param("o", p.outletId()).param("b", p.billId()).param("m", p.method()).param("a", p.amount()).param("te", p.tendered()).param("c", p.change()).param("r", p.reference()).param("by", p.by()).param("sh", p.shiftId())
         .query(UUID.class).single();
   }
   @Override public void markPaid(UUID t, UUID bill, BigDecimal paid) { db.sql("UPDATE bills SET status='PAID', paid_at=now(), amount_paid=:p, version=version+1 WHERE id=:b AND tenant_id=:t").param("p", paid).param("b", bill).param("t", t).update(); }

@@ -5,6 +5,7 @@ import app.galla.billing.BillingDtos.*;
 import app.galla.billing.BillingRepository.NewPayment;
 import app.galla.common.ApiException;
 import app.galla.common.Money;
+import app.galla.shifts.ShiftGate;
 import java.math.BigDecimal;
 import java.util.Map;
 import java.util.UUID;
@@ -15,8 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 /** Plan 5.9: one transaction with a row lock on the bill, so two cashiers paying at once can never overpay it. */
 @Service
 class DefaultPaymentService implements PaymentService {
-  private final BillingRepository repo; private final AuditLog audit;
-  DefaultPaymentService(BillingRepository repo, AuditLog audit) { this.repo = repo; this.audit = audit; }
+  private final BillingRepository repo; private final AuditLog audit; private final ShiftGate shifts;
+  DefaultPaymentService(BillingRepository repo, AuditLog audit, ShiftGate shifts) { this.repo = repo; this.audit = audit; this.shifts = shifts; }
   private static ApiException unprocessable(String code, String msg) { return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, code, msg); }
 
   @Override @Transactional public BillView pay(UUID t, UUID user, UUID billId, PaymentIn in) {
@@ -36,7 +37,8 @@ class DefaultPaymentService implements PaymentService {
       change = tendered.subtract(amount);
     } else if (in.tenderedAmount() != null) throw unprocessable("TENDERED_CASH_ONLY", "Cash given only applies to cash payments");
     var ref = in.reference() == null || in.reference().isBlank() ? null : in.reference().trim();
-    var id = repo.insertPayment(t, new NewPayment(bill.outletId(), billId, in.method(), amount, tendered, change, ref, user));
+    var shift = shifts.forPayment(t, bill.outletId(), user).orElse(null);   // the cashier's open shift; 409 SHIFT_REQUIRED when the outlet insists on one
+    var id = repo.insertPayment(t, new NewPayment(bill.outletId(), billId, in.method(), amount, tendered, change, ref, user, shift));
     var total = paid.add(amount);
     if (total.compareTo(bill.grandTotal()) == 0) { repo.markPaid(t, billId, total); OrderStatus.recompute(repo, t, bill.orderId()); }
     else repo.setAmountPaid(t, billId, total);

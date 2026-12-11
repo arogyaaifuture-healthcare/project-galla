@@ -64,6 +64,8 @@ public interface SyncRepository {
   Optional<String> userStatus(UUID tenant, UUID user);
   /** True when this UPI account belongs to the outlet (it may have been switched off since the counter made the sale). */
   boolean paymentAccountExists(UUID tenant, UUID outlet, UUID account);
+  /** False only when the outlet requires cash shifts and this cashier had none open when the payment was taken. */
+  boolean shiftCoversPayment(UUID tenant, UUID outlet, UUID cashier, Instant at);
   /** People of the restaurant who are not active any more. */
   List<UUID> inactiveUserIds(UUID tenant);
   boolean dayClosed(UUID tenant, UUID outlet, LocalDate date);

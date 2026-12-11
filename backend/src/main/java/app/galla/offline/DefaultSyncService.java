@@ -216,6 +216,7 @@ class DefaultSyncService implements SyncService {
         if (!Set.of("CASH", "CARD", "OTHER", "UPI").contains(p.method())) throw new Rejected("PAYMENT_METHOD_INVALID");
         if ("UPI".equals(p.method()) && (p.paymentAccountId() == null || !sync.paymentAccountExists(x.tenant(), x.device().outletId(), p.paymentAccountId()))) throw new Rejected("PAYMENT_ACCOUNT_INVALID");
         if (!"UPI".equals(p.method()) && p.paymentAccountId() != null) throw new Rejected("PAYLOAD_INVALID");
+        if (!sync.shiftCoversPayment(x.tenant(), x.device().outletId(), x.user(), p.createdAt())) throw new Rejected("SHIFT_REQUIRED");
       }
     }
   }

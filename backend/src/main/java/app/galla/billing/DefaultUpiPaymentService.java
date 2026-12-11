@@ -17,8 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 class DefaultUpiPaymentService implements UpiPaymentService {
   /** How long a QR can be confirmed. After this the payment turns EXPIRED and a new QR is needed. */
   static final Duration QR_VALID_FOR = Duration.ofMinutes(10);
-  private final BillingRepository repo; private final AuditLog audit; private final Clock clock;
-  DefaultUpiPaymentService(BillingRepository repo, AuditLog audit, Clock clock) { this.repo = repo; this.audit = audit; this.clock = clock; }
+  private final BillingRepository repo; private final AuditLog audit; private final Clock clock; private final app.galla.shifts.ShiftGate shifts;
+  DefaultUpiPaymentService(BillingRepository repo, AuditLog audit, Clock clock, app.galla.shifts.ShiftGate shifts) { this.repo = repo; this.audit = audit; this.clock = clock; this.shifts = shifts; }
 
   @Override @Transactional public UpiQr createQr(UUID t, UUID user, UUID billId, UUID accountId) {
     var bill = repo.lockBill(t, billId).orElseThrow(() -> ApiException.notFound("Bill"));
@@ -31,7 +31,8 @@ class DefaultUpiPaymentService implements UpiPaymentService {
     repo.failPending(t, billId);                                       // a new QR replaces the old one: only one live QR per bill
     var expires = clock.instant().plus(QR_VALID_FOR);
     var link = UpiLink.build(account.vpa(), account.payeeName() == null || account.payeeName().isBlank() ? account.label() : account.payeeName(), remaining, bill.billNumber());
-    var id = repo.insertPendingUpi(t, bill.outletId(), billId, remaining, link, expires, account.id(), user);
+    var shift = shifts.forPayment(t, bill.outletId(), user).orElse(null);
+    var id = repo.insertPendingUpi(t, bill.outletId(), billId, remaining, link, expires, account.id(), user, shift);
     audit.record(AuditEvent.tenantUser(t, user, "UPI_QR_CREATED", "bill", billId, Map.of("billNumber", bill.billNumber(), "amount", remaining.toPlainString(), "paymentId", id.toString(), "account", account.label())));
     return new UpiQr(id, link, remaining.toPlainString(), expires, "MANUAL", account.label(), account.payeeName(), account.vpa());
   }

@@ -34,6 +34,7 @@ export const rejectedText = (code: string | null): string => ({
   BILL_NUMBER_DUPLICATE: 'A bill number was already used.',
   PAYMENT_METHOD_INVALID: 'A payment method is not allowed offline.',
   PAYMENT_ACCOUNT_INVALID: 'A UPI payment used a UPI account that does not belong to this restaurant.',
+  SHIFT_REQUIRED: 'This restaurant takes payments inside a cash shift, and no shift was open for this cashier at that time.',
   SUBSCRIPTION_INACTIVE: 'This sale was made after the subscription ended, so it was not taken in. It is kept: renew the subscription and press Try again.',
   OFFLINE_DISABLED: 'Offline billing is switched off for this outlet.',
   CREATED_AFTER_SWITCH_OFF: 'This order was made after the counter was switched off, so it was not taken in.',

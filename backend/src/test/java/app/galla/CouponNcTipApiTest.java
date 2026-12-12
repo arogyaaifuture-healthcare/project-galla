@@ -46,6 +46,8 @@ class CouponNcTipApiTest extends TenantApiBase {
   ResultActions put(Acct a, String url, Object body) throws Exception {
     return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url).header("Authorization", "Bearer " + a.token()).contentType("application/json").content(json(body)));
   }
+  /** The outlet's business day of the orders just made (not the calendar date: the day can start after midnight). */
+  String businessDate(Acct a) { return jdbc.queryForObject("select max(business_date)::text from orders where outlet_id=?", String.class, a.outlet()); }
   ZoneId zone(Acct a) { return ZoneId.of(jdbc.queryForObject("select timezone from outlets where id=?", String.class, a.outlet())); }
 
   // ---------- coupons ----------
@@ -191,7 +193,7 @@ class CouponNcTipApiTest extends TenantApiBase {
     var free = body(bill(a, order(f), nc("STAFF_MEAL")).andExpect(status().isCreated()).andReturn());
     var paid = body(bill(a, order(f), Map.of()).andExpect(status().isCreated()).andReturn());
     post(a, "/api/v1/bills/" + paid.get("id").asText() + "/payments", Map.of("method", "CASH", "amount", "210.00")).andExpect(status().isCreated());
-    var d = LocalDate.now(zone(a)).toString();
+    var d = businessDate(a);
     get(a, "/api/v1/reports/daily-sales?outletId=" + a.outlet() + "&date=" + d).andExpect(status().isOk()).andExpect(jsonPath("$.sales.subtotal").value("200.00")).andExpect(jsonPath("$.sales.discounts").value("0.00"))
         .andExpect(jsonPath("$.bills.count").value(2)).andExpect(jsonPath("$.extras.ncBills").value(1)).andExpect(jsonPath("$.extras.ncListValue").value("200.00")).andExpect(jsonPath("$.extras.ncByReason[0].reason").value("STAFF_MEAL"))
         .andExpect(jsonPath("$.extras.tipsTotal").value("0.00"));
@@ -210,7 +212,7 @@ class CouponNcTipApiTest extends TenantApiBase {
     var m = cash("210.00", "250.00", "20.00"); m.put("tipStaffId", tipStaff.user());
     post(a, "/api/v1/bills/" + b + "/payments", m).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("PAID")).andExpect(jsonPath("$.grandTotal").value("210.00")).andExpect(jsonPath("$.amountPaid").value("210.00"))
         .andExpect(jsonPath("$.tipTotal").value("20.00")).andExpect(jsonPath("$.payments[0].tipAmount").value("20.00")).andExpect(jsonPath("$.payments[0].changeAmount").value("20.00")).andExpect(jsonPath("$.payments[0].tipStaffName").value("Staff CAPTAIN"));
-    get(a, "/api/v1/reports/daily-sales?outletId=" + a.outlet() + "&date=" + LocalDate.now(zone(a))).andExpect(jsonPath("$.extras.tipsTotal").value("20.00")).andExpect(jsonPath("$.extras.tipsCash").value("20.00")).andExpect(jsonPath("$.collected").value("210.00"));
+    get(a, "/api/v1/reports/daily-sales?outletId=" + a.outlet() + "&date=" + businessDate(a)).andExpect(jsonPath("$.extras.tipsTotal").value("20.00")).andExpect(jsonPath("$.extras.tipsCash").value("20.00")).andExpect(jsonPath("$.collected").value("210.00"));
   }
   @Test void tipRulesAreChecked() throws Exception {
     var f = fixture(); var a = f.a(); var b = id(bill(a, order(f), Map.of()).andExpect(status().isCreated()));

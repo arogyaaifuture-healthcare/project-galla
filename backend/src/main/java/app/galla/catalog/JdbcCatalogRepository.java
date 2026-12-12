@@ -83,12 +83,12 @@ class JdbcCatalogRepository implements CatalogRepository {
     db.sql("SELECT x.menu_item_id, x.group_id FROM item_modifier_groups x JOIN menu_items i ON i.id=x.menu_item_id JOIN modifier_groups g ON g.id=x.group_id AND g.active WHERE i.tenant_id=:t AND i.outlet_id=:o ORDER BY g.name").param("t", t).param("o", o)
         .query((r, i) -> { groups.computeIfAbsent(r.getObject(1, UUID.class), k -> new ArrayList<>()).add(r.getObject(2, UUID.class)); return 0; }).list();
     return db.sql("""
-        SELECT m.id,m.category_id,m.name,m.short_code,m.base_price,m.food_type,m.available,m.tax_profile_id,m.station_id,
+        SELECT m.id,m.category_id,m.name,m.short_code,m.base_price,m.food_type,m.available,m.tax_profile_id,m.station_id,m.item_kind,m.packaging_charge,
                COALESCE((SELECT count(*) FROM order_items oi WHERE oi.tenant_id=m.tenant_id AND oi.menu_item_id=m.id AND oi.status='ACTIVE' AND oi.created_at > now() - interval '30 days'), 0) AS sold
         FROM menu_items m WHERE m.tenant_id=:t AND m.outlet_id=:o AND m.active ORDER BY m.sort_order, m.name""").param("t", t).param("o", o)
         .query((r, i) -> { var id = r.getObject("id", UUID.class);
           return new PosItem(id, r.getObject("category_id", UUID.class), r.getString("name"), r.getString("short_code"), m(r.getBigDecimal("base_price")), r.getString("food_type"), r.getBoolean("available"),
-              r.getObject("tax_profile_id", UUID.class), r.getObject("station_id", UUID.class), vars.getOrDefault(id, List.of()), groups.getOrDefault(id, List.of()), r.getInt("sold")); }).list();
+              r.getObject("tax_profile_id", UUID.class), r.getObject("station_id", UUID.class), vars.getOrDefault(id, List.of()), groups.getOrDefault(id, List.of()), r.getInt("sold"), r.getString("item_kind"), m(r.getBigDecimal("packaging_charge"))); }).list();
   }
 
   @Override public Optional<UUID> categoryByName(UUID t, UUID o, String name) { return db.sql("SELECT id FROM menu_categories WHERE tenant_id=:t AND outlet_id=:o AND lower(name)=lower(:n)").param("t", t).param("o", o).param("n", name).query(UUID.class).optional(); }
@@ -101,4 +101,26 @@ class JdbcCatalogRepository implements CatalogRepository {
     db.sql("INSERT INTO menu_items(tenant_id,outlet_id,category_id,name,short_code,base_price,food_type,tax_profile_id,station_id) VALUES (:t,:o,:c,:n,:sc,:p,:f,:x,:s)")
         .param("t", t).param("o", o).param("c", n.categoryId()).param("n", n.name()).param("sc", n.shortCode()).param("p", n.price()).param("f", n.foodType()).param("x", n.taxProfileId()).param("s", n.stationId()).update();
   }
+
+  @Override public Optional<ItemKind> itemKind(UUID t, UUID item) { return db.sql("SELECT item_kind, base_price FROM menu_items WHERE id=:i AND tenant_id=:t").param("i", item).param("t", t).query((r, i) -> new ItemKind(r.getString(1), r.getBigDecimal(2))).optional(); }
+  @Override public void saveCombo(UUID t, UUID item, List<ComboPartIn> parts) {
+    db.sql("DELETE FROM combo_components WHERE combo_item_id=:i AND tenant_id=:t").param("i", item).param("t", t).update();
+    db.sql("UPDATE menu_items SET item_kind='COMBO', updated_at=now(), version=version+1 WHERE id=:i AND tenant_id=:t").param("i", item).param("t", t).update();
+    int n = 0;
+    for (var p : parts) db.sql("INSERT INTO combo_components(tenant_id,combo_item_id,component_item_id,component_variant_id,quantity,sort_order) VALUES (:t,:c,:p,:v,:q,:s)")
+        .param("t", t).param("c", item).param("p", p.itemId()).param("v", p.variantId()).param("q", new BigDecimal(p.quantity())).param("s", n++).update();
+  }
+  @Override public void clearCombo(UUID t, UUID item) {
+    db.sql("DELETE FROM combo_components WHERE combo_item_id=:i AND tenant_id=:t").param("i", item).param("t", t).update();
+    db.sql("UPDATE menu_items SET item_kind='STANDARD', updated_at=now(), version=version+1 WHERE id=:i AND tenant_id=:t").param("i", item).param("t", t).update();
+  }
+  @Override public List<ComboPartRow> comboParts(UUID t, UUID item) {
+    return db.sql("""
+        SELECT c.component_item_id, m.name, c.component_variant_id, v.name AS vn, c.quantity, coalesce(v.price, m.base_price) AS price
+        FROM combo_components c JOIN menu_items m ON m.id=c.component_item_id LEFT JOIN item_variants v ON v.id=c.component_variant_id
+        WHERE c.combo_item_id=:i AND c.tenant_id=:t ORDER BY c.sort_order, m.name""").param("i", item).param("t", t)
+        .query((r, i) -> new ComboPartRow(r.getObject(1, UUID.class), r.getString(2), r.getObject(3, UUID.class), r.getString(4), r.getBigDecimal(5), r.getBigDecimal(6))).list();
+  }
+  @Override public boolean usedAsComboPart(UUID t, UUID item) { return db.sql("SELECT count(*) FROM combo_components WHERE component_item_id=:i AND tenant_id=:t").param("i", item).param("t", t).query(Integer.class).single() > 0; }
+  @Override public void setPackaging(UUID t, UUID item, BigDecimal c) { db.sql("UPDATE menu_items SET packaging_charge=:c, updated_at=now(), version=version+1 WHERE id=:i AND tenant_id=:t").param("c", c).param("i", item).param("t", t).update(); }
 }

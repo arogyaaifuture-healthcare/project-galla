@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, ApiError } from '../lib/api'
 import Pagination from '../components/Pagination'
+import ComboEditor from './ComboEditor'
 
 type Item = { id: string; name: string; basePrice: string; shortCode: string | null; foodType: string }
-type PosItem = { id: string; taxProfileId: string | null; stationId: string | null; variants: { id: string; name: string; price: string }[]; groupIds: string[]; soldRecently?: number }
+type PosItem = { id: string; taxProfileId: string | null; stationId: string | null; variants: { id: string; name: string; price: string }[]; groupIds: string[]; soldRecently?: number; itemKind?: string; packagingCharge?: string }
 type Group = { id: string; name: string; minSelect: number; maxSelect: number; modifiers: { id: string; name: string; price: string }[] }
 type Named = { id: string; name: string; active: boolean }
 type ImportResult = { dryRun: boolean; rows: number; created: number; errors: { row: number; message: string }[] }
@@ -27,6 +28,7 @@ export default function MenuTools() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<ItemFilter>('all')
   const [page, setPage] = useState(1)
+  const [comboFor, setComboFor] = useState<string | null>(null)
 
   const filteredItems = useMemo(() => {
     const search = query.trim().toLowerCase()
@@ -217,7 +219,7 @@ export default function MenuTools() {
             <div className="menu-tools-table-wrap" role="region" aria-label="Item assignment table" tabIndex={0}>
               <table className="tbl menu-tools-table">
                 <thead>
-                  <tr><th>Item</th><th>Tax</th><th>Kitchen station</th><th>Sizes</th><th>Options</th></tr>
+                  <tr><th>Item</th><th>Tax</th><th>Kitchen station</th><th>Sizes</th><th>Options</th><th>Packaging ₹</th><th>Combo</th></tr>
                 </thead>
                 <tbody>
                   {visibleItems.map((i) => {
@@ -256,6 +258,11 @@ export default function MenuTools() {
                             </select>
                           )}
                         </td>
+                        <td>
+                          <input className="menu-tools-pack" aria-label={'Packaging charge for ' + i.name} inputMode="decimal" size={6} defaultValue={p?.packagingCharge && Number(p.packagingCharge) > 0 ? p.packagingCharge : ''} placeholder="0.00"
+                            onBlur={(e) => { const v = e.target.value.trim() || '0'; if (/^\d{1,8}(\.\d{1,2})?$/.test(v) && Number(v) !== Number(p?.packagingCharge ?? 0)) void run(() => api(`/menu/items/${i.id}/packaging`, { method: 'PUT', body: JSON.stringify({ packagingCharge: v }) }), 'Saved.') }} />
+                        </td>
+                        <td><button className="btn small" aria-label={'Combo settings for ' + i.name} onClick={() => setComboFor(i.id)}>{p?.itemKind === 'COMBO' ? 'Edit combo' : 'Make combo'}</button></td>
                       </tr>
                     )
                   })}
@@ -340,6 +347,7 @@ export default function MenuTools() {
           </section>
         </div>
       </div>
+      {comboFor && outlet && <ComboEditor item={items.find((x) => x.id === comboFor)!} all={items.map((x) => ({ id: x.id, name: x.name, itemKind: pos[x.id]?.itemKind, variants: pos[x.id]?.variants ?? [] }))} onClose={() => setComboFor(null)} onSaved={() => { setNote('Saved.'); void load(outlet) }} />}
     </div>
   )
 }

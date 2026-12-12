@@ -20,7 +20,7 @@ class JdbcKitchenRepository implements KitchenRepository {
                od.id AS order_id, od.order_no, od.order_type, dt.name AS table_name, i.id AS item_id, i.name_snapshot, i.quantity, i.notes, i.kitchen_status
         FROM kots k
         JOIN orders od ON od.id = k.order_id
-        JOIN order_items i ON i.kot_id = k.id AND i.status = 'ACTIVE'
+        JOIN order_items i ON i.kot_id = k.id AND i.status = 'ACTIVE' AND i.combo_role <> 'HEADER'
         LEFT JOIN kitchen_stations ks ON ks.id = k.station_id
         LEFT JOIN dining_tables dt ON dt.id = od.table_id
         WHERE k.tenant_id = :t AND k.outlet_id = :o AND k.status = 'SENT' AND od.status IN ('OPEN', 'BILLED') AND (i.kitchen_status <> 'SERVED' OR i.served_at > now() - interval '15 minutes')
@@ -32,7 +32,7 @@ class JdbcKitchenRepository implements KitchenRepository {
 
   private static final org.springframework.jdbc.core.RowMapper<ItemRef> REF = (r, i) -> new ItemRef(r.getObject("id", UUID.class), r.getObject("kot_id", UUID.class), r.getString("status"), r.getString("kitchen_status"));
   @Override public java.util.Optional<ItemRef> item(UUID t, UUID id) { return db.sql("SELECT id, kot_id, status, kitchen_status FROM order_items WHERE tenant_id=:t AND id=:id").param("t", t).param("id", id).query(REF).optional(); }
-  @Override public List<ItemRef> kotItems(UUID t, UUID kot) { return db.sql("SELECT id, kot_id, status, kitchen_status FROM order_items WHERE tenant_id=:t AND kot_id=:k AND status='ACTIVE' ORDER BY created_at, id").param("t", t).param("k", kot).query(REF).list(); }
+  @Override public List<ItemRef> kotItems(UUID t, UUID kot) { return db.sql("SELECT id, kot_id, status, kitchen_status FROM order_items WHERE tenant_id=:t AND kot_id=:k AND status='ACTIVE' AND combo_role<>'HEADER' ORDER BY created_at, id").param("t", t).param("k", kot).query(REF).list(); }
   @Override public boolean setStatus(UUID t, UUID id, String from, String to, java.time.Instant now) {
     return db.sql("""
         UPDATE order_items SET kitchen_status=:to,

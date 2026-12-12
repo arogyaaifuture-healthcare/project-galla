@@ -33,6 +33,13 @@ Write PASS or FAIL next to each line and send the list back. Anything FAIL becom
 - [ ] A cash refund lowers the expected cash of the open shift. Card/UPI refund asks for a reference.
 - [ ] A bill with a refund can no longer be voided. Reports show refunds for the day.
 
+## B4. Packaging, open items, combos (new)
+- [ ] Settings: packaging per item (set a charge on an item in Menu tools) for takeaway. A takeaway bill shows a Packaging charge line; a dine-in bill does not.
+- [ ] Flat packaging: only one charge per order, even if the bill is split; a voided bill's charge comes back on the new bill.
+- [ ] Open item: switch it on in Billing settings; a manager adds "Special lassi" with a price; a cashier is refused until allowed. A price over the limit is refused. "Save to menu" adds it to the menu.
+- [ ] Combo: in Menu tools choose Make combo, add parts. Add the combo to an order; the order shows one line. Send to kitchen: the kitchen sees the parts. The bill total equals the combo price plus tax.
+- [ ] Reports: packaging and open items show in the extras card.
+
 ## C. WhatsApp bill (on a real phone)
 - [ ] After payment: Send bill on WhatsApp. Tick consent, tap Share. WhatsApp opens with the message ready (guest name, amount, date, link).
 - [ ] Send it to your own phone. Open the link: the bill matches, no phone number or staff name is shown.

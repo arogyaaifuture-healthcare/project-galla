@@ -10,6 +10,8 @@ public interface OrderService {
   /** Creates a delivery order from an online platform, adds its lines at Galla's own prices and sends it to the kitchen, all in the caller's transaction. */
   OrderDetail createPartner(UUID tenant, UUID user, PartnerOrderIn in);
   OrderDetail addItem(UUID tenant, UUID user, UUID order, ItemIn in);
+  OrderDetail addOpenItem(UUID tenant, UUID user, String role, UUID order, OpenItemIn in);
+  SavedMenuItem saveAsMenuItem(UUID tenant, UUID user, UUID order, UUID item, UUID category);
   OrderDetail updateItem(UUID tenant, UUID user, UUID order, UUID item, ItemPatch patch);
   OrderDetail removeDraft(UUID tenant, UUID user, UUID order, UUID item);
   OrderDetail sendToKitchen(UUID tenant, UUID user, UUID order);

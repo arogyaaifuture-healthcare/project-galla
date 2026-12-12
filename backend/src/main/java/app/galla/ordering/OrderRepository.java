@@ -10,12 +10,16 @@ public interface OrderRepository {
   record OutletClock(String timezone, int dayStartHour) {}
   record TableRow(UUID id, UUID outletId, String name, boolean active) {}
   record OrderRow(UUID id, UUID outletId, int orderNo, LocalDate businessDate, String orderType, UUID tableId, String status, long version, String orderSource, UUID tableAreaId) {}
-  record MenuRow(UUID id, UUID categoryId, String name, BigDecimal basePrice, UUID taxProfileId, UUID stationId, boolean available, boolean active) {}
+  record MenuRow(UUID id, UUID categoryId, String name, BigDecimal basePrice, UUID taxProfileId, UUID stationId, boolean available, boolean active, String itemKind) {}
   record VariantRow(UUID id, String name, BigDecimal price) {}
   record ModifierRow(UUID id, UUID groupId, String name, BigDecimal price, int minSelect, int maxSelect) {}
   record DraftRow(UUID id, UUID stationId) {}
-  record ItemRow(UUID id, UUID kotId, String status) {}
-  record NewItem(UUID menuItemId, UUID variantId, String name, BigDecimal unitPrice, BigDecimal quantity, UUID taxProfileId, UUID stationId, String notes, String priceSource, BigDecimal listUnitPrice, UUID priceRuleId, String priceRuleName) {}
+  record ItemRow(UUID id, UUID kotId, String status, String comboRole) {}
+  record NewItem(UUID menuItemId, UUID variantId, String name, BigDecimal unitPrice, BigDecimal quantity, UUID taxProfileId, UUID stationId, String notes, String priceSource, BigDecimal listUnitPrice, UUID priceRuleId, String priceRuleName, boolean openItem, String comboRole, UUID comboParent, BigDecimal fixedAmount) {}
+  /** One line of a combo, with what it costs on the menu right now. */
+  record ComboPart(UUID itemId, UUID variantId, BigDecimal qty, String name, String variantName, BigDecimal basePrice, BigDecimal variantPrice, UUID categoryId, UUID taxProfileId, UUID stationId, boolean available, boolean active) {}
+  record OpenItemRules(boolean enabled, BigDecimal maxPrice) {}
+  record OpenLine(UUID id, String name, BigDecimal unitPrice, UUID taxProfileId, UUID stationId, boolean openItem, String status) {}
 
   Optional<OutletClock> outletClock(UUID tenant, UUID outlet);
   Optional<TableRow> table(UUID tenant, UUID table);
@@ -44,6 +48,18 @@ public interface OrderRepository {
   boolean hasActiveBill(UUID tenant, UUID order);
   boolean hasSentItems(UUID tenant, UUID order);
   void cancelItem(UUID tenant, UUID item, String reason);
+  List<ComboPart> comboParts(UUID tenant, UUID comboItem);
+  /** Marks the combo headers that were just sent as sent: their KOT is the one their first part went on. */
+  void linkComboHeaders(UUID tenant, UUID order);
+  boolean comboBilled(UUID tenant, UUID header);
+  void deleteComboParts(UUID tenant, UUID header);
+  void cancelComboParts(UUID tenant, UUID header, String reason);
+  OpenItemRules openItemRules(UUID tenant, UUID outlet);
+  boolean taxProfileExists(UUID tenant, UUID profile);
+  boolean stationInOutlet(UUID tenant, UUID outlet, UUID station);
+  boolean categoryInOutlet(UUID tenant, UUID outlet, UUID category);
+  Optional<OpenLine> openLine(UUID tenant, UUID order, UUID item);
+  UUID insertMenuItem(UUID tenant, UUID outlet, UUID category, String name, BigDecimal price, UUID taxProfile, UUID station);
 
   List<DraftRow> drafts(UUID tenant, UUID order);
   UUID insertKot(UUID tenant, UUID outlet, UUID order, int kotNo, LocalDate date, UUID station, UUID by);

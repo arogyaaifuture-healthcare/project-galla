@@ -48,3 +48,13 @@ POS order screen restyled to the supplied design (soft green, rounded cards, cat
 - Credit notes print through the browser (Print). They are not yet sent to the thermal printer.
 - The component tax of a refund uses the line's taxable value for each component. Tax and legal treatment of credit notes is not checked by an accountant.
 - Restock is only recorded (hook for the inventory module).
+
+### H5 packaging, open items and combos: honest limits
+- Backend is verified by CI only; nothing was tried on a real counter yet (docs/FIELD_TEST.md B4).
+- These need the internet. The offline till does not add packaging, open items or combos: a combo sold offline goes as one line at the combo price, with no kitchen split.
+- A combo is billed whole. Its price is split over the parts by their menu prices (exact to the paisa), so tax follows each part. The bill and print show each part with its share, not one combo line with indented parts.
+- The kitchen and KOT show the parts with the combo name; the combo header line itself is not sent to a station.
+- A combo's quantity cannot be changed once added: remove it and add it again. A combo cannot contain a combo.
+- Stock is not reduced yet (no inventory module): the combo parts are ready for it.
+- Open items: the open line stays an open line after "Save to menu"; there is no "who added it" column.
+- Packaging tax uses the outlet's packaging tax profile; whether that treatment is right for your invoices has not been checked by an accountant.

@@ -8,6 +8,7 @@ import Pagination from '../../components/Pagination'
 import BillPanel from './BillPanel'
 import ItemPicker from './ItemPicker'
 import OverrideDialog from './OverrideDialog'
+import OpenItemDialog from './OpenItemDialog'
 import { ArrowIcon, CardIcon, CartIcon, ChevronIcon, ClocheIcon, CrownIcon, GridIcon, ListIcon, PlusIcon, SearchIcon, StarIcon, TrashIcon } from './p2'
 import type { OrderDetail, PosCatalog, PosItem, Table } from './types'
 import { runningRuleFor } from './priceRules'
@@ -59,7 +60,7 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
   const [more, setMore] = useState(false); const [showReady, setShowReady] = useState(false); const [showOrder, setShowOrder] = useState(false)
   const menuGridRef = useRef<HTMLDivElement>(null)
   const [picking, setPicking] = useState<PosItem | null>(null)
-  const [billing, setBilling] = useState(false)
+  const [billing, setBilling] = useState(false); const [openItem, setOpenItem] = useState(false); const [saving, setSaving] = useState<string | null>(null); const [saveCat, setSaveCat] = useState(''); const [saved, setSaved] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false)
   const noNet = useNoInternet()
   const [pin, setPin] = useState<null | { reason: string; run: (token: string) => void }>(null)
@@ -110,7 +111,8 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
   const cancelOrder = () => { const r = window.prompt('Why is this order being cancelled?'); if (r && r.trim()) void cancelWith('/cancel', r.trim(), 'The kitchen already has this order.') }
 
   if (!order) return <section className="panel">{error ? <div role="alert" className="alert">{error}</div> : <p role="status">Loading order…</p>}<button className="btn" onClick={onBack}>Back</button></section>
-  const o = order.order; const drafts = order.items.filter((i) => i.status === 'ACTIVE' && !i.kotId); const lines = order.items.filter((i) => i.status === 'ACTIVE')
+  const o = order.order; const active = order.items.filter((i) => i.status === 'ACTIVE'); const drafts = active.filter((i) => !i.kotId && i.comboRole !== 'COMPONENT'); const lines = active.filter((i) => i.comboRole !== 'COMPONENT')
+  const partsOf = (id: string) => active.filter((p) => p.comboParentId === id); const linePrice = (i: (typeof lines)[number]) => (i.comboRole === 'HEADER' ? partsOf(i.id).reduce((sum, p) => sum + Number(p.lineTotal), 0).toFixed(2) : i.lineTotal)
   const closed = o.status === 'PAID' || o.status === 'CANCELLED'
   const free = tables.filter((t) => t.status === 'FREE' && t.active && t.id !== o.tableId)
   const ready = lines.filter((i) => i.kitchenStatus === 'READY')
@@ -185,13 +187,15 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
             {lines.length === 0 ? <div className="p2-empty-state"><img className="p2-empty-illustration" src="/foods/empty-cloche.jpg" alt="" /><strong>Select items from menu to add in order</strong></div> : (
               <ul className="p2-lines">{lines.map((i) => (
                 <li key={i.id}><span className="p2-thumb" aria-hidden="true">{foodIcon(i.name)}</span>
-                  <div className="p2-line-main"><strong>{i.name}</strong>
+                  <div className="p2-line-main"><strong>{i.name}{i.openItem && <span className="p2-rule-note"> · OPEN</span>}</strong>
+                    {i.comboRole === 'HEADER' && <small className="muted">Combo · {partsOf(i.id).map((p) => p.name.split(' · ')[0] + ' ×' + p.quantity).join(', ')}</small>}
                     {(i.modifiers.length > 0 || i.notes) && <small className="muted">{i.modifiers.map((m) => m.name).join(', ')}{i.modifiers.length > 0 && i.notes ? ' · ' : ''}{i.notes ? `“${i.notes}”` : ''}</small>}
                     {i.priceRuleName && <small className="p2-rule-note">{i.priceRuleName}{i.listUnitPrice ? ` · usual price ${rupees(i.listUnitPrice)}` : ''}</small>}
-                    <span className="p2-line-price">{rupees(i.lineTotal)}</span>
+                    <span className="p2-line-price">{rupees(linePrice(i))}</span>
                     {i.kotId && <small className="muted">{i.quantity} × · KOT {i.kotNo}{i.kitchenStatus === 'PREPARING' ? ' · Preparing' : i.kitchenStatus === 'READY' ? ' · ' + READY : i.kitchenStatus === 'SERVED' ? ' · Served' : ''}</small>}</div>
+                  {i.openItem && !closed && (role === 'OWNER' || role === 'MANAGER') && <button className="p2-link" disabled={busy || noNet} onClick={() => { setSaving(i.id); setSaveCat(cat?.categories[0]?.id ?? '') }}>Save to menu</button>}
                   {i.kotId ? (!closed && <button className="p2-link" disabled={busy || noNet} title={noNet ? NEEDS_INTERNET_HINT : undefined} onClick={() => cancelLine(i.id, i.name)}>Cancel item</button>) : (
-                    <div className="p2-stepper"><button aria-label={'Less ' + i.name} disabled={busy || Number(i.quantity) <= 1} onClick={() => setQty(i.id, String(Number(i.quantity) - 1))}>−</button><span aria-label={'Quantity of ' + i.name}>{i.quantity}</span><button aria-label={'More ' + i.name} disabled={busy} onClick={() => setQty(i.id, String(Number(i.quantity) + 1))}>+</button>
+                    <div className="p2-stepper">{i.comboRole === 'HEADER' ? <span aria-label={'Quantity of ' + i.name}>{i.quantity}</span> : <><button aria-label={'Less ' + i.name} disabled={busy || Number(i.quantity) <= 1} onClick={() => setQty(i.id, String(Number(i.quantity) - 1))}>−</button><span aria-label={'Quantity of ' + i.name}>{i.quantity}</span><button aria-label={'More ' + i.name} disabled={busy} onClick={() => setQty(i.id, String(Number(i.quantity) + 1))}>+</button></>}
                       <button className="p2-x" aria-label={'Remove ' + i.name} disabled={busy} onClick={() => removeDraft(i.id)}>×</button></div>)}
                 </li>))}</ul>)}
           </div>
@@ -203,6 +207,7 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
             </>}
             {!closed && <>
               {lines.length === 0 && <button className="p2-view-order" onClick={() => { setShowOrder(false); menuGridRef.current?.focus() }}><CartIcon />View Order (0)</button>}
+              {o.status === 'OPEN' && <button className="p2-link" disabled={busy || noNet} title={noNet ? NEEDS_INTERNET_HINT : undefined} onClick={() => setOpenItem(true)}>+ Open item</button>}
               {lines.length > 0 && <button className="p2-clear" disabled={busy || drafts.length === 0} onClick={() => void clearDrafts(drafts.map((d) => d.id))}><TrashIcon />Clear Order</button>}
               {drafts.length > 0 && <button className={'p2-send' + (canBill ? '' : ' solo')} disabled={busy || o.status !== 'OPEN'} onClick={send}>Send to kitchen ({drafts.length})</button>}
               {canBill && lines.length > 0 && <button className="p2-pay" disabled={busy || o.itemCount === 0} onClick={() => setBilling(true)}><CardIcon />Proceed to Pay<ArrowIcon /></button>}
@@ -212,6 +217,13 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
           </div>
         </aside>
       </div>
+      {openItem && <OpenItemDialog outletId={outletId} busy={busy} error={error} onCancel={() => setOpenItem(false)} onAdd={(b) => act(async () => { setOrder(await post('/open-items', b)); setOpenItem(false) })} />}
+      {saving && <div className="modal" role="dialog" aria-modal="true" aria-label="Save to menu"><div className="panel stack">
+        <h3>Save to menu</h3><p className="muted">Adds this item to the menu with its name, price, tax and station. This order line stays as it is.</p>
+        {error && <div role="alert" className="alert">{error}</div>}
+        <label>Category<select value={saveCat} onChange={(e) => setSaveCat(e.target.value)}>{cat?.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        <div className="row"><button className="btn primary" disabled={busy || !saveCat} onClick={() => act(async () => { await api(`/orders/${orderId}/items/${saving}/save-as-menu-item`, { method: 'POST', body: JSON.stringify({ categoryId: saveCat }) }); setSaving(null); setSaved('Saved to the menu.') })}>Save</button><button className="btn" onClick={() => setSaving(null)}>Cancel</button></div></div></div>}
+      {saved && <p role="status" className="ok">{saved}</p>}
       {picking && cat && <ItemPicker item={picking} groups={cat.groups} onAdd={(v) => addItem(picking, v)} onCancel={() => setPicking(null)} />}
       {pin && <OverrideDialog outletId={outletId} reason={pin.reason} onToken={pin.run} onCancel={() => setPin(null)} />}
     </div>

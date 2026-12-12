@@ -41,7 +41,7 @@ class DefaultBillingService implements BillingService {
   static String billNumber(String series, String fy, int seq) { return BillNumbers.billNumber(series, fy, seq); }
 
   /** {@code manual} is true only for a discount the cashier typed: coupons and complimentary bills are not held to the cashier's discount limit. */
-  private record Computed(Settings settings, List<Billable> items, Result result, Discount discount, String discountReason, boolean manual, CouponRedeemer.Applied coupon, boolean complimentary, String ncReason, BigDecimal ncLiability) {}
+  private record Computed(Settings settings, List<Billable> items, Result result, Discount discount, String discountReason, boolean manual, CouponRedeemer.Applied coupon, boolean complimentary, String ncReason, BigDecimal ncLiability, String packagingKind) {}
 
   private Computed compute(UUID t, UUID user, OrderRow order, BillIn in, boolean forReal) {
     var settings = repo.settings(t, order.outletId()).orElseThrow(() -> ApiException.notFound("Outlet"));
@@ -51,6 +51,9 @@ class DefaultBillingService implements BillingService {
     else {
       var wanted = new HashSet<>(in.orderItemIds());
       if (wanted.size() != in.orderItemIds().size()) throw unprocessable("ITEM_DUPLICATE", "A line was chosen twice");
+      var headers = all.stream().filter(b -> "HEADER".equals(b.comboRole()) && wanted.contains(b.id())).map(Billable::id).collect(java.util.stream.Collectors.toSet());
+      for (var b : all) if (b.comboParent() != null && headers.contains(b.comboParent())) wanted.add(b.id());       // billing a combo bills all of it
+      if (all.stream().anyMatch(b -> b.comboParent() != null && in.orderItemIds().contains(b.id()) && !headers.contains(b.comboParent()))) throw ApiException.conflict("COMBO_BILLED_WHOLE", "A combo is billed as a whole. Choose the combo line, not its parts.");
       items = all.stream().filter(b -> wanted.contains(b.id())).toList();
       if (items.size() != wanted.size()) throw ApiException.conflict("ITEM_NOT_BILLABLE", "One of the chosen lines is already billed, cancelled or not in this order");
     }
@@ -59,9 +62,12 @@ class DefaultBillingService implements BillingService {
     var cache = new HashMap<UUID, List<TaxComponent>>();
     var lines = new ArrayList<Line>(); int idx = 0;
     for (var b : items) {
+      if ("HEADER".equals(b.comboRole())) continue;           // the combo's own line has no price: its components carry the money
       var comps = b.taxProfileId() == null ? List.<TaxComponent>of() : cache.computeIfAbsent(b.taxProfileId(), p -> repo.taxComponents(t, p));
-      lines.add(new Line(String.format("%05d", idx++), b.id(), b.name(), b.quantity(), b.unitPrice(), comps));
+      var component = "COMPONENT".equals(b.comboRole());      // quantity 1 at the allocated amount, so round2(qty x price) is exactly the share of the combo price
+      lines.add(new Line(String.format("%05d", idx++), b.id(), b.name(), component ? BigDecimal.ONE : b.quantity(), component ? b.fixedAmount() : b.unitPrice(), comps));
     }
+    if (lines.isEmpty()) throw ApiException.conflict("NO_ITEMS_TO_BILL", "There is nothing left to bill on this order");
     boolean nc = Boolean.TRUE.equals(in.complimentary());
     boolean hasManual = in.discountType() != null || in.discountValue() != null;
     var scComps = settings.serviceTaxProfileId() == null ? List.<TaxComponent>of() : repo.taxComponents(t, settings.serviceTaxProfileId());
@@ -93,8 +99,21 @@ class DefaultBillingService implements BillingService {
           clock.instant(), zone, order.businessDate(), forReal));
       discount = new Discount(DiscountKind.AMOUNT, coupon.amount()); reason = "Coupon " + coupon.code();
     }
-    var options = new Options(settings.pricesIncludeTax(), round, discount, serviceCharge, scComps, BigDecimal.ZERO, List.of(), List.of());
-    return new Computed(settings, items, BillCalculator.calculate(lines, options), discount, reason, manual, coupon, nc, ncReason, ncLiability);
+    var extras = new ArrayList<Charge>(); String packKind = null;
+    if (!nc && !"NONE".equals(settings.packagingMode()) && settings.packagingTypes().contains(order.orderType())) {      // packaging (plan 25.6): never discounted, never in the service-charge base
+      BigDecimal amount = BigDecimal.ZERO;
+      if ("FLAT_PER_ORDER".equals(settings.packagingMode())) { if (!repo.flatPackagingBilled(t, order.id())) { amount = settings.packagingFlat(); packKind = "FLAT"; } }
+      else {
+        for (var b : items) if (!"COMPONENT".equals(b.comboRole())) amount = amount.add(Money.round(b.packaging().multiply(b.quantity())));      // a combo's own value counts, its parts' do not
+        packKind = "PER_ITEM";
+      }
+      if (amount.signum() > 0) {
+        var pc = settings.packagingTaxProfileId() == null ? List.<TaxComponent>of() : repo.taxComponents(t, settings.packagingTaxProfileId());
+        extras.add(new Charge("PACKAGING_CHARGE", "Packaging charge", Money.round(amount), pc));
+      } else packKind = null;
+    }
+    var options = new Options(settings.pricesIncludeTax(), round, discount, serviceCharge, scComps, BigDecimal.ZERO, List.of(), extras);
+    return new Computed(settings, items, BillCalculator.calculate(lines, options), discount, reason, manual, coupon, nc, ncReason, ncLiability, packKind);
   }
 
   private static BillLineView view(BillLine l) {
@@ -109,6 +128,7 @@ class DefaultBillingService implements BillingService {
     for (var e : sum.entrySet()) out.add(new TaxPartView(e.getKey().substring(0, e.getKey().lastIndexOf('|')), e.getValue()[0].stripTrailingZeros().toPlainString(), Money.round(e.getValue()[1]).toPlainString()));
     return out;
   }
+  private static BigDecimal packagingTotal(Result r) { return r.lines().stream().filter(l -> "PACKAGING_CHARGE".equals(l.type())).map(BillLine::gross).reduce(Money.ZERO, BigDecimal::add); }
   private static BigDecimal serviceCharge(Result r) { return r.lines().stream().filter(l -> "SERVICE_CHARGE".equals(l.type())).map(BillLine::gross).reduce(Money.ZERO, BigDecimal::add); }
 
   @Override public BillPreview preview(UUID t, UUID user, UUID orderId, BillIn in) {
@@ -144,7 +164,7 @@ class DefaultBillingService implements BillingService {
     var billId = repo.insertBill(t, new NewBill(order.outletId(), orderId, fy, seq, billNumber("B", fy, seq), s.pricesIncludeTax(), r.subtotal(), c.discount() == null ? null : c.discount().kind().name(),
         c.discount() == null ? null : c.discount().value(), r.discountTotal(), c.discountReason() == null || c.discountReason().isEmpty() ? null : c.discountReason(), serviceCharge(r), r.taxTotal(),
         r.totalBeforeRoundOff(), r.roundOff(), r.grandTotal(), blank(in.customerName()), blank(in.customerPhone()), user, paidNow,
-        c.complimentary(), c.ncReason(), c.ncLiability(), c.coupon() == null ? null : c.coupon().couponId(), c.coupon() == null ? null : c.coupon().code()));
+        c.complimentary(), c.ncReason(), c.ncLiability(), c.coupon() == null ? null : c.coupon().couponId(), c.coupon() == null ? null : c.coupon().code(), packagingTotal(r), c.packagingKind()));
     for (var l : r.lines()) repo.insertLine(t, billId, l);
     if (c.coupon() != null) coupons.redeem(t, c.coupon(), order.outletId(), billId, order.businessDate());
     OrderStatus.recompute(repo, t, orderId);

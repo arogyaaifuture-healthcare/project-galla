@@ -22,6 +22,10 @@ public class OrderController {
   OrderDetail create(@Valid @RequestBody OrderIn in) { var c = CurrentUser.get(); return svc.create(c.tenantId(), c.userId(), in); }
   @RequiresActiveSubscription @PostMapping("/{id}/items") @ResponseStatus(HttpStatus.CREATED)
   OrderDetail addItem(@PathVariable UUID id, @Valid @RequestBody ItemIn in) { var c = CurrentUser.get(); return svc.addItem(c.tenantId(), c.userId(), id, in); }
+  @RequiresActiveSubscription @PostMapping("/{id}/open-items") @ResponseStatus(HttpStatus.CREATED)
+  OrderDetail addOpenItem(@PathVariable UUID id, @Valid @RequestBody OpenItemIn in) { var c = CurrentUser.get(); return svc.addOpenItem(c.tenantId(), c.userId(), c.role(), id, in); }
+  @RequiresActiveSubscription @PostMapping("/{id}/items/{itemId}/save-as-menu-item") @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
+  SavedMenuItem saveAsMenu(@PathVariable UUID id, @PathVariable UUID itemId, @Valid @RequestBody SaveAsMenuIn in) { var c = CurrentUser.get(); return svc.saveAsMenuItem(c.tenantId(), c.userId(), id, itemId, in.categoryId()); }
   @RequiresActiveSubscription @PatchMapping("/{id}/items/{itemId}")
   OrderDetail patchItem(@PathVariable UUID id, @PathVariable UUID itemId, @Valid @RequestBody ItemPatch p) { var c = CurrentUser.get(); return svc.updateItem(c.tenantId(), c.userId(), id, itemId, p); }
   @RequiresActiveSubscription @DeleteMapping("/{id}/items/{itemId}")

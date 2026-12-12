@@ -21,6 +21,13 @@ public class CatalogController {
 
   @RequiresActiveSubscription @PutMapping("/menu/items/{id}/assignment") @PreAuthorize(WRITE)
   AssignView assign(@PathVariable UUID id, @Valid @RequestBody AssignIn in) { var c = CurrentUser.get(); return svc.assign(c.tenantId(), c.userId(), id, in); }
+  @GetMapping("/menu/items/{id}/combo") ComboView combo(@PathVariable UUID id) { return svc.combo(tenant(), id); }
+  @RequiresActiveSubscription @PutMapping("/menu/items/{id}/combo") @PreAuthorize(WRITE)
+  ComboView saveCombo(@PathVariable UUID id, @Valid @RequestBody ComboIn in) { var c = CurrentUser.get(); return svc.saveCombo(c.tenantId(), c.userId(), id, in); }
+  @RequiresActiveSubscription @DeleteMapping("/menu/items/{id}/combo") @PreAuthorize(WRITE)
+  ComboView clearCombo(@PathVariable UUID id) { var c = CurrentUser.get(); return svc.clearCombo(c.tenantId(), c.userId(), id); }
+  @RequiresActiveSubscription @PutMapping("/menu/items/{id}/packaging") @PreAuthorize(WRITE)
+  PackagingView packaging(@PathVariable UUID id, @Valid @RequestBody PackagingIn in) { var c = CurrentUser.get(); return svc.setPackaging(c.tenantId(), c.userId(), id, in); }
   @GetMapping("/menu/items/{id}/variants") List<VariantView> variants(@PathVariable UUID id) { return svc.variants(tenant(), id); }
   @RequiresActiveSubscription @PostMapping("/menu/items/{id}/variants") @PreAuthorize(WRITE) @ResponseStatus(HttpStatus.CREATED)
   VariantView addVariant(@PathVariable UUID id, @Valid @RequestBody VariantIn in) { var c = CurrentUser.get(); return svc.addVariant(c.tenantId(), c.userId(), id, in); }

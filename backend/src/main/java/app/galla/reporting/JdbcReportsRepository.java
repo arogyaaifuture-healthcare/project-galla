@@ -50,11 +50,17 @@ class JdbcReportsRepository implements ReportsRepository {
         .query((r, i) -> new BigDecimal[] {r.getBigDecimal("cash"), r.getBigDecimal("other")}).single();
     var cn = db.sql("SELECT count(*) AS n, coalesce(sum(grand_total), 0) AS total FROM credit_notes WHERE tenant_id = :t AND outlet_id = :o AND business_date BETWEEN :from AND :to")
         .param("t", t).param("o", o).param("from", from).param("to", to).query((r, i) -> new Object[] {r.getInt("n"), r.getBigDecimal("total")}).single();
+    var pack = range("SELECT coalesce(sum(b.packaging_charge_total), 0)" + BILLS + "AND b.status <> 'VOID'", t, o, from, to).query(BigDecimal.class).single();
+    var open = range("SELECT i.name_snapshot AS name, sum(i.quantity) AS qty, sum(round(i.unit_price * i.quantity, 2)) AS amount FROM order_items i JOIN orders od ON od.id = i.order_id WHERE i.tenant_id = :t AND od.outlet_id = :o AND od.business_date BETWEEN :from AND :to"
+        + " AND i.is_open_item AND i.status = 'ACTIVE' AND od.status <> 'CANCELLED' GROUP BY i.name_snapshot ORDER BY sum(round(i.unit_price * i.quantity, 2)) DESC, i.name_snapshot", t, o, from, to)
+        .query((r, i) -> new OpenItemTotal(r.getString("name"), r.getBigDecimal("qty").stripTrailingZeros().toPlainString(), money(r.getBigDecimal("amount")))).list();
+    BigDecimal openValue = BigDecimal.ZERO; int openLines = 0;
+    for (var x : open) { openValue = openValue.add(new BigDecimal(x.amount())); openLines++; }
     int ncBills = 0; BigDecimal ncListed = BigDecimal.ZERO, ncLiability = BigDecimal.ZERO; var byReason = new java.util.ArrayList<ReasonTotal>();
     for (var x : nc) { ncBills += (Integer) x[1]; ncListed = ncListed.add((BigDecimal) x[2]); ncLiability = ncLiability.add((BigDecimal) x[3]); byReason.add(new ReasonTotal((String) x[0], (Integer) x[1], money((BigDecimal) x[2]))); }
     int cBills = 0; BigDecimal cOff = BigDecimal.ZERO; var byCode = new java.util.ArrayList<CodeTotal>();
     for (var x : coupons) { cBills += (Integer) x[1]; cOff = cOff.add((BigDecimal) x[2]); byCode.add(new CodeTotal((String) x[0], (Integer) x[1], money((BigDecimal) x[2]))); }
-    return new Extras(ncBills, money(ncListed), money(ncLiability), byReason, cBills, money(cOff), byCode, money(tips[0].add(tips[1])), money(tips[0]), money(tips[1]), (Integer) cn[0], money((BigDecimal) cn[1]));
+    return new Extras(ncBills, money(ncListed), money(ncLiability), byReason, cBills, money(cOff), byCode, money(tips[0].add(tips[1])), money(tips[0]), money(tips[1]), (Integer) cn[0], money((BigDecimal) cn[1]), money(pack), openLines, money(openValue), open);
   }
 
   @Override public int cancelledOrders(UUID t, UUID o, LocalDate from, LocalDate to) {
@@ -65,8 +71,8 @@ class JdbcReportsRepository implements ReportsRepository {
   @Override public List<OrderRow> orders(UUID t, UUID o, LocalDate from, LocalDate to, String status, String type, int limit) {
     return range("""
         SELECT od.id, od.order_no, od.business_date, od.created_at, od.order_type, d.name AS table_name, od.status, u.full_name AS opened_by,
-          (SELECT count(*) FROM order_items i WHERE i.order_id = od.id AND i.status = 'ACTIVE') AS items,
-          COALESCE((SELECT sum(round(i.unit_price * i.quantity, 2)) FROM order_items i WHERE i.order_id = od.id AND i.status = 'ACTIVE'), 0) AS subtotal,
+          (SELECT count(*) FROM order_items i WHERE i.order_id = od.id AND i.status = 'ACTIVE' AND i.combo_role <> 'HEADER') AS items,
+          COALESCE((SELECT sum(CASE WHEN i.combo_role = 'COMPONENT' THEN i.fixed_line_amount ELSE round(i.unit_price * i.quantity, 2) END) FROM order_items i WHERE i.order_id = od.id AND i.status = 'ACTIVE'), 0) AS subtotal,
           (SELECT string_agg(b.bill_number, ', ' ORDER BY b.bill_seq) FROM bills b WHERE b.order_id = od.id AND b.status <> 'VOID') AS bills,
           COALESCE((SELECT sum(b.grand_total) FROM bills b WHERE b.order_id = od.id AND b.status <> 'VOID'), 0) AS billed,
           COALESCE((SELECT sum(p.amount) FROM payments p JOIN bills b ON b.id = p.bill_id WHERE b.order_id = od.id AND b.status <> 'VOID' AND p.status = 'SUCCESS'), 0) AS paid,

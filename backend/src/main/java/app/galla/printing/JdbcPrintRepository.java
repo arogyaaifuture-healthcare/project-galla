@@ -73,7 +73,7 @@ class JdbcPrintRepository implements PrintRepository {
     var mods = new java.util.HashMap<UUID, List<String>>();
     db.sql("SELECT m.order_item_id, m.name_snapshot FROM order_item_modifiers m JOIN order_items i ON i.id=m.order_item_id WHERE i.tenant_id=:t AND i.kot_id=:k ORDER BY m.name_snapshot").param("t", t).param("k", kot)
         .query((r, i) -> { mods.computeIfAbsent(r.getObject("order_item_id", UUID.class), x -> new ArrayList<>()).add(r.getString("name_snapshot")); return 0; }).list();
-    var lines = db.sql("SELECT id, quantity, name_snapshot, notes FROM order_items WHERE tenant_id=:t AND kot_id=:k AND status='ACTIVE' ORDER BY created_at, id").param("t", t).param("k", kot)
+    var lines = db.sql("SELECT id, quantity, name_snapshot, notes FROM order_items WHERE tenant_id=:t AND kot_id=:k AND status='ACTIVE' AND combo_role<>'HEADER' ORDER BY created_at, id").param("t", t).param("k", kot)
         .query((r, i) -> new KotLine(r.getBigDecimal("quantity").stripTrailingZeros().toPlainString(), r.getString("name_snapshot"), mods.getOrDefault(r.getObject("id", UUID.class), List.of()), r.getString("notes"))).list();
     var h = head.get();
     return Optional.of(new KotMeta((UUID) h[0], (UUID) h[1], (Integer) h[2], (String) h[3], (Integer) h[4], (String) h[5], (java.time.Instant) h[6], (String) h[7], (String) h[8], lines));

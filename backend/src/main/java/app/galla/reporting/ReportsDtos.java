@@ -10,11 +10,12 @@ public final class ReportsDtos {
   public record TypeAmount(String type, int bills, String amount) {}
   public record ItemSale(String name, String quantity, String amount) {}
   /** Complimentary bills grouped by the reason given, and coupons grouped by code. */
+  public record OpenItemTotal(String name, String quantity, String amount) {}
   public record ReasonTotal(String reason, int bills, String listValue) {}
   public record CodeTotal(String code, int bills, String discount) {}
   /** What is not ordinary sales: free (NC) bills at list value, coupon discounts, and tips (money for staff, outside the bill). */
   public record Extras(int ncBills, String ncListValue, String ncTaxLiability, List<ReasonTotal> ncByReason, int couponBills, String couponDiscount, List<CodeTotal> couponsByCode,
-                       String tipsTotal, String tipsCash, String tipsOther, int creditNotes, String creditNoteTotal) {}
+                       String tipsTotal, String tipsCash, String tipsOther, int creditNotes, String creditNoteTotal, String packagingTotal, int openItemLines, String openItemsValue, List<OpenItemTotal> openItems) {}
   public record DailySales(String date, String outletId, int orders, int cancelledOrders, Bills bills, Sales sales, String collected, String outstanding,
                            List<MethodAmount> byPaymentMethod, List<TypeAmount> byOrderType, List<ItemSale> topItems, Extras extras) {}
   /** One order in the owner's history. bills and methods are comma-joined; billed is the live (non-void) bill total. */

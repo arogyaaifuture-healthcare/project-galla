@@ -26,9 +26,10 @@ class JdbcBillingRepository implements BillingRepository {
         .query((r, i) -> new TipStaffView(r.getObject("id", UUID.class), r.getString("full_name"), r.getString("role"))).list();
   }
   @Override public Optional<Settings> settings(UUID t, UUID o) {
-    return db.sql("SELECT timezone, prices_include_tax, round_off_mode, service_charge_percent, service_charge_tax_profile_id, fiscal_year_start_month, cashier_discount_limit_percent, tips_enabled, nc_tax_mode FROM outlets WHERE id=:o AND tenant_id=:t")
+    return db.sql("SELECT timezone, prices_include_tax, round_off_mode, service_charge_percent, service_charge_tax_profile_id, fiscal_year_start_month, cashier_discount_limit_percent, tips_enabled, nc_tax_mode, packaging_mode, packaging_flat_charge, packaging_order_types, packaging_tax_profile_id FROM outlets WHERE id=:o AND tenant_id=:t")
         .param("o", o).param("t", t).query((r, i) -> new Settings(o, r.getString("timezone"), r.getBoolean("prices_include_tax"), r.getString("round_off_mode"), r.getBigDecimal("service_charge_percent"),
-            r.getObject("service_charge_tax_profile_id", UUID.class), r.getInt("fiscal_year_start_month"), r.getBigDecimal("cashier_discount_limit_percent"), r.getBoolean("tips_enabled"), r.getString("nc_tax_mode"))).optional();
+            r.getObject("service_charge_tax_profile_id", UUID.class), r.getInt("fiscal_year_start_month"), r.getBigDecimal("cashier_discount_limit_percent"), r.getBoolean("tips_enabled"), r.getString("nc_tax_mode"), r.getString("packaging_mode"), r.getBigDecimal("packaging_flat_charge"),
+            java.util.Arrays.asList((String[]) r.getArray("packaging_order_types").getArray()), r.getObject("packaging_tax_profile_id", UUID.class))).optional();
   }
   private static final org.springframework.jdbc.core.RowMapper<OrderRow> ORDER = (r, i) -> new OrderRow(r.getObject("id", UUID.class), r.getObject("outlet_id", UUID.class), r.getInt("order_no"), r.getString("status"),
       r.getObject("business_date", java.time.LocalDate.class), r.getString("order_type"), r.getObject("customer_id", UUID.class));
@@ -36,11 +37,18 @@ class JdbcBillingRepository implements BillingRepository {
   @Override public Optional<OrderRow> order(UUID t, UUID id) { return db.sql("SELECT id,outlet_id,order_no,status,business_date,order_type,customer_id FROM orders WHERE id=:id AND tenant_id=:t").param("id", id).param("t", t).query(ORDER).optional(); }
   @Override public List<Billable> billable(UUID t, UUID order) {
     return db.sql("""
-        SELECT i.id, i.name_snapshot, i.quantity, i.unit_price, i.tax_profile_id FROM order_items i
+        SELECT i.id, i.name_snapshot, i.quantity, i.unit_price, i.tax_profile_id, i.combo_role, i.combo_parent_id, i.fixed_line_amount, coalesce(m.packaging_charge, 0) AS packaging
+        FROM order_items i LEFT JOIN menu_items m ON m.id=i.menu_item_id
         WHERE i.order_id=:o AND i.tenant_id=:t AND i.status='ACTIVE'
-          AND NOT EXISTS (SELECT 1 FROM bill_lines l WHERE l.order_item_id=i.id AND l.active)
+          AND CASE WHEN i.combo_role='HEADER'
+                   THEN EXISTS (SELECT 1 FROM order_items c WHERE c.combo_parent_id=i.id AND c.status='ACTIVE' AND NOT EXISTS (SELECT 1 FROM bill_lines l WHERE l.order_item_id=c.id AND l.active))
+                   ELSE NOT EXISTS (SELECT 1 FROM bill_lines l WHERE l.order_item_id=i.id AND l.active) END
         ORDER BY i.created_at, i.id""").param("o", order).param("t", t)
-        .query((r, i) -> new Billable(r.getObject("id", UUID.class), r.getString("name_snapshot"), r.getBigDecimal("quantity"), r.getBigDecimal("unit_price"), r.getObject("tax_profile_id", UUID.class))).list();
+        .query((r, i) -> new Billable(r.getObject("id", UUID.class), r.getString("name_snapshot"), r.getBigDecimal("quantity"), r.getBigDecimal("unit_price"), r.getObject("tax_profile_id", UUID.class),
+            r.getString("combo_role"), r.getObject("combo_parent_id", UUID.class), r.getBigDecimal("fixed_line_amount"), r.getBigDecimal("packaging"))).list();
+  }
+  @Override public boolean flatPackagingBilled(UUID t, UUID order) {
+    return db.sql("SELECT count(*) FROM bills WHERE order_id=:o AND tenant_id=:t AND packaging_kind='FLAT' AND status<>'VOID'").param("o", order).param("t", t).query(Integer.class).single() > 0;
   }
   @Override public List<TaxComponent> taxComponents(UUID t, UUID profile) {
     return db.sql("SELECT name, rate_percent FROM tax_components WHERE tenant_id=:t AND tax_profile_id=:p ORDER BY sort_order, name").param("t", t).param("p", profile)
@@ -54,16 +62,16 @@ class JdbcBillingRepository implements BillingRepository {
     return db.sql("""
         INSERT INTO bills(id,tenant_id,outlet_id,order_id,series,fiscal_year,bill_seq,bill_number,status,prices_include_tax,currency_code,subtotal,discount_type,discount_value,discount_total,discount_reason,
           service_charge_total,tax_total,total_before_round_off,round_off,grand_total,amount_paid,customer_name,customer_phone,generated_by,paid_at,
-          seller_legal_name,seller_gstin,seller_state_code,seller_fssai_licence_no,document_title,is_complimentary,nc_reason_code,nc_tax_liability,coupon_id,coupon_code)
+          seller_legal_name,seller_gstin,seller_state_code,seller_fssai_licence_no,document_title,is_complimentary,nc_reason_code,nc_tax_liability,coupon_id,coupon_code,packaging_charge_total,packaging_kind)
         VALUES (gen_random_uuid(),:t,:o,:od,'B',:fy,:seq,:no,:st,:inc,(SELECT currency_code FROM outlets WHERE id=:o),:sub,:dt,:dv,:dtot,:dr,:sc,:tax,:bro,:ro,:gt,:paid,:cn,:cp,:by,
           CASE WHEN :isPaid THEN now() ELSE NULL END,
           (SELECT legal_name FROM outlets WHERE id=:o),(SELECT gstin FROM outlets WHERE id=:o),(SELECT state_code FROM outlets WHERE id=:o),
-          (SELECT fssai_licence_no FROM outlets WHERE id=:o),(SELECT document_title FROM outlets WHERE id=:o),:nc,:ncr,:nct,CAST(:cid AS uuid),:cc)
+          (SELECT fssai_licence_no FROM outlets WHERE id=:o),(SELECT document_title FROM outlets WHERE id=:o),:nc,:ncr,:nct,CAST(:cid AS uuid),:cc,:pk,:pkk)
         RETURNING id""")
         .param("t", t).param("o", b.outletId()).param("od", b.orderId()).param("fy", b.fiscalYear()).param("seq", b.seq()).param("no", b.number()).param("st", b.paid() ? "PAID" : "GENERATED")
         .param("inc", b.pricesIncludeTax()).param("sub", b.subtotal()).param("dt", b.discountType()).param("dv", b.discountValue()).param("dtot", b.discountTotal()).param("dr", b.discountReason())
         .param("sc", b.serviceChargeTotal()).param("tax", b.taxTotal()).param("bro", b.beforeRoundOff()).param("ro", b.roundOff()).param("gt", b.grandTotal())
-        .param("paid", b.paid() ? b.grandTotal() : BigDecimal.ZERO).param("cn", b.customerName()).param("cp", b.customerPhone()).param("by", b.generatedBy()).param("isPaid", b.paid()).param("nc", b.complimentary()).param("ncr", b.ncReason()).param("nct", b.ncTaxLiability()).param("cid", b.couponId()).param("cc", b.couponCode())
+        .param("paid", b.paid() ? b.grandTotal() : BigDecimal.ZERO).param("cn", b.customerName()).param("cp", b.customerPhone()).param("by", b.generatedBy()).param("isPaid", b.paid()).param("nc", b.complimentary()).param("ncr", b.ncReason()).param("nct", b.ncTaxLiability()).param("pk", b.packagingTotal()).param("pkk", b.packagingKind()).param("cid", b.couponId()).param("cc", b.couponCode())
         .query(UUID.class).single();
   }
   @Override public void insertLine(UUID t, UUID bill, BillCalculator.BillLine l) {
@@ -161,9 +169,9 @@ class JdbcBillingRepository implements BillingRepository {
   }
   @Override public void refundPayments(UUID t, UUID bill) { db.sql("UPDATE payments SET status='REFUNDED' WHERE bill_id=:b AND tenant_id=:t AND status='SUCCESS'").param("b", bill).param("t", t).update(); }
 
-  @Override public int activeItemCount(UUID t, UUID o) { return db.sql("SELECT count(*) FROM order_items WHERE order_id=:o AND tenant_id=:t AND status='ACTIVE'").param("o", o).param("t", t).query(Integer.class).single(); }
+  @Override public int activeItemCount(UUID t, UUID o) { return db.sql("SELECT count(*) FROM order_items WHERE order_id=:o AND tenant_id=:t AND status='ACTIVE' AND combo_role<>'HEADER'").param("o", o).param("t", t).query(Integer.class).single(); }
   @Override public int billedActiveItemCount(UUID t, UUID o) {
-    return db.sql("SELECT count(*) FROM order_items i WHERE i.order_id=:o AND i.tenant_id=:t AND i.status='ACTIVE' AND EXISTS (SELECT 1 FROM bill_lines l WHERE l.order_item_id=i.id AND l.active)").param("o", o).param("t", t).query(Integer.class).single();
+    return db.sql("SELECT count(*) FROM order_items i WHERE i.order_id=:o AND i.tenant_id=:t AND i.status='ACTIVE' AND i.combo_role<>'HEADER' AND EXISTS (SELECT 1 FROM bill_lines l WHERE l.order_item_id=i.id AND l.active)").param("o", o).param("t", t).query(Integer.class).single();
   }
   @Override public int unpaidBillCount(UUID t, UUID o) { return db.sql("SELECT count(*) FROM bills WHERE order_id=:o AND tenant_id=:t AND status='GENERATED'").param("o", o).param("t", t).query(Integer.class).single(); }
   @Override public void setOrderStatus(UUID t, UUID o, String s) {

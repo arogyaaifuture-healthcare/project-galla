@@ -3,6 +3,7 @@ import app.galla.audit.AuditEvent;
 import app.galla.audit.AuditLog;
 import app.galla.catalog.CatalogDtos.*;
 import app.galla.catalog.CatalogRepository.NewItem;
+import app.galla.catalog.CatalogRepository.ItemKind;
 import app.galla.common.ApiException;
 import app.galla.common.Money;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -34,6 +35,47 @@ class DefaultCatalogService implements CatalogService {
   private void requireOutlet(UUID t, UUID o) { if (!repo.outletBelongsToTenant(t, o)) throw ApiException.notFound("Outlet"); }
   private static ApiException unprocessable(String c, String m) { return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, c, m); }
   private static BigDecimal price(String s) { return s == null ? BigDecimal.ZERO : Money.round(new BigDecimal(s)); }
+
+  private ComboView comboView(UUID t, UUID item, ItemKind k) {
+    var rows = repo.comboParts(t, item);
+    var total = rows.stream().map(r -> Money.round(r.listPrice().multiply(r.quantity()))).reduce(Money.ZERO, BigDecimal::add);
+    return new ComboView(item, "COMBO".equals(k.kind()), Money.round(k.basePrice()).toPlainString(),
+        rows.stream().map(r -> new ComboPartView(r.itemId(), r.name(), r.variantId(), r.variantName(), r.quantity().stripTrailingZeros().toPlainString(), Money.round(r.listPrice()).toPlainString())).toList(), total.toPlainString());
+  }
+  @Override public ComboView combo(UUID t, UUID item) { return comboView(t, item, repo.itemKind(t, item).orElseThrow(() -> ApiException.notFound("Menu item"))); }
+  @Override @Transactional public ComboView saveCombo(UUID t, UUID user, UUID item, ComboIn in) {
+    var k = repo.itemKind(t, item).orElseThrow(() -> ApiException.notFound("Menu item"));
+    if (repo.usedAsComboPart(t, item)) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "COMBO_NESTING_NOT_ALLOWED", "This item is part of another combo, so it cannot be a combo itself.");
+    var seen = new HashSet<String>();
+    for (var p : in.parts()) {
+      if (p.itemId().equals(item)) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "COMBO_NESTING_NOT_ALLOWED", "A combo cannot contain itself.");
+      if (new BigDecimal(p.quantity()).signum() <= 0) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_FAILED", "Each part needs a quantity above zero");
+      if (!seen.add(p.itemId() + "|" + p.variantId())) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "COMBO_DUPLICATE_PART", "Each part can be listed once. Raise its quantity instead.");
+      if (repo.itemKind(t, p.itemId()).isEmpty()) throw ApiException.notFound("Menu item");
+    }
+    try { repo.saveCombo(t, item, in.parts()); }
+    catch (org.springframework.dao.DataIntegrityViolationException e) {
+      var m = String.valueOf(e.getMostSpecificCause().getMessage());
+      for (var c : List.of("COMBO_NESTING_NOT_ALLOWED", "COMBO_COMPONENT_OTHER_OUTLET", "COMBO_VARIANT_MISMATCH", "COMBO_PARENT_NOT_COMBO"))
+        if (m.contains(c)) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, c, c.equals("COMBO_NESTING_NOT_ALLOWED") ? "A combo cannot contain another combo." : c.equals("COMBO_COMPONENT_OTHER_OUTLET") ? "Every part must be from this outlet's menu." : "That size does not belong to that item.");
+      throw e;
+    }
+    log(t, user, "COMBO_SAVED", "menu_item", item, Map.of("parts", in.parts().size()));
+    return comboView(t, item, repo.itemKind(t, item).orElseThrow());
+  }
+  @Override @Transactional public ComboView clearCombo(UUID t, UUID user, UUID item) {
+    repo.itemKind(t, item).orElseThrow(() -> ApiException.notFound("Menu item"));
+    repo.clearCombo(t, item);
+    log(t, user, "COMBO_REMOVED", "menu_item", item, Map.of());
+    return comboView(t, item, repo.itemKind(t, item).orElseThrow());
+  }
+  @Override @Transactional public PackagingView setPackaging(UUID t, UUID user, UUID item, PackagingIn in) {
+    repo.itemKind(t, item).orElseThrow(() -> ApiException.notFound("Menu item"));
+    var c = Money.round(new BigDecimal(in.packagingCharge()));
+    repo.setPackaging(t, item, c);
+    log(t, user, "ITEM_PACKAGING_CHANGED", "menu_item", item, Map.of("charge", c.toPlainString()));
+    return new PackagingView(item, c.toPlainString());
+  }
 
   @Override @Transactional public AssignView assign(UUID t, UUID user, UUID item, AssignIn in) {
     var outlet = itemOutlet(t, item);

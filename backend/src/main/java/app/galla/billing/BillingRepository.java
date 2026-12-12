@@ -7,12 +7,13 @@ import java.util.Optional;
 import java.util.UUID;
 /** Storage port for bills, bill lines and payments. Every method is tenant-scoped. */
 public interface BillingRepository {
-  record Settings(UUID outletId, String timezone, boolean pricesIncludeTax, String roundOffMode, BigDecimal serviceChargePercent, UUID serviceTaxProfileId, int fiscalYearStartMonth, BigDecimal cashierDiscountLimitPercent, boolean tipsEnabled, String ncTaxMode) {}
+  record Settings(UUID outletId, String timezone, boolean pricesIncludeTax, String roundOffMode, BigDecimal serviceChargePercent, UUID serviceTaxProfileId, int fiscalYearStartMonth, BigDecimal cashierDiscountLimitPercent, boolean tipsEnabled, String ncTaxMode, String packagingMode, BigDecimal packagingFlat, List<String> packagingTypes, UUID packagingTaxProfileId) {}
   record OrderRow(UUID id, UUID outletId, int orderNo, String status, java.time.LocalDate businessDate, String orderType, UUID customerId) {}
-  record Billable(UUID id, String name, BigDecimal quantity, BigDecimal unitPrice, UUID taxProfileId) {}
+  /** One order line waiting to be billed. A combo HEADER is never a bill line (its COMPONENT lines carry the money in {@code fixedAmount}); its packaging is still counted. */
+  record Billable(UUID id, String name, BigDecimal quantity, BigDecimal unitPrice, UUID taxProfileId, String comboRole, UUID comboParent, BigDecimal fixedAmount, BigDecimal packaging) {}
   record NewBill(UUID outletId, UUID orderId, String fiscalYear, int seq, String number, boolean pricesIncludeTax, BigDecimal subtotal, String discountType, BigDecimal discountValue, BigDecimal discountTotal,
       String discountReason, BigDecimal serviceChargeTotal, BigDecimal taxTotal, BigDecimal beforeRoundOff, BigDecimal roundOff, BigDecimal grandTotal, String customerName, String customerPhone, UUID generatedBy, boolean paid,
-      boolean complimentary, String ncReason, BigDecimal ncTaxLiability, UUID couponId, String couponCode) {}
+      boolean complimentary, String ncReason, BigDecimal ncTaxLiability, UUID couponId, String couponCode, BigDecimal packagingTotal, String packagingKind) {}
   record BillRow(UUID id, UUID orderId, UUID outletId, String status, BigDecimal grandTotal, String billNumber) {}
   record NewPayment(UUID outletId, UUID billId, String method, BigDecimal amount, BigDecimal tendered, BigDecimal change, String reference, UUID by, UUID shiftId, BigDecimal tip, UUID tipStaff) {}
 
@@ -35,6 +36,8 @@ public interface BillingRepository {
   Optional<OrderRow> lockOrder(UUID tenant, UUID order);
   Optional<OrderRow> order(UUID tenant, UUID order);
   List<Billable> billable(UUID tenant, UUID order);
+  /** True when a live (not void) bill of this order already carries the flat packaging charge. */
+  boolean flatPackagingBilled(UUID tenant, UUID order);
   List<TaxComponent> taxComponents(UUID tenant, UUID profile);
   int nextBillSeq(UUID outlet, String series, String fiscalYear);
   UUID insertBill(UUID tenant, NewBill bill);

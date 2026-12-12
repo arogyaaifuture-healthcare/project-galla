@@ -1108,6 +1108,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/menu/items/{id}/combo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["combo"];
+        put: operations["saveCombo"];
+        post?: never;
+        delete: operations["clearCombo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/menu/items/{id}/modifier-groups": {
         parameters: {
             query?: never;
@@ -1117,6 +1133,22 @@ export interface paths {
         };
         get?: never;
         put: operations["setGroups"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/menu/items/{id}/packaging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["packaging"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1332,6 +1364,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/{id}/items/{itemId}/save-as-menu-item": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["saveAsMenu"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/{id}/kots": {
         parameters: {
             query?: never;
@@ -1358,6 +1406,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["merge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/open-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addOpenItem"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3670,6 +3734,34 @@ export interface components {
             code?: string;
             discount?: string;
         };
+        ComboIn: {
+            parts: components["schemas"]["ComboPartIn"][];
+        };
+        ComboPartIn: {
+            /** Format: uuid */
+            itemId: string;
+            quantity: string;
+            /** Format: uuid */
+            variantId?: string;
+        };
+        ComboPartView: {
+            /** Format: uuid */
+            itemId?: string;
+            listPrice?: string;
+            name?: string;
+            quantity?: string;
+            /** Format: uuid */
+            variantId?: string;
+            variantName?: string;
+        };
+        ComboView: {
+            combo?: boolean;
+            /** Format: uuid */
+            itemId?: string;
+            parts?: components["schemas"]["ComboPartView"][];
+            partsListTotal?: string;
+            price?: string;
+        };
         CommandIn: {
             /** Format: uuid */
             aggregateId: string;
@@ -3962,6 +4054,11 @@ export interface components {
             ncByReason?: components["schemas"]["ReasonTotal"][];
             ncListValue?: string;
             ncTaxLiability?: string;
+            /** Format: int32 */
+            openItemLines?: number;
+            openItems?: components["schemas"]["OpenItemTotal"][];
+            openItemsValue?: string;
+            packagingTotal?: string;
             tipsCash?: string;
             tipsOther?: string;
             tipsTotal?: string;
@@ -4197,6 +4294,9 @@ export interface components {
         };
         ItemView: {
             /** Format: uuid */
+            comboParentId?: string;
+            comboRole?: string;
+            /** Format: uuid */
             id?: string;
             kitchenStatus?: string;
             /** Format: uuid */
@@ -4210,6 +4310,7 @@ export interface components {
             modifiers?: components["schemas"]["ModifierView"][];
             name?: string;
             notes?: string;
+            openItem?: boolean;
             priceRuleName?: string;
             quantity?: string;
             /** Format: uuid */
@@ -4476,6 +4577,21 @@ export interface components {
             /** Format: uuid */
             outletId: string;
         };
+        OpenItemIn: {
+            name: string;
+            notes?: string;
+            price: string;
+            quantity?: string;
+            /** Format: uuid */
+            stationId?: string;
+            /** Format: uuid */
+            taxProfileId?: string;
+        };
+        OpenItemTotal: {
+            amount?: string;
+            name?: string;
+            quantity?: string;
+        };
         OrderDetail: {
             items?: components["schemas"]["ItemView"][];
             kots?: components["schemas"]["KotView"][];
@@ -4595,6 +4711,14 @@ export interface components {
             label?: string;
             payeeName?: string;
             vpa?: string;
+        };
+        PackagingIn: {
+            packagingCharge: string;
+        };
+        PackagingView: {
+            /** Format: uuid */
+            itemId?: string;
+            packagingCharge?: string;
         };
         PairIn: {
             pairingCode: string;
@@ -4807,7 +4931,9 @@ export interface components {
             groupIds?: string[];
             /** Format: uuid */
             id?: string;
+            itemKind?: string;
             name?: string;
+            packagingCharge?: string;
             shortCode?: string;
             /** Format: int32 */
             soldRecently?: number;
@@ -5154,6 +5280,16 @@ export interface components {
             serviceCharge?: string;
             subtotal?: string;
             tax?: string;
+        };
+        SaveAsMenuIn: {
+            /** Format: uuid */
+            categoryId: string;
+        };
+        SavedMenuItem: {
+            /** Format: uuid */
+            menuItemId?: string;
+            name?: string;
+            price?: string;
         };
         SecondFactorRequest: {
             challenge: string;
@@ -7540,6 +7676,76 @@ export interface operations {
             };
         };
     };
+    combo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ComboView"];
+                };
+            };
+        };
+    };
+    saveCombo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComboIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ComboView"];
+                };
+            };
+        };
+    };
+    clearCombo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ComboView"];
+                };
+            };
+        };
+    };
     setGroups: {
         parameters: {
             query?: never;
@@ -7561,6 +7767,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    packaging: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PackagingIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PackagingView"];
+                };
             };
         };
     };
@@ -7990,6 +8222,33 @@ export interface operations {
             };
         };
     };
+    saveAsMenu: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveAsMenuIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SavedMenuItem"];
+                };
+            };
+        };
+    };
     kots: {
         parameters: {
             query?: never;
@@ -8029,6 +8288,32 @@ export interface operations {
         responses: {
             /** @description OK */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    addOpenItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenItemIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

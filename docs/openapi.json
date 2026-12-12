@@ -1095,6 +1095,88 @@
         },
         "type" : "object"
       },
+      "ComboIn" : {
+        "properties" : {
+          "parts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ComboPartIn"
+            },
+            "maxItems" : 30,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "parts" ],
+        "type" : "object"
+      },
+      "ComboPartIn" : {
+        "properties" : {
+          "itemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "quantity" : {
+            "minLength" : 1,
+            "pattern" : "^\\d{1,6}(\\.\\d{1,3})?$",
+            "type" : "string"
+          },
+          "variantId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "itemId", "quantity" ],
+        "type" : "object"
+      },
+      "ComboPartView" : {
+        "properties" : {
+          "itemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "listPrice" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "string"
+          },
+          "variantId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "variantName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ComboView" : {
+        "properties" : {
+          "combo" : {
+            "type" : "boolean"
+          },
+          "itemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "parts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ComboPartView"
+            },
+            "type" : "array"
+          },
+          "partsListTotal" : {
+            "type" : "string"
+          },
+          "price" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "CommandIn" : {
         "properties" : {
           "aggregateId" : {
@@ -1934,6 +2016,22 @@
           "ncTaxLiability" : {
             "type" : "string"
           },
+          "openItemLines" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "openItems" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OpenItemTotal"
+            },
+            "type" : "array"
+          },
+          "openItemsValue" : {
+            "type" : "string"
+          },
+          "packagingTotal" : {
+            "type" : "string"
+          },
           "tipsCash" : {
             "type" : "string"
           },
@@ -2607,6 +2705,13 @@
       },
       "ItemView" : {
         "properties" : {
+          "comboParentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "comboRole" : {
+            "type" : "string"
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -2643,6 +2748,9 @@
           },
           "notes" : {
             "type" : "string"
+          },
+          "openItem" : {
+            "type" : "boolean"
           },
           "priceRuleName" : {
             "type" : "string"
@@ -3416,6 +3524,53 @@
         "required" : [ "openingFloat", "outletId" ],
         "type" : "object"
       },
+      "OpenItemIn" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "notes" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "price" : {
+            "minLength" : 1,
+            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "quantity" : {
+            "pattern" : "^\\d{1,4}(\\.\\d{1,3})?$",
+            "type" : "string"
+          },
+          "stationId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "taxProfileId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "price" ],
+        "type" : "object"
+      },
+      "OpenItemTotal" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "OrderDetail" : {
         "properties" : {
           "items" : {
@@ -3736,6 +3891,29 @@
             "type" : "string"
           },
           "vpa" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PackagingIn" : {
+        "properties" : {
+          "packagingCharge" : {
+            "minLength" : 1,
+            "pattern" : "^\\d{1,8}(\\.\\d{1,2})?$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "packagingCharge" ],
+        "type" : "object"
+      },
+      "PackagingView" : {
+        "properties" : {
+          "itemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "packagingCharge" : {
             "type" : "string"
           }
         },
@@ -4374,7 +4552,13 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "itemKind" : {
+            "type" : "string"
+          },
           "name" : {
+            "type" : "string"
+          },
+          "packagingCharge" : {
             "type" : "string"
           },
           "shortCode" : {
@@ -5433,6 +5617,31 @@
             "type" : "string"
           },
           "tax" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SaveAsMenuIn" : {
+        "properties" : {
+          "categoryId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "categoryId" ],
+        "type" : "object"
+      },
+      "SavedMenuItem" : {
+        "properties" : {
+          "menuItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "price" : {
             "type" : "string"
           }
         },
@@ -9106,6 +9315,93 @@
         "tags" : [ "catalog-controller" ]
       }
     },
+    "/api/v1/menu/items/{id}/combo" : {
+      "delete" : {
+        "operationId" : "clearCombo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ComboView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "catalog-controller" ]
+      },
+      "get" : {
+        "operationId" : "combo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ComboView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "catalog-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveCombo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ComboIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ComboView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "catalog-controller" ]
+      }
+    },
     "/api/v1/menu/items/{id}/modifier-groups" : {
       "put" : {
         "operationId" : "setGroups",
@@ -9131,6 +9427,43 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        },
+        "tags" : [ "catalog-controller" ]
+      }
+    },
+    "/api/v1/menu/items/{id}/packaging" : {
+      "put" : {
+        "operationId" : "packaging",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PackagingIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PackagingView"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "catalog-controller" ]
@@ -9743,6 +10076,51 @@
         "tags" : [ "order-controller" ]
       }
     },
+    "/api/v1/orders/{id}/items/{itemId}/save-as-menu-item" : {
+      "post" : {
+        "operationId" : "saveAsMenu",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "itemId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveAsMenuIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SavedMenuItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "order-controller" ]
+      }
+    },
     "/api/v1/orders/{id}/kots" : {
       "post" : {
         "operationId" : "kots",
@@ -9802,6 +10180,43 @@
               }
             },
             "description" : "OK"
+          }
+        },
+        "tags" : [ "order-controller" ]
+      }
+    },
+    "/api/v1/orders/{id}/open-items" : {
+      "post" : {
+        "operationId" : "addOpenItem",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OpenItemIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderDetail"
+                }
+              }
+            },
+            "description" : "Created"
           }
         },
         "tags" : [ "order-controller" ]

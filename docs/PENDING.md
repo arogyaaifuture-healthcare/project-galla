@@ -27,7 +27,7 @@ Done: kitchen item statuses/bump/recall (#37); billing switches, reason lists, O
 In progress: price rules (5). Resolver + tests are in; still to do: rule CRUD endpoints, apply on line add (snapshot price_source/price_rule_id/list_unit_price), `/catalog/pos` carries rules, rules screen, chips on lines.
 Done: shifts and cash movements (open/close with blind count, cash in/out/safe drops, payments stamped with the cashier's shift, SHIFT_REQUIRED, day close blocked while open, screen "Shifts & cash"). Field test list: `docs/FIELD_TEST.md`.
 Done (H3): coupons (admin page "Coupons", all refusal reasons, per-total/day/guest limits, void gives the use back), complimentary bills (reason list, cashier needs manager PIN, outlet chooses whether the restaurant bears tax), tips (outside the bill, in the shift drawer when cash, in reports). Not verified by a lawyer or accountant: how NC bills and tips are treated for tax in your state.
-Still to do, in order: combos, packaging line, open items, credit ledger / ON_ACCOUNT, credit notes, kitchen expo view, barcode, customer display, central menu publish, reports/EOD keys, screens S18–S26, E2E 34–44.
+Still to do, in order: combos, packaging line, open items, credit ledger / ON_ACCOUNT (refund to account is refused until the ledger exists), kitchen expo view, barcode, customer display, central menu publish, reports/EOD keys, screens S18–S26, E2E 34–44.
 Acceptance: BX01–BX91 as Java tests, V013's DB cases, E2E 34–44.
 Also asked for, not yet planned: breakfast/lunch/dinner menus shown by time of day; owner to confirm starter-menu prices.
 Outside Phase 1B: 2R registers, 2O offline, 2W WhatsApp.
@@ -40,3 +40,11 @@ Until slice 7 passes the platform's own certification, Galla must not be describ
 
 ## Screen redesign
 POS order screen restyled to the supplied design (soft green, rounded cards, category rail, order panel). Other screens keep the current look until asked.
+
+### H4 credit notes and refunds: honest limits
+- Backend is verified by CI only; nothing was tried on a real counter yet (see docs/FIELD_TEST.md B3).
+- Refunds need the internet (not available offline).
+- Card and UPI refunds are made by the cashier in the card/UPI app; Galla records the reference. It does not move the money.
+- Credit notes print through the browser (Print). They are not yet sent to the thermal printer.
+- The component tax of a refund uses the line's taxable value for each component. Tax and legal treatment of credit notes is not checked by an accountant.
+- Restock is only recorded (hook for the inventory module).

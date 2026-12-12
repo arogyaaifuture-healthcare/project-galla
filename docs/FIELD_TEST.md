@@ -26,6 +26,13 @@ Write PASS or FAIL next to each line and send the list back. Anything FAIL becom
 - [ ] Pay a bill by UPI with a tip: the QR amount is bill + tip.
 - [ ] Internet off: tips work; coupons and free bills say they need the internet.
 
+## B3. Refunds and credit notes (new)
+- [ ] Pay a bill in cash. Open it, tap Refund, give back one item with a reason. A credit note (CN-...) shows; Print works.
+- [ ] As a cashier the same needs a manager PIN. Wrong PIN is refused.
+- [ ] Refund the rest of the bill: the total equals the bill exactly. Try more: it is refused.
+- [ ] A cash refund lowers the expected cash of the open shift. Card/UPI refund asks for a reference.
+- [ ] A bill with a refund can no longer be voided. Reports show refunds for the day.
+
 ## C. WhatsApp bill (on a real phone)
 - [ ] After payment: Send bill on WhatsApp. Tick consent, tap Share. WhatsApp opens with the message ready (guest name, amount, date, link).
 - [ ] Send it to your own phone. Open the link: the bill matches, no phone number or staff name is shown.

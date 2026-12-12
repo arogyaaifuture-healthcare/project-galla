@@ -102,6 +102,7 @@ class DefaultDayCloseService implements DayCloseService {
     if (e.ncBills() > 0) sb.append("Complimentary (NC) bills: ").append(e.ncBills()).append(", worth ₹").append(e.ncListValue()).append(" at menu prices\n");
     if (e.couponBills() > 0) sb.append("Coupons used: ").append(e.couponBills()).append(", ₹").append(e.couponDiscount()).append(" off\n");
     if (new BigDecimal(e.tipsTotal()).signum() > 0) sb.append("Tips: ₹").append(e.tipsTotal()).append(" (₹").append(e.tipsCash()).append(" in cash). Tips are for staff and are not part of sales.\n");
+    if (e.creditNotes() > 0) sb.append("Refunds (credit notes): ").append(e.creditNotes()).append(", ₹").append(e.creditNoteTotal()).append(" given back\n");
     return sb.toString();
   }
   /** To the addresses the owner chose, or to every active owner if none were chosen. */

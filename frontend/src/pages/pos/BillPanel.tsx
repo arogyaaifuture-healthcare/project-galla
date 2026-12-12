@@ -5,6 +5,8 @@ import { rupees } from '../../lib/format'
 import { playActionSound } from '../../lib/actionSounds'
 import { equalShares } from './money'
 import OverrideDialog from './OverrideDialog'
+import RefundDialog from './RefundDialog'
+import CreditNoteSheet, { type CreditNote } from './CreditNoteSheet'
 import UpiPanel from './UpiPanel'
 import TipBox from './TipBox'
 import ShareBillCard from './ShareBillCard'
@@ -168,8 +170,12 @@ function PaymentStep({ bill, outletId, restaurant, outletInfo, role, onChanged, 
   }
   useEffect(() => { setAmount(bill.remaining); setTendered(''); setTip(''); setTipStaff('') }, [bill.remaining])
   const paid = bill.status === 'PAID'
+  const [refunding, setRefunding] = useState(false); const [notes, setNotes] = useState<CreditNote[]>([]); const [shown, setShown] = useState<CreditNote | null>(null); const [dup, setDup] = useState(false)
+  const loadNotes = useCallback(() => { if (bill.status === 'PAID') api<CreditNote[]>(`/bills/${bill.id}/credit-notes`).then(setNotes).catch(() => { /* the list is optional; refunds still work */ }) }, [bill.id, bill.status])
+  useEffect(() => { loadNotes() }, [loadNotes])
   const taken = bill.payments.filter((p) => p.status === 'SUCCESS' || p.status === 'REFUNDED')   // waiting, failed and expired UPI attempts are not payments
-  const canVoid = bill.status !== 'VOID' && (role === 'OWNER' || (role === 'MANAGER' && !paid && taken.length === 0))
+  const canRefund = paid && !bill.complimentary && Number(bill.grandTotal) > 0
+  const canVoid = bill.status !== 'VOID' && notes.length === 0 && (role === 'OWNER' || (role === 'MANAGER' && !paid && taken.length === 0))
   const tipN = Number(tip) > 0 ? Number(tip) : 0
   const change = method === 'CASH' && tendered && Number(tendered) >= Number(amount || 0) + tipN ? (Number(tendered) - Number(amount || 0) - tipN).toFixed(2) : null
   const shares = showSplit ? equalShares(bill.grandTotal, people) : []
@@ -196,6 +202,9 @@ function PaymentStep({ bill, outletId, restaurant, outletInfo, role, onChanged, 
       <h3>{bill.billNumber} · {rupees(bill.grandTotal)}</h3>
       {error && <div role="alert" className="alert">{error}</div>}
       {taken.length > 0 && <ul className="plain">{taken.map((p) => <li key={p.id}>{p.method} {rupees(p.amount)}{p.tipAmount && Number(p.tipAmount) > 0 ? ` + tip ${rupees(p.tipAmount)}` : ''}{p.changeAmount && Number(p.changeAmount) > 0 ? ` (change ${rupees(p.changeAmount)})` : ''}</li>)}</ul>}
+      {notes.length > 0 && <ul className="plain">{notes.map((n) => <li key={n.id}>Refund {n.number} · {rupees(n.grandTotal)} <button className="btn" type="button" onClick={() => { setDup(true); setShown(n) }}>View</button></li>)}</ul>}
+      {refunding && <RefundDialog billId={bill.id} outletId={outletId} role={role} onCancel={() => setRefunding(false)} onDone={(n) => { setRefunding(false); setDup(false); setShown(n); loadNotes() }} />}
+      {shown && <div className="modal" role="dialog" aria-modal="true" aria-label="Credit note"><div className="stack"><CreditNoteSheet note={shown} restaurant={restaurant} duplicate={dup} /><div className="row no-print"><button className="btn primary" onClick={() => window.print()}>Print</button><button className="btn" onClick={() => setShown(null)}>Close</button></div></div></div>}
       {paid ? <div role="status" className="ok">{bill.complimentary ? 'Complimentary bill: nothing to pay.' : 'Paid in full. Thank you!'}</div> : (<>
         <p>Still to pay: <strong>{rupees(bill.remaining)}</strong></p>
         <div className="seg" role="group" aria-label="Payment method">
@@ -219,7 +228,7 @@ function PaymentStep({ bill, outletId, restaurant, outletInfo, role, onChanged, 
         </>)}
       </>)}
       {printMsg && <p role="status" className="muted">{printMsg}</p>}
-      <div className="row"><button className="btn" onClick={() => window.print()}>Print bill</button><button className="btn" disabled={busy} onClick={() => void sendPrint(false)}>Send to printer</button><button className="btn" disabled={busy} onClick={() => void sendPrint(true)}>Reprint (duplicate)</button>{!paid && <button className="btn" onClick={onBack}>Back</button>}<button className="btn" onClick={onClose}>{paid ? 'Done' : 'Close'}</button>{canVoid && <button className="btn" disabled={busy || noNet} title={noNet ? NEEDS_INTERNET_HINT : undefined} onClick={voidBill}>Void bill</button>}</div>
+      <div className="row"><button className="btn" onClick={() => window.print()}>Print bill</button><button className="btn" disabled={busy} onClick={() => void sendPrint(false)}>Send to printer</button><button className="btn" disabled={busy} onClick={() => void sendPrint(true)}>Reprint (duplicate)</button>{!paid && <button className="btn" onClick={onBack}>Back</button>}<button className="btn" onClick={onClose}>{paid ? 'Done' : 'Close'}</button>{canRefund && <button className="btn" disabled={busy || noNet} title={noNet ? NEEDS_INTERNET_HINT : undefined} onClick={() => setRefunding(true)}>Refund</button>}{canVoid && <button className="btn" disabled={busy || noNet} title={noNet ? NEEDS_INTERNET_HINT : undefined} onClick={voidBill}>Void bill</button>}</div>
       <ShareBillCard bill={bill} restaurant={restaurant} />
       <BillSheet bill={bill} restaurant={restaurant} outlet={outletInfo} />
     </section>

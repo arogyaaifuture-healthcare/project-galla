@@ -48,11 +48,13 @@ class JdbcReportsRepository implements ReportsRepository {
         + " FROM payments p JOIN bills b ON b.id = p.bill_id JOIN orders o ON o.id = b.order_id"
         + " WHERE b.tenant_id = :t AND b.outlet_id = :o AND o.business_date BETWEEN :from AND :to AND p.status = 'SUCCESS' AND b.status <> 'VOID'", t, o, from, to)
         .query((r, i) -> new BigDecimal[] {r.getBigDecimal("cash"), r.getBigDecimal("other")}).single();
+    var cn = db.sql("SELECT count(*) AS n, coalesce(sum(grand_total), 0) AS total FROM credit_notes WHERE tenant_id = :t AND outlet_id = :o AND business_date BETWEEN :from AND :to")
+        .param("t", t).param("o", o).param("from", from).param("to", to).query((r, i) -> new Object[] {r.getInt("n"), r.getBigDecimal("total")}).single();
     int ncBills = 0; BigDecimal ncListed = BigDecimal.ZERO, ncLiability = BigDecimal.ZERO; var byReason = new java.util.ArrayList<ReasonTotal>();
     for (var x : nc) { ncBills += (Integer) x[1]; ncListed = ncListed.add((BigDecimal) x[2]); ncLiability = ncLiability.add((BigDecimal) x[3]); byReason.add(new ReasonTotal((String) x[0], (Integer) x[1], money((BigDecimal) x[2]))); }
     int cBills = 0; BigDecimal cOff = BigDecimal.ZERO; var byCode = new java.util.ArrayList<CodeTotal>();
     for (var x : coupons) { cBills += (Integer) x[1]; cOff = cOff.add((BigDecimal) x[2]); byCode.add(new CodeTotal((String) x[0], (Integer) x[1], money((BigDecimal) x[2]))); }
-    return new Extras(ncBills, money(ncListed), money(ncLiability), byReason, cBills, money(cOff), byCode, money(tips[0].add(tips[1])), money(tips[0]), money(tips[1]));
+    return new Extras(ncBills, money(ncListed), money(ncLiability), byReason, cBills, money(cOff), byCode, money(tips[0].add(tips[1])), money(tips[0]), money(tips[1]), (Integer) cn[0], money((BigDecimal) cn[1]));
   }
 
   @Override public int cancelledOrders(UUID t, UUID o, LocalDate from, LocalDate to) {

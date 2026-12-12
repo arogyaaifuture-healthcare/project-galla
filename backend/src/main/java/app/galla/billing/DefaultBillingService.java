@@ -6,6 +6,8 @@ import app.galla.billing.BillingDtos.*;
 import app.galla.billing.BillingRepository.*;
 import app.galla.common.ApiException;
 import app.galla.common.Money;
+import app.galla.coupons.CouponRedeemer;
+import app.galla.policy.PolicyService;
 import app.galla.override.OverrideService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -27,16 +29,20 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class DefaultBillingService implements BillingService {
   private final BillingRepository repo; private final OverrideService override; private final AuditLog audit; private final Clock clock; private final app.galla.reporting.DayCloseGuard dayClose;
-  DefaultBillingService(BillingRepository repo, OverrideService override, AuditLog audit, Clock clock, app.galla.reporting.DayCloseGuard dayClose) { this.repo = repo; this.override = override; this.audit = audit; this.clock = clock; this.dayClose = dayClose; }
+  private final CouponRedeemer coupons; private final PolicyService policy;
+  DefaultBillingService(BillingRepository repo, OverrideService override, AuditLog audit, Clock clock, app.galla.reporting.DayCloseGuard dayClose, CouponRedeemer coupons, PolicyService policy) {
+    this.repo = repo; this.override = override; this.audit = audit; this.clock = clock; this.dayClose = dayClose; this.coupons = coupons; this.policy = policy;
+  }
 
   private static ApiException unprocessable(String code, String msg) { return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, code, msg); }
 
   static String fiscalYear(LocalDate d, int m) { return BillNumbers.fiscalYear(d, m); }
   static String billNumber(String series, String fy, int seq) { return BillNumbers.billNumber(series, fy, seq); }
 
-  private record Computed(Settings settings, List<Billable> items, Result result, Discount discount, String discountReason) {}
+  /** {@code manual} is true only for a discount the cashier typed: coupons and complimentary bills are not held to the cashier's discount limit. */
+  private record Computed(Settings settings, List<Billable> items, Result result, Discount discount, String discountReason, boolean manual, CouponRedeemer.Applied coupon, boolean complimentary, String ncReason, BigDecimal ncLiability) {}
 
-  private Computed compute(UUID t, OrderRow order, BillIn in) {
+  private Computed compute(UUID t, UUID user, OrderRow order, BillIn in, boolean forReal) {
     var settings = repo.settings(t, order.outletId()).orElseThrow(() -> ApiException.notFound("Outlet"));
     var all = repo.billable(t, order.id());
     List<Billable> items;
@@ -55,17 +61,39 @@ class DefaultBillingService implements BillingService {
       var comps = b.taxProfileId() == null ? List.<TaxComponent>of() : cache.computeIfAbsent(b.taxProfileId(), p -> repo.taxComponents(t, p));
       lines.add(new Line(String.format("%05d", idx++), b.id(), b.name(), b.quantity(), b.unitPrice(), comps));
     }
-    Discount discount = null; String reason = null;
-    if (in.discountType() != null || in.discountValue() != null) {
+    boolean nc = Boolean.TRUE.equals(in.complimentary());
+    boolean hasManual = in.discountType() != null || in.discountValue() != null;
+    var scComps = settings.serviceTaxProfileId() == null ? List.<TaxComponent>of() : repo.taxComponents(t, settings.serviceTaxProfileId());
+    var round = "NONE".equals(settings.roundOffMode()) ? RoundOff.NONE : RoundOff.NEAREST_1;
+    Discount discount = null; String reason = null; boolean manual = false; CouponRedeemer.Applied coupon = null; String ncReason = null; BigDecimal ncLiability = Money.ZERO;
+    BigDecimal serviceCharge = settings.serviceChargePercent();
+    if (nc) {
+      if (hasManual) throw unprocessable("NC_NO_DISCOUNT", "A complimentary bill is already free. Remove the discount.");
+      if (in.couponCode() != null && !in.couponCode().isBlank()) throw unprocessable("COUPON_NC_BILL", "A complimentary bill cannot take a coupon");
+      ncReason = in.ncReasonCode() == null ? "" : in.ncReasonCode().trim();
+      if (ncReason.isEmpty()) throw unprocessable("NC_REASON_REQUIRED", "Choose why this bill is complimentary");
+      if (!policy.isActiveReason(t, "NC", ncReason)) throw unprocessable("REASON_INVALID", "Pick a reason from the list.");
+      discount = new Discount(DiscountKind.PERCENT, BigDecimal.valueOf(100)); reason = "NC: " + ncReason; serviceCharge = BigDecimal.ZERO;   // free means free: no service charge either
+      if ("TAX_ON_LIST_PRICE".equals(settings.ncTaxMode())) {      // the tax the restaurant bears: what the same items would have carried with no discount and no service charge
+        var list = BillCalculator.calculate(lines, new Options(settings.pricesIncludeTax(), RoundOff.NONE, null, BigDecimal.ZERO, List.of(), BigDecimal.ZERO, List.of(), List.of()));
+        ncLiability = Money.round(list.taxTotal());
+      }
+    } else if (hasManual) {
       if (in.discountType() == null || in.discountValue() == null) throw unprocessable("DISCOUNT_INCOMPLETE", "Choose a discount type and value");
       discount = new Discount(DiscountKind.valueOf(in.discountType()), new BigDecimal(in.discountValue()));
       reason = in.discountReason() == null ? "" : in.discountReason().trim();
       if (reason.isEmpty()) throw unprocessable("DISCOUNT_REASON_REQUIRED", "A reason is required for any discount");
+      manual = true;
     }
-    var scComps = settings.serviceTaxProfileId() == null ? List.<TaxComponent>of() : repo.taxComponents(t, settings.serviceTaxProfileId());
-    var options = new Options(settings.pricesIncludeTax(), "NONE".equals(settings.roundOffMode()) ? RoundOff.NONE : RoundOff.NEAREST_1, discount,
-        settings.serviceChargePercent(), scComps, BigDecimal.ZERO, List.of(), List.of());
-    return new Computed(settings, items, BillCalculator.calculate(lines, options), discount, reason);
+    if (!nc && in.couponCode() != null && !in.couponCode().isBlank()) {
+      var plain = BillCalculator.calculate(lines, new Options(settings.pricesIncludeTax(), round, null, serviceCharge, scComps, BigDecimal.ZERO, List.of(), List.of()));
+      var zone = java.time.ZoneId.of(settings.timezone());
+      coupon = coupons.evaluate(t, new CouponRedeemer.Request(user, order.outletId(), in.couponCode(), order.orderType(), plain.subtotal(), order.customerId(), in.customerPhone(), in.customerName(), hasManual, false,
+          clock.instant(), zone, order.businessDate(), forReal));
+      discount = new Discount(DiscountKind.AMOUNT, coupon.amount()); reason = "Coupon " + coupon.code();
+    }
+    var options = new Options(settings.pricesIncludeTax(), round, discount, serviceCharge, scComps, BigDecimal.ZERO, List.of(), List.of());
+    return new Computed(settings, items, BillCalculator.calculate(lines, options), discount, reason, manual, coupon, nc, ncReason, ncLiability);
   }
 
   private static BillLineView view(BillLine l) {
@@ -82,12 +110,13 @@ class DefaultBillingService implements BillingService {
   }
   private static BigDecimal serviceCharge(Result r) { return r.lines().stream().filter(l -> "SERVICE_CHARGE".equals(l.type())).map(BillLine::gross).reduce(Money.ZERO, BigDecimal::add); }
 
-  @Override public BillPreview preview(UUID t, UUID orderId, BillIn in) {
+  @Override public BillPreview preview(UUID t, UUID user, UUID orderId, BillIn in) {
     var order = repo.order(t, orderId).orElseThrow(() -> ApiException.notFound("Order"));
     requireBillable(order);
-    var c = compute(t, order, in); var r = c.result();
+    var c = compute(t, user, order, in, false); var r = c.result();
     return new BillPreview(c.settings().pricesIncludeTax(), m(r.subtotal()), m(r.discountTotal()), m(serviceCharge(r)), m(r.taxTotal()), m(r.totalBeforeRoundOff()), m(r.roundOff()), m(r.grandTotal()),
-        r.lines().stream().map(DefaultBillingService::view).toList(), summary(r.lines()));
+        r.lines().stream().map(DefaultBillingService::view).toList(), summary(r.lines()),
+        c.coupon() == null ? null : c.coupon().code(), c.complimentary(), m(c.ncLiability()));
   }
   private static String m(BigDecimal v) { return Money.round(v).toPlainString(); }
   private static void requireBillable(OrderRow o) {
@@ -98,9 +127,10 @@ class DefaultBillingService implements BillingService {
     var order = repo.lockOrder(t, orderId).orElseThrow(() -> ApiException.notFound("Order"));
     requireBillable(order);
     dayClose.requireOrderDayOpen(t, orderId);
-    var c = compute(t, order, in); var r = c.result();
+    var c = compute(t, user, order, in, true); var r = c.result();
     UUID approver = null;
-    if (c.discount() != null && "CASHIER".equals(role)) {
+    if (c.complimentary() && "CASHIER".equals(role)) approver = override.approve(t, user, role, order.outletId(), token);   // a cashier needs a manager's PIN to give a bill away
+    if (c.manual() && "CASHIER".equals(role)) {
       var limit = c.settings().cashierDiscountLimitPercent() == null ? BigDecimal.ZERO : c.settings().cashierDiscountLimitPercent();
       var effective = r.subtotal().signum() == 0 ? BigDecimal.ZERO : r.discountTotal().multiply(BigDecimal.valueOf(100)).divide(r.subtotal(), 6, RoundingMode.HALF_UP);
       if (effective.compareTo(limit) > 0) approver = override.approve(t, user, role, order.outletId(), token);
@@ -112,17 +142,24 @@ class DefaultBillingService implements BillingService {
     var paidNow = r.grandTotal().signum() == 0;
     var billId = repo.insertBill(t, new NewBill(order.outletId(), orderId, fy, seq, billNumber("B", fy, seq), s.pricesIncludeTax(), r.subtotal(), c.discount() == null ? null : c.discount().kind().name(),
         c.discount() == null ? null : c.discount().value(), r.discountTotal(), c.discountReason() == null || c.discountReason().isEmpty() ? null : c.discountReason(), serviceCharge(r), r.taxTotal(),
-        r.totalBeforeRoundOff(), r.roundOff(), r.grandTotal(), blank(in.customerName()), blank(in.customerPhone()), user, paidNow));
+        r.totalBeforeRoundOff(), r.roundOff(), r.grandTotal(), blank(in.customerName()), blank(in.customerPhone()), user, paidNow,
+        c.complimentary(), c.ncReason(), c.ncLiability(), c.coupon() == null ? null : c.coupon().couponId(), c.coupon() == null ? null : c.coupon().code()));
     for (var l : r.lines()) repo.insertLine(t, billId, l);
+    if (c.coupon() != null) coupons.redeem(t, c.coupon(), order.outletId(), billId, order.businessDate());
     OrderStatus.recompute(repo, t, orderId);
     var number = billNumber("B", fy, seq);
     audit.record(AuditEvent.tenantUser(t, user, "BILL_GENERATED", "bill", billId, Map.of("billNumber", number, "grandTotal", m(r.grandTotal()))));
-    if (c.discount() != null) audit.record(AuditEvent.tenantUser(t, user, "DISCOUNT_APPLIED", "bill", billId,
+    if (c.complimentary()) audit.record(AuditEvent.tenantUser(t, user, "NC_BILL_CREATED", "bill", billId,
+        Map.of("billNumber", number, "reason", c.ncReason(), "listValue", m(r.subtotal()), "taxLiability", m(c.ncLiability()), "approvedBy", Objects.toString(approver, ""))));
+    else if (c.coupon() != null) audit.record(AuditEvent.tenantUser(t, user, "COUPON_REDEEMED", "bill", billId,
+        Map.of("code", c.coupon().code(), "amount", m(r.discountTotal()), "billNumber", number)));
+    else if (c.discount() != null) audit.record(AuditEvent.tenantUser(t, user, "DISCOUNT_APPLIED", "bill", billId,
         Map.of("type", c.discount().kind().name(), "value", c.discount().value().toPlainString(), "amount", m(r.discountTotal()), "reason", c.discountReason(), "approvedBy", Objects.toString(approver, ""))));
     return repo.bill(t, billId).orElseThrow();
   }
   private static String blank(String s) { return s == null || s.isBlank() ? null : s.trim(); }
 
+  @Override public List<TipStaffView> tipStaff(UUID t) { return repo.tipStaff(t); }
   @Override public BillView get(UUID t, UUID bill) { return repo.bill(t, bill).orElseThrow(() -> ApiException.notFound("Bill")); }
   @Override public List<BillView> forOrder(UUID t, UUID order) {
     if (repo.order(t, order).isEmpty()) throw ApiException.notFound("Order");
@@ -133,7 +170,7 @@ class DefaultBillingService implements BillingService {
     var bill = repo.lockBill(t, billId).orElseThrow(() -> ApiException.notFound("Bill"));
     if ("VOID".equals(bill.status())) throw ApiException.conflict("BILL_ALREADY_VOID", "This bill is already void");
     var paid = repo.paidSoFar(t, billId);
-    boolean hadPayments = "PAID".equals(bill.status()) || paid.signum() > 0;
+    boolean hadPayments = paid.signum() > 0;   // a free (complimentary or 100% off) bill has no money to give back, so a manager may void it
     if (hadPayments && !"OWNER".equals(role)) throw new ApiException(HttpStatus.FORBIDDEN, "OWNER_ONLY", "Only the owner can void a bill that has payments");
     if (!"OWNER".equals(role) && !"MANAGER".equals(role)) throw new ApiException(HttpStatus.FORBIDDEN, "MANAGER_ONLY", "Only a manager or the owner can void a bill");
     if (hadPayments) repo.refundPayments(t, billId);

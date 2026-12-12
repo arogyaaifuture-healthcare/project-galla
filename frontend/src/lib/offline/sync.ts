@@ -33,7 +33,7 @@ export function orderDoc(o: LocalOrder, bills: LocalBill[], t: Terminal): Doc {
         customerName: b.customerName, customerPhone: b.customerPhone ?? null, userId: r.userId, generatedAt: b.generatedAt,
         lines: b.lines.map((l) => ({ lineNo: l.lineNo, type: l.type, orderItemId: l.orderItemId, name: l.name, quantity: l.quantity, unitPrice: l.unitPrice, gross: l.gross, discount: l.discount, taxable: two(new Decimal(l.total).minus(l.tax)),
           tax: l.tax, total: l.total, taxes: l.taxes.map((x) => ({ name: x.name, ratePercent: x.ratePercent, amount: x.amount })) })),
-        payments: b.payments.map((p) => ({ id: p.id, method: p.method, amount: p.amount, tendered: p.tenderedAmount, change: p.changeAmount, reference: p.reference ?? null, createdAt: p.createdAt, ...(p.paymentAccountId ? { paymentAccountId: p.paymentAccountId } : {}) })) }
+        payments: b.payments.map((p) => ({ id: p.id, method: p.method, amount: p.amount, tendered: p.tenderedAmount, change: p.changeAmount, reference: p.reference ?? null, createdAt: p.createdAt, ...(p.tipAmount && Number(p.tipAmount) > 0 ? { tip: p.tipAmount } : {}), ...(p.paymentAccountId ? { paymentAccountId: p.paymentAccountId } : {}) })) }
     }),
   }
 }

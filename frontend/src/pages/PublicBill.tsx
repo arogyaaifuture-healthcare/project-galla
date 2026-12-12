@@ -4,7 +4,7 @@ import { api, ApiError } from '../lib/api'
 type Outlet = { name: string; addressLines: string[]; phone?: string | null; taxLabel?: string | null; taxNo?: string | null; licenseLabel?: string | null; licenseNo?: string | null; currencySymbol?: string | null }
 type Line = { name: string; quantity: string; unitPrice: string; total: string }
 type Tax = { name: string; ratePercent: string; amount: string }
-type PublicBillData = { outlet: Outlet; billNumber: string; status: string; generatedAt: string; pricesIncludeTax: boolean; subtotal: string; discountTotal: string; serviceChargeTotal: string; taxes: Tax[]; roundOff: string; grandTotal: string; amountPaid: string; paid: boolean; lines: Line[]; paidWith: string[] }
+type PublicBillData = { outlet: Outlet; billNumber: string; status: string; generatedAt: string; pricesIncludeTax: boolean; subtotal: string; discountTotal: string; serviceChargeTotal: string; taxes: Tax[]; roundOff: string; grandTotal: string; amountPaid: string; paid: boolean; lines: Line[]; paidWith: string[]; couponCode?: string | null; complimentary?: boolean; tipTotal?: string }
 
 const nonZero = (s: string) => Number(s) !== 0
 
@@ -40,13 +40,14 @@ export default function PublicBill({ token }: { token: string }) {
         </table>
         <dl className="totals">
           <div><dt>Subtotal</dt><dd>{m(bill.subtotal)}</dd></div>
-          {nonZero(bill.discountTotal) && <div><dt>Discount</dt><dd>−{m(bill.discountTotal)}</dd></div>}
+          {nonZero(bill.discountTotal) && <div><dt>{bill.couponCode ? `Coupon ${bill.couponCode}` : 'Discount'}</dt><dd>−{m(bill.discountTotal)}</dd></div>}
           {nonZero(bill.serviceChargeTotal) && <div><dt>Service charge</dt><dd>{m(bill.serviceChargeTotal)}</dd></div>}
           {bill.taxes.map((t, i) => <div key={i}><dt>{t.name} {t.ratePercent}%</dt><dd>{m(t.amount)}</dd></div>)}
           {nonZero(bill.roundOff) && <div><dt>Round off</dt><dd>{m(bill.roundOff)}</dd></div>}
           <div className="grand"><dt>Total</dt><dd>{m(bill.grandTotal)}</dd></div>
+          {nonZero(bill.tipTotal ?? '0') && <div><dt>Tip (not part of the bill)</dt><dd>{m(bill.tipTotal ?? '0')}</dd></div>}
         </dl>
-        {!void_ && <p role="status" className={bill.paid ? 'ok' : 'muted'}>{bill.paid ? `Paid${bill.paidWith.length ? ` by ${bill.paidWith.join(', ').toLowerCase()}` : ''}. Thank you!` : 'Payment is not complete yet.'}</p>}
+        {!void_ && <p role="status" className={bill.paid ? 'ok' : 'muted'}>{bill.complimentary ? 'Complimentary bill: no charge. Thank you!' : bill.paid ? `Paid${bill.paidWith.length ? ` by ${bill.paidWith.join(', ').toLowerCase()}` : ''}. Thank you!` : 'Payment is not complete yet.'}</p>}
         <button className="btn no-print" type="button" onClick={() => window.print()}>Print or save as PDF</button>
       </section>
     </main>)

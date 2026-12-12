@@ -32,6 +32,8 @@ export function billDocument(bill: Bill, outlet: PrintOutlet | null, duplicate: 
   if (Number(bill.roundOff)) L.push({ left: 'Round off', right: bill.roundOff })
   L.push({ left: 'Total', right: bill.grandTotal, bold: true })
   for (const p of bill.payments) L.push({ left: p.method, right: p.amount })
+  const tips = bill.payments.reduce((a, p) => a + Number(p.tipAmount ?? 0), 0)
+  if (tips > 0) L.push({ left: 'Tip (not part of bill)', right: tips.toFixed(2) })
   if (outlet?.billFooter) L.push({ left: outlet.billFooter, align: 'center' })
   return { type: 'BILL', lines: L }
 }

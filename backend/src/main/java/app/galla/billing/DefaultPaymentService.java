@@ -30,19 +30,21 @@ class DefaultPaymentService implements PaymentService {
     var paid = repo.paidSoFar(t, billId);
     var remaining = bill.grandTotal().subtract(paid);
     if (amount.compareTo(remaining) > 0) throw unprocessable("AMOUNT_EXCEEDS_REMAINING", "Amount is more than the " + Money.round(remaining).toPlainString() + " still due");
+    var tip = Tips.check(repo, t, bill.outletId(), in.tipAmount(), in.tipStaffId());
+    var owed = amount.add(tip.amount());                                  // what the guest hands over: the bill part plus the tip
     BigDecimal tendered = null, change = null;
     if ("CASH".equals(in.method())) {
-      tendered = in.tenderedAmount() == null ? amount : Money.round(new BigDecimal(in.tenderedAmount()));
-      if (tendered.compareTo(amount) < 0) throw unprocessable("TENDERED_TOO_LOW", "The cash given is less than the amount being paid");
-      change = tendered.subtract(amount);
+      tendered = in.tenderedAmount() == null ? owed : Money.round(new BigDecimal(in.tenderedAmount()));
+      if (tendered.compareTo(owed) < 0) throw unprocessable("TENDERED_TOO_LOW", "The cash given is less than the amount being paid" + (tip.amount().signum() > 0 ? " plus the tip" : ""));
+      change = tendered.subtract(owed);
     } else if (in.tenderedAmount() != null) throw unprocessable("TENDERED_CASH_ONLY", "Cash given only applies to cash payments");
     var ref = in.reference() == null || in.reference().isBlank() ? null : in.reference().trim();
     var shift = shifts.forPayment(t, bill.outletId(), user).orElse(null);   // the cashier's open shift; 409 SHIFT_REQUIRED when the outlet insists on one
-    var id = repo.insertPayment(t, new NewPayment(bill.outletId(), billId, in.method(), amount, tendered, change, ref, user, shift));
+    var id = repo.insertPayment(t, new NewPayment(bill.outletId(), billId, in.method(), amount, tendered, change, ref, user, shift, tip.amount(), tip.staff()));
     var total = paid.add(amount);
     if (total.compareTo(bill.grandTotal()) == 0) { repo.markPaid(t, billId, total); OrderStatus.recompute(repo, t, bill.orderId()); }
     else repo.setAmountPaid(t, billId, total);
-    audit.record(AuditEvent.tenantUser(t, user, "PAYMENT_RECORDED", "bill", billId, Map.of("billNumber", bill.billNumber(), "method", in.method(), "amount", amount.toPlainString(), "paymentId", id.toString())));
+    audit.record(AuditEvent.tenantUser(t, user, "PAYMENT_RECORDED", "bill", billId, Map.of("billNumber", bill.billNumber(), "method", in.method(), "amount", amount.toPlainString(), "paymentId", id.toString(), "tip", tip.amount().toPlainString())));
     return repo.bill(t, billId).orElseThrow();
   }
 }

@@ -116,15 +116,19 @@ async function handleLocal(path: string, init: RequestInit, offline: boolean): P
     case 'removeItem': return removeDraft(c, r.order!, r.item!)
     case 'kots': return sendToKitchen(c, r.order!)
     case 'bills': return billsForOrder(r.order!)
-    case 'preview': return previewBill(c, r.order!, body)
-    case 'generate': return generateBill(c, r.order!, body)
+    case 'preview': case 'generate': {
+      if (typeof body.couponCode === 'string' && body.couponCode.trim()) throw needsNet('A coupon')   // its limits live on the server
+      if (body.complimentary === true) throw needsNet('A complimentary bill')   // so do the manager approval and the reason list
+      return r.kind === 'preview' ? previewBill(c, r.order!, body) : generateBill(c, r.order!, body)
+    }
     case 'bill': return getBill(r.bill!)
     case 'payments': {
       if (pack.shiftsRequired) throw new ApiError(409, 'SHIFT_NEEDS_INTERNET', 'This restaurant takes payments inside a cash shift, which cannot be opened without the internet. This bill can be paid as soon as it has reached the server.')
-      return payBill(c, r.bill!, { method: String(body.method), amount: String(body.amount), tenderedAmount: (body.tenderedAmount as string | undefined) ?? null, reference: (body.reference as string | undefined) ?? null, paymentAccountId: (body.paymentAccountId as string | undefined) ?? null })
+      if (body.tipStaffId) throw needsNet('Choosing who gets the tip')
+      return payBill(c, r.bill!, { tipAmount: (body.tipAmount as string | undefined) ?? null, method: String(body.method), amount: String(body.amount), tenderedAmount: (body.tenderedAmount as string | undefined) ?? null, reference: (body.reference as string | undefined) ?? null, paymentAccountId: (body.paymentAccountId as string | undefined) ?? null })
     }
     case 'accounts': return (pack.paymentAccounts ?? []).map((a) => ({ id: a.id, outletId: c.terminal.outletId, label: a.label, isDefault: a.isDefault, active: true }))
-    case 'upi-qr': return createUpiQr(c, r.bill!, (body.paymentAccountId as string | undefined) ?? null)
+    case 'upi-qr': if (body.tipAmount && Number(body.tipAmount) > 0) throw needsNet('A tip on a UPI payment'); return createUpiQr(c, r.bill!, (body.paymentAccountId as string | undefined) ?? null)
     case 'upiConfirm': return confirmUpi(c, r.payment!, typeof body.reference === 'string' ? body.reference : null)
     case 'upiCancel': cancelUpi(r.payment!); return undefined
     case 'void': throw needsNet('Voiding a bill')

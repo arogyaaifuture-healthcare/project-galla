@@ -124,7 +124,7 @@ export async function generateBill(c: BillContext, orderId: string, input: BillI
   })
 }
 
-export type PaymentInput = { method: string; amount: string; tenderedAmount?: string | null; reference?: string | null; paymentAccountId?: string | null; paymentId?: string }
+export type PaymentInput = { method: string; amount: string; tenderedAmount?: string | null; reference?: string | null; paymentAccountId?: string | null; paymentId?: string; tipAmount?: string | null }
 
 /** Cash, card, other and UPI payments. A UPI payment is saved only once the cashier confirms the credit, so it is always a finished payment. */
 export async function payBill(c: BillContext, billId: string, input: PaymentInput): Promise<Bill> {
@@ -139,15 +139,18 @@ export async function payBill(c: BillContext, billId: string, input: PaymentInpu
     if (amount.lte(0)) throw unprocessable('AMOUNT_INVALID', 'Amount must be greater than zero')
     const paid = new Decimal(b.amountPaid); const remaining = new Decimal(b.grandTotal).minus(paid)
     if (amount.gt(remaining)) throw unprocessable('AMOUNT_EXCEEDS_REMAINING', `Amount is more than the ${m(remaining)} still due`)
+    if (input.tipAmount && !/^\d{1,10}(\.\d{1,2})?$/.test(input.tipAmount)) throw unprocessable('TIP_INVALID', 'Tip must have at most 2 decimals')
+    const tip = input.tipAmount ? new Decimal(input.tipAmount) : new Decimal(0)   // a tip is on top of the bill, never part of it
+    const owed = amount.plus(tip)
     let tendered: string | null = null; let change: string | null = null
     if (input.method === 'CASH') {
-      const t = input.tenderedAmount ? new Decimal(input.tenderedAmount) : amount
-      if (t.lt(amount)) throw unprocessable('TENDERED_TOO_LOW', 'The cash given is less than the amount being paid')
-      tendered = m(t); change = m(t.minus(amount))
+      const t = input.tenderedAmount ? new Decimal(input.tenderedAmount) : owed
+      if (t.lt(owed)) throw unprocessable('TENDERED_TOO_LOW', 'The cash given is less than the amount being paid' + (tip.gt(0) ? ' plus the tip' : ''))
+      tendered = m(t); change = m(t.minus(owed))
     } else if (input.tenderedAmount) throw unprocessable('TENDERED_CASH_ONLY', 'Cash given only applies to cash payments')
     if (input.method === 'UPI' && !(c.pack.paymentAccounts ?? []).some((a) => a.id === input.paymentAccountId)) throw unprocessable('NO_PAYMENT_ACCOUNT', 'That UPI account is not available. Choose another one.')
     const ref = input.reference?.trim() ? input.reference.trim().slice(0, 60) : null
-    const p: Payment = { id: input.paymentId ?? idOf(c), method: input.method, amount: m(amount), tenderedAmount: tendered, changeAmount: change, status: 'SUCCESS', createdAt: at.toISOString(), reference: ref, paymentAccountId: input.method === 'UPI' ? input.paymentAccountId ?? null : null }
+    const p: Payment = { id: input.paymentId ?? idOf(c), method: input.method, amount: m(amount), tenderedAmount: tendered, changeAmount: change, status: 'SUCCESS', createdAt: at.toISOString(), reference: ref, paymentAccountId: input.method === 'UPI' ? input.paymentAccountId ?? null : null, ...(tip.gt(0) ? { tipAmount: m(tip) } : {}) }
     const total = paid.plus(amount)
     b.payments = [...b.payments, p]; b.amountPaid = m(total); b.remaining = m(new Decimal(b.grandTotal).minus(total))
     if (total.eq(b.grandTotal)) b.status = 'PAID'

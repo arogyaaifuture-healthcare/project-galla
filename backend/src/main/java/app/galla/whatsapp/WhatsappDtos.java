@@ -21,7 +21,7 @@ public final class WhatsappDtos {
   public record PublicTax(String name, String ratePercent, String amount) {}
   /** What the customer's phone may see. Never the customer's phone number, staff names, notes or anything of other bills. */
   public record PublicBill(PublicOutlet outlet, String billNumber, String status, Instant generatedAt, boolean pricesIncludeTax, String subtotal, String discountTotal, String serviceChargeTotal,
-      List<PublicTax> taxes, String roundOff, String grandTotal, String amountPaid, boolean paid, List<PublicLine> lines, List<String> paidWith) {}
+      List<PublicTax> taxes, String roundOff, String grandTotal, String amountPaid, boolean paid, List<PublicLine> lines, List<String> paidWith, String couponCode, boolean complimentary, String tipTotal) {}
   public record LinkInfo(UUID id, UUID tenantId, UUID billId, Instant expiresAt, Instant revokedAt) {}
   public record OutletFacts(UUID id, String name, String countryCode, int shareDays, String addressLine1, String addressLine2, String city, String state, String postalCode, String phone,
       String taxLabel, String taxNo, String licenseLabel, String licenseNo, String currencySymbol) {}

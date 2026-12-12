@@ -203,9 +203,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_5"];
+        get: operations["get_6"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bills/{id}/credit-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["forBill"];
+        put?: never;
+        post: operations["create_11"];
         delete?: never;
         options?: never;
         head?: never;
@@ -238,6 +254,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["bill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bills/{id}/refundable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["refundable"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -382,6 +414,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["active"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/credit-notes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_5"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3760,6 +3808,37 @@ export interface components {
             phone?: string;
             role: string;
         };
+        CreditNoteIn: {
+            lines: components["schemas"]["LineIn"][];
+            reason: string;
+            reasonCode: string;
+            refundMethod: string;
+            refundReference?: string;
+        };
+        CreditNoteView: {
+            approvedBy?: string;
+            /** Format: uuid */
+            billId?: string;
+            billNumber?: string;
+            /** Format: date */
+            businessDate?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            createdBy?: string;
+            grandTotal?: string;
+            /** Format: uuid */
+            id?: string;
+            lines?: components["schemas"]["NoteLine"][];
+            number?: string;
+            reason?: string;
+            reasonCode?: string;
+            refundMethod?: string;
+            refundReference?: string;
+            roundOff?: string;
+            taxTotal?: string;
+            taxableTotal?: string;
+            taxes?: components["schemas"]["NoteTax"][];
+        };
         Current: {
             businessDate?: string;
             closingId?: string;
@@ -3875,6 +3954,9 @@ export interface components {
             couponBills?: number;
             couponDiscount?: string;
             couponsByCode?: components["schemas"]["CodeTotal"][];
+            creditNoteTotal?: string;
+            /** Format: int32 */
+            creditNotes?: number;
             /** Format: int32 */
             ncBills?: number;
             ncByReason?: components["schemas"]["ReasonTotal"][];
@@ -4171,6 +4253,12 @@ export interface components {
             stationName?: string;
             status?: string;
         };
+        LineIn: {
+            /** Format: uuid */
+            billLineId: string;
+            quantity: string;
+            restock?: boolean;
+        };
         LineView: {
             externalItemId?: string;
             externalVariantId?: string;
@@ -4333,6 +4421,23 @@ export interface components {
             name: string;
             password: string;
             role: string;
+        };
+        NoteLine: {
+            /** Format: uuid */
+            billLineId?: string;
+            gross?: string;
+            name?: string;
+            quantity?: string;
+            restock?: boolean;
+            tax?: string;
+            taxable?: string;
+            total?: string;
+        };
+        NoteTax: {
+            name?: string;
+            ratePercent?: string;
+            tax?: string;
+            taxable?: string;
         };
         OfflineSettings: {
             offlineEnabled?: boolean;
@@ -4893,6 +4998,31 @@ export interface components {
             bills?: number;
             listValue?: string;
             reason?: string;
+        };
+        Refundable: {
+            /** Format: uuid */
+            billId?: string;
+            billNumber?: string;
+            grandTotal?: string;
+            lines?: components["schemas"]["RefundableLine"][];
+            paidWith?: string[];
+            refundedTotal?: string;
+            remainingTotal?: string;
+            status?: string;
+        };
+        RefundableLine: {
+            /** Format: uuid */
+            billLineId?: string;
+            /** Format: int32 */
+            lineNo?: number;
+            lineTotal?: string;
+            name?: string;
+            quantity?: string;
+            refundedQuantity?: string;
+            refundedTotal?: string;
+            remainingQuantity?: string;
+            type?: string;
+            unitPrice?: string;
         };
         RegisterRequest: {
             email: string;
@@ -5730,7 +5860,7 @@ export interface operations {
             };
         };
     };
-    get_5: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -5748,6 +5878,56 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BillView"];
+                };
+            };
+        };
+    };
+    forBill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreditNoteView"][];
+                };
+            };
+        };
+    };
+    create_11: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Override-Token"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditNoteIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreditNoteView"];
                 };
             };
         };
@@ -5800,6 +5980,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PrintResult"];
+                };
+            };
+        };
+    };
+    refundable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Refundable"];
                 };
             };
         };
@@ -6091,6 +6293,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CouponView"];
+                };
+            };
+        };
+    };
+    get_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreditNoteView"];
                 };
             };
         };

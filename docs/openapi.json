@@ -1490,6 +1490,108 @@
         "required" : [ "email", "name", "password", "role" ],
         "type" : "object"
       },
+      "CreditNoteIn" : {
+        "properties" : {
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LineIn"
+            },
+            "maxItems" : 100,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "reason" : {
+            "maxLength" : 300,
+            "minLength" : 5,
+            "type" : "string"
+          },
+          "reasonCode" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "refundMethod" : {
+            "pattern" : "CASH|CARD|UPI|OTHER",
+            "type" : "string"
+          },
+          "refundReference" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "lines", "reason", "reasonCode", "refundMethod" ],
+        "type" : "object"
+      },
+      "CreditNoteView" : {
+        "properties" : {
+          "approvedBy" : {
+            "type" : "string"
+          },
+          "billId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "billNumber" : {
+            "type" : "string"
+          },
+          "businessDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "grandTotal" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NoteLine"
+            },
+            "type" : "array"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "reasonCode" : {
+            "type" : "string"
+          },
+          "refundMethod" : {
+            "type" : "string"
+          },
+          "refundReference" : {
+            "type" : "string"
+          },
+          "roundOff" : {
+            "type" : "string"
+          },
+          "taxTotal" : {
+            "type" : "string"
+          },
+          "taxableTotal" : {
+            "type" : "string"
+          },
+          "taxes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NoteTax"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "Current" : {
         "properties" : {
           "businessDate" : {
@@ -1808,6 +1910,13 @@
               "$ref" : "#/components/schemas/CodeTotal"
             },
             "type" : "array"
+          },
+          "creditNoteTotal" : {
+            "type" : "string"
+          },
+          "creditNotes" : {
+            "format" : "int32",
+            "type" : "integer"
           },
           "ncBills" : {
             "format" : "int32",
@@ -2644,6 +2753,24 @@
         },
         "type" : "object"
       },
+      "LineIn" : {
+        "properties" : {
+          "billLineId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "quantity" : {
+            "minLength" : 1,
+            "pattern" : "^\\d{1,7}(\\.\\d{1,3})?$",
+            "type" : "string"
+          },
+          "restock" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "billLineId", "quantity" ],
+        "type" : "object"
+      },
       "LineView" : {
         "properties" : {
           "externalItemId" : {
@@ -3132,6 +3259,53 @@
           }
         },
         "required" : [ "email", "name", "password", "role" ],
+        "type" : "object"
+      },
+      "NoteLine" : {
+        "properties" : {
+          "billLineId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "gross" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "string"
+          },
+          "restock" : {
+            "type" : "boolean"
+          },
+          "tax" : {
+            "type" : "string"
+          },
+          "taxable" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "NoteTax" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "ratePercent" : {
+            "type" : "string"
+          },
+          "tax" : {
+            "type" : "string"
+          },
+          "taxable" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "OfflineSettings" : {
@@ -4754,6 +4928,79 @@
             "type" : "string"
           },
           "reason" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Refundable" : {
+        "properties" : {
+          "billId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "billNumber" : {
+            "type" : "string"
+          },
+          "grandTotal" : {
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RefundableLine"
+            },
+            "type" : "array"
+          },
+          "paidWith" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "refundedTotal" : {
+            "type" : "string"
+          },
+          "remainingTotal" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "RefundableLine" : {
+        "properties" : {
+          "billLineId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lineNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lineTotal" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "string"
+          },
+          "refundedQuantity" : {
+            "type" : "string"
+          },
+          "refundedTotal" : {
+            "type" : "string"
+          },
+          "remainingQuantity" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "unitPrice" : {
             "type" : "string"
           }
         },
@@ -6653,7 +6900,7 @@
     },
     "/api/v1/bills/{id}" : {
       "get" : {
-        "operationId" : "get_5",
+        "operationId" : "get_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -6676,6 +6923,78 @@
           }
         },
         "tags" : [ "billing-controller" ]
+      }
+    },
+    "/api/v1/bills/{id}/credit-notes" : {
+      "get" : {
+        "operationId" : "forBill",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CreditNoteView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "credit-note-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_11",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Override-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreditNoteIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreditNoteView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "credit-note-controller" ]
       }
     },
     "/api/v1/bills/{id}/payments" : {
@@ -6749,6 +7068,33 @@
           }
         },
         "tags" : [ "print-controller" ]
+      }
+    },
+    "/api/v1/bills/{id}/refundable" : {
+      "get" : {
+        "operationId" : "refundable",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Refundable"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "credit-note-controller" ]
       }
     },
     "/api/v1/bills/{id}/share-link" : {
@@ -7137,6 +7483,33 @@
           }
         },
         "tags" : [ "coupon-controller" ]
+      }
+    },
+    "/api/v1/credit-notes/{id}" : {
+      "get" : {
+        "operationId" : "get_5",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreditNoteView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "credit-note-controller" ]
       }
     },
     "/api/v1/day-closing/close" : {

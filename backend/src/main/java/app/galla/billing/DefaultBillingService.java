@@ -28,9 +28,10 @@ import org.springframework.transaction.annotation.Transactional;
 /** Bill preview/generation (plan 5.3-5.8). All arithmetic is in BillCalculator; this class loads inputs, numbers the bill and stores it. */
 @Service
 class DefaultBillingService implements BillingService {
-  private final BillingRepository repo; private final OverrideService override; private final AuditLog audit; private final Clock clock; private final app.galla.reporting.DayCloseGuard dayClose;
+  private final BillingRepository repo; private final OverrideService override; private final AuditLog audit; private final Clock clock; private final app.galla.reporting.DayCloseGuard dayClose; private final app.galla.creditnotes.CreditNoteRepository creditNotes;
   private final CouponRedeemer coupons; private final PolicyService policy;
-  DefaultBillingService(BillingRepository repo, OverrideService override, AuditLog audit, Clock clock, app.galla.reporting.DayCloseGuard dayClose, CouponRedeemer coupons, PolicyService policy) {
+  DefaultBillingService(BillingRepository repo, OverrideService override, AuditLog audit, Clock clock, app.galla.reporting.DayCloseGuard dayClose, CouponRedeemer coupons, PolicyService policy, app.galla.creditnotes.CreditNoteRepository creditNotes) {
+    this.creditNotes = creditNotes;
     this.repo = repo; this.override = override; this.audit = audit; this.clock = clock; this.dayClose = dayClose; this.coupons = coupons; this.policy = policy;
   }
 
@@ -169,6 +170,7 @@ class DefaultBillingService implements BillingService {
   @Override @Transactional public BillView voidBill(UUID t, UUID user, String role, UUID billId, String reason) {
     var bill = repo.lockBill(t, billId).orElseThrow(() -> ApiException.notFound("Bill"));
     if ("VOID".equals(bill.status())) throw ApiException.conflict("BILL_ALREADY_VOID", "This bill is already void");
+    if (creditNotes.refundedGrand(t, billId).signum() > 0) throw ApiException.conflict("BILL_HAS_CREDIT_NOTES", "This bill has refunds against it, so it can no longer be voided");
     var paid = repo.paidSoFar(t, billId);
     boolean hadPayments = paid.signum() > 0;   // a free (complimentary or 100% off) bill has no money to give back, so a manager may void it
     if (hadPayments && !"OWNER".equals(role)) throw new ApiException(HttpStatus.FORBIDDEN, "OWNER_ONLY", "Only the owner can void a bill that has payments");

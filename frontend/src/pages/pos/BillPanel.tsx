@@ -6,12 +6,15 @@ import { playActionSound } from '../../lib/actionSounds'
 import { equalShares } from './money'
 import OverrideDialog from './OverrideDialog'
 import UpiPanel from './UpiPanel'
+import TipBox from './TipBox'
 import ShareBillCard from './ShareBillCard'
 import BillSheet, { type BillOutlet } from './BillSheet'
 import type { Bill, BillInput, BillPreview, OrderDetail } from './types'
 import { orderLabel } from './orderLabel'
 import { NEEDS_INTERNET_HINT, useNoInternet } from '../../lib/offline/useNoInternet'
 
+type Reason = { id: string; code: string; label: string; active: boolean }
+export type TipStaff = { id: string; name: string; role: string }
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
 
 /** S3 bill review + S4 payment. Step 1 shows the preview (what generate will store); step 2 takes payments for the generated bill. */
@@ -27,6 +30,12 @@ export default function BillPanel({ order, outletId, restaurant, outletInfo, rol
   const [preview, setPreview] = useState<BillPreview | null>(null)
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false)
   const [needPin, setNeedPin] = useState<null | ((t: string) => void)>(null)
+  const [couponText, setCouponText] = useState(''); const [coupon, setCoupon] = useState(''); const [couponMsg, setCouponMsg] = useState<string | null>(null)
+  const [free, setFree] = useState(false); const [ncReason, setNcReason] = useState(''); const [ncReasons, setNcReasons] = useState<Reason[]>([])
+  useEffect(() => {
+    if (!free || ncReasons.length > 0) return
+    api<Reason[]>('/reason-codes?kind=NC').then((r) => setNcReasons(r.filter((x) => x.active))).catch((e) => setError(msg(e)))
+  }, [free, ncReasons.length])
 
   const loadBills = useCallback(() => {
     setBillsLoaded(false); setError(null)
@@ -40,16 +49,23 @@ export default function BillPanel({ order, outletId, restaurant, outletInfo, rol
   const input = useCallback((): BillInput => ({
     orderItemIds: picked.size === unbilled.length ? undefined : [...picked],
     ...(dtype && dvalue ? { discountType: dtype, discountValue: dvalue, discountReason: dreason } : {}),
+    ...(coupon && !free ? { couponCode: coupon } : {}), ...(free ? { complimentary: true, ncReasonCode: ncReason } : {}),
     customerName: guest || undefined, customerPhone: phone || undefined,
-  }), [picked, unbilled.length, dtype, dvalue, dreason, guest, phone])
+  }), [picked, unbilled.length, dtype, dvalue, dreason, guest, phone, coupon, free, ncReason])
 
   useEffect(() => {
     if (!billsLoaded || active || unbilled.length === 0 || picked.size === 0) { setPreview(null); return }
     if (dtype && (!dvalue || !dreason.trim())) { setPreview(null); return }    // wait until the discount is complete
+    if (free && !ncReason) { setPreview(null); return }                        // wait until the reason is chosen
     let live = true; setPreview(null); setError(null)
-    api<BillPreview>(`/orders/${orderId}/bills/preview`, { method: 'POST', body: JSON.stringify(input()) }).then((p) => { if (live) setPreview(p) }).catch((e) => { if (live) { setPreview(null); setError(msg(e)) } })
+    api<BillPreview>(`/orders/${orderId}/bills/preview`, { method: 'POST', body: JSON.stringify(input()) }).then((p) => { if (live) setPreview(p) }).catch((e) => {
+      if (!live) return
+      setPreview(null)
+      if (coupon && e instanceof ApiError && (e.code ?? '').startsWith('COUPON_')) { setCouponMsg(msg(e)); setCoupon('') }   // the bill goes back to its normal price and says why
+      else setError(msg(e))
+    })
     return () => { live = false }
-  }, [active, billsLoaded, orderId, input, unbilled.length, picked.size, dtype, dvalue, dreason])
+  }, [active, billsLoaded, orderId, input, unbilled.length, picked.size, dtype, dvalue, dreason, free, ncReason, coupon])
 
   async function generate(token?: string) {
     setBusy(true); setError(null)
@@ -58,6 +74,7 @@ export default function BillPanel({ order, outletId, restaurant, outletInfo, rol
       setActive(b); await loadBills(); onChanged()
     } catch (e) {
       if (e instanceof ApiError && e.code === 'OVERRIDE_REQUIRED') setNeedPin(() => (t: string) => { setNeedPin(null); void generate(t) })
+      else if (coupon && e instanceof ApiError && (e.code ?? '').startsWith('COUPON_')) { setCouponMsg(msg(e)); setCoupon('') }
       else setError(msg(e))
     } finally { setBusy(false) }
   }
@@ -87,10 +104,25 @@ export default function BillPanel({ order, outletId, restaurant, outletInfo, rol
           {unbilled.length > 1 && <p className="muted">Untick lines to split the order into separate bills.</p>}
         </fieldset>
         <div className="row wrap">
-          <label>Discount<select value={dtype} onChange={(e) => setDtype(e.target.value as '' | 'PERCENT' | 'AMOUNT')}><option value="">None</option><option value="PERCENT">Percent</option><option value="AMOUNT">Amount</option></select></label>
+          <label>Discount<select value={dtype} disabled={!!coupon || free} onChange={(e) => { setDtype(e.target.value as '' | 'PERCENT' | 'AMOUNT'); setCouponMsg(null) }}><option value="">None</option><option value="PERCENT">Percent</option><option value="AMOUNT">Amount</option></select></label>
           {dtype && <label>{dtype === 'PERCENT' ? 'Percent' : 'Amount'}<input value={dvalue} onChange={(e) => setDvalue(e.target.value)} inputMode="decimal" /></label>}
           {dtype && <label>Reason<input value={dreason} onChange={(e) => setDreason(e.target.value)} maxLength={200} /></label>}
         </div>
+        <div className="stack" aria-label="Coupon">
+          <div className="row wrap">
+            <label>Coupon code<input value={couponText} onChange={(e) => { setCouponText(e.target.value); setCouponMsg(null) }} maxLength={24} autoCapitalize="characters" disabled={!!coupon || free || !!dtype} /></label>
+            {coupon ? <button className="btn" type="button" onClick={() => { setCoupon(''); setCouponText(''); setCouponMsg(null) }}>Remove coupon</button>
+              : <button className="btn" type="button" disabled={!couponText.trim() || free || !!dtype} onClick={() => { setCouponMsg(null); setCoupon(couponText.trim()) }}>Apply coupon</button>}
+          </div>
+          {couponMsg && <div role="alert" className="alert">{couponMsg}</div>}
+          {preview?.couponCode && <p role="status" className="ok">Coupon {preview.couponCode} applied: −{rupees(preview.discountTotal)}</p>}
+          {(coupon || dtype) && !free && <p className="muted">A bill can have a discount or a coupon, not both.</p>}
+        </div>
+        <fieldset className="stack"><legend>Complimentary</legend>
+          <label className="row"><input type="checkbox" checked={free} disabled={!!coupon || !!dtype} onChange={(e) => { setFree(e.target.checked); if (!e.target.checked) setNcReason('') }} />This bill is free (staff meal, guest of the owner, …)</label>
+          {role === 'CASHIER' && free && <p className="muted">A manager's PIN is needed to give a bill away.</p>}
+          {free && <label>Why is it free?<select value={ncReason} onChange={(e) => setNcReason(e.target.value)}><option value="">Choose a reason</option>{ncReasons.map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}</select></label>}
+        </fieldset>
         <div className="row wrap"><label>Guest name (optional)<input value={guest} onChange={(e) => setGuest(e.target.value)} maxLength={80} /></label><label>Phone (optional)<input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" /></label></div>
         {preview && (
           <dl className="totals" aria-label="Bill totals">
@@ -100,11 +132,13 @@ export default function BillPanel({ order, outletId, restaurant, outletInfo, rol
             {preview.taxSummary.map((t) => <div key={t.name + t.ratePercent}><dt>{t.name} {t.ratePercent}%</dt><dd>{rupees(t.amount)}</dd></div>)}
             {Number(preview.roundOff) !== 0 && <div><dt>Round off</dt><dd>{rupees(preview.roundOff)}</dd></div>}
             <div className="grand"><dt>Total</dt><dd>{rupees(preview.grandTotal)}</dd></div>
+            {preview.complimentary && Number(preview.ncTaxLiability ?? 0) > 0 && <div><dt>Tax the restaurant bears</dt><dd>{rupees(preview.ncTaxLiability ?? '0')}</dd></div>}
           </dl>)}
+        {preview?.complimentary && <p role="status" className="ok">Complimentary: nothing to pay.</p>}
         <div className="row"><button className="btn primary" disabled={busy || !preview} onClick={() => generate()}>{busy ? 'Generating…' : 'Generate bill'}</button><button className="btn" onClick={onClose}>Back to order</button></div>
       </>)}
       {unbilled.length === 0 && <button className="btn" onClick={onClose}>Back to order</button>}
-      {needPin && <OverrideDialog outletId={outletId} reason="This discount is more than a cashier may give. A manager must approve it." onToken={needPin} onCancel={() => setNeedPin(null)} />}
+      {needPin && <OverrideDialog outletId={outletId} reason={free ? 'Giving a bill away needs a manager. Ask a manager to enter their PIN.' : 'This discount is more than a cashier may give. A manager must approve it.'} onToken={needPin} onCancel={() => setNeedPin(null)} />}
     </section>
   )
 }
@@ -115,23 +149,36 @@ function PaymentStep({ bill, outletId, restaurant, outletInfo, role, onChanged, 
   const [ref, setRef] = useState(''); const [people, setPeople] = useState(2); const [showSplit, setShowSplit] = useState(false)
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false)
   const noNet = useNoInternet()
+  const [tip, setTip] = useState(''); const [tipStaff, setTipStaff] = useState(''); const [tipsOn, setTipsOn] = useState(false); const [staffList, setStaffList] = useState<TipStaff[]>([])
+  useEffect(() => {
+    let live = true
+    api<{ tipsEnabled?: boolean }>('/billing-settings?outletId=' + outletId).then((s) => { if (live) setTipsOn(s.tipsEnabled === true) }).catch(() => { /* no tip box if the setting cannot be read */ })
+    return () => { live = false }
+  }, [outletId])
+  useEffect(() => {
+    if (!tipsOn || noNet) { setStaffList([]); setTipStaff(''); return }
+    let live = true
+    api<TipStaff[]>('/tip-staff').then((l) => { if (live) setStaffList(l) }).catch(() => { /* the tip can still be taken without naming anyone */ })
+    return () => { live = false }
+  }, [tipsOn, noNet])
   const [printMsg, setPrintMsg] = useState<string | null>(null)
   async function sendPrint(duplicate: boolean) {
     setBusy(true); setError(null); setPrintMsg(null)
     try { setPrintMsg(await sendToPrinter('bills', bill.id, { duplicate })) } catch (e) { setError(msg(e)) } finally { setBusy(false) }
   }
-  useEffect(() => { setAmount(bill.remaining); setTendered('') }, [bill.remaining])
+  useEffect(() => { setAmount(bill.remaining); setTendered(''); setTip(''); setTipStaff('') }, [bill.remaining])
   const paid = bill.status === 'PAID'
   const taken = bill.payments.filter((p) => p.status === 'SUCCESS' || p.status === 'REFUNDED')   // waiting, failed and expired UPI attempts are not payments
   const canVoid = bill.status !== 'VOID' && (role === 'OWNER' || (role === 'MANAGER' && !paid && taken.length === 0))
-  const change = method === 'CASH' && tendered && Number(tendered) >= Number(amount || 0) ? (Number(tendered) - Number(amount || 0)).toFixed(2) : null
+  const tipN = Number(tip) > 0 ? Number(tip) : 0
+  const change = method === 'CASH' && tendered && Number(tendered) >= Number(amount || 0) + tipN ? (Number(tendered) - Number(amount || 0) - tipN).toFixed(2) : null
   const shares = showSplit ? equalShares(bill.grandTotal, people) : []
 
   async function pay() {
     setBusy(true); setError(null)
     try {
       await api(`/bills/${bill.id}/payments`, { method: 'POST', headers: { 'Idempotency-Key': newIdempotencyKey() },
-        body: JSON.stringify({ method, amount, ...(method === 'CASH' && tendered ? { tenderedAmount: tendered } : {}), ...(method !== 'CASH' && ref ? { reference: ref } : {}) }) })
+        body: JSON.stringify({ method, amount, ...(method === 'CASH' && tendered ? { tenderedAmount: tendered } : {}), ...(method !== 'CASH' && ref ? { reference: ref } : {}), ...(tipN > 0 ? { tipAmount: tip, ...(tipStaff ? { tipStaffId: tipStaff } : {}) } : {}) }) })
       playActionSound('payment')
       await onChanged()
     } catch (e) { setError(msg(e)) } finally { setBusy(false) }
@@ -148,17 +195,18 @@ function PaymentStep({ bill, outletId, restaurant, outletInfo, role, onChanged, 
     <section className="panel stack" aria-label="Payment">
       <h3>{bill.billNumber} · {rupees(bill.grandTotal)}</h3>
       {error && <div role="alert" className="alert">{error}</div>}
-      {taken.length > 0 && <ul className="plain">{taken.map((p) => <li key={p.id}>{p.method} {rupees(p.amount)}{p.changeAmount && Number(p.changeAmount) > 0 ? ` (change ${rupees(p.changeAmount)})` : ''}</li>)}</ul>}
-      {paid ? <div role="status" className="ok">Paid in full. Thank you!</div> : (<>
+      {taken.length > 0 && <ul className="plain">{taken.map((p) => <li key={p.id}>{p.method} {rupees(p.amount)}{p.tipAmount && Number(p.tipAmount) > 0 ? ` + tip ${rupees(p.tipAmount)}` : ''}{p.changeAmount && Number(p.changeAmount) > 0 ? ` (change ${rupees(p.changeAmount)})` : ''}</li>)}</ul>}
+      {paid ? <div role="status" className="ok">{bill.complimentary ? 'Complimentary bill: nothing to pay.' : 'Paid in full. Thank you!'}</div> : (<>
         <p>Still to pay: <strong>{rupees(bill.remaining)}</strong></p>
         <div className="seg" role="group" aria-label="Payment method">
           {(['CASH', 'CARD', 'UPI'] as const).map((m) => <button key={m} type="button" className={method === m ? 'on' : ''} aria-pressed={method === m} onClick={() => setMethod(m)}>{m === 'CASH' ? 'Cash' : m === 'CARD' ? 'Card' : 'UPI'}</button>)}
         </div>
-        {method === 'UPI' ? <UpiPanel billId={bill.id} outletId={outletId} remaining={bill.remaining} onDone={onChanged} /> : (<>
+        {method === 'UPI' ? <UpiPanel billId={bill.id} outletId={outletId} remaining={bill.remaining} onDone={onChanged} tip={tip} tipStaff={tipStaff} tipSlot={tipsOn ? <TipBox base={bill.remaining} tip={tip} onTip={setTip} staff={tipStaff} onStaff={setTipStaff} staffList={staffList} /> : null} /> : (<>
         <div className="row wrap">
           <label>Amount<input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" /></label>
           {method === 'CASH' ? <label>Cash given<input value={tendered} onChange={(e) => setTendered(e.target.value)} inputMode="decimal" /></label> : <label>Card slip / reference<input value={ref} onChange={(e) => setRef(e.target.value)} maxLength={60} /></label>}
         </div>
+        {tipsOn && <TipBox base={amount || bill.remaining} tip={tip} onTip={setTip} staff={tipStaff} onStaff={setTipStaff} staffList={staffList} />}
         {change && <p role="status">Change to return: <strong>{rupees(change)}</strong></p>}
         <div className="row wrap">
           <button className="btn primary" disabled={busy || !amount} onClick={pay}>{busy ? 'Saving…' : 'Record payment'}</button>

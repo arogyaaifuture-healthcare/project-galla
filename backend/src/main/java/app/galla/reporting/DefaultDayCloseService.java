@@ -77,7 +77,7 @@ class DefaultDayCloseService implements DayCloseService {
     if (cash != null && new BigDecimal(cash.variance()).signum() != 0) warnings.add("Cash is " + (new BigDecimal(cash.variance()).signum() < 0 ? "short" : "over") + " by ₹" + new BigDecimal(cash.variance()).abs().toPlainString());
     return new Summary(d.toString(), new OutletRef(o.id().toString(), o.name()), day.orders(), day.cancelledOrders(), day.bills(), day.sales(), day.collected(), day.outstanding(),
         day.byPaymentMethod(), day.byOrderType(), day.topItems(),
-        repo.upiConfirmations(t, o.id(), d).stream().map(c -> new UpiConfirmation(c.cashier(), c.count(), money(c.amount()))).toList(), cash, warnings);
+        repo.upiConfirmations(t, o.id(), d).stream().map(c -> new UpiConfirmation(c.cashier(), c.count(), money(c.amount()))).toList(), cash, warnings, day.extras());
   }
 
   private Map<String, String> mailVars(Outlet o, Summary s, boolean provisional) {
@@ -92,8 +92,17 @@ class DefaultDayCloseService implements DayCloseService {
     v.put("items", EmailTemplates.rows(s.topItems().stream().map(m -> new String[] {m.name(), m.quantity(), m.amount()}).toList()));
     v.put("upiBy", EmailTemplates.rows((s.manualUpi() == null ? List.<UpiConfirmation>of() : s.manualUpi()).stream().map(m -> new String[] {m.cashier(), String.valueOf(m.count()), m.amount()}).toList()));
     v.put("warnings", EmailTemplates.rows(s.warnings().stream().map(w -> new String[] {w}).toList()));
+    v.put("extras", extrasText(s.extras()));
     if (s.cash() != null) { v.put("opening", s.cash().opening()); v.put("expected", s.cash().expected()); v.put("counted", s.cash().counted()); v.put("variance", s.cash().variance()); }
     return v;
+  }
+  private static String extrasText(ReportsDtos.Extras e) {
+    if (e == null) return "";
+    var sb = new StringBuilder();
+    if (e.ncBills() > 0) sb.append("Complimentary (NC) bills: ").append(e.ncBills()).append(", worth ₹").append(e.ncListValue()).append(" at menu prices\n");
+    if (e.couponBills() > 0) sb.append("Coupons used: ").append(e.couponBills()).append(", ₹").append(e.couponDiscount()).append(" off\n");
+    if (new BigDecimal(e.tipsTotal()).signum() > 0) sb.append("Tips: ₹").append(e.tipsTotal()).append(" (₹").append(e.tipsCash()).append(" in cash). Tips are for staff and are not part of sales.\n");
+    return sb.toString();
   }
   /** To the addresses the owner chose, or to every active owner if none were chosen. */
   private int queue(UUID t, Outlet o, Map<String, String> vars, String dedupe) {

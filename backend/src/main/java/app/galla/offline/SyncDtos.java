@@ -28,7 +28,7 @@ public final class SyncDtos {
   public record KotDoc(UUID id, int deviceKotNo, UUID stationId, Instant sentAt) {}
   public record TaxDoc(String name, BigDecimal ratePercent, BigDecimal amount) {}
   public record LineDoc(int lineNo, String type, UUID orderItemId, String name, BigDecimal quantity, BigDecimal unitPrice, BigDecimal gross, BigDecimal discount, BigDecimal taxable, BigDecimal tax, BigDecimal total, List<TaxDoc> taxes) {}
-  public record PaymentDoc(UUID id, String method, BigDecimal amount, BigDecimal tendered, BigDecimal change, String reference, Instant createdAt, UUID paymentAccountId) {}
+  public record PaymentDoc(UUID id, String method, BigDecimal amount, BigDecimal tendered, BigDecimal change, String reference, Instant createdAt, UUID paymentAccountId, BigDecimal tip) {}
   public record BillDoc(UUID id, String series, String fiscalYear, int seq, String billNumber, boolean pricesIncludeTax, BigDecimal subtotal, String discountType, BigDecimal discountValue, BigDecimal discountTotal, String discountReason,
       BigDecimal serviceChargeTotal, BigDecimal taxTotal, BigDecimal totalBeforeRoundOff, BigDecimal roundOff, BigDecimal grandTotal, String customerName, String customerPhone, UUID userId, Instant generatedAt,
       List<LineDoc> lines, List<PaymentDoc> payments) {}

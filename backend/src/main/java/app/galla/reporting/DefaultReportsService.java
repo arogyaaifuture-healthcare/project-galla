@@ -43,7 +43,7 @@ class DefaultReportsService implements ReportsService {
     BigDecimal got = collected.stream().map(m -> new BigDecimal(m.amount())).reduce(BigDecimal.ZERO, BigDecimal::add);
     return new DailySales(d.toString(), outlet.toString(), s.orders(), repo.cancelledOrders(t, outlet, d, d),
         new Bills(s.bills(), s.paid(), s.bills() - s.paid(), s.voided(), money(s.voidedAmount())), sales, money(got), money(s.grandTotal().subtract(s.amountPaid())),
-        collected, repo.byType(t, outlet, d, d), repo.items(t, outlet, d, d, 10));
+        collected, repo.byType(t, outlet, d, d), repo.items(t, outlet, d, d, 10), repo.extras(t, outlet, d, d));
   }
   @Override public List<ItemSale> items(UUID t, UUID outlet, String from, String to) { var r = range(clockOf(t, outlet), from, to); return repo.items(t, outlet, r[0], r[1], 1000); }
   @Override public List<MethodAmount> paymentModes(UUID t, UUID outlet, String from, String to) { var r = range(clockOf(t, outlet), from, to); return repo.byMethod(t, outlet, r[0], r[1]); }

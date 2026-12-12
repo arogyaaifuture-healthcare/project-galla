@@ -20,14 +20,20 @@ class JdbcBillingRepository implements BillingRepository {
   private static String m(BigDecimal v) { return v == null ? "0.00" : Money.round(v).toPlainString(); }
   private static String plain(BigDecimal v) { return v.stripTrailingZeros().toPlainString(); }
 
-  @Override public Optional<Settings> settings(UUID t, UUID o) {
-    return db.sql("SELECT timezone, prices_include_tax, round_off_mode, service_charge_percent, service_charge_tax_profile_id, fiscal_year_start_month, cashier_discount_limit_percent FROM outlets WHERE id=:o AND tenant_id=:t")
-        .param("o", o).param("t", t).query((r, i) -> new Settings(o, r.getString("timezone"), r.getBoolean("prices_include_tax"), r.getString("round_off_mode"), r.getBigDecimal("service_charge_percent"),
-            r.getObject("service_charge_tax_profile_id", UUID.class), r.getInt("fiscal_year_start_month"), r.getBigDecimal("cashier_discount_limit_percent"))).optional();
+  @Override public boolean activeUser(UUID t, UUID u) { return db.sql("SELECT count(*) FROM users WHERE id=:u AND tenant_id=:t AND status='ACTIVE'").param("u", u).param("t", t).query(Integer.class).single() > 0; }
+  @Override public List<TipStaffView> tipStaff(UUID t) {
+    return db.sql("SELECT id, full_name, role FROM users WHERE tenant_id=:t AND status='ACTIVE' ORDER BY lower(full_name), id").param("t", t)
+        .query((r, i) -> new TipStaffView(r.getObject("id", UUID.class), r.getString("full_name"), r.getString("role"))).list();
   }
-  private static final org.springframework.jdbc.core.RowMapper<OrderRow> ORDER = (r, i) -> new OrderRow(r.getObject("id", UUID.class), r.getObject("outlet_id", UUID.class), r.getInt("order_no"), r.getString("status"));
-  @Override public Optional<OrderRow> lockOrder(UUID t, UUID id) { return db.sql("SELECT id,outlet_id,order_no,status FROM orders WHERE id=:id AND tenant_id=:t FOR UPDATE").param("id", id).param("t", t).query(ORDER).optional(); }
-  @Override public Optional<OrderRow> order(UUID t, UUID id) { return db.sql("SELECT id,outlet_id,order_no,status FROM orders WHERE id=:id AND tenant_id=:t").param("id", id).param("t", t).query(ORDER).optional(); }
+  @Override public Optional<Settings> settings(UUID t, UUID o) {
+    return db.sql("SELECT timezone, prices_include_tax, round_off_mode, service_charge_percent, service_charge_tax_profile_id, fiscal_year_start_month, cashier_discount_limit_percent, tips_enabled, nc_tax_mode FROM outlets WHERE id=:o AND tenant_id=:t")
+        .param("o", o).param("t", t).query((r, i) -> new Settings(o, r.getString("timezone"), r.getBoolean("prices_include_tax"), r.getString("round_off_mode"), r.getBigDecimal("service_charge_percent"),
+            r.getObject("service_charge_tax_profile_id", UUID.class), r.getInt("fiscal_year_start_month"), r.getBigDecimal("cashier_discount_limit_percent"), r.getBoolean("tips_enabled"), r.getString("nc_tax_mode"))).optional();
+  }
+  private static final org.springframework.jdbc.core.RowMapper<OrderRow> ORDER = (r, i) -> new OrderRow(r.getObject("id", UUID.class), r.getObject("outlet_id", UUID.class), r.getInt("order_no"), r.getString("status"),
+      r.getObject("business_date", java.time.LocalDate.class), r.getString("order_type"), r.getObject("customer_id", UUID.class));
+  @Override public Optional<OrderRow> lockOrder(UUID t, UUID id) { return db.sql("SELECT id,outlet_id,order_no,status,business_date,order_type,customer_id FROM orders WHERE id=:id AND tenant_id=:t FOR UPDATE").param("id", id).param("t", t).query(ORDER).optional(); }
+  @Override public Optional<OrderRow> order(UUID t, UUID id) { return db.sql("SELECT id,outlet_id,order_no,status,business_date,order_type,customer_id FROM orders WHERE id=:id AND tenant_id=:t").param("id", id).param("t", t).query(ORDER).optional(); }
   @Override public List<Billable> billable(UUID t, UUID order) {
     return db.sql("""
         SELECT i.id, i.name_snapshot, i.quantity, i.unit_price, i.tax_profile_id FROM order_items i
@@ -48,16 +54,16 @@ class JdbcBillingRepository implements BillingRepository {
     return db.sql("""
         INSERT INTO bills(id,tenant_id,outlet_id,order_id,series,fiscal_year,bill_seq,bill_number,status,prices_include_tax,currency_code,subtotal,discount_type,discount_value,discount_total,discount_reason,
           service_charge_total,tax_total,total_before_round_off,round_off,grand_total,amount_paid,customer_name,customer_phone,generated_by,paid_at,
-          seller_legal_name,seller_gstin,seller_state_code,seller_fssai_licence_no,document_title)
+          seller_legal_name,seller_gstin,seller_state_code,seller_fssai_licence_no,document_title,is_complimentary,nc_reason_code,nc_tax_liability,coupon_id,coupon_code)
         VALUES (gen_random_uuid(),:t,:o,:od,'B',:fy,:seq,:no,:st,:inc,(SELECT currency_code FROM outlets WHERE id=:o),:sub,:dt,:dv,:dtot,:dr,:sc,:tax,:bro,:ro,:gt,:paid,:cn,:cp,:by,
           CASE WHEN :isPaid THEN now() ELSE NULL END,
           (SELECT legal_name FROM outlets WHERE id=:o),(SELECT gstin FROM outlets WHERE id=:o),(SELECT state_code FROM outlets WHERE id=:o),
-          (SELECT fssai_licence_no FROM outlets WHERE id=:o),(SELECT document_title FROM outlets WHERE id=:o))
+          (SELECT fssai_licence_no FROM outlets WHERE id=:o),(SELECT document_title FROM outlets WHERE id=:o),:nc,:ncr,:nct,CAST(:cid AS uuid),:cc)
         RETURNING id""")
         .param("t", t).param("o", b.outletId()).param("od", b.orderId()).param("fy", b.fiscalYear()).param("seq", b.seq()).param("no", b.number()).param("st", b.paid() ? "PAID" : "GENERATED")
         .param("inc", b.pricesIncludeTax()).param("sub", b.subtotal()).param("dt", b.discountType()).param("dv", b.discountValue()).param("dtot", b.discountTotal()).param("dr", b.discountReason())
         .param("sc", b.serviceChargeTotal()).param("tax", b.taxTotal()).param("bro", b.beforeRoundOff()).param("ro", b.roundOff()).param("gt", b.grandTotal())
-        .param("paid", b.paid() ? b.grandTotal() : BigDecimal.ZERO).param("cn", b.customerName()).param("cp", b.customerPhone()).param("by", b.generatedBy()).param("isPaid", b.paid())
+        .param("paid", b.paid() ? b.grandTotal() : BigDecimal.ZERO).param("cn", b.customerName()).param("cp", b.customerPhone()).param("by", b.generatedBy()).param("isPaid", b.paid()).param("nc", b.complimentary()).param("ncr", b.ncReason()).param("nct", b.ncTaxLiability()).param("cid", b.couponId()).param("cc", b.couponCode())
         .query(UUID.class).single();
   }
   @Override public void insertLine(UUID t, UUID bill, BillCalculator.BillLine l) {
@@ -75,13 +81,15 @@ class JdbcBillingRepository implements BillingRepository {
   @Override public List<BillView> billsForOrder(UUID t, UUID order) { return load(t, "b.order_id=:x", order); }
   private List<BillView> load(UUID t, String where, UUID x) {
     var heads = db.sql("""
-        SELECT b.*, o.order_no, (SELECT ou.print_hsn FROM outlets ou WHERE ou.id=b.outlet_id) AS print_hsn FROM bills b JOIN orders o ON o.id=b.order_id WHERE b.tenant_id=:t""" + " AND " + where + " ORDER BY b.bill_seq").param("t", t).param("x", x)
+        SELECT b.*, o.order_no, (SELECT ou.print_hsn FROM outlets ou WHERE ou.id=b.outlet_id) AS print_hsn,
+          (SELECT coalesce(sum(p.tip_amount),0) FROM payments p WHERE p.bill_id=b.id AND p.status='SUCCESS') AS tip_total FROM bills b JOIN orders o ON o.id=b.order_id WHERE b.tenant_id=:t""" + " AND " + where + " ORDER BY b.bill_seq").param("t", t).param("x", x)
         .query((r, i) -> { var gt = r.getBigDecimal("grand_total"); var paid = r.getBigDecimal("amount_paid"); var vt = r.getBigDecimal("discount_value");
           var voided = "VOID".equals(r.getString("status"));
           return new Object[] {r.getObject("id", UUID.class), new BillView(r.getObject("id", UUID.class), r.getObject("order_id", UUID.class), r.getInt("order_no"), r.getString("bill_number"), r.getString("status"),
               r.getTimestamp("generated_at").toInstant(), ts(r.getTimestamp("paid_at")), r.getBoolean("prices_include_tax"), m(r.getBigDecimal("subtotal")), r.getString("discount_type"), vt == null ? null : plain(vt),
               m(r.getBigDecimal("discount_total")), r.getString("discount_reason"), m(r.getBigDecimal("service_charge_total")), m(r.getBigDecimal("tax_total")), m(r.getBigDecimal("round_off")), m(gt), m(paid),
-              m(voided ? BigDecimal.ZERO : gt.subtract(paid).max(BigDecimal.ZERO)), r.getString("customer_name"), r.getString("customer_phone"), r.getString("void_reason"), List.<BillLineView>of(), List.<TaxPartView>of(), List.<PaymentView>of(), null), new BillHeader(r.getString("document_title"), r.getString("seller_legal_name"), r.getString("seller_gstin"), r.getString("seller_fssai_licence_no"), r.getString("seller_state_code"), r.getBoolean("print_hsn"))}; }).list();
+              m(voided ? BigDecimal.ZERO : gt.subtract(paid).max(BigDecimal.ZERO)), r.getString("customer_name"), r.getString("customer_phone"), r.getString("void_reason"), List.<BillLineView>of(), List.<TaxPartView>of(), List.<PaymentView>of(), null, r.getString("coupon_code"), r.getBoolean("is_complimentary"), r.getString("nc_reason_code"),
+              m(r.getBigDecimal("nc_tax_liability")), m(r.getBigDecimal("tip_total"))), new BillHeader(r.getString("document_title"), r.getString("seller_legal_name"), r.getString("seller_gstin"), r.getString("seller_fssai_licence_no"), r.getString("seller_state_code"), r.getBoolean("print_hsn"))}; }).list();
     var out = new ArrayList<BillView>();
     for (var h : heads) {
       var b = (BillView) h[1];
@@ -91,7 +99,7 @@ class JdbcBillingRepository implements BillingRepository {
       var taxes = new ArrayList<TaxPartView>();
       for (var e : summary.entrySet()) taxes.add(new TaxPartView(e.getKey().substring(0, e.getKey().lastIndexOf('|')), plain(e.getValue()[0]), m(e.getValue()[1])));
       out.add(new BillView(b.id(), b.orderId(), b.orderNo(), b.billNumber(), b.status(), b.generatedAt(), b.paidAt(), b.pricesIncludeTax(), b.subtotal(), b.discountType(), b.discountValue(), b.discountTotal(), b.discountReason(),
-          b.serviceChargeTotal(), b.taxTotal(), b.roundOff(), b.grandTotal(), b.amountPaid(), b.remaining(), b.customerName(), b.customerPhone(), b.voidReason(), lines, taxes, payments(t, b.id()), (BillHeader) h[2]));
+          b.serviceChargeTotal(), b.taxTotal(), b.roundOff(), b.grandTotal(), b.amountPaid(), b.remaining(), b.customerName(), b.customerPhone(), b.voidReason(), lines, taxes, payments(t, b.id()), (BillHeader) h[2], b.couponCode(), b.complimentary(), b.ncReasonCode(), b.ncTaxLiability(), b.tipTotal()));
     }
     return out;
   }
@@ -106,9 +114,9 @@ class JdbcBillingRepository implements BillingRepository {
             taxes.getOrDefault(r.getObject("id", UUID.class), List.of()))).list();
   }
   private List<PaymentView> payments(UUID t, UUID bill) {
-    return db.sql("SELECT id, method, amount, tendered_amount, change_amount, status, reference, created_at FROM payments WHERE bill_id=:b AND tenant_id=:t ORDER BY created_at, id").param("b", bill).param("t", t)
+    return db.sql("SELECT p.id, p.method, p.amount, p.tendered_amount, p.change_amount, p.status, p.reference, p.created_at, p.tip_amount, (SELECT u.full_name FROM users u WHERE u.id=p.tip_staff_id) AS tip_staff FROM payments p WHERE p.bill_id=:b AND p.tenant_id=:t ORDER BY p.created_at, p.id").param("b", bill).param("t", t)
         .query((r, i) -> new PaymentView(r.getObject("id", UUID.class), r.getString("method"), m(r.getBigDecimal("amount")), r.getBigDecimal("tendered_amount") == null ? null : m(r.getBigDecimal("tendered_amount")),
-            r.getBigDecimal("change_amount") == null ? null : m(r.getBigDecimal("change_amount")), r.getString("status"), r.getString("reference"), r.getTimestamp("created_at").toInstant())).list();
+            r.getBigDecimal("change_amount") == null ? null : m(r.getBigDecimal("change_amount")), r.getString("status"), r.getString("reference"), r.getTimestamp("created_at").toInstant(), m(r.getBigDecimal("tip_amount")), r.getString("tip_staff"))).list();
   }
 
   @Override public Optional<BillRow> lockBill(UUID t, UUID id) {
@@ -119,11 +127,11 @@ class JdbcBillingRepository implements BillingRepository {
     return db.sql("SELECT id, label, vpa, payee_name FROM outlet_payment_accounts WHERE tenant_id=:t AND outlet_id=:o AND active AND vpa IS NOT NULL AND qr_mode='GENERATED' AND (CAST(:a AS uuid) IS NULL AND is_default OR id=CAST(:a AS uuid))")
         .param("t", t).param("o", outlet).param("a", accountId).query((r, i) -> new UpiAccount(r.getObject("id", UUID.class), r.getString("label"), r.getString("vpa"), r.getString("payee_name"))).optional();
   }
-  @Override public UUID insertPendingUpi(UUID t, UUID outlet, UUID bill, BigDecimal amount, String qr, java.time.Instant expires, UUID account, UUID by, UUID shift) {
+  @Override public UUID insertPendingUpi(UUID t, UUID outlet, UUID bill, BigDecimal amount, String qr, java.time.Instant expires, UUID account, UUID by, UUID shift, BigDecimal tip, UUID tipStaff) {
     return db.sql("""
-        INSERT INTO payments(id,tenant_id,outlet_id,bill_id,method,amount,status,confirmation,qr_payload,expires_at,payment_account_id,created_by,shift_id)
-        VALUES (gen_random_uuid(),:t,:o,:b,'UPI',:a,'PENDING','MANUAL',:q,:e,:acc,:by,CAST(:sh AS uuid)) RETURNING id""")
-        .param("t", t).param("o", outlet).param("b", bill).param("a", amount).param("q", qr).param("e", java.sql.Timestamp.from(expires)).param("acc", account).param("by", by).param("sh", shift).query(UUID.class).single();
+        INSERT INTO payments(id,tenant_id,outlet_id,bill_id,method,amount,status,confirmation,qr_payload,expires_at,payment_account_id,created_by,shift_id,tip_amount,tip_staff_id)
+        VALUES (gen_random_uuid(),:t,:o,:b,'UPI',:a,'PENDING','MANUAL',:q,:e,:acc,:by,CAST(:sh AS uuid),:tip,CAST(:ts AS uuid)) RETURNING id""")
+        .param("t", t).param("o", outlet).param("b", bill).param("a", amount).param("q", qr).param("e", java.sql.Timestamp.from(expires)).param("acc", account).param("by", by).param("sh", shift).param("tip", tip).param("ts", tipStaff).query(UUID.class).single();
   }
   @Override public int failPending(UUID t, UUID bill) { return db.sql("UPDATE payments SET status='FAILED' WHERE bill_id=:b AND tenant_id=:t AND method='UPI' AND status='PENDING'").param("b", bill).param("t", t).update(); }
   @Override public Optional<PendingPayment> payment(UUID t, UUID id) {
@@ -139,9 +147,9 @@ class JdbcBillingRepository implements BillingRepository {
   @Override public BigDecimal paidSoFar(UUID t, UUID bill) { return db.sql("SELECT COALESCE(sum(amount),0) FROM payments WHERE bill_id=:b AND tenant_id=:t AND status='SUCCESS'").param("b", bill).param("t", t).query(BigDecimal.class).single(); }
   @Override public UUID insertPayment(UUID t, NewPayment p) {
     return db.sql("""
-        INSERT INTO payments(id,tenant_id,outlet_id,bill_id,method,amount,tendered_amount,change_amount,status,reference,created_by,confirmed_at,confirmed_by,shift_id)
-        VALUES (gen_random_uuid(),:t,:o,:b,:m,:a,:te,:c,'SUCCESS',:r,:by,now(),:by,CAST(:sh AS uuid)) RETURNING id""")
-        .param("t", t).param("o", p.outletId()).param("b", p.billId()).param("m", p.method()).param("a", p.amount()).param("te", p.tendered()).param("c", p.change()).param("r", p.reference()).param("by", p.by()).param("sh", p.shiftId())
+        INSERT INTO payments(id,tenant_id,outlet_id,bill_id,method,amount,tendered_amount,change_amount,status,reference,created_by,confirmed_at,confirmed_by,shift_id,tip_amount,tip_staff_id)
+        VALUES (gen_random_uuid(),:t,:o,:b,:m,:a,:te,:c,'SUCCESS',:r,:by,now(),:by,CAST(:sh AS uuid),:tip,CAST(:ts AS uuid)) RETURNING id""")
+        .param("t", t).param("o", p.outletId()).param("b", p.billId()).param("m", p.method()).param("a", p.amount()).param("te", p.tendered()).param("c", p.change()).param("r", p.reference()).param("by", p.by()).param("sh", p.shiftId()).param("tip", p.tip()).param("ts", p.tipStaff())
         .query(UUID.class).single();
   }
   @Override public void markPaid(UUID t, UUID bill, BigDecimal paid) { db.sql("UPDATE bills SET status='PAID', paid_at=now(), amount_paid=:p, version=version+1 WHERE id=:b AND tenant_id=:t").param("p", paid).param("b", bill).param("t", t).update(); }

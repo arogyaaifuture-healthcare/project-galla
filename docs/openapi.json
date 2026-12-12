@@ -124,6 +124,15 @@
         },
         "type" : "object"
       },
+      "ActiveIn" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "active" ],
+        "type" : "object"
+      },
       "ActiveRequest" : {
         "properties" : {
           "active" : {
@@ -375,6 +384,14 @@
       },
       "BillIn" : {
         "properties" : {
+          "complimentary" : {
+            "type" : "boolean"
+          },
+          "couponCode" : {
+            "maxLength" : 24,
+            "minLength" : 0,
+            "type" : "string"
+          },
           "customerName" : {
             "maxLength" : 80,
             "minLength" : 0,
@@ -395,6 +412,11 @@
           },
           "discountValue" : {
             "pattern" : "^\\d{1,10}(\\.\\d{1,3})?$",
+            "type" : "string"
+          },
+          "ncReasonCode" : {
+            "maxLength" : 40,
+            "minLength" : 0,
             "type" : "string"
           },
           "orderItemIds" : {
@@ -460,6 +482,12 @@
       },
       "BillPreview" : {
         "properties" : {
+          "complimentary" : {
+            "type" : "boolean"
+          },
+          "couponCode" : {
+            "type" : "string"
+          },
           "discountTotal" : {
             "type" : "string"
           },
@@ -471,6 +499,9 @@
               "$ref" : "#/components/schemas/BillLineView"
             },
             "type" : "array"
+          },
+          "ncTaxLiability" : {
+            "type" : "string"
           },
           "pricesIncludeTax" : {
             "type" : "boolean"
@@ -505,6 +536,12 @@
             "type" : "string"
           },
           "billNumber" : {
+            "type" : "string"
+          },
+          "complimentary" : {
+            "type" : "boolean"
+          },
+          "couponCode" : {
             "type" : "string"
           },
           "customerName" : {
@@ -544,6 +581,12 @@
               "$ref" : "#/components/schemas/BillLineView"
             },
             "type" : "array"
+          },
+          "ncReasonCode" : {
+            "type" : "string"
+          },
+          "ncTaxLiability" : {
+            "type" : "string"
           },
           "orderId" : {
             "format" : "uuid",
@@ -588,6 +631,9 @@
             "type" : "array"
           },
           "taxTotal" : {
+            "type" : "string"
+          },
+          "tipTotal" : {
             "type" : "string"
           },
           "voidReason" : {
@@ -1034,6 +1080,21 @@
         "required" : [ "code" ],
         "type" : "object"
       },
+      "CodeTotal" : {
+        "properties" : {
+          "bills" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "discount" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "CommandIn" : {
         "properties" : {
           "aggregateId" : {
@@ -1242,6 +1303,164 @@
         },
         "type" : "object"
       },
+      "CouponIn" : {
+        "properties" : {
+          "code" : {
+            "minLength" : 1,
+            "pattern" : "^[A-Za-z0-9_-]{3,24}$",
+            "type" : "string"
+          },
+          "description" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "discountType" : {
+            "pattern" : "PERCENT|AMOUNT",
+            "type" : "string"
+          },
+          "maxDiscount" : {
+            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "minBill" : {
+            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "orderTypes" : {
+            "items" : {
+              "pattern" : "DINE_IN|TAKEAWAY|DELIVERY",
+              "type" : "string"
+            },
+            "maxItems" : 3,
+            "minItems" : 1,
+            "type" : "array"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "usageLimitPerCustomer" : {
+            "format" : "int32",
+            "maximum" : 100000000,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "usageLimitPerDay" : {
+            "format" : "int32",
+            "maximum" : 100000000,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "usageLimitTotal" : {
+            "format" : "int32",
+            "maximum" : 100000000,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "validFrom" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "validTo" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "value" : {
+            "minLength" : 1,
+            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "weekdays" : {
+            "items" : {
+              "format" : "int32",
+              "maximum" : 7,
+              "minimum" : 1,
+              "type" : "integer"
+            },
+            "maxItems" : 7,
+            "minItems" : 1,
+            "type" : "array"
+          }
+        },
+        "required" : [ "code", "discountType", "value" ],
+        "type" : "object"
+      },
+      "CouponView" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "discountType" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "maxDiscount" : {
+            "type" : "string"
+          },
+          "minBill" : {
+            "type" : "string"
+          },
+          "orderTypes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "usageLimitPerCustomer" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "usageLimitPerDay" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "usageLimitTotal" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "used" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "validFrom" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "validTo" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
+          },
+          "weekdays" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "CreateRequest" : {
         "properties" : {
           "email" : {
@@ -1327,6 +1546,9 @@
           },
           "date" : {
             "type" : "string"
+          },
+          "extras" : {
+            "$ref" : "#/components/schemas/Extras"
           },
           "orders" : {
             "format" : "int32",
@@ -1570,6 +1792,49 @@
           }
         },
         "required" : [ "explanation" ],
+        "type" : "object"
+      },
+      "Extras" : {
+        "properties" : {
+          "couponBills" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "couponDiscount" : {
+            "type" : "string"
+          },
+          "couponsByCode" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CodeTotal"
+            },
+            "type" : "array"
+          },
+          "ncBills" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "ncByReason" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReasonTotal"
+            },
+            "type" : "array"
+          },
+          "ncListValue" : {
+            "type" : "string"
+          },
+          "ncTaxLiability" : {
+            "type" : "string"
+          },
+          "tipsCash" : {
+            "type" : "string"
+          },
+          "tipsOther" : {
+            "type" : "string"
+          },
+          "tipsTotal" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "FeedbackBody" : {
@@ -3466,6 +3731,14 @@
           "tenderedAmount" : {
             "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
             "type" : "string"
+          },
+          "tipAmount" : {
+            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "tipStaffId" : {
+            "format" : "uuid",
+            "type" : "string"
           }
         },
         "required" : [ "amount", "method" ],
@@ -3497,6 +3770,12 @@
             "type" : "string"
           },
           "tenderedAmount" : {
+            "type" : "string"
+          },
+          "tipAmount" : {
+            "type" : "string"
+          },
+          "tipStaffName" : {
             "type" : "string"
           }
         },
@@ -4205,6 +4484,12 @@
           "billNumber" : {
             "type" : "string"
           },
+          "complimentary" : {
+            "type" : "boolean"
+          },
+          "couponCode" : {
+            "type" : "string"
+          },
           "discountTotal" : {
             "type" : "string"
           },
@@ -4253,6 +4538,9 @@
               "$ref" : "#/components/schemas/PublicTax"
             },
             "type" : "array"
+          },
+          "tipTotal" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -4454,6 +4742,21 @@
           }
         },
         "required" : [ "reason" ],
+        "type" : "object"
+      },
+      "ReasonTotal" : {
+        "properties" : {
+          "bills" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "listValue" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "RegisterRequest" : {
@@ -5665,6 +5968,21 @@
         },
         "type" : "object"
       },
+      "TipStaffView" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "TokenResponse" : {
         "properties" : {
           "accessToken" : {
@@ -5773,7 +6091,13 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "qrAmount" : {
+            "type" : "string"
+          },
           "qrPayload" : {
+            "type" : "string"
+          },
+          "tipAmount" : {
             "type" : "string"
           },
           "upiId" : {
@@ -5785,6 +6109,14 @@
       "UpiQrIn" : {
         "properties" : {
           "paymentAccountId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "tipAmount" : {
+            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "tipStaffId" : {
             "format" : "uuid",
             "type" : "string"
           }
@@ -6321,7 +6653,7 @@
     },
     "/api/v1/bills/{id}" : {
       "get" : {
-        "operationId" : "get_4",
+        "operationId" : "get_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -6421,7 +6753,7 @@
     },
     "/api/v1/bills/{id}/share-link" : {
       "post" : {
-        "operationId" : "create_9",
+        "operationId" : "create_10",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -6652,6 +6984,161 @@
         "tags" : [ "share-controller" ]
       }
     },
+    "/api/v1/coupons" : {
+      "get" : {
+        "operationId" : "list_9",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CouponView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "coupon-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_9",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CouponIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CouponView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "coupon-controller" ]
+      }
+    },
+    "/api/v1/coupons/{id}" : {
+      "get" : {
+        "operationId" : "get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CouponView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "coupon-controller" ]
+      },
+      "put" : {
+        "operationId" : "update_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CouponIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CouponView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "coupon-controller" ]
+      }
+    },
+    "/api/v1/coupons/{id}/active" : {
+      "post" : {
+        "operationId" : "active",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ActiveIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CouponView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "coupon-controller" ]
+      }
+    },
     "/api/v1/day-closing/close" : {
       "post" : {
         "operationId" : "close_2",
@@ -6746,7 +7233,7 @@
     },
     "/api/v1/day-closing/{id}" : {
       "get" : {
-        "operationId" : "get_3",
+        "operationId" : "get_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -7264,7 +7751,7 @@
     },
     "/api/v1/integrations/accounts/{id}" : {
       "patch" : {
-        "operationId" : "update_3",
+        "operationId" : "update_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -8647,7 +9134,7 @@
     },
     "/api/v1/orders/{id}" : {
       "get" : {
-        "operationId" : "get_2",
+        "operationId" : "get_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -9116,7 +9603,7 @@
     },
     "/api/v1/outlets/{id}" : {
       "get" : {
-        "operationId" : "get",
+        "operationId" : "get_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -12047,7 +12534,7 @@
     },
     "/api/v1/shifts/{id}" : {
       "get" : {
-        "operationId" : "get_1",
+        "operationId" : "get_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -12148,7 +12635,7 @@
     },
     "/api/v1/starter-menus" : {
       "get" : {
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "responses" : {
           "200" : {
             "content" : {
@@ -13069,6 +13556,27 @@
         "tags" : [ "help-controller" ]
       }
     },
+    "/api/v1/tip-staff" : {
+      "get" : {
+        "operationId" : "tipStaff",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/TipStaffView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "billing-controller" ]
+      }
+    },
     "/api/v1/users" : {
       "get" : {
         "operationId" : "list",
@@ -13139,7 +13647,7 @@
     },
     "/api/v1/users/{id}" : {
       "patch" : {
-        "operationId" : "update_2",
+        "operationId" : "update_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",

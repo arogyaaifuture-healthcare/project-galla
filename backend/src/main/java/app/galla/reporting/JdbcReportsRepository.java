@@ -29,12 +29,30 @@ class JdbcReportsRepository implements ReportsRepository {
     return range("SELECT count(DISTINCT o.id) FILTER (WHERE b.status <> 'VOID') AS orders,"
         + " count(*) FILTER (WHERE b.status <> 'VOID') AS bills, count(*) FILTER (WHERE b.status = 'PAID') AS paid, count(*) FILTER (WHERE b.status = 'VOID') AS voided,"
         + " coalesce(sum(b.grand_total) FILTER (WHERE b.status = 'VOID'), 0) AS voided_amount,"
-        + " coalesce(sum(b.subtotal) FILTER (WHERE b.status <> 'VOID'), 0) AS subtotal, coalesce(sum(b.discount_total) FILTER (WHERE b.status <> 'VOID'), 0) AS discounts,"
+        + " coalesce(sum(b.subtotal) FILTER (WHERE b.status <> 'VOID' AND NOT b.is_complimentary), 0) AS subtotal, coalesce(sum(b.discount_total) FILTER (WHERE b.status <> 'VOID' AND NOT b.is_complimentary), 0) AS discounts,"
         + " coalesce(sum(b.service_charge_total) FILTER (WHERE b.status <> 'VOID'), 0) AS service_charge, coalesce(sum(b.tax_total) FILTER (WHERE b.status <> 'VOID'), 0) AS tax,"
         + " coalesce(sum(b.round_off) FILTER (WHERE b.status <> 'VOID'), 0) AS round_off, coalesce(sum(b.grand_total) FILTER (WHERE b.status <> 'VOID'), 0) AS grand_total,"
         + " coalesce(sum(b.amount_paid) FILTER (WHERE b.status <> 'VOID'), 0) AS amount_paid" + BILLS, t, o, from, to)
         .query((r, i) -> new Summary(r.getInt("orders"), r.getInt("bills"), r.getInt("paid"), r.getInt("voided"), r.getBigDecimal("voided_amount"), r.getBigDecimal("subtotal"),
             r.getBigDecimal("discounts"), r.getBigDecimal("service_charge"), r.getBigDecimal("tax"), r.getBigDecimal("round_off"), r.getBigDecimal("grand_total"), r.getBigDecimal("amount_paid"))).single();
+  }
+
+  @Override public Extras extras(UUID t, UUID o, LocalDate from, LocalDate to) {
+    var nc = range("SELECT coalesce(b.nc_reason_code, '?') AS reason, count(*) AS n, coalesce(sum(b.subtotal), 0) AS listed, coalesce(sum(b.nc_tax_liability), 0) AS liability" + BILLS
+        + "AND b.status <> 'VOID' AND b.is_complimentary GROUP BY b.nc_reason_code ORDER BY sum(b.subtotal) DESC, b.nc_reason_code", t, o, from, to)
+        .query((r, i) -> new Object[] {r.getString("reason"), r.getInt("n"), r.getBigDecimal("listed"), r.getBigDecimal("liability")}).list();
+    var coupons = range("SELECT b.coupon_code AS code, count(*) AS n, coalesce(sum(b.discount_total), 0) AS off" + BILLS
+        + "AND b.status <> 'VOID' AND b.coupon_id IS NOT NULL GROUP BY b.coupon_code ORDER BY sum(b.discount_total) DESC, b.coupon_code", t, o, from, to)
+        .query((r, i) -> new Object[] {r.getString("code"), r.getInt("n"), r.getBigDecimal("off")}).list();
+    var tips = range("SELECT coalesce(sum(p.tip_amount) FILTER (WHERE p.method = 'CASH'), 0) AS cash, coalesce(sum(p.tip_amount) FILTER (WHERE p.method <> 'CASH'), 0) AS other"
+        + " FROM payments p JOIN bills b ON b.id = p.bill_id JOIN orders o ON o.id = b.order_id"
+        + " WHERE b.tenant_id = :t AND b.outlet_id = :o AND o.business_date BETWEEN :from AND :to AND p.status = 'SUCCESS' AND b.status <> 'VOID'", t, o, from, to)
+        .query((r, i) -> new BigDecimal[] {r.getBigDecimal("cash"), r.getBigDecimal("other")}).single();
+    int ncBills = 0; BigDecimal ncListed = BigDecimal.ZERO, ncLiability = BigDecimal.ZERO; var byReason = new java.util.ArrayList<ReasonTotal>();
+    for (var x : nc) { ncBills += (Integer) x[1]; ncListed = ncListed.add((BigDecimal) x[2]); ncLiability = ncLiability.add((BigDecimal) x[3]); byReason.add(new ReasonTotal((String) x[0], (Integer) x[1], money((BigDecimal) x[2]))); }
+    int cBills = 0; BigDecimal cOff = BigDecimal.ZERO; var byCode = new java.util.ArrayList<CodeTotal>();
+    for (var x : coupons) { cBills += (Integer) x[1]; cOff = cOff.add((BigDecimal) x[2]); byCode.add(new CodeTotal((String) x[0], (Integer) x[1], money((BigDecimal) x[2]))); }
+    return new Extras(ncBills, money(ncListed), money(ncLiability), byReason, cBills, money(cOff), byCode, money(tips[0].add(tips[1])), money(tips[0]), money(tips[1]));
   }
 
   @Override public int cancelledOrders(UUID t, UUID o, LocalDate from, LocalDate to) {
@@ -86,7 +104,7 @@ class JdbcReportsRepository implements ReportsRepository {
 
   @Override public List<DiscountRow> discounts(UUID t, UUID o, LocalDate from, LocalDate to) {
     return range("SELECT o.business_date, b.bill_number, b.discount_type, b.discount_value, b.discount_total, b.discount_reason" + BILLS
-        + "AND b.status <> 'VOID' AND b.discount_total > 0 ORDER BY o.business_date, b.bill_seq", t, o, from, to)
+        + "AND b.status <> 'VOID' AND NOT b.is_complimentary AND b.discount_total > 0 ORDER BY o.business_date, b.bill_seq", t, o, from, to)
         .query((r, i) -> new DiscountRow(r.getString("business_date"), r.getString("bill_number"), r.getString("discount_type"),
             r.getBigDecimal("discount_value") == null ? null : money(r.getBigDecimal("discount_value")), money(r.getBigDecimal("discount_total")), r.getString("discount_reason"))).list();
   }

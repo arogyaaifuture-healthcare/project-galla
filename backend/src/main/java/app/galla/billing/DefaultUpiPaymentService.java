@@ -20,21 +20,22 @@ class DefaultUpiPaymentService implements UpiPaymentService {
   private final BillingRepository repo; private final AuditLog audit; private final Clock clock; private final app.galla.shifts.ShiftGate shifts;
   DefaultUpiPaymentService(BillingRepository repo, AuditLog audit, Clock clock, app.galla.shifts.ShiftGate shifts) { this.repo = repo; this.audit = audit; this.clock = clock; this.shifts = shifts; }
 
-  @Override @Transactional public UpiQr createQr(UUID t, UUID user, UUID billId, UUID accountId) {
+  @Override @Transactional public UpiQr createQr(UUID t, UUID user, UUID billId, UUID accountId, String tipAmount, UUID tipStaff) {
     var bill = repo.lockBill(t, billId).orElseThrow(() -> ApiException.notFound("Bill"));
     if ("VOID".equals(bill.status())) throw ApiException.conflict("BILL_VOID", "A void bill cannot take payments");
     if ("PAID".equals(bill.status())) throw ApiException.conflict("BILL_ALREADY_PAID", "This bill is already fully paid");
     var shift = shifts.forPayment(t, bill.outletId(), user).orElse(null);   // 409 SHIFT_REQUIRED comes before any setup problem: it is the cashier's to fix
     var account = repo.usableAccount(t, bill.outletId(), accountId).orElseThrow(() -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "NO_PAYMENT_ACCOUNT",
         accountId == null ? "No UPI account is set up. Ask the owner to add a UPI ID in Settings." : "That UPI account is not available. Choose another one."));
+    var tip = Tips.check(repo, t, bill.outletId(), tipAmount, tipStaff);
     var remaining = Money.round(bill.grandTotal().subtract(repo.paidSoFar(t, billId)));
     if (remaining.signum() <= 0) throw ApiException.conflict("BILL_ALREADY_PAID", "This bill is already fully paid");
     repo.failPending(t, billId);                                       // a new QR replaces the old one: only one live QR per bill
     var expires = clock.instant().plus(QR_VALID_FOR);
-    var link = UpiLink.build(account.vpa(), account.payeeName() == null || account.payeeName().isBlank() ? account.label() : account.payeeName(), remaining, bill.billNumber());
-    var id = repo.insertPendingUpi(t, bill.outletId(), billId, remaining, link, expires, account.id(), user, shift);
-    audit.record(AuditEvent.tenantUser(t, user, "UPI_QR_CREATED", "bill", billId, Map.of("billNumber", bill.billNumber(), "amount", remaining.toPlainString(), "paymentId", id.toString(), "account", account.label())));
-    return new UpiQr(id, link, remaining.toPlainString(), expires, "MANUAL", account.label(), account.payeeName(), account.vpa());
+    var link = UpiLink.build(account.vpa(), account.payeeName() == null || account.payeeName().isBlank() ? account.label() : account.payeeName(), remaining.add(tip.amount()), bill.billNumber());   // the guest pays bill + tip in one scan
+    var id = repo.insertPendingUpi(t, bill.outletId(), billId, remaining, link, expires, account.id(), user, shift, tip.amount(), tip.staff());
+    audit.record(AuditEvent.tenantUser(t, user, "UPI_QR_CREATED", "bill", billId, Map.of("billNumber", bill.billNumber(), "amount", remaining.toPlainString(), "paymentId", id.toString(), "account", account.label(), "tip", tip.amount().toPlainString())));
+    return new UpiQr(id, link, remaining.toPlainString(), expires, "MANUAL", account.label(), account.payeeName(), account.vpa(), tip.amount().toPlainString(), remaining.add(tip.amount()).toPlainString());
   }
 
   /** Locks the bill first (the same order every payment path uses), then re-reads the payment, so two cashiers cannot both apply it. */

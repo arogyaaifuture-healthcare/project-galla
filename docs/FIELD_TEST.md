@@ -16,6 +16,16 @@ Write PASS or FAIL next to each line and send the list back. Anything FAIL becom
 - [ ] Day close is refused while a shift is open, and works after closing it.
 - [ ] Settings > Everyday billing > "Cashiers must open a shift": turn it on. A cashier with no shift cannot take payment and is told to open one.
 
+## B2. Coupons, free bills and tips (new)
+- [ ] Menu > Coupons > New coupon (say 10% up to 50, minimum bill 300). On a bill, type the code and press Apply coupon: the total drops. A wrong or expired code gives a clear message and the bill returns to normal.
+- [ ] Try the coupon on a bill below the minimum, and with a manual discount already chosen: both are refused with a reason.
+- [ ] Set "uses per guest" to 1. Without a phone number it asks for one; use it once with a phone, the second time it says the guest has used it. Void the first bill: the use comes back.
+- [ ] Make a bill free (Complimentary, choose a reason). As a cashier it asks for a manager PIN. The bill is paid at once, total 0, and no payment is asked.
+- [ ] Reports: free bills, coupons and tips appear under "Free bills, coupons and tips" and do not inflate sales or discounts.
+- [ ] Settings > Everyday billing: turn Tips on. At payment, choose 10% and pay cash with the exact bill + tip: no change. Check Shifts & cash counts the cash tip in the drawer.
+- [ ] Pay a bill by UPI with a tip: the QR amount is bill + tip.
+- [ ] Internet off: tips work; coupons and free bills say they need the internet.
+
 ## C. WhatsApp bill (on a real phone)
 - [ ] After payment: Send bill on WhatsApp. Tick consent, tap Share. WhatsApp opens with the message ready (guest name, amount, date, link).
 - [ ] Send it to your own phone. Open the link: the bill matches, no phone number or staff name is shown.

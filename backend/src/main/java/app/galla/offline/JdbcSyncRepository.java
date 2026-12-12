@@ -113,11 +113,11 @@ class JdbcSyncRepository implements SyncRepository {
   @Override public Set<UUID> paymentIds(UUID t, UUID bill) { return ids("SELECT id FROM payments WHERE tenant_id=:t AND bill_id=:x", t, bill); }
   @Override public void insertPayment(UUID t, UUID o, UUID device, UUID bill, UUID by, PaymentDoc p) {
     db.sql("""
-        INSERT INTO payments(id,tenant_id,outlet_id,bill_id,method,amount,tendered_amount,change_amount,status,reference,created_by,created_at,confirmed_at,confirmed_by,origin_device_id,offline_created,client_created_at,synced_at,payment_account_id,shift_id)
+        INSERT INTO payments(id,tenant_id,outlet_id,bill_id,method,amount,tendered_amount,change_amount,status,reference,created_by,created_at,confirmed_at,confirmed_by,origin_device_id,offline_created,client_created_at,synced_at,payment_account_id,shift_id,tip_amount)
         VALUES (:i,:t,:o,:b,:m,:a,:te,:c,'SUCCESS',:r,:by,:ca,:ca,:by,:dv,true,:ca,now(),CAST(:pa AS uuid),
-          (SELECT s.id FROM cashier_shifts s WHERE s.tenant_id=:t AND s.outlet_id=:o AND s.cashier_id=:by AND s.opened_at <= :ca AND (s.closed_at IS NULL OR s.closed_at >= :ca) ORDER BY s.opened_at DESC LIMIT 1))""")
+          (SELECT s.id FROM cashier_shifts s WHERE s.tenant_id=:t AND s.outlet_id=:o AND s.cashier_id=:by AND s.opened_at <= :ca AND (s.closed_at IS NULL OR s.closed_at >= :ca) ORDER BY s.opened_at DESC LIMIT 1), :tip)""")
         .param("i", p.id()).param("t", t).param("o", o).param("b", bill).param("m", p.method()).param("a", p.amount()).param("te", p.tendered()).param("c", p.change()).param("r", p.reference()).param("by", by)
-        .param("ca", ts(p.createdAt())).param("dv", device).param("pa", p.paymentAccountId()).update();
+        .param("ca", ts(p.createdAt())).param("dv", device).param("pa", p.paymentAccountId()).param("tip", p.tip() == null || p.tip().signum() < 0 ? java.math.BigDecimal.ZERO : p.tip().setScale(2, java.math.RoundingMode.HALF_UP)).update();   // a tip is only stored, never part of the bill; a bad figure counts as no tip
   }
   @Override public BillTotals settleBill(UUID t, UUID bill, Instant lastPaymentAt) {
     var paid = db.sql("SELECT coalesce(sum(amount),0) FROM payments WHERE tenant_id=:t AND bill_id=:b AND status='SUCCESS'").param("t", t).param("b", bill).query(BigDecimal.class).single();

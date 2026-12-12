@@ -81,7 +81,7 @@ class JdbcCreditNoteRepository implements CreditNoteRepository {
   private static final String NOTE = """
       SELECT c.id, c.cn_number, c.bill_id, b.bill_number, c.business_date, c.reason_code, c.reason, c.refund_method, c.refund_reference, c.taxable_total, c.tax_total, c.round_off, c.grand_total, c.created_at,
              (SELECT u.full_name FROM users u WHERE u.id = c.approved_by) AS approver, (SELECT u.full_name FROM users u WHERE u.id = c.created_by) AS creator
-      FROM credit_notes c JOIN bills b ON b.id = c.bill_id WHERE c.tenant_id = :t AND """;
+      FROM credit_notes c JOIN bills b ON b.id = c.bill_id WHERE c.tenant_id = :t""";
   private CreditNoteView fill(java.sql.ResultSet r) throws java.sql.SQLException {
     var id = r.getObject("id", UUID.class);
     var lines = db.sql("SELECT cl.bill_line_id, bl.name, cl.quantity, cl.line_gross, cl.taxable_amount, cl.tax_amount, cl.line_total, cl.restock FROM credit_note_lines cl JOIN bill_lines bl ON bl.id = cl.bill_line_id WHERE cl.credit_note_id = :c ORDER BY bl.line_no")
@@ -92,6 +92,6 @@ class JdbcCreditNoteRepository implements CreditNoteRepository {
     return new CreditNoteView(id, r.getString("cn_number"), r.getObject("bill_id", UUID.class), r.getString("bill_number"), r.getObject("business_date", java.time.LocalDate.class), r.getString("reason_code"), r.getString("reason"), r.getString("refund_method"),
         r.getString("refund_reference"), m(r.getBigDecimal("taxable_total")), m(r.getBigDecimal("tax_total")), m(r.getBigDecimal("round_off")), m(r.getBigDecimal("grand_total")), r.getString("approver"), r.getString("creator"), r.getTimestamp("created_at").toInstant(), lines, taxes);
   }
-  @Override public List<CreditNoteView> forBill(UUID t, UUID bill) { return db.sql(NOTE + "c.bill_id = :b ORDER BY c.cn_seq").param("t", t).param("b", bill).query((r, i) -> fill(r)).list(); }
-  @Override public Optional<CreditNoteView> get(UUID t, UUID id) { return db.sql(NOTE + "c.id = :id").param("t", t).param("id", id).query((r, i) -> fill(r)).optional(); }
+  @Override public List<CreditNoteView> forBill(UUID t, UUID bill) { return db.sql(NOTE + " AND c.bill_id = :b ORDER BY c.cn_seq").param("t", t).param("b", bill).query((r, i) -> fill(r)).list(); }
+  @Override public Optional<CreditNoteView> get(UUID t, UUID id) { return db.sql(NOTE + " AND c.id = :id").param("t", t).param("id", id).query((r, i) -> fill(r)).optional(); }
 }

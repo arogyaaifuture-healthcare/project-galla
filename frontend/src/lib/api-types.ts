@@ -203,7 +203,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_4"];
+        get: operations["get_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -253,7 +253,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["create_9"];
+        post: operations["create_10"];
         delete?: never;
         options?: never;
         head?: never;
@@ -340,6 +340,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/coupons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_9"];
+        put?: never;
+        post: operations["create_9"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coupons/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get"];
+        put: operations["update_2"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coupons/{id}/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["active"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/day-closing/close": {
         parameters: {
             query?: never;
@@ -395,7 +443,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_3"];
+        get: operations["get_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -625,7 +673,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update_3"];
+        patch: operations["update_4"];
         trace?: never;
     };
     "/api/v1/integrations/mappings": {
@@ -1163,7 +1211,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_2"];
+        get: operations["get_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1339,7 +1387,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get"];
+        get: operations["get_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2587,7 +2635,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
+        get: operations["get_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2635,7 +2683,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_9"];
+        get: operations["list_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3092,6 +3140,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tip-staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tipStaff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -3137,7 +3201,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update_2"];
+        patch: operations["update_3"];
         trace?: never;
     };
     "/api/v1/users/{id}/reset-password": {
@@ -3215,6 +3279,9 @@ export interface components {
             storeOpen?: boolean;
             /** Format: int64 */
             version?: number;
+        };
+        ActiveIn: {
+            active: boolean;
         };
         ActiveRequest: {
             active?: boolean;
@@ -3315,11 +3382,14 @@ export interface components {
             stateCode?: string;
         };
         BillIn: {
+            complimentary?: boolean;
+            couponCode?: string;
             customerName?: string;
             customerPhone?: string;
             discountReason?: string;
             discountType?: string;
             discountValue?: string;
+            ncReasonCode?: string;
             orderItemIds?: string[];
         };
         BillLineView: {
@@ -3340,9 +3410,12 @@ export interface components {
             unitPrice?: string;
         };
         BillPreview: {
+            complimentary?: boolean;
+            couponCode?: string;
             discountTotal?: string;
             grandTotal?: string;
             lines?: components["schemas"]["BillLineView"][];
+            ncTaxLiability?: string;
             pricesIncludeTax?: boolean;
             roundOff?: string;
             serviceChargeTotal?: string;
@@ -3354,6 +3427,8 @@ export interface components {
         BillView: {
             amountPaid?: string;
             billNumber?: string;
+            complimentary?: boolean;
+            couponCode?: string;
             customerName?: string;
             customerPhone?: string;
             discountReason?: string;
@@ -3367,6 +3442,8 @@ export interface components {
             /** Format: uuid */
             id?: string;
             lines?: components["schemas"]["BillLineView"][];
+            ncReasonCode?: string;
+            ncTaxLiability?: string;
             /** Format: uuid */
             orderId?: string;
             /** Format: int32 */
@@ -3382,6 +3459,7 @@ export interface components {
             subtotal?: string;
             taxSummary?: components["schemas"]["TaxPartView"][];
             taxTotal?: string;
+            tipTotal?: string;
             voidReason?: string;
         };
         BillingPack: {
@@ -3538,6 +3616,12 @@ export interface components {
         CodeRequest: {
             code: string;
         };
+        CodeTotal: {
+            /** Format: int32 */
+            bills?: number;
+            code?: string;
+            discount?: string;
+        };
         CommandIn: {
             /** Format: uuid */
             aggregateId: string;
@@ -3618,6 +3702,57 @@ export interface components {
             recordedAt?: string;
             status?: string;
         };
+        CouponIn: {
+            code: string;
+            description?: string;
+            discountType: string;
+            maxDiscount?: string;
+            minBill?: string;
+            orderTypes?: string[];
+            /** Format: uuid */
+            outletId?: string;
+            /** Format: int32 */
+            usageLimitPerCustomer?: number;
+            /** Format: int32 */
+            usageLimitPerDay?: number;
+            /** Format: int32 */
+            usageLimitTotal?: number;
+            /** Format: date-time */
+            validFrom?: string;
+            /** Format: date-time */
+            validTo?: string;
+            value: string;
+            weekdays?: number[];
+        };
+        CouponView: {
+            active?: boolean;
+            code?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            description?: string;
+            discountType?: string;
+            /** Format: uuid */
+            id?: string;
+            maxDiscount?: string;
+            minBill?: string;
+            orderTypes?: string[];
+            /** Format: uuid */
+            outletId?: string;
+            /** Format: int32 */
+            usageLimitPerCustomer?: number;
+            /** Format: int32 */
+            usageLimitPerDay?: number;
+            /** Format: int32 */
+            usageLimitTotal?: number;
+            /** Format: int32 */
+            used?: number;
+            /** Format: date-time */
+            validFrom?: string;
+            /** Format: date-time */
+            validTo?: string;
+            value?: string;
+            weekdays?: number[];
+        };
         CreateRequest: {
             email: string;
             name: string;
@@ -3644,6 +3779,7 @@ export interface components {
             cancelledOrders?: number;
             collected?: string;
             date?: string;
+            extras?: components["schemas"]["Extras"];
             /** Format: int32 */
             orders?: number;
             outletId?: string;
@@ -3733,6 +3869,20 @@ export interface components {
         };
         ExplainIn: {
             explanation: string;
+        };
+        Extras: {
+            /** Format: int32 */
+            couponBills?: number;
+            couponDiscount?: string;
+            couponsByCode?: components["schemas"]["CodeTotal"][];
+            /** Format: int32 */
+            ncBills?: number;
+            ncByReason?: components["schemas"]["ReasonTotal"][];
+            ncListValue?: string;
+            ncTaxLiability?: string;
+            tipsCash?: string;
+            tipsOther?: string;
+            tipsTotal?: string;
         };
         FeedbackBody: {
             category: string;
@@ -4389,6 +4539,9 @@ export interface components {
             method: string;
             reference?: string;
             tenderedAmount?: string;
+            tipAmount?: string;
+            /** Format: uuid */
+            tipStaffId?: string;
         };
         PaymentView: {
             amount?: string;
@@ -4401,6 +4554,8 @@ export interface components {
             reference?: string;
             status?: string;
             tenderedAmount?: string;
+            tipAmount?: string;
+            tipStaffName?: string;
         };
         PayoutIn: {
             /** Format: uuid */
@@ -4647,6 +4802,8 @@ export interface components {
         PublicBill: {
             amountPaid?: string;
             billNumber?: string;
+            complimentary?: boolean;
+            couponCode?: string;
             discountTotal?: string;
             /** Format: date-time */
             generatedAt?: string;
@@ -4661,6 +4818,7 @@ export interface components {
             status?: string;
             subtotal?: string;
             taxes?: components["schemas"]["PublicTax"][];
+            tipTotal?: string;
         };
         PublicLine: {
             name?: string;
@@ -4729,6 +4887,12 @@ export interface components {
         };
         ReasonRequest: {
             reason: string;
+        };
+        ReasonTotal: {
+            /** Format: int32 */
+            bills?: number;
+            listValue?: string;
+            reason?: string;
         };
         RegisterRequest: {
             email: string;
@@ -5137,6 +5301,12 @@ export interface components {
             messages?: components["schemas"]["Message"][];
             ticket?: components["schemas"]["Ticket"];
         };
+        TipStaffView: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            role?: string;
+        };
         TokenResponse: {
             accessToken?: string;
             /** Format: int64 */
@@ -5177,12 +5347,17 @@ export interface components {
             payeeName?: string;
             /** Format: uuid */
             paymentId?: string;
+            qrAmount?: string;
             qrPayload?: string;
+            tipAmount?: string;
             upiId?: string;
         };
         UpiQrIn: {
             /** Format: uuid */
             paymentAccountId?: string;
+            tipAmount?: string;
+            /** Format: uuid */
+            tipStaffId?: string;
         };
         UserActionBody: {
             reason: string;
@@ -5555,7 +5730,7 @@ export interface operations {
             };
         };
     };
-    get_4: {
+    get_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -5629,7 +5804,7 @@ export interface operations {
             };
         };
     };
-    create_9: {
+    create_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -5800,6 +5975,126 @@ export interface operations {
             };
         };
     };
+    list_9: {
+        parameters: {
+            query?: {
+                outletId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CouponView"][];
+                };
+            };
+        };
+    };
+    create_9: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CouponIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CouponView"];
+                };
+            };
+        };
+    };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CouponView"];
+                };
+            };
+        };
+    };
+    update_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CouponIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CouponView"];
+                };
+            };
+        };
+    };
+    active: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActiveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CouponView"];
+                };
+            };
+        };
+    };
     close_2: {
         parameters: {
             query?: never;
@@ -5869,7 +6164,7 @@ export interface operations {
             };
         };
     };
-    get_3: {
+    get_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -6287,7 +6582,7 @@ export interface operations {
             };
         };
     };
-    update_3: {
+    update_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -7316,7 +7611,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -7641,7 +7936,7 @@ export interface operations {
             };
         };
     };
-    get: {
+    get_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -9849,7 +10144,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -9923,7 +10218,7 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -10690,6 +10985,26 @@ export interface operations {
             };
         };
     };
+    tipStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TipStaffView"][];
+                };
+            };
+        };
+    };
     list: {
         parameters: {
             query?: never;
@@ -10756,7 +11071,7 @@ export interface operations {
             };
         };
     };
-    update_2: {
+    update_3: {
         parameters: {
             query?: never;
             header?: never;

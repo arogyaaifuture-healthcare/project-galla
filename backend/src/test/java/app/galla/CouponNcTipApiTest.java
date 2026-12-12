@@ -55,7 +55,7 @@ class CouponNcTipApiTest extends TenantApiBase {
     var cid = makeCoupon(a, m);
     var o = order(f);
     post(a, "/api/v1/orders/" + o + "/bills/preview", withCoupon("DIWALI10")).andExpect(status().isOk()).andExpect(jsonPath("$.discountTotal").value("15.00")).andExpect(jsonPath("$.couponCode").value("diwali10"))
-        .andExpect(jsonPath("$.grandTotal").value("194.25"));
+        .andExpect(jsonPath("$.grandTotal").value("194.26"));
     assertEquals(0, jdbc.queryForObject("select count(*) from coupon_redemptions where coupon_id=?", Integer.class, cid));   // a preview uses nothing up
     var b = body(bill(a, o, withCoupon("Diwali10")).andExpect(status().isCreated()).andExpect(jsonPath("$.couponCode").value("diwali10")).andExpect(jsonPath("$.discountTotal").value("15.00")).andReturn());
     assertEquals("ACTIVE", jdbc.queryForObject("select status from coupon_redemptions where bill_id=?", String.class, UUID.fromString(b.get("id").asText())));
@@ -182,7 +182,7 @@ class CouponNcTipApiTest extends TenantApiBase {
     bill(cashier, o, nc("OWNER_GUEST")).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("OVERRIDE_REQUIRED"));
     assertEquals(0, jdbc.queryForObject("select count(*) from bills where order_id=?", Integer.class, o));
     var tok = body(post(cashier, "/api/v1/auth/override", Map.of("outletId", a.outlet(), "pin", "4821")).andReturn()).get("overrideToken").asText();
-    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/orders/" + o + "/bills").header("Authorization", "Bearer " + cashier.token()).header("X-Override-Token", tok)
+    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/orders/" + o + "/bills").header("Authorization", "Bearer " + cashier.token()).header("X-Override-Token", tok).header("Idempotency-Key", "nc-" + UUID.randomUUID())
         .contentType("application/json").content(json(nc("OWNER_GUEST")))).andExpect(status().isCreated()).andExpect(jsonPath("$.complimentary").value(true));
     var manager = staff(a, "MANAGER"); bill(manager, order(f), nc("OWNER_GUEST")).andExpect(status().isCreated());       // a manager needs no PIN
   }

@@ -70,8 +70,8 @@ class GuestOrderApiTest extends TenantApiBase {
     var f = fixture("APPROVE");
     pubPost(url(f) + "/orders", order(UUID.randomUUID(), "1")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("ITEM_UNAVAILABLE"));
     pubPost(url(f) + "/orders", order(f.item(), "0")).andExpect(status().isUnprocessableEntity());
-    pubPost(url(f) + "/orders", order(f.item(), "100")).andExpect(status().isBadRequest());
-    pubPost(url(f) + "/orders", Map.of("lines", List.of())).andExpect(status().isBadRequest());
+    pubPost(url(f) + "/orders", order(f.item(), "100")).andExpect(status().isUnprocessableEntity());
+    pubPost(url(f) + "/orders", Map.of("lines", List.of())).andExpect(status().isUnprocessableEntity());
     jdbc.update("update menu_items set available=false where id=?", f.item());
     pubPost(url(f) + "/orders", order(f.item(), "1")).andExpect(status().isUnprocessableEntity());
   }
@@ -85,7 +85,7 @@ class GuestOrderApiTest extends TenantApiBase {
   @Test void anotherRestaurantCannotSeeOrDecideThem() throws Exception {
     var f = fixture("APPROVE"); var other = register();
     var g = body(pubPost(url(f) + "/orders", order(f.item(), "1")).andExpect(status().isCreated()).andReturn());
-    get(other, "/api/v1/guest-orders?outletId=" + f.a().outlet()).andExpect(status().is4xxClientError());
+    get(other, "/api/v1/guest-orders?outletId=" + f.a().outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
     post(other, "/api/v1/guest-orders/" + g.get("id").asText() + "/accept", Map.of()).andExpect(status().isNotFound());
     post(other, "/api/v1/tables/" + f.table() + "/qr", Map.of()).andExpect(status().isNotFound());
   }
@@ -93,7 +93,7 @@ class GuestOrderApiTest extends TenantApiBase {
   @Test void cashierCannotChangeTheModeAndANewCodeKillsTheOldOne() throws Exception {
     var f = fixture("APPROVE"); var a = f.a(); var cashier = staff(a, "CASHIER");
     put(cashier, "/api/v1/outlets/" + a.outlet() + "/qr-ordering", Map.of("mode", "AUTO")).andExpect(status().isForbidden());
-    put(a, "/api/v1/outlets/" + a.outlet() + "/qr-ordering", Map.of("mode", "BOGUS")).andExpect(status().isBadRequest());
+    put(a, "/api/v1/outlets/" + a.outlet() + "/qr-ordering", Map.of("mode", "BOGUS")).andExpect(status().isUnprocessableEntity());
     var fresh = body(post(a, "/api/v1/tables/" + f.table() + "/qr", Map.of()).andExpect(status().isOk()).andReturn()).get("token").asText();
     assertNotEquals(f.token(), fresh);
     pubGet(url(f)).andExpect(status().isNotFound());

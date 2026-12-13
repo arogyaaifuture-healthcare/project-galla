@@ -141,8 +141,4 @@ class InventoryApiTest extends TenantApiBase {
     get(a, "/api/v1/inventory/items?outletId=" + a.outlet() + "&q=zzz").andExpect(jsonPath("$.length()").value(0));
     get(a, "/api/v1/inventory/units").andExpect(status().isOk()).andExpect(jsonPath("$[?(@.code=='kg')]").exists());
   }
-
-  ResultActions patch(Acct a, String url, Object body) throws Exception {
-    return mvc.perform(MockMvcRequestBuilders.patch(url).header("Authorization", "Bearer " + a.token()).contentType("application/json").content(json(body)));
-  }
 }

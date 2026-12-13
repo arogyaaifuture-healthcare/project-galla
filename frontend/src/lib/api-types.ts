@@ -692,6 +692,54 @@ export interface paths {
         patch: operations["patchTable"];
         trace?: never;
     };
+    "/api/v1/guest-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pending"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guest-orders/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["accept_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guest-orders/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reject_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integrations/accounts": {
         parameters: {
             query?: never;
@@ -1524,6 +1572,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outlets/{outletId}/qr-ordering": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mode"];
+        put: operations["setMode"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/outlets/{outletId}/role-permissions": {
         parameters: {
             query?: never;
@@ -1533,6 +1597,22 @@ export interface paths {
         };
         get: operations["permissions"];
         put: operations["savePermissions"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outlets/{outletId}/table-qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tables_1"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2532,6 +2612,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/table/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["menu"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/table/{token}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/table/{token}/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reason-codes": {
         parameters: {
             query?: never;
@@ -3150,6 +3278,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["push"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tables/{tableId}/qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["newCode"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4163,6 +4307,23 @@ export interface components {
             modifiers?: components["schemas"]["ModifierView"][];
             name?: string;
         };
+        GuestIn: {
+            guestName?: string;
+            lines: components["schemas"]["LineIn"][];
+            note?: string;
+        };
+        GuestLine: {
+            name?: string;
+            notes?: string;
+            quantity?: string;
+            variant?: string;
+        };
+        GuestOrderView: {
+            /** Format: uuid */
+            id?: string;
+            message?: string;
+            status?: string;
+        };
         HeartbeatIn: {
             appVersion?: string;
             /** Format: date-time */
@@ -4356,9 +4517,12 @@ export interface components {
         };
         LineIn: {
             /** Format: uuid */
-            billLineId: string;
+            menuItemId: string;
+            modifierIds?: string[];
+            notes?: string;
             quantity: string;
-            restock?: boolean;
+            /** Format: uuid */
+            variantId?: string;
         };
         LineView: {
             externalItemId?: string;
@@ -4474,6 +4638,12 @@ export interface components {
             /** Format: int32 */
             count?: number;
             method?: string;
+        };
+        ModeIn: {
+            mode: string;
+        };
+        ModeView: {
+            mode?: string;
         };
         ModifierIn: {
             name: string;
@@ -4816,6 +4986,18 @@ export interface components {
             message?: string;
             status?: string;
         };
+        PendingView: {
+            /** Format: date-time */
+            createdAt?: string;
+            guestName?: string;
+            /** Format: uuid */
+            id?: string;
+            lines?: components["schemas"]["GuestLine"][];
+            note?: string;
+            /** Format: uuid */
+            tableId?: string;
+            tableName?: string;
+        };
         PermissionIn: {
             allowed: boolean;
             permission: string;
@@ -5030,6 +5212,44 @@ export interface components {
             context?: string;
             show?: boolean;
         };
+        PubCategory: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+        };
+        PubGroup: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            maxSelect?: number;
+            /** Format: int32 */
+            minSelect?: number;
+            modifiers?: components["schemas"]["PubModifier"][];
+            name?: string;
+        };
+        PubItem: {
+            /** Format: uuid */
+            categoryId?: string;
+            foodType?: string;
+            groupIds?: string[];
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            price?: string;
+            variants?: components["schemas"]["PubVariant"][];
+        };
+        PubModifier: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            price?: string;
+        };
+        PubVariant: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            price?: string;
+        };
         PublicBill: {
             amountPaid?: string;
             billNumber?: string;
@@ -5056,6 +5276,15 @@ export interface components {
             quantity?: string;
             total?: string;
             unitPrice?: string;
+        };
+        PublicMenu: {
+            categories?: components["schemas"]["PubCategory"][];
+            groups?: components["schemas"]["PubGroup"][];
+            items?: components["schemas"]["PubItem"][];
+            mode?: string;
+            outlet?: string;
+            restaurant?: string;
+            table?: string;
         };
         PublicOutlet: {
             addressLines?: string[];
@@ -5461,6 +5690,12 @@ export interface components {
             name?: string;
             /** Format: int32 */
             sortOrder?: number;
+        };
+        TableQr: {
+            /** Format: uuid */
+            tableId?: string;
+            tableName?: string;
+            token?: string;
         };
         TableView: {
             active?: boolean;
@@ -6893,6 +7128,74 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["TableView"];
                 };
+            };
+        };
+    };
+    pending: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PendingView"][];
+                };
+            };
+        };
+    };
+    accept_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuestOrderView"];
+                };
+            };
+        };
+    };
+    reject_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -8541,6 +8844,54 @@ export interface operations {
             };
         };
     };
+    mode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ModeView"];
+                };
+            };
+        };
+    };
+    setMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModeIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ModeView"];
+                };
+            };
+        };
+    };
     permissions: {
         parameters: {
             query?: never;
@@ -8585,6 +8936,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PermissionView"][];
+                };
+            };
+        };
+    };
+    tables_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TableQr"][];
                 };
             };
         };
@@ -10292,6 +10665,77 @@ export interface operations {
             };
         };
     };
+    menu: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicMenu"];
+                };
+            };
+        };
+    };
+    submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuestIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuestOrderView"];
+                };
+            };
+        };
+    };
+    status_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GuestOrderView"];
+                };
+            };
+        };
+    };
     reasonCodes: {
         parameters: {
             query?: {
@@ -11310,6 +11754,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PushOut"];
+                };
+            };
+        };
+    };
+    newCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tableId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TableQr"];
                 };
             };
         };

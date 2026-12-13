@@ -20,11 +20,11 @@ class JdbcGuestOrderRepository implements GuestOrderRepository {
 
   private static final String CTX = """
       SELECT t.id AS tenant_id, o.id AS outlet_id, d.id AS table_id, d.name AS table_name, d.active, o.name AS outlet_name, t.name AS restaurant, o.qr_ordering_mode
-      FROM dining_tables d JOIN outlets o ON o.id = d.outlet_id JOIN tenants t ON t.id = d.tenant_id WHERE """;
+      FROM dining_tables d JOIN outlets o ON o.id = d.outlet_id JOIN tenants t ON t.id = d.tenant_id""";
   private static final RowMapper<TableCtx> CTX_MAP = (r, i) -> new TableCtx(r.getObject("tenant_id", UUID.class), r.getObject("outlet_id", UUID.class), r.getObject("table_id", UUID.class), r.getString("table_name"), r.getBoolean("active"),
       r.getString("outlet_name"), r.getString("restaurant"), r.getString("qr_ordering_mode"));
-  @Override public Optional<TableCtx> byToken(String token) { return db.sql(CTX + "d.qr_token = :k").param("k", token).query(CTX_MAP).optional(); }
-  @Override public Optional<TableCtx> byTable(UUID t, UUID table) { return db.sql(CTX + "d.id = :i AND d.tenant_id = :t").param("i", table).param("t", t).query(CTX_MAP).optional(); }
+  @Override public Optional<TableCtx> byToken(String token) { return db.sql(CTX + " WHERE d.qr_token = :k").param("k", token).query(CTX_MAP).optional(); }
+  @Override public Optional<TableCtx> byTable(UUID t, UUID table) { return db.sql(CTX + " WHERE d.id = :i AND d.tenant_id = :t").param("i", table).param("t", t).query(CTX_MAP).optional(); }
   @Override public Optional<OpenOrder> openOrder(UUID t, UUID table) {
     return db.sql("SELECT id, status FROM orders WHERE tenant_id=:t AND table_id=:d AND status IN ('OPEN','BILLED') ORDER BY created_at DESC LIMIT 1").param("t", t).param("d", table)
         .query((r, i) -> new OpenOrder(r.getObject("id", UUID.class), r.getString("status"))).optional();

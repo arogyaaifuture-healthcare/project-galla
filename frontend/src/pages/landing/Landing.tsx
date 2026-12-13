@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { api } from '../../lib/api'
 import Logo from '../../components/brand/Logo'
-import Scene from './Scene'
+import { Modal } from '../../components/ui/Modal'
 import { CONTACT } from '../../lib/contact'
 import './landing.css'
 
@@ -13,10 +13,10 @@ const START = [
 ] as const
 
 const STEPS = [
-  { icon: '🍳', title: 'Order fires to the kitchen', text: 'Each KOT lands on the right station the moment the captain sends it.' },
-  { icon: '🧾', title: 'Bill in a few taps', text: 'GST, discounts and split bills worked out for you, never by hand.' },
-  { icon: '📲', title: 'Guest pays by UPI', text: 'A QR on the bill. Money straight into your account.' },
-  { icon: '😊', title: 'Table turns, guest smiles', text: 'Faster tables, fewer mistakes, happier guests.' },
+  { image: '/landing-step-order.jpg', title: 'Take Order', text: 'Dine-in, takeaway and delivery in one place.' },
+  { image: '/landing-step-kitchen.jpg', title: 'Kitchen Sync', text: 'Send kitchen tickets to the right station.' },
+  { image: '/landing-step-bill.jpg', title: 'Billing', text: 'Prepare bills with taxes and discounts.' },
+  { image: '/landing-step-payment.jpg', title: 'Payments', text: 'Accept payments, including UPI QR.' },
 ]
 // [icon, title, text, status]. "Soon" marks what is on the roadmap but not in the product yet, so the page never promises more than the app does.
 const FEATURES = [
@@ -55,35 +55,48 @@ function FeatureCard({ icon, title, text, status, i }: { icon: string; title: st
 }
 
 /** Public landing page: story + sign-in. The form is passed in so the page does not care whether it is the restaurant or platform sign-in. */
-export default function Landing({ children }: { children: ReactNode }) {
+export default function Landing({ children, onAccountClose }: { children: (mode: 'login' | 'register') => ReactNode; onAccountClose?: () => void }) {
   const [env, setEnv] = useState<string | null>(null)
+  const [account, setAccount] = useState<'login' | 'register' | null>(null)
+  const closeAccount = () => { setAccount(null); onAccountClose?.() }
   useEffect(() => { api<{ env: string }>('/public/config').then((c) => setEnv(c?.env ?? null)).catch(() => undefined) }, [])
   return (
-    <main className="stage landing">
-      <div className="aurora" aria-hidden="true"><i /><i /><i /></div>
+    <main className="stage landing" id="home">
       <header className="land-top">
-        <Logo size={40} />{env && env !== 'prod' && <span className="env-badge" role="note">{env.toUpperCase()} environment</span>}
+        <a className="land-brand" href="#home" aria-label="Galla home"><Logo size={44} /><small>Restaurant POS</small></a>{env && env !== 'prod' && <span className="env-badge" role="note">{env.toUpperCase()} environment</span>}
         <nav className="land-nav" aria-label="Page sections">
-          <a href="#features">Features</a><a href="#start">How to start</a><a href="#contact">Contact us</a>
-          <a className="land-call" href={CONTACT.phoneHref} aria-label={`Call us on ${CONTACT.phoneDisplay}`}>📞 <span>{CONTACT.phoneDisplay}</span></a>
+          <a href="#home">⌂ Home</a><a href="#features">★ Features</a><a href="#journey">▶ How it works</a><a href="#pricing">◆ Pricing</a><a href="#testimonials">♟ Testimonials</a><a href="#contact">✉ Contact us</a>
         </nav>
+        <div className="land-top-actions"><a className="land-call" href={CONTACT.phoneHref} aria-label={`Call us on ${CONTACT.phoneDisplay}`}>☎ {CONTACT.phoneDisplay}</a><button type="button" className="land-button" onClick={() => setAccount('login')}>Sign in →</button></div>
       </header>
       <section className="land-hero">
         <div className="land-copy">
-          <p className="eyebrow">Restaurant billing, made for India</p>
+          <p className="eyebrow">Restaurant billing, made for India 🇮🇳</p>
           <h2 className="land-title">From the first order to the <span className="grad">last smile</span>.</h2>
           <p className="land-sub">Galla turns a busy counter into a calm one: orders reach the kitchen, bills are right the first time, and guests pay in seconds.</p>
-          <ul className="chips" aria-label="Highlights"><li>30-day free trial</li><li>No card needed</li><li>UPI ready</li></ul>
+          <ul className="chips" aria-label="Highlights"><li>⚡ 30-day free trial</li><li>🛡️ No card needed</li><li>🚀 UPI ready</li></ul>
+          <div className="land-hero-actions"><button type="button" className="land-button" onClick={() => setAccount('register')}>Get started free →</button><a className="land-secondary" href="#journey">▶ How it works</a></div>
         </div>
-        <div className="land-art"><Scene /></div>
-        <div className="land-form">{children}</div>
+        <div className="land-art" aria-hidden="true">
+          <div className="land-chef"><img src="/landing-chef.jpg" alt="" /></div>
+          <div className="land-pos"><img src="/landing-pos.jpg" alt="" /></div>
+          <div className="land-offline">📶 Offline billing<br /><small>Coming soon</small></div>
+        </div>
       </section>
-      <section className="land-steps" aria-label="How a table goes with Galla">
-        {STEPS.map((s, i) => (
+      <section className="land-journey" id="journey" aria-label="How a table goes with Galla">
+        <h2><span>✦</span> From Order to All Done <span>✦</span></h2>
+        <div className="land-steps">{STEPS.map((s, i) => (
           <article key={s.title} className="step" style={{ ['--i' as string]: i }}>
-            <span className="step-n" aria-hidden="true">{i + 1}</span><span className="step-icon" aria-hidden="true">{s.icon}</span>
+            <span className="step-n" aria-hidden="true">{i + 1}</span><span className="step-icon step-picture" aria-hidden="true"><img src={s.image} alt="" /></span>
             <h3>{s.title}</h3><p>{s.text}</p>
-          </article>))}
+          </article>))}</div>
+      </section>
+      <section className="land-overview">
+        <div><h2>Everything a restaurant counter <span>needs</span></h2><p>A complete restaurant management system for your busy counter.</p><a className="land-button" href="#features">Explore all features →</a></div>
+        <div className="overview-grid" aria-label="Galla highlights">
+          {['🍽️|Menu management', '🪑|Tables & KOT', '👥|Staff roles', '📊|Reports', '🛵|Online orders (soon)', '🖨️|Printing', '🏷️|Price rules', '✨|And much more'].map((item) => { const [icon, text] = item.split('|'); return <a key={text} href="#features"><span aria-hidden="true">{icon}</span>{text}</a> })}
+        </div>
+        <div className="overview-note" id="testimonials"><span aria-hidden="true">❝</span><h3>Made for busy restaurants.</h3><p>From the first order to the last bill, Galla helps your team keep service moving.</p><a href="#contact">Share your experience →</a></div>
       </section>
       <section className="land-features" id="features" aria-label="What you get">
         <h2>Everything a restaurant counter needs</h2>
@@ -104,6 +117,7 @@ export default function Landing({ children }: { children: ReactNode }) {
       <section className="land-contact" id="contact" aria-label="Contact us">
         <h2>Talk to us</h2>
         <p className="land-sub">Want to use Galla in your restaurant, or have a question first? Call, message us on WhatsApp or write to us. We are happy to help.</p>
+        <p className="land-pricing" id="pricing">Looking for pricing? Contact us for current plans and details.</p>
         <div className="contact-grid">
           <article className="contact-card">
             <span className="feat-icon" aria-hidden="true">📞</span><h3>Call us</h3><p className="contact-value">{CONTACT.phoneDisplay}</p>
@@ -120,8 +134,16 @@ export default function Landing({ children }: { children: ReactNode }) {
         </div>
       </section>
       <footer className="land-foot">
-        <Logo size={26} /> <span className="muted">© Galla · Billing for restaurants</span>
-        <span className="foot-links"><a href={CONTACT.phoneHref}>{CONTACT.phoneDisplay}</a><a href={CONTACT.emailHref}>{CONTACT.email}</a></span>
+        <div><Logo size={40} /><p>Smart. Simple. Powerful.</p></div>
+        <div><strong>Quick links</strong><a href="#home">Home</a><a href="#features">Features</a><a href="#start">How to start</a><a href="#pricing">Pricing</a><a href="#contact">Contact us</a></div>
+        <div><strong>Get in touch</strong><a href={CONTACT.phoneHref}>{CONTACT.phoneDisplay}</a><a href={CONTACT.emailHref}>{CONTACT.email}</a><a href={CONTACT.whatsappHref} target="_blank" rel="noopener noreferrer">WhatsApp<span className="sr-only"> (opens in a new tab)</span></a></div>
+        <div><strong>Restaurant billing</strong><p>Made for restaurants in India.</p><button type="button" className="land-foot-signin" onClick={() => setAccount('login')}>Sign in →</button></div>
+        <p className="land-copyright">© Galla · Billing for restaurants <span>Made with ♥ in India 🇮🇳</span></p>
       </footer>
+      {account && <Modal title="Your Galla account" size="md" onClose={closeAccount}>
+        <button type="button" className="land-modal-close" aria-label="Close account dialog" onClick={closeAccount}>×</button>
+        <p className="land-modal-intro">Restaurant billing, made simple.</p>
+        <div className="land-form">{children(account)}</div>
+      </Modal>}
     </main>)
 }

@@ -5,8 +5,8 @@ import ForgotPassword from './ForgotPassword'
 export const ROLES = ['OWNER', 'MANAGER', 'CASHIER', 'CAPTAIN', 'KITCHEN', 'RIDER', 'INVENTORY', 'ACCOUNTANT'] as const
 const label = (r: string) => r.charAt(0) + r.slice(1).toLowerCase()
 
-export default function Login({ onSession, onPlatform }: { onSession: (s: Session) => void; onPlatform?: () => void }) {
-  const [mode, setMode] = useState<'login' | 'register'>('login')
+export default function Login({ onSession, onPlatform, initialMode = 'login' }: { onSession: (s: Session) => void; onPlatform?: () => void; initialMode?: 'login' | 'register' }) {
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode)
   const [role, setRole] = useState<(typeof ROLES)[number]>('OWNER')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)

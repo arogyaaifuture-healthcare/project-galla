@@ -75,3 +75,14 @@ POS order screen restyled to the supplied design (soft green, rounded cards, cat
 - A waiting screen holds one server request for up to 20 seconds at a time. Up to 60 screens can wait at once on a server; beyond that the screen quietly goes back to refreshing every 5 seconds.
 - If the live link fails, the board refreshes every 5 seconds as before; nothing is lost.
 - Only the kitchen board is live. The counter's "Guest orders waiting" and the online-orders inbox still check every 15 seconds or so.
+
+### H7 automatic WhatsApp bills: honest limits
+- **Never tried against Meta.** There are no Meta credentials yet, so the code is verified only with a stand-in sender in CI. First real send is docs/FIELD_TEST.md B7.
+- Off by default at two levels: server settings (GALLA_WHATSAPP_*) and a per-outlet switch. Setup steps are in docs/WHATSAPP_META_SETUP.md; the server settings must be added to your server environment (no deploy file was changed).
+- Meta must approve a template with six variables in a fixed order. If Meta asks for a different text or variable count, a small code change is needed.
+- Sends go out within about 30 seconds (background job). Retries: up to 5 times with growing waits; a refusal is final.
+- The date in the message uses the outlet's time zone; the amount is the bill total with the outlet's currency symbol.
+- Delivery status needs the webhook and the app secret set up; without them the status stays at Sent.
+- Meta's conversation charges apply and are not tracked in Galla.
+- The bill link is kept only until the message is sent, then removed from the queue row.
+- Only the bill is sent. Order-ready or other WhatsApp messages and customer replies (WhatsApp ordering) are not built.

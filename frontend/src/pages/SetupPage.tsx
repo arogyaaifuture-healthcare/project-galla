@@ -1,3 +1,4 @@
+import WhatsappAutoCard from './WhatsappAutoCard'
 import TableQrCard from './TableQrCard'
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { api, ApiError } from '../lib/api'
@@ -119,6 +120,7 @@ export default function SetupPage({ isOwner = false }: { isOwner?: boolean }) {
         </section>
         {outletId && <EverydayBillingCard key={billingVersion} outletId={outletId} isOwner={isOwner} taxProfiles={tax} part="switches" />}
         {outletId && <TableQrCard outletId={outletId} />}
+        {outletId && isOwner && <WhatsappAutoCard outletId={outletId} />}
       </div>
 
       <div id="setup-panel-reasons" role="tabpanel" aria-labelledby="setup-tab-reasons" className={'setup-panel' + (isOwner ? ' setup-panel-access' : ' setup-panel-single')} hidden={tab !== 'reasons'}>

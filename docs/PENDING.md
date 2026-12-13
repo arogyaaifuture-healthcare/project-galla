@@ -86,3 +86,14 @@ POS order screen restyled to the supplied design (soft green, rounded cards, cat
 - Meta's conversation charges apply and are not tracked in Galla.
 - The bill link is kept only until the message is sent, then removed from the queue row.
 - Only the bill is sent. Order-ready or other WhatsApp messages and customer replies (WhatsApp ordering) are not built.
+
+### Inventory I1 (stock items and the ledger): honest limits
+- Backend verified by CI only; not tried by a real stock-keeper yet (docs/FIELD_TEST.md B8).
+- **Nothing is deducted when a bill is paid yet.** That is slice I2 (recipes). Until then stock moves only by hand: opening stock, wastage, adjustments.
+- No purchasing, goods receipts, vendor payments, stock counts, transfers, production or inventory reports yet (I3, I4). Vendors are a list only.
+- Opening stock can be entered once per item and outlet; later corrections are adjustments. Found stock enters at the current average cost.
+- A wastage or removal worth more than the outlet limit (default 500) needs an owner or manager; there is no PIN prompt yet, the stock-keeper simply cannot save it.
+- Quantities are counted in grams, millilitres or pieces. No density conversions (a litre of oil is not a kilogram).
+- Stock levels are per outlet but items are shared by the whole restaurant. The screen uses the first outlet. Per-outlet reorder overrides exist in the database but not on the screen.
+- Available to every plan (the plan feature flag is not wired). Kitchen and captain logins cannot record wastage.
+- Item units cannot be changed after creation; switch an item off and make a new one instead.

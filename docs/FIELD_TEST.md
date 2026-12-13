@@ -63,6 +63,14 @@ Write PASS or FAIL next to each line and send the list back. Anything FAIL becom
 - [ ] A number without consent is refused. A landline asks for confirmation. Sending twice to the same number says it was already sent.
 - [ ] Wrong token or unapproved template: the line says Could not be sent with the reason, and no crash at the counter.
 
+## B8. Stock (new, slice I1)
+- [ ] Stock page: add 5 real items (for example paneer in kg, milk in litres, eggs by the crate with 30 pieces, a soft drink by the case).
+- [ ] Opening stock for each: the quantity in stock now and the price you paid per kg, litre or crate. The worth looks right.
+- [ ] Record a wastage (spilled 200 g). Quantity drops and it shows under Wastage and adjustments with a number.
+- [ ] Adjust: add found stock, remove a counting mistake. Try a wastage worth more than the limit as a stock-keeper login: it asks for an owner or manager.
+- [ ] Set a reorder level above the current stock: the item shows Low and appears under Running low.
+- [ ] History shows every change with who and when is in the Activity page.
+
 ## C. WhatsApp bill (on a real phone)
 - [ ] After payment: Send bill on WhatsApp. Tick consent, tap Share. WhatsApp opens with the message ready (guest name, amount, date, link).
 - [ ] Send it to your own phone. Open the link: the bill matches, no phone number or staff name is shown.

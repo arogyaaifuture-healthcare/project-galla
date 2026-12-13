@@ -980,6 +980,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["adjustments"];
+        put?: never;
+        post: operations["adjust"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["categories_1"];
+        put?: never;
+        post: operations["addCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["changeCategory"];
+        trace?: never;
+    };
+    "/api/v1/inventory/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["items_1"];
+        put?: never;
+        post: operations["addItem_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["changeItem"];
+        trace?: never;
+    };
+    "/api/v1/inventory/items/{id}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["movements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/opening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["opening"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["units"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/vendors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["vendors"];
+        put?: never;
+        post: operations["addVendor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/vendors/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["changeVendor"];
+        trace?: never;
+    };
+    "/api/v1/inventory/wastage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["wastage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/kitchen/board": {
         parameters: {
             query?: never;
@@ -1595,8 +1787,24 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_1"];
+        get: operations["settings_2"];
         put: operations["updateSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outlets/{outletId}/inventory-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings_1"];
+        put: operations["saveSettings"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2827,7 +3035,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["items_1"];
+        get: operations["items_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3621,6 +3829,32 @@ export interface components {
         };
         ActiveRequest: {
             active?: boolean;
+        };
+        AdjustIn: {
+            note?: string;
+            /** Format: uuid */
+            outletId: string;
+            quantity: number;
+            reasonCode: string;
+            /** Format: uuid */
+            stockItemId: string;
+            unit: string;
+        };
+        AdjustmentView: {
+            baseUnit?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+            itemName?: string;
+            kind?: string;
+            note?: string;
+            number?: string;
+            quantity?: number;
+            reasonCode?: string;
+            /** Format: uuid */
+            stockItemId?: string;
+            value?: number;
         };
         AgentCreated: {
             /** Format: uuid */
@@ -4436,6 +4670,10 @@ export interface components {
             /** Format: int32 */
             hour?: number;
         };
+        IdOut: {
+            /** Format: uuid */
+            id?: string;
+        };
         ImportIn: {
             csv: string;
             dryRun?: boolean;
@@ -4853,6 +5091,15 @@ export interface components {
             amount?: string;
             name?: string;
             quantity?: string;
+        };
+        OpeningIn: {
+            /** Format: uuid */
+            outletId: string;
+            quantity: number;
+            /** Format: uuid */
+            stockItemId: string;
+            unit: string;
+            unitPrice: number;
         };
         OrderDetail: {
             items?: components["schemas"]["ItemView"][];
@@ -5622,6 +5869,14 @@ export interface components {
             challenge: string;
             code: string;
         };
+        SettingsIn: {
+            negativeStockPolicy: string;
+            wastageApprovalThreshold: number;
+        };
+        SettingsView: {
+            negativeStockPolicy?: string;
+            wastageApprovalThreshold?: number;
+        };
         SettlementIn: {
             commissionAmount?: string;
             commissionPercent?: string;
@@ -5735,6 +5990,34 @@ export interface components {
         StatusIn: {
             status: string;
         };
+        StockRow: {
+            active?: boolean;
+            avgCost?: number;
+            avgCostKnown?: boolean;
+            barcode?: string;
+            baseUnit?: string;
+            /** Format: uuid */
+            categoryId?: string;
+            categoryName?: string;
+            /** Format: uuid */
+            id?: string;
+            itemKind?: string;
+            low?: boolean;
+            name?: string;
+            negative?: boolean;
+            notes?: string;
+            onHand?: number;
+            parLevel?: number;
+            purchaseToBase?: number;
+            purchaseUnit?: string;
+            reorderLevel?: number;
+            sku?: string;
+            trackStock?: boolean;
+            value?: number;
+            /** Format: uuid */
+            vendorId?: string;
+            vendorName?: string;
+        };
         SubscriptionView: {
             accessMode?: string;
             cancelAtPeriodEnd?: boolean;
@@ -5767,6 +6050,16 @@ export interface components {
             /** Format: date-time */
             trialEndsAt?: string;
             upiConfigured?: boolean;
+        };
+        Summary: {
+            /** Format: int32 */
+            items?: number;
+            low?: components["schemas"]["StockRow"][];
+            /** Format: int32 */
+            lowStock?: number;
+            /** Format: int32 */
+            negative?: number;
+            value?: number;
         };
         TableIn: {
             /** Format: uuid */
@@ -5932,6 +6225,13 @@ export interface components {
             bills?: number;
             type?: string;
         };
+        UnitView: {
+            baseCode?: string;
+            code?: string;
+            factorToBase?: number;
+            family?: string;
+            name?: string;
+        };
         UpdateRequest: {
             active?: boolean;
             name?: string;
@@ -5987,6 +6287,43 @@ export interface components {
             name?: string;
             price?: string;
         };
+        VendorIn: {
+            address?: string;
+            contactPerson?: string;
+            email?: string;
+            gstin?: string;
+            name: string;
+            notes?: string;
+            /** Format: int32 */
+            paymentTermsDays?: number;
+            phone?: string;
+        };
+        VendorPatch: {
+            active?: boolean;
+            address?: string;
+            contactPerson?: string;
+            email?: string;
+            gstin?: string;
+            name?: string;
+            notes?: string;
+            /** Format: int32 */
+            paymentTermsDays?: number;
+            phone?: string;
+        };
+        VendorView: {
+            active?: boolean;
+            address?: string;
+            contactPerson?: string;
+            email?: string;
+            gstin?: string;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            notes?: string;
+            /** Format: int32 */
+            paymentTermsDays?: number;
+            phone?: string;
+        };
         View: {
             active?: boolean;
             /** Format: uuid */
@@ -6011,6 +6348,16 @@ export interface components {
             date?: string;
             reason?: string;
             voidedAt?: string;
+        };
+        WastageIn: {
+            note?: string;
+            /** Format: uuid */
+            outletId: string;
+            quantity: number;
+            reasonCode: string;
+            /** Format: uuid */
+            stockItemId: string;
+            unit: string;
         };
     };
     responses: never;
@@ -7744,6 +8091,381 @@ export interface operations {
             };
         };
     };
+    adjustments: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdjustmentView"][];
+                };
+            };
+        };
+    };
+    adjust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockRow"];
+                };
+            };
+        };
+    };
+    categories_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CategoryView"][];
+                };
+            };
+        };
+    };
+    addCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CategoryView"];
+                };
+            };
+        };
+    };
+    changeCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CategoryView"];
+                };
+            };
+        };
+    };
+    items_1: {
+        parameters: {
+            query: {
+                outletId: string;
+                q?: string;
+                low?: boolean;
+                inactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockRow"][];
+                };
+            };
+        };
+    };
+    addItem_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IdOut"];
+                };
+            };
+        };
+    };
+    changeItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IdOut"];
+                };
+            };
+        };
+    };
+    movements: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MovementView"][];
+                };
+            };
+        };
+    };
+    opening: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpeningIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockRow"];
+                };
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Summary"];
+                };
+            };
+        };
+    };
+    units: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UnitView"][];
+                };
+            };
+        };
+    };
+    vendors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VendorView"][];
+                };
+            };
+        };
+    };
+    addVendor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VendorIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VendorView"];
+                };
+            };
+        };
+    };
+    changeVendor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VendorPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VendorView"];
+                };
+            };
+        };
+    };
+    wastage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WastageIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockRow"];
+                };
+            };
+        };
+    };
     board: {
         parameters: {
             query: {
@@ -8965,7 +9687,7 @@ export interface operations {
             };
         };
     };
-    settings_1: {
+    settings_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -9009,6 +9731,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OfflineSettings"];
+                };
+            };
+        };
+    };
+    settings_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SettingsView"];
+                };
+            };
+        };
+    };
+    saveSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SettingsView"];
                 };
             };
         };
@@ -11145,7 +11915,7 @@ export interface operations {
             };
         };
     };
-    items_1: {
+    items_2: {
         parameters: {
             query: {
                 outletId: string;

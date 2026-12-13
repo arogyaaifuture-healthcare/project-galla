@@ -1,3 +1,4 @@
+import GuestOrdersBar from "./GuestOrdersBar";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../../lib/api";
 import { rupees } from "../../lib/format";
@@ -375,6 +376,7 @@ export default function PosPage({
 
   return (
     <section className="pos-dashboard" aria-label="Dashboard">
+      {outlet && <GuestOrdersBar outletId={outlet.id} onChanged={() => void refresh(outlet)} />}
       <header className="pos-dashboard-header">
         <div>
           <h2>Dashboard</h2>

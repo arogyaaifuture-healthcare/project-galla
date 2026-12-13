@@ -1,3 +1,4 @@
+import TableQrCard from './TableQrCard'
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { api, ApiError } from '../lib/api'
 import EverydayBillingCard from './EverydayBillingCard'
@@ -117,6 +118,7 @@ export default function SetupPage({ isOwner = false }: { isOwner?: boolean }) {
           ) : <p className="setup-loading" role="status">{loaded ? 'Billing settings could not be loaded.' : 'Loading billing settings…'}</p>}
         </section>
         {outletId && <EverydayBillingCard key={billingVersion} outletId={outletId} isOwner={isOwner} taxProfiles={tax} part="switches" />}
+        {outletId && <TableQrCard outletId={outletId} />}
       </div>
 
       <div id="setup-panel-reasons" role="tabpanel" aria-labelledby="setup-tab-reasons" className={'setup-panel' + (isOwner ? ' setup-panel-access' : ' setup-panel-single')} hidden={tab !== 'reasons'}>

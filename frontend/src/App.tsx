@@ -1,7 +1,8 @@
 import ShiftsPage from './pages/ShiftsPage'
 import CouponsPage from './pages/coupons/CouponsPage'
 import PublicBill from './pages/PublicBill'
-import { billTokenFromPath } from './lib/whatsapp'
+import { billTokenFromPath, tableTokenFromPath } from './lib/whatsapp'
+import GuestMenu from './pages/GuestMenu'
 import { useEffect, useRef, useState } from 'react'
 import { setSnapshotOwner, clearSnapshot } from './lib/offline/snapshot'
 import { api, setToken, refreshSession, logoutSession, hasSessionHint, setSessionHint, type Session } from './lib/api'
@@ -146,6 +147,8 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
 export default function App() {
   const billToken = billTokenFromPath(window.location.pathname)   // a customer opening the link from WhatsApp: no sign-in, nothing else
   if (billToken) return <PublicBill token={billToken} />
+  const tableToken = tableTokenFromPath(window.location.pathname)   // a guest scanning the QR on a table: the menu and nothing else
+  if (tableToken) return <GuestMenu token={tableToken} />
   return <Workspace />
 }
 

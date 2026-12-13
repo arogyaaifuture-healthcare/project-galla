@@ -58,3 +58,13 @@ POS order screen restyled to the supplied design (soft green, rounded cards, cat
 - Stock is not reduced yet (no inventory module): the combo parts are ready for it.
 - Open items: the open line stays an open line after "Save to menu"; there is no "who added it" column.
 - Packaging tax uses the outlet's packaging tax profile; whether that treatment is right for your invoices has not been checked by an accountant.
+
+### H6 customer QR on the table: honest limits
+- Off by default (mode Off). Backend is verified by CI only; nothing was tried on real phones yet (docs/FIELD_TEST.md B5).
+- The guest menu shows menu prices. Price rules (happy hour, area prices) are applied when the order is made, so the bill can differ. The page says taxes and discounts are on the final bill.
+- No online payment: the guest pays at the counter.
+- In "straight to the kitchen" mode the order waits for staff when the table has items not yet sent or its bill is already made.
+- A guest can only add orders; they cannot see the bill or change or cancel a sent order.
+- Anyone who scans the QR can order. Limits are 12 orders per 10 minutes per phone address, 8 per table, and 3 waiting per table. These counters are kept in memory on one server, so a restart resets them.
+- A manager can make a new code for a table at any time; the old printed QR stops working.
+- Needs the internet on the guest's phone and the counter. The offline till does not take guest orders. Staff screen checks every 15 seconds (instant push comes with H8).

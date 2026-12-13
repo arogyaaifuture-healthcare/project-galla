@@ -43,3 +43,9 @@ export function billTokenFromPath(pathname: string): string | null {
   const m = /^\/b\/([A-Za-z0-9_-]{1,64})\/?$/.exec(pathname)
   return m ? m[1] : null
 }
+
+/** A guest scanning the QR on a table: /t/<code>. */
+export function tableTokenFromPath(pathname: string): string | null {
+  const m = /^\/t\/([A-Za-z0-9_-]{16,64})\/?$/.exec(pathname)
+  return m ? m[1] : null
+}

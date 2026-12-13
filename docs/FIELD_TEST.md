@@ -40,6 +40,16 @@ Write PASS or FAIL next to each line and send the list back. Anything FAIL becom
 - [ ] Combo: in Menu tools choose Make combo, add parts. Add the combo to an order; the order shows one line. Send to kitchen: the kitchen sees the parts. The bill total equals the combo price plus tax.
 - [ ] Reports: packaging and open items show in the extras card.
 
+## B5. Customer QR on the table (new, off until you switch it on)
+- [ ] Setup, Table QR ordering: choose "Guests order, staff accept first". Create QR for a table, Show QR, Print.
+- [ ] Scan it with a guest phone (no sign-in). The menu opens with the restaurant, outlet and table name. Only items served now and not marked out of stock appear.
+- [ ] Add an item with a size and an add-on, change the quantity, add a note, Send order. The guest sees "waiting for the staff".
+- [ ] On the counter, "Guest orders waiting" appears within 15 seconds. Accept: the kitchen gets the order and the table shows it. The guest page changes to accepted.
+- [ ] Turn one down with a reason. The guest sees that it was not taken.
+- [ ] Switch to "straight to the kitchen". An order goes to the kitchen at once. If the table has items not yet sent, or its bill is made, the order waits for staff instead.
+- [ ] Make a new code for a table: the old printed QR stops working. Switch the mode to Off: the QR page says ordering is not on.
+- [ ] Try sending many orders quickly: the page asks the guest to wait.
+
 ## C. WhatsApp bill (on a real phone)
 - [ ] After payment: Send bill on WhatsApp. Tick consent, tap Share. WhatsApp opens with the message ready (guest name, amount, date, link).
 - [ ] Send it to your own phone. Open the link: the bill matches, no phone number or staff name is shown.

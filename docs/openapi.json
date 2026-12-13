@@ -2319,6 +2319,62 @@
         },
         "type" : "object"
       },
+      "GuestIn" : {
+        "properties" : {
+          "guestName" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LineIn"
+            },
+            "maxItems" : 20,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "note" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "lines" ],
+        "type" : "object"
+      },
+      "GuestLine" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "string"
+          },
+          "variant" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "GuestOrderView" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "HeartbeatIn" : {
         "properties" : {
           "appVersion" : {
@@ -2863,20 +2919,35 @@
       },
       "LineIn" : {
         "properties" : {
-          "billLineId" : {
+          "menuItemId" : {
             "format" : "uuid",
+            "type" : "string"
+          },
+          "modifierIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 30,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "notes" : {
+            "maxLength" : 200,
+            "minLength" : 0,
             "type" : "string"
           },
           "quantity" : {
             "minLength" : 1,
-            "pattern" : "^\\d{1,7}(\\.\\d{1,3})?$",
+            "pattern" : "^\\d{1,2}$",
             "type" : "string"
           },
-          "restock" : {
-            "type" : "boolean"
+          "variantId" : {
+            "format" : "uuid",
+            "type" : "string"
           }
         },
-        "required" : [ "billLineId", "quantity" ],
+        "required" : [ "menuItemId", "quantity" ],
         "type" : "object"
       },
       "LineView" : {
@@ -3213,6 +3284,24 @@
             "type" : "integer"
           },
           "method" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ModeIn" : {
+        "properties" : {
+          "mode" : {
+            "pattern" : "OFF|APPROVE|AUTO",
+            "type" : "string"
+          }
+        },
+        "required" : [ "mode" ],
+        "type" : "object"
+      },
+      "ModeView" : {
+        "properties" : {
+          "mode" : {
             "type" : "string"
           }
         },
@@ -4211,6 +4300,38 @@
         },
         "type" : "object"
       },
+      "PendingView" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "guestName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/GuestLine"
+            },
+            "type" : "array"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "tableId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "tableName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "PermissionIn" : {
         "properties" : {
           "allowed" : {
@@ -4834,6 +4955,109 @@
         },
         "type" : "object"
       },
+      "PubCategory" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PubGroup" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "maxSelect" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "minSelect" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "modifiers" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PubModifier"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PubItem" : {
+        "properties" : {
+          "categoryId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "foodType" : {
+            "type" : "string"
+          },
+          "groupIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "price" : {
+            "type" : "string"
+          },
+          "variants" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PubVariant"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "PubModifier" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "price" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PubVariant" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "price" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "PublicBill" : {
         "properties" : {
           "amountPaid" : {
@@ -4915,6 +5139,41 @@
             "type" : "string"
           },
           "unitPrice" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PublicMenu" : {
+        "properties" : {
+          "categories" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PubCategory"
+            },
+            "type" : "array"
+          },
+          "groups" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PubGroup"
+            },
+            "type" : "array"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PubItem"
+            },
+            "type" : "array"
+          },
+          "mode" : {
+            "type" : "string"
+          },
+          "outlet" : {
+            "type" : "string"
+          },
+          "restaurant" : {
+            "type" : "string"
+          },
+          "table" : {
             "type" : "string"
           }
         },
@@ -6118,6 +6377,21 @@
             "maximum" : 100000,
             "minimum" : 0,
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "TableQr" : {
+        "properties" : {
+          "tableId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "tableName" : {
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -8273,6 +8547,93 @@
           }
         },
         "tags" : [ "setup-controller" ]
+      }
+    },
+    "/api/v1/guest-orders" : {
+      "get" : {
+        "operationId" : "pending",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PendingView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "guest-order-controller" ]
+      }
+    },
+    "/api/v1/guest-orders/{id}/accept" : {
+      "post" : {
+        "operationId" : "accept_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GuestOrderView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "guest-order-controller" ]
+      }
+    },
+    "/api/v1/guest-orders/{id}/reject" : {
+      "post" : {
+        "operationId" : "reject_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RejectIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "guest-order-controller" ]
       }
     },
     "/api/v1/integrations/accounts" : {
@@ -10513,6 +10874,68 @@
         "tags" : [ "device-controller" ]
       }
     },
+    "/api/v1/outlets/{outletId}/qr-ordering" : {
+      "get" : {
+        "operationId" : "mode",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ModeView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "guest-order-controller" ]
+      },
+      "put" : {
+        "operationId" : "setMode",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ModeIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ModeView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "guest-order-controller" ]
+      }
+    },
     "/api/v1/outlets/{outletId}/role-permissions" : {
       "get" : {
         "operationId" : "permissions",
@@ -10579,6 +11002,36 @@
           }
         },
         "tags" : [ "policy-controller" ]
+      }
+    },
+    "/api/v1/outlets/{outletId}/table-qr" : {
+      "get" : {
+        "operationId" : "tables_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/TableQr"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "guest-order-controller" ]
       }
     },
     "/api/v1/payment-accounts" : {
@@ -12725,6 +13178,102 @@
         "tags" : [ "public-config-controller" ]
       }
     },
+    "/api/v1/public/table/{token}" : {
+      "get" : {
+        "operationId" : "menu",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicMenu"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "guest-order-controller" ]
+      }
+    },
+    "/api/v1/public/table/{token}/orders" : {
+      "post" : {
+        "operationId" : "submit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GuestIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GuestOrderView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "guest-order-controller" ]
+      }
+    },
+    "/api/v1/public/table/{token}/orders/{id}" : {
+      "get" : {
+        "operationId" : "status_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GuestOrderView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "guest-order-controller" ]
+      }
+    },
     "/api/v1/reason-codes" : {
       "get" : {
         "operationId" : "reasonCodes",
@@ -14134,6 +14683,33 @@
           }
         },
         "tags" : [ "sync-controller" ]
+      }
+    },
+    "/api/v1/tables/{tableId}/qr" : {
+      "post" : {
+        "operationId" : "newCode",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "tableId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TableQr"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "guest-order-controller" ]
       }
     },
     "/api/v1/tax-profiles" : {

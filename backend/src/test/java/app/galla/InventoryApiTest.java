@@ -129,7 +129,7 @@ class InventoryApiTest extends TenantApiBase {
   @Test void vendorsAndCategoriesWork() throws Exception {
     var a = register();
     var c = id(post(a, "/api/v1/inventory/categories", Map.of("name", "Dairy")).andExpect(status().isCreated()));
-    post(a, "/api/v1/inventory/categories", Map.of("name", "dairy")).andExpect(status().isConflict());
+    post(a, "/api/v1/inventory/categories", Map.of("name", "Dairy")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DUPLICATE"));
     var v = id(post(a, "/api/v1/inventory/vendors", Map.of("name", "Sharma Dairy", "phone", "9876543210", "paymentTermsDays", 7)).andExpect(status().isCreated()));
     post(a, "/api/v1/inventory/vendors", Map.of("name", "SHARMA DAIRY")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DUPLICATE"));
     patch(a, "/api/v1/inventory/vendors/" + v, Map.of("paymentTermsDays", 15)).andExpect(status().isOk()).andExpect(jsonPath("$.paymentTermsDays").value(15));

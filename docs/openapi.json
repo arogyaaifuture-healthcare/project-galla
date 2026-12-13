@@ -141,6 +141,78 @@
         },
         "type" : "object"
       },
+      "AdjustIn" : {
+        "properties" : {
+          "note" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "reasonCode" : {
+            "minLength" : 1,
+            "pattern" : "DATA_ENTRY_CORRECTION|FOUND_STOCK|DAMAGED|OTHER",
+            "type" : "string"
+          },
+          "stockItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "unit" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "outletId", "quantity", "reasonCode", "stockItemId", "unit" ],
+        "type" : "object"
+      },
+      "AdjustmentView" : {
+        "properties" : {
+          "baseUnit" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "reasonCode" : {
+            "type" : "string"
+          },
+          "stockItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "AgentCreated" : {
         "properties" : {
           "id" : {
@@ -2464,6 +2536,15 @@
         },
         "type" : "object"
       },
+      "IdOut" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ImportIn" : {
         "properties" : {
           "csv" : {
@@ -3691,6 +3772,32 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "OpeningIn" : {
+        "properties" : {
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "quantity" : {
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "stockItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "unit" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "minimum" : 0,
+            "type" : "number"
+          }
+        },
+        "required" : [ "outletId", "quantity", "stockItemId", "unit", "unitPrice" ],
         "type" : "object"
       },
       "OrderDetail" : {
@@ -5968,6 +6075,31 @@
         "required" : [ "challenge", "code" ],
         "type" : "object"
       },
+      "SettingsIn" : {
+        "properties" : {
+          "negativeStockPolicy" : {
+            "pattern" : "ALLOW|BLOCK_MANUAL",
+            "type" : "string"
+          },
+          "wastageApprovalThreshold" : {
+            "minimum" : 0,
+            "type" : "number"
+          }
+        },
+        "required" : [ "negativeStockPolicy", "wastageApprovalThreshold" ],
+        "type" : "object"
+      },
+      "SettingsView" : {
+        "properties" : {
+          "negativeStockPolicy" : {
+            "type" : "string"
+          },
+          "wastageApprovalThreshold" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "SettlementIn" : {
         "properties" : {
           "commissionAmount" : {
@@ -6286,6 +6418,83 @@
         "required" : [ "status" ],
         "type" : "object"
       },
+      "StockRow" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "avgCost" : {
+            "type" : "number"
+          },
+          "avgCostKnown" : {
+            "type" : "boolean"
+          },
+          "barcode" : {
+            "type" : "string"
+          },
+          "baseUnit" : {
+            "type" : "string"
+          },
+          "categoryId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "categoryName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "itemKind" : {
+            "type" : "string"
+          },
+          "low" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "negative" : {
+            "type" : "boolean"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "onHand" : {
+            "type" : "number"
+          },
+          "parLevel" : {
+            "type" : "number"
+          },
+          "purchaseToBase" : {
+            "type" : "number"
+          },
+          "purchaseUnit" : {
+            "type" : "string"
+          },
+          "reorderLevel" : {
+            "type" : "number"
+          },
+          "sku" : {
+            "type" : "string"
+          },
+          "trackStock" : {
+            "type" : "boolean"
+          },
+          "value" : {
+            "type" : "number"
+          },
+          "vendorId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "vendorName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "SubscriptionView" : {
         "properties" : {
           "accessMode" : {
@@ -6365,6 +6574,32 @@
           },
           "upiConfigured" : {
             "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "Summary" : {
+        "properties" : {
+          "items" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "low" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StockRow"
+            },
+            "type" : "array"
+          },
+          "lowStock" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "negative" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "value" : {
+            "type" : "number"
           }
         },
         "type" : "object"
@@ -6830,6 +7065,26 @@
         },
         "type" : "object"
       },
+      "UnitView" : {
+        "properties" : {
+          "baseCode" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "factorToBase" : {
+            "type" : "number"
+          },
+          "family" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "UpdateRequest" : {
         "properties" : {
           "active" : {
@@ -6988,6 +7243,139 @@
         },
         "type" : "object"
       },
+      "VendorIn" : {
+        "properties" : {
+          "address" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "contactPerson" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "email" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "gstin" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "notes" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "paymentTermsDays" : {
+            "format" : "int32",
+            "maximum" : 365,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "phone" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ],
+        "type" : "object"
+      },
+      "VendorPatch" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "address" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "contactPerson" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "email" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "gstin" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "notes" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "paymentTermsDays" : {
+            "format" : "int32",
+            "maximum" : 365,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "phone" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "VendorView" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "address" : {
+            "type" : "string"
+          },
+          "contactPerson" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "gstin" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "paymentTermsDays" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "phone" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "View" : {
         "properties" : {
           "active" : {
@@ -7059,6 +7447,38 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "WastageIn" : {
+        "properties" : {
+          "note" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "quantity" : {
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "reasonCode" : {
+            "minLength" : 1,
+            "pattern" : "SPOILAGE|EXPIRED|SPILL|DAMAGED|RETURNED_BY_CUSTOMER|STAFF_MEAL|TRANSIT_LOSS|THEFT_SUSPECTED|OTHER",
+            "type" : "string"
+          },
+          "stockItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "unit" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "outletId", "quantity", "reasonCode", "stockItemId", "unit" ],
         "type" : "object"
       }
     }
@@ -9293,6 +9713,488 @@
         "tags" : [ "reconciliation-controller" ]
       }
     },
+    "/api/v1/inventory/adjustments" : {
+      "get" : {
+        "operationId" : "adjustments",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdjustmentView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      },
+      "post" : {
+        "operationId" : "adjust",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdjustIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockRow"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/inventory/categories" : {
+      "get" : {
+        "operationId" : "categories_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CategoryView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      },
+      "post" : {
+        "operationId" : "addCategory",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CategoryIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CategoryView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/inventory/categories/{id}" : {
+      "patch" : {
+        "operationId" : "changeCategory",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CategoryPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CategoryView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/inventory/items" : {
+      "get" : {
+        "operationId" : "items_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "low",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "inactive",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/StockRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      },
+      "post" : {
+        "operationId" : "addItem_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ItemIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdOut"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/inventory/items/{id}" : {
+      "patch" : {
+        "operationId" : "changeItem",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ItemPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdOut"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/inventory/items/{id}/movements" : {
+      "get" : {
+        "operationId" : "movements",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/MovementView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/inventory/opening" : {
+      "post" : {
+        "operationId" : "opening",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OpeningIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockRow"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/inventory/summary" : {
+      "get" : {
+        "operationId" : "summary",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Summary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/inventory/units" : {
+      "get" : {
+        "operationId" : "units",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/UnitView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/inventory/vendors" : {
+      "get" : {
+        "operationId" : "vendors",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/VendorView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      },
+      "post" : {
+        "operationId" : "addVendor",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VendorIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VendorView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/inventory/vendors/{id}" : {
+      "patch" : {
+        "operationId" : "changeVendor",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VendorPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VendorView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/inventory/wastage" : {
+      "post" : {
+        "operationId" : "wastage",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WastageIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockRow"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      }
+    },
     "/api/v1/kitchen/board" : {
       "get" : {
         "operationId" : "board",
@@ -10961,7 +11863,7 @@
     },
     "/api/v1/outlets/{id}/offline-settings" : {
       "get" : {
-        "operationId" : "settings_1",
+        "operationId" : "settings_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -11019,6 +11921,68 @@
           }
         },
         "tags" : [ "device-controller" ]
+      }
+    },
+    "/api/v1/outlets/{outletId}/inventory-settings" : {
+      "get" : {
+        "operationId" : "settings_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SettingsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveSettings",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SettingsIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SettingsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "inventory-controller" ]
       }
     },
     "/api/v1/outlets/{outletId}/qr-ordering" : {
@@ -13778,7 +14742,7 @@
     },
     "/api/v1/reports/item-sales" : {
       "get" : {
-        "operationId" : "items_1",
+        "operationId" : "items_2",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",

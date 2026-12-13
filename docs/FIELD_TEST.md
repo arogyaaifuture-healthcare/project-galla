@@ -50,6 +50,12 @@ Write PASS or FAIL next to each line and send the list back. Anything FAIL becom
 - [ ] Make a new code for a table: the old printed QR stops working. Switch the mode to Off: the QR page says ordering is not on.
 - [ ] Try sending many orders quickly: the page asks the guest to wait.
 
+## B6. Live kitchen screen (new)
+- [ ] Open the kitchen board on a tablet. Send an order from the counter: the ticket and sound appear within about 2 seconds, without waiting for the 5-second refresh.
+- [ ] Bump, recall, cancel an item and move a table from the counter: the kitchen board follows within about 2 seconds.
+- [ ] Switch the tablet's Wi-Fi off for a minute and on again: the board catches up by itself. The footer says it updates live, or every 5 seconds if the live link drops.
+- [ ] Leave the board open for an hour in a busy service: no slowdown at the counter.
+
 ## C. WhatsApp bill (on a real phone)
 - [ ] After payment: Send bill on WhatsApp. Tick consent, tap Share. WhatsApp opens with the message ready (guest name, amount, date, link).
 - [ ] Send it to your own phone. Open the link: the bill matches, no phone number or staff name is shown.

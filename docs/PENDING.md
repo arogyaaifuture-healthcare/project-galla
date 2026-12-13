@@ -68,3 +68,10 @@ POS order screen restyled to the supplied design (soft green, rounded cards, cat
 - Anyone who scans the QR can order. Limits are 12 orders per 10 minutes per phone address, 8 per table, and 3 waiting per table. These counters are kept in memory on one server, so a restart resets them.
 - A manager can make a new code for a table at any time; the old printed QR stops working.
 - Needs the internet on the guest's phone and the counter. The offline till does not take guest orders. Staff screen checks every 15 seconds (instant push comes with H8).
+
+### H8 live kitchen screens: honest limits
+- Backend is verified by CI only; not yet tried on a real kitchen tablet (docs/FIELD_TEST.md B6).
+- This is "hold the request until the board changes", not a permanent socket. The server compares the board about once a second per outlet, so a change reaches the screen in about 1-2 seconds. It was chosen because it works through Cloudflare and the current server setup with no configuration change.
+- A waiting screen holds one server request for up to 20 seconds at a time. Up to 60 screens can wait at once on a server; beyond that the screen quietly goes back to refreshing every 5 seconds.
+- If the live link fails, the board refreshes every 5 seconds as before; nothing is lost.
+- Only the kitchen board is live. The counter's "Guest orders waiting" and the online-orders inbox still check every 15 seconds or so.

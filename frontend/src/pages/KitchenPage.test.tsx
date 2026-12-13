@@ -32,6 +32,7 @@ describe('KitchenPage', () => {
     let n = 0
     vi.spyOn(lib, 'api').mockImplementation((p: string) => {
       if (p === '/outlets') return Promise.resolve([{ id: 'o1' }] as never)
+      if (p.startsWith('/kitchen/board/live')) return Promise.resolve({} as never)   // live link not offered here: plain refresh
       n += 1
       return n === 1 ? Promise.resolve(board([card()]) as never) : n === 2 ? Promise.resolve(board([card(), card({ kotId: 'k3', kotNo: 9 })]) as never) : Promise.reject(new lib.ApiError(0, 'NETWORK', 'Cannot reach the server.'))
     })
@@ -160,5 +161,32 @@ describe('KitchenPage S24 extras', () => {
     fireEvent.click(screen.getByRole('button', { name: /Sound on/ }))
     expect(screen.getByRole('button', { name: /Sound off/ })).toBeInTheDocument()
     expect(localStorage.getItem('galla_kds_sound')).toBe('0'); localStorage.clear()
+  })
+
+  it('shows a new ticket as soon as the live link reports a change, without waiting for the refresh', async () => {
+    let liveCalls = 0; const asked: string[] = []
+    vi.spyOn(lib, 'api').mockImplementation((p: string) => {
+      if (p === '/outlets') return Promise.resolve([{ id: 'o1' }] as never)
+      if (p.startsWith('/kitchen/board/live')) {
+        asked.push(p); liveCalls += 1
+        if (liveCalls === 1) return Promise.resolve({ hash: 'h1', changed: true, board: board([card()]) } as never)
+        if (liveCalls === 2) return Promise.resolve({ hash: 'h2', changed: true, board: board([card(), card({ kotId: 'k9', kotNo: 99 })]) } as never)
+        return new Promise(() => undefined)   // the server is holding the request
+      }
+      return Promise.resolve(board([]) as never)
+    })
+    render(<KitchenPage />)
+    expect(await screen.findByText(/KOT #99|#99/)).toBeInTheDocument()
+    expect(asked[1]).toContain('since=h1')
+  })
+
+  it('carries on with the normal refresh when the live link is not available', async () => {
+    vi.spyOn(lib, 'api').mockImplementation((p: string) => {
+      if (p === '/outlets') return Promise.resolve([{ id: 'o1' }] as never)
+      if (p.startsWith('/kitchen/board/live')) return Promise.reject(new lib.ApiError(429, 'TOO_MANY_LIVE_SCREENS', 'Too many'))
+      return Promise.resolve(board([card()]) as never)
+    })
+    render(<KitchenPage />)
+    expect((await screen.findAllByText(/Paneer Tikka/)).length).toBeGreaterThan(0)
   })
 })

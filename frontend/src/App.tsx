@@ -1,4 +1,5 @@
 import ShiftsPage from './pages/ShiftsPage'
+import StockPage from './pages/stock/StockPage'
 import CouponsPage from './pages/coupons/CouponsPage'
 import PublicBill from './pages/PublicBill'
 import { billTokenFromPath, tableTokenFromPath } from './lib/whatsapp'
@@ -41,7 +42,7 @@ import { useOfflineSupport } from './pages/terminals/useOfflineSupport'
 import { OfflineCard, OfflineLocked, SignOutConfirm, SyncBanner } from './pages/terminals/OfflineUi'
 import Landing from './pages/landing/Landing'
 import './pages/workspace.css'
-type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'shifts' | 'kitchen' | 'online' | 'pricing' | 'coupons' | 'menutimes' | 'terminals' | 'help' | 'password'
+type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'shifts' | 'kitchen' | 'online' | 'pricing' | 'coupons' | 'menutimes' | 'terminals' | 'stock' | 'help' | 'password'
 
 function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
   if (!sub) return null
@@ -54,6 +55,7 @@ function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
 function RestaurantApp({ session, onLogout, onSession }: { session: Session; onLogout: () => void; onSession: (s: Session) => void }) {
   const boss = session.user.role === 'OWNER' || session.user.role === 'MANAGER'
   const sells = session.user.role !== 'KITCHEN'
+  const stocks = boss || session.user.role === 'INVENTORY'
   const takesOnline = ['OWNER', 'MANAGER', 'CASHIER'].includes(session.user.role)
   const sees = ['OWNER', 'MANAGER', 'CASHIER', 'CAPTAIN', 'KITCHEN'].includes(session.user.role)
   const [page, setPage] = useState<Page>(session.user.role === 'KITCHEN' ? 'kitchen' : sells ? 'pos' : 'menu')
@@ -85,6 +87,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
     ...(takesOnline ? [{ id: 'online', label: 'Online orders', icon: '🛵', badge: waitingOnline }] : []),
     ...(boss ? [{ id: 'orders', label: 'Orders', icon: '🧾' }, { id: 'reports', label: 'Reports', icon: '📊' }, { id: 'dayclose', label: 'Day Close', icon: '📅' }] : []),
     ...(sells ? [{ id: 'shifts', label: 'Shifts & cash', icon: '💵' }] : []),
+    ...(stocks ? [{ id: 'stock', label: 'Stock', icon: '📦' }] : []),
     { id: 'settings', label: 'Settings', icon: '⚙️' },
     { id: 'help', label: 'Help', icon: '❓' }]
   // The top bar: the busiest pages stay one click away, the rest sit in three menus. A menu with a single page for this role is shown as that page.
@@ -95,6 +98,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
   const topNav: NavItem[] = [
     ...(sells ? [{ id: 'pos', label: 'Tables', icon: '🪑' }] : []),
     ...(takesOnline ? [{ id: 'online', label: 'Online orders', icon: '🛵', badge: waitingOnline }] : []),
+    ...(stocks ? [{ id: 'stock', label: 'Stock', icon: '📦' }] : []),
     ...group('g-orders', 'Orders', 'orders', [sees && { id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }, sells && { id: 'shifts', label: 'Shifts & cash', icon: '💵' }, boss && { id: 'orders', label: 'Order history', icon: '🧾' },
       boss && { id: 'reports', label: 'Reports', icon: '📊' }, boss && { id: 'dayclose', label: 'Day close', icon: '📅' }]),
     ...group('g-menu', 'Menu', 'menu', [{ id: 'menu', label: 'Menu', icon: '🍴' }, boss && { id: 'pricing', label: 'Price rules', icon: '🏷️' }, boss && { id: 'coupons', label: 'Coupons', icon: '🎟️' }, boss && { id: 'menutimes', label: 'Menu times', icon: '🕒' }, boss && { id: 'tools', label: 'Menu tools', icon: '🛠️' }]),
@@ -122,6 +126,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
         {page === 'online' && takesOnline && <OnlineOrdersPage canManage={boss} canAct={takesOnline} />}
         {page === 'pricing' && boss && <PriceRulesPage />}
         {page === 'coupons' && boss && <CouponsPage />}
+        {page === 'stock' && stocks && <StockPage />}
         {page === 'menutimes' && boss && <MenuTimesPage />}
         {page === 'terminals' && boss && <TerminalsPage isOwner={session.user.role === 'OWNER'} tenantId={session.user.tenantId} />}
         {page === 'menu' && <MenuPage session={session} />}

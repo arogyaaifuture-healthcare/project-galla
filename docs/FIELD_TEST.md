@@ -56,6 +56,13 @@ Write PASS or FAIL next to each line and send the list back. Anything FAIL becom
 - [ ] Switch the tablet's Wi-Fi off for a minute and on again: the board catches up by itself. The footer says it updates live, or every 5 seconds if the live link drops.
 - [ ] Leave the board open for an hour in a busy service: no slowdown at the counter.
 
+## B7. Automatic WhatsApp (only after docs/WHATSAPP_META_SETUP.md is done)
+- [ ] Setup shows "Not connected yet" before the server settings, and the switch after them.
+- [ ] Switch it on for the outlet. At billing, tick consent, tap Send automatically: the line shows Waiting, then Sent, Delivered, Read on your own phone.
+- [ ] The message looks like the approved template (name, restaurant, amount, date, link, feedback line). The link opens the bill.
+- [ ] A number without consent is refused. A landline asks for confirmation. Sending twice to the same number says it was already sent.
+- [ ] Wrong token or unapproved template: the line says Could not be sent with the reason, and no crash at the counter.
+
 ## C. WhatsApp bill (on a real phone)
 - [ ] After payment: Send bill on WhatsApp. Tick consent, tap Share. WhatsApp opens with the message ready (guest name, amount, date, link).
 - [ ] Send it to your own phone. Open the link: the bill matches, no phone number or staff name is shown.

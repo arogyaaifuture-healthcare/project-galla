@@ -359,6 +359,25 @@
         },
         "type" : "object"
       },
+      "AutoIn" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "Availability" : {
+        "properties" : {
+          "autoSend" : {
+            "type" : "boolean"
+          },
+          "available" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "BillHeader" : {
         "properties" : {
           "documentTitle" : {
@@ -5266,6 +5285,21 @@
         },
         "type" : "object"
       },
+      "Queued" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "phoneMasked" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Readiness" : {
         "properties" : {
           "criticalDifferences" : {
@@ -7722,6 +7756,71 @@
           }
         },
         "tags" : [ "billing-controller" ]
+      }
+    },
+    "/api/v1/bills/{id}/whatsapp" : {
+      "get" : {
+        "operationId" : "sent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Row"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "whatsapp-send-controller" ]
+      },
+      "post" : {
+        "operationId" : "send",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ShareIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Queued"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "whatsapp-send-controller" ]
       }
     },
     "/api/v1/catalog/pos" : {
@@ -11082,6 +11181,43 @@
         "tags" : [ "guest-order-controller" ]
       }
     },
+    "/api/v1/outlets/{outletId}/whatsapp-auto" : {
+      "put" : {
+        "operationId" : "setAuto",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AutoIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Availability"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "whatsapp-send-controller" ]
+      }
+    },
     "/api/v1/payment-accounts" : {
       "get" : {
         "operationId" : "list_5",
@@ -13290,7 +13426,7 @@
     },
     "/api/v1/public/table/{token}/orders/{id}" : {
       "get" : {
-        "operationId" : "status_3",
+        "operationId" : "status_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "token",
@@ -13320,6 +13456,73 @@
           }
         },
         "tags" : [ "guest-order-controller" ]
+      }
+    },
+    "/api/v1/public/whatsapp/webhook" : {
+      "get" : {
+        "operationId" : "verify",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "hub.mode",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "hub.verify_token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "hub.challenge",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "whatsapp-send-controller" ]
+      },
+      "post" : {
+        "operationId" : "webhook",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Hub-Signature-256",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "whatsapp-send-controller" ]
       }
     },
     "/api/v1/reason-codes" : {
@@ -15159,6 +15362,33 @@
           }
         },
         "tags" : [ "webhook-controller" ]
+      }
+    },
+    "/api/v1/whatsapp/status" : {
+      "get" : {
+        "operationId" : "status_3",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Availability"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "whatsapp-send-controller" ]
       }
     }
   },

@@ -10,7 +10,7 @@ const MODES = [['OFF', 'Off'], ['APPROVE', 'Guests order, staff accept first'], 
 export default function TableQrCard({ outletId }: { outletId: string }) {
   const [mode, setMode] = useState<string>('OFF'); const [tables, setTables] = useState<TableQr[]>([]); const [err, setErr] = useState<string | null>(null); const [note, setNote] = useState<string | null>(null); const [show, setShow] = useState<TableQr | null>(null)
   const load = useCallback(async () => {
-    try { const [m, t] = await Promise.all([api<{ mode: string }>(`/outlets/${outletId}/qr-ordering`), api<TableQr[]>(`/outlets/${outletId}/table-qr`)]); setMode(m.mode); setTables(t) } catch (e) { setErr(msg(e)) }
+    try { const [m, t] = await Promise.all([api<{ mode: string }>(`/outlets/${outletId}/qr-ordering`), api<TableQr[]>(`/outlets/${outletId}/table-qr`)]); setMode(typeof m?.mode === 'string' ? m.mode : 'OFF'); setTables(Array.isArray(t) ? t : []) } catch (e) { setErr(msg(e)) }
   }, [outletId])
   useEffect(() => { void load() }, [load])
   async function save(m: string) { setErr(null); setNote(null); try { await api(`/outlets/${outletId}/qr-ordering`, { method: 'PUT', body: JSON.stringify({ mode: m }) }); setMode(m); setNote('Saved.') } catch (e) { setErr(msg(e)) } }

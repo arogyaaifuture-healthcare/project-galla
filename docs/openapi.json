@@ -2973,6 +2973,20 @@
         },
         "type" : "object"
       },
+      "LiveBoard" : {
+        "properties" : {
+          "board" : {
+            "$ref" : "#/components/schemas/Board"
+          },
+          "changed" : {
+            "type" : "boolean"
+          },
+          "hash" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Login" : {
         "properties" : {
           "accessToken" : {
@@ -9198,6 +9212,40 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Board"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "kitchen-controller" ]
+      }
+    },
+    "/api/v1/kitchen/board/live" : {
+      "get" : {
+        "operationId" : "live",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "since",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LiveBoard"
                 }
               }
             },

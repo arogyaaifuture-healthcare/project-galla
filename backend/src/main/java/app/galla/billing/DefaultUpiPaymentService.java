@@ -18,7 +18,8 @@ class DefaultUpiPaymentService implements UpiPaymentService {
   /** How long a QR can be confirmed. After this the payment turns EXPIRED and a new QR is needed. */
   static final Duration QR_VALID_FOR = Duration.ofMinutes(10);
   private final BillingRepository repo; private final AuditLog audit; private final Clock clock; private final app.galla.shifts.ShiftGate shifts;
-  DefaultUpiPaymentService(BillingRepository repo, AuditLog audit, Clock clock, app.galla.shifts.ShiftGate shifts) { this.repo = repo; this.audit = audit; this.clock = clock; this.shifts = shifts; }
+  private final org.springframework.context.ApplicationEventPublisher events;
+  DefaultUpiPaymentService(BillingRepository repo, AuditLog audit, org.springframework.context.ApplicationEventPublisher events, Clock clock, app.galla.shifts.ShiftGate shifts) { this.repo = repo; this.audit = audit; this.events = events; this.clock = clock; this.shifts = shifts; }
 
   @Override @Transactional public UpiQr createQr(UUID t, UUID user, UUID billId, UUID accountId, String tipAmount, UUID tipStaff) {
     var bill = repo.lockBill(t, billId).orElseThrow(() -> ApiException.notFound("Bill"));
@@ -61,7 +62,7 @@ class DefaultUpiPaymentService implements UpiPaymentService {
     if (p.amount().compareTo(remaining) > 0) throw ApiException.conflict("AMOUNT_EXCEEDS_REMAINING", "The bill was part-paid meanwhile, so this QR is for more than the " + Money.round(remaining).toPlainString() + " still due. Cancel it and create a new QR.");
     repo.confirmUpi(t, paymentId, user, reference == null || reference.isBlank() ? null : reference.trim());
     var total = paid.add(p.amount());
-    if (total.compareTo(bill.grandTotal()) == 0) { repo.markPaid(t, bill.id(), total); OrderStatus.recompute(repo, t, bill.orderId()); }
+    if (total.compareTo(bill.grandTotal()) == 0) { repo.markPaid(t, bill.id(), total); OrderStatus.recompute(repo, t, bill.orderId()); events.publishEvent(new app.galla.common.BillEvents.BillPaid(t, bill.id(), "BILL_PAID")); }
     else repo.setAmountPaid(t, bill.id(), total);
     audit.record(AuditEvent.tenantUser(t, user, "PAYMENT_RECORDED", "bill", bill.id(), Map.of("billNumber", bill.billNumber(), "method", "UPI", "amount", p.amount().toPlainString(), "paymentId", paymentId.toString(), "confirmedBy", user.toString())));
     return repo.bill(t, bill.id()).orElseThrow();

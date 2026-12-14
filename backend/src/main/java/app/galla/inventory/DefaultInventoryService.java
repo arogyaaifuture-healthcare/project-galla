@@ -121,12 +121,7 @@ class DefaultInventoryService implements InventoryService {
     return it;
   }
   private record Cost(String basis, BigDecimal unit) {}
-  /** Same rule as the database trigger: what an outflow is valued at. */
-  private static Cost outflowCost(Level lv) {
-    if (lv.onHand().signum() > 0 && lv.avgCostKnown()) return new Cost("AVERAGE", lv.avgCost());
-    if (lv.lastPurchaseCost() != null) return new Cost("LAST_PURCHASE", lv.lastPurchaseCost());
-    return new Cost("UNKNOWN", BigDecimal.ZERO);
-  }
+  private static Cost outflowCost(Level lv) { var c = Costing.outflow(lv); return new Cost(c.basis(), c.unit()); }
   private UUID insert(UUID t, UUID user, UUID outlet, UUID item, String kind, BigDecimal qty, Cost cost, String reason, String note, String refType, UUID refId) {
     var clk = repo.clock(t, outlet); var now = clock.instant();
     try {

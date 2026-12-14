@@ -89,7 +89,7 @@ POS order screen restyled to the supplied design (soft green, rounded cards, cat
 
 ### Inventory I1 (stock items and the ledger): honest limits
 - Backend verified by CI only; not tried by a real stock-keeper yet (docs/FIELD_TEST.md B8).
-- **Nothing is deducted when a bill is paid yet.** That is slice I2 (recipes). Until then stock moves only by hand: opening stock, wastage, adjustments.
+- Stock moves by hand (opening, wastage, adjustments) and, from I2, automatically on paid bills for dishes that have recipes.
 - No purchasing, goods receipts, vendor payments, stock counts, transfers, production or inventory reports yet (I3, I4). Vendors are a list only.
 - Opening stock can be entered once per item and outlet; later corrections are adjustments. Found stock enters at the current average cost.
 - A wastage or removal worth more than the outlet limit (default 500) needs an owner or manager; there is no PIN prompt yet, the stock-keeper simply cannot save it.
@@ -97,3 +97,14 @@ POS order screen restyled to the supplied design (soft green, rounded cards, cat
 - Stock levels are per outlet but items are shared by the whole restaurant. The screen uses the first outlet. Per-outlet reorder overrides exist in the database but not on the screen.
 - Available to every plan (the plan feature flag is not wired). Kitchen and captain logins cannot record wastage.
 - Item units cannot be changed after creation; switch an item off and make a new one instead.
+
+### Inventory I2 (recipes and automatic deduction): honest limits
+- Backend verified by CI only; not tried in a real kitchen yet (docs/FIELD_TEST.md B9).
+- Only plain ingredients are used (no prep items such as gravy base, no production). That comes in I4.
+- A size (variant) needs its own recipe or must reuse the dish recipe with a portion factor. There is no silent fallback to the dish recipe; otherwise it shows as "No recipe".
+- Combos, open items and anything without a recipe are never deducted. They appear in "Sold without a recipe" and never block billing.
+- Bills paid before the outlet's first recipe are not deducted. A recipe saved after a bill was made does not apply to that bill (the version in force at bill time is used).
+- A refund puts stock back only for lines marked "put back in stock". A void puts back whatever remains of the deduction, at the original cost.
+- If the stock step fails, the bill still goes through and the failure is written to Activity as INVENTORY_CONSUMPTION_FAILED. There is no automatic retry job; the button "Check for bills with no stock taken off" retries bills from the last 3 days.
+- Stock can go below zero (the default policy allows it for sales). Cost uses the average at the moment of sale; if no price is known yet, the cost is recorded as unknown (0).
+- Ingredients are counted in grams, millilitres or pieces; a recipe line cannot use pack units.

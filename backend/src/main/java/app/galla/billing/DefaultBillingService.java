@@ -30,9 +30,10 @@ import org.springframework.transaction.annotation.Transactional;
 class DefaultBillingService implements BillingService {
   private final BillingRepository repo; private final OverrideService override; private final AuditLog audit; private final Clock clock; private final app.galla.reporting.DayCloseGuard dayClose; private final app.galla.creditnotes.CreditNoteRepository creditNotes;
   private final CouponRedeemer coupons; private final PolicyService policy;
-  DefaultBillingService(BillingRepository repo, OverrideService override, AuditLog audit, Clock clock, app.galla.reporting.DayCloseGuard dayClose, CouponRedeemer coupons, PolicyService policy, app.galla.creditnotes.CreditNoteRepository creditNotes) {
+  private final org.springframework.context.ApplicationEventPublisher events;
+  DefaultBillingService(BillingRepository repo, OverrideService override, AuditLog audit, org.springframework.context.ApplicationEventPublisher events, Clock clock, app.galla.reporting.DayCloseGuard dayClose, CouponRedeemer coupons, PolicyService policy, app.galla.creditnotes.CreditNoteRepository creditNotes) {
     this.creditNotes = creditNotes;
-    this.repo = repo; this.override = override; this.audit = audit; this.clock = clock; this.dayClose = dayClose; this.coupons = coupons; this.policy = policy;
+    this.repo = repo; this.override = override; this.audit = audit; this.events = events; this.clock = clock; this.dayClose = dayClose; this.coupons = coupons; this.policy = policy;
   }
 
   private static ApiException unprocessable(String code, String msg) { return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, code, msg); }
@@ -168,6 +169,7 @@ class DefaultBillingService implements BillingService {
     for (var l : r.lines()) repo.insertLine(t, billId, l);
     if (c.coupon() != null) coupons.redeem(t, c.coupon(), order.outletId(), billId, order.businessDate());
     OrderStatus.recompute(repo, t, orderId);
+    if (paidNow) events.publishEvent(new app.galla.common.BillEvents.BillPaid(t, billId, "BILL_PAID"));   // a free bill is paid the moment it is made
     var number = billNumber("B", fy, seq);
     audit.record(AuditEvent.tenantUser(t, user, "BILL_GENERATED", "bill", billId, Map.of("billNumber", number, "grandTotal", m(r.grandTotal()))));
     if (c.complimentary()) audit.record(AuditEvent.tenantUser(t, user, "NC_BILL_CREATED", "bill", billId,
@@ -197,6 +199,7 @@ class DefaultBillingService implements BillingService {
     if (!"OWNER".equals(role) && !"MANAGER".equals(role)) throw new ApiException(HttpStatus.FORBIDDEN, "MANAGER_ONLY", "Only a manager or the owner can void a bill");
     if (hadPayments) repo.refundPayments(t, billId);
     repo.voidBill(t, billId, user, reason.trim());
+    events.publishEvent(new app.galla.common.BillEvents.BillVoided(t, billId));
     OrderStatus.recompute(repo, t, bill.orderId());
     audit.record(AuditEvent.tenantUser(t, user, "BILL_VOIDED", "bill", billId, Map.of("billNumber", bill.billNumber(), "reason", reason.trim(), "hadPayments", hadPayments)));
     return repo.bill(t, billId).orElseThrow();

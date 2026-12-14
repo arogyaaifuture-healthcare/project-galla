@@ -220,7 +220,7 @@ class DefaultPurchasingService implements PurchasingService {
   private LocalDate today(UUID t, UUID outlet) {
     var clk = inv.clock(t, outlet); return BusinessDate.of(clock.instant(), clk.timezone(), clk.dayStartHour());
   }
-  @Override @Transactional public PaymentView pay(UUID t, UUID user, PaymentIn in) {
+  @Override @Transactional public VendorPaymentView pay(UUID t, UUID user, VendorPaymentIn in) {
     vendor(t, in.vendorId());
     if (!METHODS.contains(in.method())) throw bad("BAD_METHOD", "Choose cash, UPI, bank transfer, cheque, card or other.");
     if (in.outletId() != null) outlet(t, in.outletId());
@@ -240,14 +240,14 @@ class DefaultPurchasingService implements PurchasingService {
     audit.record(AuditEvent.tenantUser(t, user, "VENDOR_PAYMENT", "vendor_payment", id, Map.of("amount", in.amount().toPlainString(), "method", in.method())));
     return repo.payment(t, id).orElseThrow();
   }
-  @Override @Transactional public PaymentView voidPayment(UUID t, UUID user, UUID id) {
+  @Override @Transactional public VendorPaymentView voidPayment(UUID t, UUID user, UUID id) {
     var p = repo.payment(t, id).orElseThrow(() -> ApiException.notFound("Payment"));
     if (p.voidedAt() != null) throw ApiException.conflict("PAYMENT_VOIDED", "This payment was already voided.");
     repo.voidPayment(id, clock.instant());
     audit.record(AuditEvent.tenantUser(t, user, "VENDOR_PAYMENT_VOIDED", "vendor_payment", id, Map.of("amount", p.amount().toPlainString())));
     return repo.payment(t, id).orElseThrow();
   }
-  @Override public List<PaymentView> payments(UUID t, UUID v) { if (v != null) vendor(t, v); return repo.payments(t, v, 200); }
+  @Override public List<VendorPaymentView> payments(UUID t, UUID v) { if (v != null) vendor(t, v); return repo.payments(t, v, 200); }
 
   @Override public Payables payables(UUID t, UUID outlet, UUID vendor) {
     outlet(t, outlet); if (vendor != null) vendor(t, vendor);

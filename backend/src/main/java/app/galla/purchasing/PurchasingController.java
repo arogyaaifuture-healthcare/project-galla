@@ -24,7 +24,7 @@ class PurchasingController {
   @RequiresActiveSubscription @PreAuthorize(WRITE) @PostMapping("/orders") @ResponseStatus(HttpStatus.CREATED) PoView addOrder(@Valid @RequestBody PoIn in) { return svc.createPo(t(), u(), in); }
   @RequiresActiveSubscription @PreAuthorize(WRITE) @PutMapping("/orders/{id}") PoView changeOrder(@PathVariable UUID id, @Valid @RequestBody PoIn in) { return svc.updatePo(t(), u(), id, in); }
   @RequiresActiveSubscription @PreAuthorize(WRITE) @PostMapping("/orders/{id}/send") PoView sendOrder(@PathVariable UUID id) { return svc.sendPo(t(), u(), id); }
-  @RequiresActiveSubscription @PreAuthorize(WRITE) @PostMapping("/orders/{id}/cancel") PoView cancelOrder(@PathVariable UUID id, @Valid @RequestBody ReasonIn in) { return svc.cancelPo(t(), u(), id, in.reason()); }
+  @RequiresActiveSubscription @PreAuthorize(WRITE) @PostMapping("/orders/{id}/cancel") PoView cancelOrder(@PathVariable UUID id, @Valid @RequestBody PurchaseReasonIn in) { return svc.cancelPo(t(), u(), id, in.reason()); }
 
   @PreAuthorize(READ) @GetMapping("/receipts") List<GrnSummary> receipts(@RequestParam UUID outletId, @RequestParam(required = false) String status) { return svc.grns(t(), outletId, status); }
   @PreAuthorize(READ) @GetMapping("/receipts/{id}") GrnView receipt(@PathVariable UUID id) { return svc.grn(t(), id); }
@@ -32,11 +32,11 @@ class PurchasingController {
   @RequiresActiveSubscription @PreAuthorize(WRITE) @PutMapping("/receipts/{id}") GrnView changeReceipt(@PathVariable UUID id, @Valid @RequestBody GrnIn in) { return svc.updateGrn(t(), u(), id, in); }
   @RequiresActiveSubscription @PreAuthorize(WRITE) @DeleteMapping("/receipts/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) void deleteReceipt(@PathVariable UUID id) { svc.deleteGrn(t(), u(), id); }
   @RequiresActiveSubscription @PreAuthorize(WRITE) @PostMapping("/receipts/{id}/post") GrnView postReceipt(@PathVariable UUID id) { return svc.postGrn(t(), u(), id); }
-  @RequiresActiveSubscription @PreAuthorize("hasAnyRole('OWNER','MANAGER')") @PostMapping("/receipts/{id}/void") GrnView voidReceipt(@PathVariable UUID id, @Valid @RequestBody ReasonIn in) { return svc.voidGrn(t(), u(), id, in.reason()); }
+  @RequiresActiveSubscription @PreAuthorize("hasAnyRole('OWNER','MANAGER')") @PostMapping("/receipts/{id}/void") GrnView voidReceipt(@PathVariable UUID id, @Valid @RequestBody PurchaseReasonIn in) { return svc.voidGrn(t(), u(), id, in.reason()); }
 
-  @PreAuthorize(READ) @GetMapping("/payments") List<PaymentView> payments(@RequestParam(required = false) UUID vendorId) { return svc.payments(t(), vendorId); }
-  @RequiresActiveSubscription @PreAuthorize(MONEY) @PostMapping("/payments") @ResponseStatus(HttpStatus.CREATED) PaymentView pay(@Valid @RequestBody PaymentIn in) { return svc.pay(t(), u(), in); }
-  @RequiresActiveSubscription @PreAuthorize(MONEY) @PostMapping("/payments/{id}/void") PaymentView voidPayment(@PathVariable UUID id) { return svc.voidPayment(t(), u(), id); }
+  @PreAuthorize(READ) @GetMapping("/payments") List<VendorPaymentView> payments(@RequestParam(required = false) UUID vendorId) { return svc.payments(t(), vendorId); }
+  @RequiresActiveSubscription @PreAuthorize(MONEY) @PostMapping("/payments") @ResponseStatus(HttpStatus.CREATED) VendorPaymentView pay(@Valid @RequestBody VendorPaymentIn in) { return svc.pay(t(), u(), in); }
+  @RequiresActiveSubscription @PreAuthorize(MONEY) @PostMapping("/payments/{id}/void") VendorPaymentView voidPayment(@PathVariable UUID id) { return svc.voidPayment(t(), u(), id); }
   @PreAuthorize(READ) @GetMapping("/payables") Payables payables(@RequestParam UUID outletId, @RequestParam(required = false) UUID vendorId) { return svc.payables(t(), outletId, vendorId); }
 
   @PreAuthorize(READ) @GetMapping("/returns") List<ReturnView> returns(@RequestParam UUID outletId) { return svc.returns(t(), outletId); }

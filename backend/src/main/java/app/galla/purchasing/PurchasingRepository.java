@@ -36,9 +36,9 @@ public interface PurchasingRepository {
   // vendor payments
   void insertPayment(UUID id, UUID tenant, UUID vendor, UUID outlet, LocalDate paidOn, BigDecimal amount, String method, String reference, UUID by);
   void insertAllocation(UUID payment, UUID grn, BigDecimal amount);
-  Optional<PaymentView> payment(UUID tenant, UUID id);
+  Optional<VendorPaymentView> payment(UUID tenant, UUID id);
   void voidPayment(UUID id, Instant at);
-  List<PaymentView> payments(UUID tenant, UUID vendor, int limit);
+  List<VendorPaymentView> payments(UUID tenant, UUID vendor, int limit);
   List<PayableRow> openInvoices(UUID tenant, UUID vendor, UUID outlet, LocalDate asOf);
   /** Credit from posted purchase returns, per vendor. */
   Map<UUID, BigDecimal> credits(UUID tenant, UUID vendor);

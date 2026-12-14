@@ -100,10 +100,10 @@ class JdbcPurchasingRepository implements PurchasingRepository {
   }
   @Override public void insertAllocation(UUID p, UUID g, BigDecimal a) { db.sql("INSERT INTO vendor_payment_allocations(payment_id,grn_id,amount) VALUES (:p,:g,:a)").param("p", p).param("g", g).param("a", a).update(); }
   private static final String PAY = "SELECT p.id, p.vendor_id, v.name, p.paid_on, p.amount, coalesce((SELECT sum(a.amount) FROM vendor_payment_allocations a WHERE a.payment_id=p.id),0), p.method, p.reference, p.voided_at FROM vendor_payments p JOIN vendors v ON v.id=p.vendor_id WHERE p.tenant_id=:t";
-  private static PaymentView pay(java.sql.ResultSet r, int n) throws java.sql.SQLException { return new PaymentView(r.getObject(1, UUID.class), r.getObject(2, UUID.class), r.getString(3), d(r, "paid_on"), r.getBigDecimal(5), r.getBigDecimal(6), r.getString(7), r.getString(8), ts(r, "voided_at")); }
-  @Override public Optional<PaymentView> payment(UUID t, UUID id) { return db.sql(PAY + " AND p.id=:id").param("t", t).param("id", id).query(JdbcPurchasingRepository::pay).optional(); }
+  private static VendorPaymentView pay(java.sql.ResultSet r, int n) throws java.sql.SQLException { return new VendorPaymentView(r.getObject(1, UUID.class), r.getObject(2, UUID.class), r.getString(3), d(r, "paid_on"), r.getBigDecimal(5), r.getBigDecimal(6), r.getString(7), r.getString(8), ts(r, "voided_at")); }
+  @Override public Optional<VendorPaymentView> payment(UUID t, UUID id) { return db.sql(PAY + " AND p.id=:id").param("t", t).param("id", id).query(JdbcPurchasingRepository::pay).optional(); }
   @Override public void voidPayment(UUID id, Instant at) { db.sql("UPDATE vendor_payments SET voided_at=:a WHERE id=:id AND voided_at IS NULL").param("a", t(at)).param("id", id).update(); }
-  @Override public List<PaymentView> payments(UUID t, UUID v, int limit) {
+  @Override public List<VendorPaymentView> payments(UUID t, UUID v, int limit) {
     return db.sql(PAY + " AND (:v::uuid IS NULL OR p.vendor_id=:v) ORDER BY p.paid_on DESC, p.created_at DESC LIMIT :l").param("t", t).param("v", v, java.sql.Types.OTHER).param("l", limit).query(JdbcPurchasingRepository::pay).list();
   }
   @Override public List<PayableRow> openInvoices(UUID t, UUID v, UUID o, LocalDate asOf) {

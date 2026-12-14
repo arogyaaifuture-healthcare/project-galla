@@ -20,9 +20,9 @@ public interface PurchasingService {
   GrnView postGrn(UUID tenant, UUID user, UUID id);
   GrnView voidGrn(UUID tenant, UUID user, UUID id, String reason);
 
-  PaymentView pay(UUID tenant, UUID user, PaymentIn in);
-  PaymentView voidPayment(UUID tenant, UUID user, UUID id);
-  List<PaymentView> payments(UUID tenant, UUID vendor);
+  VendorPaymentView pay(UUID tenant, UUID user, VendorPaymentIn in);
+  VendorPaymentView voidPayment(UUID tenant, UUID user, UUID id);
+  List<VendorPaymentView> payments(UUID tenant, UUID vendor);
   Payables payables(UUID tenant, UUID outlet, UUID vendor);
 
   ReturnView returnToVendor(UUID tenant, UUID user, ReturnIn in);

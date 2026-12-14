@@ -131,7 +131,7 @@ class RecipeConsumptionApiTest extends TenantApiBase {
   @Test void aModifierRecipeAddsToTheDish() throws Exception {
     var f = fixture(); var a = f.a();
     var g = id(post(a, "/api/v1/modifier-groups", Map.of("outletId", a.outlet(), "name", "Extras", "minSelect", 0, "maxSelect", 2)).andExpect(status().isCreated()));
-    var extra = id(post(a, "/api/v1/modifier-groups/" + g + "/modifiers", Map.of("name", "Extra paneer", "price", "30.00")).andExpect(status().isCreated()));
+    var extra = UUID.fromString(body(post(a, "/api/v1/modifier-groups/" + g + "/modifiers", Map.of("name", "Extra paneer", "price", "30.00")).andExpect(status().isCreated()).andReturn()).get("modifiers").get(0).get("id").asText());
     put(a, "/api/v1/menu/items/" + f.tikka() + "/modifier-groups", Map.of("groupIds", List.of(g))).andExpect(status().isNoContent());
     recipe(a, "MENU_ITEM", f.tikka(), f.paneer(), "100", "g", null).andExpect(status().isOk());
     recipe(a, "MODIFIER", extra, f.paneer(), "50", "g", null).andExpect(status().isOk());

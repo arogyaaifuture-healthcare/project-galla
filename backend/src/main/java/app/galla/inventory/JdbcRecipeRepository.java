@@ -28,7 +28,7 @@ class JdbcRecipeRepository implements RecipeRepository {
     return db.sql(sql).param("i", id).param("t", t).param("o", o).query((r, n) -> new TargetFacts(r.getString("name"), r.getString("parent"), r.getObject("item", UUID.class), r.getBigDecimal("price"))).optional();
   }
 
-  @Override public List<Target> targets(UUID t, UUID o) {
+  @Override public List<RecipeTarget> targets(UUID t, UUID o) {
     return db.sql("""
         WITH cur AS (SELECT r.target_type, r.target_id, r.inherit_item_recipe AS inh, (SELECT count(*) FROM recipe_lines l WHERE l.recipe_id = r.id) AS n
                      FROM recipes r WHERE r.tenant_id=:t AND r.outlet_id=:o AND r.status='ACTIVE' AND r.effective_to IS NULL)
@@ -44,7 +44,7 @@ class JdbcRecipeRepository implements RecipeRepository {
           FROM modifiers md JOIN modifier_groups g ON g.id=md.group_id LEFT JOIN cur ON cur.target_type='MODIFIER' AND cur.target_id=md.id
           WHERE md.tenant_id=:t AND g.outlet_id=:o AND md.active AND g.active
         ORDER BY ord, category NULLS LAST, name LIMIT 3000""").param("t", t).param("o", o)
-        .query((r, n) -> new Target(r.getString("type"), r.getObject("id", UUID.class), r.getObject("item", UUID.class), r.getString("name"), r.getString("parent"), r.getString("category"), r.getBigDecimal("price"), r.getBoolean("has"), r.getBoolean("inh"), r.getInt("n"))).list();
+        .query((r, n) -> new RecipeTarget(r.getString("type"), r.getObject("id", UUID.class), r.getObject("item", UUID.class), r.getString("name"), r.getString("parent"), r.getString("category"), r.getBigDecimal("price"), r.getBoolean("has"), r.getBoolean("inh"), r.getInt("n"))).list();
   }
 
   private static final String ROW = "SELECT id, version, inherit_item_recipe, portion_factor, note, effective_from, effective_to FROM recipes WHERE tenant_id=:t AND outlet_id=:o AND ";

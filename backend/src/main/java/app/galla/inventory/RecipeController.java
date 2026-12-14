@@ -20,11 +20,11 @@ class RecipeController {
   private static UUID t() { return CurrentUser.get().tenantId(); }
   private static UUID u() { return CurrentUser.get().userId(); }
 
-  @PreAuthorize(READ) @GetMapping("/recipes") List<Target> targets(@RequestParam UUID outletId) { return recipes.targets(t(), outletId); }
+  @PreAuthorize(READ) @GetMapping("/recipes") List<RecipeTarget> targets(@RequestParam UUID outletId) { return recipes.targets(t(), outletId); }
   @PreAuthorize(READ) @GetMapping("/recipes/{type}/{id}") RecipeView view(@PathVariable String type, @PathVariable UUID id, @RequestParam UUID outletId) { return recipes.view(t(), outletId, type, id); }
   @RequiresActiveSubscription @PreAuthorize(WRITE) @PutMapping("/recipes/{type}/{id}")
   RecipeView save(@PathVariable String type, @PathVariable UUID id, @RequestParam UUID outletId, @Valid @RequestBody RecipeIn in) { return recipes.save(t(), u(), outletId, type, id, in); }
   @PreAuthorize(READ) @GetMapping("/recipes/no-recipe")
   NoRecipeReport noRecipe(@RequestParam UUID outletId, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) { return consumption.noRecipe(t(), outletId, from, to); }
-  @RequiresActiveSubscription @PreAuthorize(WRITE) @PostMapping("/consumption/retry") RetryOut retry(@RequestParam UUID outletId) { return new RetryOut(consumption.retryMissing(t(), outletId)); }
+  @RequiresActiveSubscription @PreAuthorize(WRITE) @PostMapping("/consumption/retry") ConsumptionRetryOut retry(@RequestParam UUID outletId) { return new ConsumptionRetryOut(consumption.retryMissing(t(), outletId)); }
 }

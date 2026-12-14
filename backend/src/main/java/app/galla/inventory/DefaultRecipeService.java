@@ -28,19 +28,19 @@ class DefaultRecipeService implements RecipeService {
     return repo.target(t, o, type, id).orElseThrow(() -> ApiException.notFound("Menu entry"));
   }
 
-  @Override public List<Target> targets(UUID t, UUID o) { requireOutlet(t, o); return repo.targets(t, o); }
+  @Override public List<RecipeTarget> targets(UUID t, UUID o) { requireOutlet(t, o); return repo.targets(t, o); }
 
   @Override public RecipeView view(UUID t, UUID o, String type, UUID id) {
     var f = facts(t, o, type, id);
     var cur = repo.current(t, o, type, id);
     if (cur.isEmpty()) return new RecipeView(type, id, f.name(), null, false, BigDecimal.ONE, null, List.of(), BigDecimal.ZERO, true, f.price(), null, null);
     var r = cur.get();
-    var lines = new ArrayList<LineView>(); var cost = BigDecimal.ZERO; boolean complete = true;
+    var lines = new ArrayList<RecipeLineView>(); var cost = BigDecimal.ZERO; boolean complete = true;
     for (var l : repo.lines(r.id(), o)) {
       var gross = l.quantityBase().multiply(HUNDRED).divide(HUNDRED.subtract(l.wastagePercent()), 4, RoundingMode.HALF_UP);
       var c = gross.multiply(l.avgCost()).setScale(2, RoundingMode.HALF_UP);
       cost = cost.add(c); complete &= l.avgCostKnown();
-      lines.add(new LineView(l.stockItemId(), l.itemName(), l.baseUnit(), l.unit(), l.quantity(), l.quantityBase(), l.wastagePercent(), gross, l.avgCost(), l.avgCostKnown(), c));
+      lines.add(new RecipeLineView(l.stockItemId(), l.itemName(), l.baseUnit(), l.unit(), l.quantity(), l.quantityBase(), l.wastagePercent(), gross, l.avgCost(), l.avgCostKnown(), c));
     }
     var pct = f.price() != null && f.price().signum() > 0 && !r.inherit() ? cost.multiply(HUNDRED).divide(f.price(), 1, RoundingMode.HALF_UP) : null;
     return new RecipeView(type, id, f.name(), r.version(), r.inherit(), r.portionFactor(), r.note(), lines, cost, complete, f.price(), pct, r.from());
@@ -50,7 +50,7 @@ class DefaultRecipeService implements RecipeService {
     facts(t, o, type, id);
     boolean inherit = Boolean.TRUE.equals(in.inheritItemRecipe());
     if (inherit && !"VARIANT".equals(type)) throw bad("INHERIT_NOT_ALLOWED", "Only a variant can reuse its menu item's recipe.");
-    var in2 = in.lines() == null ? List.<LineIn>of() : in.lines();
+    var in2 = in.lines() == null ? List.<RecipeLineIn>of() : in.lines();
     var seen = new HashSet<UUID>(); var rows = new ArrayList<Object[]>();
     for (var l : in2) {
       if (!seen.add(l.stockItemId())) throw bad("DUPLICATE_INGREDIENT", "Each ingredient can appear once in a recipe. Add the quantities together.");
@@ -74,7 +74,7 @@ class DefaultRecipeService implements RecipeService {
     var pf = in.portionFactor() == null ? BigDecimal.ONE : in.portionFactor();
     var rid = repo.insertDraft(t, o, type, id, repo.nextVersion(type, id), from, inherit, pf, in.note() == null || in.note().isBlank() ? null : in.note().trim(), user);
     int n = 1;
-    for (var r : rows) { var l = (LineIn) r[0]; repo.insertLine(rid, n++, l.stockItemId(), l.quantity(), l.unit(), (BigDecimal) r[1], l.wastagePercent() == null ? BigDecimal.ZERO : l.wastagePercent()); }
+    for (var r : rows) { var l = (RecipeLineIn) r[0]; repo.insertLine(rid, n++, l.stockItemId(), l.quantity(), l.unit(), (BigDecimal) r[1], l.wastagePercent() == null ? BigDecimal.ZERO : l.wastagePercent()); }
     repo.activate(rid);
     audit.record(AuditEvent.tenantUser(t, user, "RECIPE_SAVED", "recipe", rid, Map.of("targetType", type, "targetId", id, "lines", rows.size())));
     return view(t, o, type, id);

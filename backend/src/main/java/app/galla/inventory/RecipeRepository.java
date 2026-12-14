@@ -8,14 +8,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Storage port for recipes. Target types: MENU_ITEM, VARIANT, MODIFIER. */
+/** Storage port for recipes. RecipeTarget types: MENU_ITEM, VARIANT, MODIFIER. */
 public interface RecipeRepository {
   record Row(UUID id, int version, boolean inherit, BigDecimal portionFactor, String note, Instant from, Instant to) {}
   record Line(UUID stockItemId, String itemName, String baseUnit, String itemKind, boolean tracked, String unit, BigDecimal quantity, BigDecimal quantityBase, BigDecimal wastagePercent, BigDecimal avgCost, boolean avgCostKnown) {}
   record TargetFacts(String name, String parentName, UUID menuItemId, BigDecimal price) {}
 
   Optional<TargetFacts> target(UUID tenant, UUID outlet, String type, UUID id);
-  List<Target> targets(UUID tenant, UUID outlet);
+  List<RecipeTarget> targets(UUID tenant, UUID outlet);
   /** The recipe in force now (not end-dated). */
   Optional<Row> current(UUID tenant, UUID outlet, String type, UUID id);
   /** The recipe that was in force at {@code at}, including ones since replaced. */

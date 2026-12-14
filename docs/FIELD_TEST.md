@@ -79,6 +79,15 @@ Write PASS or FAIL next to each line and send the list back. Anything FAIL becom
 - [ ] Sell a dish with no recipe: the bill works, and the dish shows under "Sold without a recipe".
 - [ ] Change the recipe quantity. A bill made before the change still uses the old quantity.
 
+## B10. Buying (new, slice I3)
+- [ ] Stock > Buying > Orders: make an order for 5 kg paneer at 84, mark it as sent.
+- [ ] Receive goods against it: 2 kg, with the vendor's invoice number. Stock rises by 2000 g and the order shows "Part received".
+- [ ] Receive the other 3 kg at a much higher price: a price warning shows on the line, the order shows "Received".
+- [ ] Enter the same invoice number again: refused as a duplicate.
+- [ ] Pay vendors: you owe the invoice total. Record a part payment: the amount owed drops. Void the payment: it comes back.
+- [ ] Return 1 kg to the vendor: stock drops and the vendor's credit shows.
+- [ ] Void a receipt (owner): the stock goes back down; with payments recorded it is refused.
+
 ## C. WhatsApp bill (on a real phone)
 - [ ] After payment: Send bill on WhatsApp. Tick consent, tap Share. WhatsApp opens with the message ready (guest name, amount, date, link).
 - [ ] Send it to your own phone. Open the link: the bill matches, no phone number or staff name is shown.

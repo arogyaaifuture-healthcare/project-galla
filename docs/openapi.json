@@ -300,6 +300,20 @@
         },
         "type" : "object"
       },
+      "AllocationIn" : {
+        "properties" : {
+          "amount" : {
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "grnId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "grnId" ],
+        "type" : "object"
+      },
       "ApplyResult" : {
         "properties" : {
           "categoriesCreated" : {
@@ -899,6 +913,28 @@
             "type" : "array"
           }
         },
+        "type" : "object"
+      },
+      "BuyLineIn" : {
+        "properties" : {
+          "poLineId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "quantity" : {
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "stockItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "minimum" : 0,
+            "type" : "number"
+          }
+        },
+        "required" : [ "quantity", "stockItemId", "unitPrice" ],
         "type" : "object"
       },
       "Card" : {
@@ -2334,6 +2370,214 @@
             "maximum" : 168,
             "minimum" : 1,
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "GrnIn" : {
+        "properties" : {
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "invoiceDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "invoiceNumber" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BuyLineIn"
+            },
+            "maxItems" : 200,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "notes" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "otherCharges" : {
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "poId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "roundOff" : {
+            "type" : "number"
+          },
+          "taxTotal" : {
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "vendorId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "lines", "outletId", "vendorId" ],
+        "type" : "object"
+      },
+      "GrnLineView" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "lineAmount" : {
+            "type" : "number"
+          },
+          "priceAlert" : {
+            "type" : "boolean"
+          },
+          "priceChangePercent" : {
+            "type" : "number"
+          },
+          "purchaseUnit" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "quantityBase" : {
+            "type" : "number"
+          },
+          "stockItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "unitCostBase" : {
+            "type" : "number"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "GrnSummary" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "invoiceDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "invoiceNumber" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "paid" : {
+            "type" : "number"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "number"
+          },
+          "vendorName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "GrnView" : {
+        "properties" : {
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "invoiceDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "invoiceNumber" : {
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/GrnLineView"
+            },
+            "type" : "array"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "otherCharges" : {
+            "type" : "number"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "paid" : {
+            "type" : "number"
+          },
+          "poId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "poNumber" : {
+            "type" : "string"
+          },
+          "postedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "roundOff" : {
+            "type" : "number"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "subtotal" : {
+            "type" : "number"
+          },
+          "taxTotal" : {
+            "type" : "number"
+          },
+          "total" : {
+            "type" : "number"
+          },
+          "vendorId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "vendorName" : {
+            "type" : "string"
+          },
+          "voidReason" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -4323,6 +4567,73 @@
         },
         "type" : "object"
       },
+      "PayableRow" : {
+        "properties" : {
+          "balance" : {
+            "type" : "number"
+          },
+          "daysOverdue" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "grnId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "grnNumber" : {
+            "type" : "string"
+          },
+          "invoiceDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "invoiceNumber" : {
+            "type" : "string"
+          },
+          "paid" : {
+            "type" : "number"
+          },
+          "total" : {
+            "type" : "number"
+          },
+          "vendorId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "vendorName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Payables" : {
+        "properties" : {
+          "asOf" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "invoices" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PayableRow"
+            },
+            "type" : "array"
+          },
+          "totalDue" : {
+            "type" : "number"
+          },
+          "vendors" : {
+            "items" : {
+              "$ref" : "#/components/schemas/VendorDue"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "PaymentBody" : {
         "properties" : {
           "amount" : {
@@ -4793,6 +5104,154 @@
             "maximum" : 365,
             "minimum" : 0,
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PoIn" : {
+        "properties" : {
+          "expectedDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BuyLineIn"
+            },
+            "maxItems" : 200,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "notes" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "vendorId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "lines", "outletId", "vendorId" ],
+        "type" : "object"
+      },
+      "PoLineView" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "lineAmount" : {
+            "type" : "number"
+          },
+          "orderedQty" : {
+            "type" : "number"
+          },
+          "purchaseUnit" : {
+            "type" : "string"
+          },
+          "receivedQty" : {
+            "type" : "number"
+          },
+          "stockItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "PoSummary" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "expectedDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lineCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "totalEstimate" : {
+            "type" : "number"
+          },
+          "vendorName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PoView" : {
+        "properties" : {
+          "cancelledReason" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "expectedDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PoLineView"
+            },
+            "type" : "array"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "sentAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "totalEstimate" : {
+            "type" : "number"
+          },
+          "vendorId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "vendorName" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -5425,6 +5884,17 @@
         },
         "type" : "object"
       },
+      "PurchaseReasonIn" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
+      },
       "PushIn" : {
         "properties" : {
           "commands" : {
@@ -5996,6 +6466,76 @@
           "seq" : {
             "format" : "int32",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "ReturnIn" : {
+        "properties" : {
+          "grnId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReturnLineIn"
+            },
+            "maxItems" : 100,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "reason" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "vendorId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "lines", "outletId", "reason", "vendorId" ],
+        "type" : "object"
+      },
+      "ReturnLineIn" : {
+        "properties" : {
+          "quantity" : {
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "stockItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "quantity", "stockItemId" ],
+        "type" : "object"
+      },
+      "ReturnView" : {
+        "properties" : {
+          "creditAmount" : {
+            "type" : "number"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "postedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "vendorName" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -7479,6 +8019,42 @@
         },
         "type" : "object"
       },
+      "VendorDue" : {
+        "properties" : {
+          "balance" : {
+            "type" : "number"
+          },
+          "credits" : {
+            "type" : "number"
+          },
+          "current" : {
+            "type" : "number"
+          },
+          "days1to30" : {
+            "type" : "number"
+          },
+          "days31to60" : {
+            "type" : "number"
+          },
+          "days61plus" : {
+            "type" : "number"
+          },
+          "invoiced" : {
+            "type" : "number"
+          },
+          "paid" : {
+            "type" : "number"
+          },
+          "vendorId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "vendorName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "VendorIn" : {
         "properties" : {
           "address" : {
@@ -7570,6 +8146,81 @@
           "phone" : {
             "maxLength" : 30,
             "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "VendorPaymentIn" : {
+        "properties" : {
+          "allocations" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AllocationIn"
+            },
+            "maxItems" : 50,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "amount" : {
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "method" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "paidOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "reference" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "vendorId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "method", "vendorId" ],
+        "type" : "object"
+      },
+      "VendorPaymentView" : {
+        "properties" : {
+          "allocated" : {
+            "type" : "number"
+          },
+          "amount" : {
+            "type" : "number"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "method" : {
+            "type" : "string"
+          },
+          "paidOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "vendorId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "vendorName" : {
+            "type" : "string"
+          },
+          "voidedAt" : {
+            "format" : "date-time",
             "type" : "string"
           }
         },
@@ -8186,7 +8837,7 @@
     },
     "/api/v1/bills/{id}/payments" : {
       "post" : {
-        "operationId" : "pay_1",
+        "operationId" : "pay_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -9606,7 +10257,7 @@
     },
     "/api/v1/integrations/orders" : {
       "get" : {
-        "operationId" : "orders_1",
+        "operationId" : "orders_2",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -13190,7 +13841,7 @@
     },
     "/api/v1/platform/invoices/{id}/payments" : {
       "post" : {
-        "operationId" : "pay",
+        "operationId" : "pay_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -14917,6 +15568,576 @@
         "tags" : [ "whatsapp-send-controller" ]
       }
     },
+    "/api/v1/purchasing/orders" : {
+      "get" : {
+        "operationId" : "orders",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PoSummary"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchasing-controller" ]
+      },
+      "post" : {
+        "operationId" : "addOrder",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PoIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PoView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "purchasing-controller" ]
+      }
+    },
+    "/api/v1/purchasing/orders/{id}" : {
+      "get" : {
+        "operationId" : "order",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PoView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchasing-controller" ]
+      },
+      "put" : {
+        "operationId" : "changeOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PoIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PoView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchasing-controller" ]
+      }
+    },
+    "/api/v1/purchasing/orders/{id}/cancel" : {
+      "post" : {
+        "operationId" : "cancelOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PurchaseReasonIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PoView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchasing-controller" ]
+      }
+    },
+    "/api/v1/purchasing/orders/{id}/send" : {
+      "post" : {
+        "operationId" : "sendOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PoView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchasing-controller" ]
+      }
+    },
+    "/api/v1/purchasing/payables" : {
+      "get" : {
+        "operationId" : "payables",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "vendorId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Payables"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchasing-controller" ]
+      }
+    },
+    "/api/v1/purchasing/payments" : {
+      "get" : {
+        "operationId" : "payments",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "vendorId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/VendorPaymentView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchasing-controller" ]
+      },
+      "post" : {
+        "operationId" : "pay",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VendorPaymentIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VendorPaymentView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "purchasing-controller" ]
+      }
+    },
+    "/api/v1/purchasing/payments/{id}/void" : {
+      "post" : {
+        "operationId" : "voidPayment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VendorPaymentView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchasing-controller" ]
+      }
+    },
+    "/api/v1/purchasing/receipts" : {
+      "get" : {
+        "operationId" : "receipts",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/GrnSummary"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchasing-controller" ]
+      },
+      "post" : {
+        "operationId" : "addReceipt",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GrnIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GrnView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "purchasing-controller" ]
+      }
+    },
+    "/api/v1/purchasing/receipts/{id}" : {
+      "delete" : {
+        "operationId" : "deleteReceipt",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "purchasing-controller" ]
+      },
+      "get" : {
+        "operationId" : "receipt",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GrnView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchasing-controller" ]
+      },
+      "put" : {
+        "operationId" : "changeReceipt",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GrnIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GrnView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchasing-controller" ]
+      }
+    },
+    "/api/v1/purchasing/receipts/{id}/post" : {
+      "post" : {
+        "operationId" : "postReceipt",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GrnView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchasing-controller" ]
+      }
+    },
+    "/api/v1/purchasing/receipts/{id}/void" : {
+      "post" : {
+        "operationId" : "voidReceipt",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PurchaseReasonIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GrnView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchasing-controller" ]
+      }
+    },
+    "/api/v1/purchasing/returns" : {
+      "get" : {
+        "operationId" : "returns",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReturnView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchasing-controller" ]
+      },
+      "post" : {
+        "operationId" : "addReturn",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReturnIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReturnView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "purchasing-controller" ]
+      }
+    },
     "/api/v1/reason-codes" : {
       "get" : {
         "operationId" : "reasonCodes",
@@ -15214,7 +16435,7 @@
     },
     "/api/v1/reports/orders" : {
       "get" : {
-        "operationId" : "orders",
+        "operationId" : "orders_1",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",

@@ -17,7 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class DefaultPaymentService implements PaymentService {
   private final BillingRepository repo; private final AuditLog audit; private final ShiftGate shifts;
-  DefaultPaymentService(BillingRepository repo, AuditLog audit, ShiftGate shifts) { this.repo = repo; this.audit = audit; this.shifts = shifts; }
+  private final org.springframework.context.ApplicationEventPublisher events;
+  DefaultPaymentService(BillingRepository repo, AuditLog audit, org.springframework.context.ApplicationEventPublisher events, ShiftGate shifts) { this.repo = repo; this.audit = audit; this.events = events; this.shifts = shifts; }
   private static ApiException unprocessable(String code, String msg) { return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, code, msg); }
 
   @Override @Transactional public BillView pay(UUID t, UUID user, UUID billId, PaymentIn in) {
@@ -42,7 +43,7 @@ class DefaultPaymentService implements PaymentService {
     var shift = shifts.forPayment(t, bill.outletId(), user).orElse(null);   // the cashier's open shift; 409 SHIFT_REQUIRED when the outlet insists on one
     var id = repo.insertPayment(t, new NewPayment(bill.outletId(), billId, in.method(), amount, tendered, change, ref, user, shift, tip.amount(), tip.staff()));
     var total = paid.add(amount);
-    if (total.compareTo(bill.grandTotal()) == 0) { repo.markPaid(t, billId, total); OrderStatus.recompute(repo, t, bill.orderId()); }
+    if (total.compareTo(bill.grandTotal()) == 0) { repo.markPaid(t, billId, total); OrderStatus.recompute(repo, t, bill.orderId()); events.publishEvent(new app.galla.common.BillEvents.BillPaid(t, billId, "BILL_PAID")); }
     else repo.setAmountPaid(t, billId, total);
     audit.record(AuditEvent.tenantUser(t, user, "PAYMENT_RECORDED", "bill", billId, Map.of("billNumber", bill.billNumber(), "method", in.method(), "amount", amount.toPlainString(), "paymentId", id.toString(), "tip", tip.amount().toPlainString())));
     return repo.bill(t, billId).orElseThrow();

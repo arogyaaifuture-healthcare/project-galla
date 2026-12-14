@@ -41,8 +41,9 @@ class DefaultSyncService implements SyncService {
   static final int MAX_BATCH = 50, MAX_ITEMS = 500, MAX_BILLS = 50; static final long MAX_SKEW_SECONDS = 900;
   private static final Pattern FY = Pattern.compile("^[0-9]{4}(-[0-9]{2})?$");
   private final SyncRepository sync; private final DeviceRepository devices; private final BillingPackRepository packs; private final AuditLog audit; private final Clock clock; private final ObjectMapper mapper; private final TransactionTemplate tx;
-  DefaultSyncService(SyncRepository sync, DeviceRepository devices, BillingPackRepository packs, AuditLog audit, Clock clock, ObjectMapper mapper, PlatformTransactionManager tm) {
-    this.sync = sync; this.devices = devices; this.packs = packs; this.audit = audit; this.clock = clock; this.mapper = mapper; this.tx = new TransactionTemplate(tm);
+  private final org.springframework.context.ApplicationEventPublisher events;
+  DefaultSyncService(SyncRepository sync, DeviceRepository devices, BillingPackRepository packs, AuditLog audit, org.springframework.context.ApplicationEventPublisher events, Clock clock, ObjectMapper mapper, PlatformTransactionManager tm) {
+    this.sync = sync; this.devices = devices; this.packs = packs; this.audit = audit; this.events = events; this.clock = clock; this.mapper = mapper; this.tx = new TransactionTemplate(tm);
   }
 
   /** The reason a command cannot be applied. The payload is still kept, for the owner to retry. */
@@ -176,7 +177,7 @@ class DefaultSyncService implements SyncService {
       }
       var havePay = newBill ? Set.<UUID>of() : sync.paymentIds(t, b.id()); boolean added = false;
       if (b.payments() != null) for (var p : b.payments()) if (!havePay.contains(p.id())) { sync.insertPayment(t, dev.outletId(), dev.id(), b.id(), x.user(), p); added = true; if (p.createdAt().isAfter(lastAt)) lastAt = p.createdAt(); }
-      if (newBill || added) sync.settleBill(t, b.id(), lastAt);
+      if (newBill || added) { var tot = sync.settleBill(t, b.id(), lastAt); if (tot != null && tot.paid().compareTo(tot.grandTotal()) >= 0) events.publishEvent(new app.galla.common.BillEvents.BillPaid(t, b.id(), "OFFLINE_SYNC")); }
       if (b.generatedAt() != null && b.generatedAt().isAfter(lastAt)) lastAt = b.generatedAt();
     }
     sync.recomputeOrderStatus(t, doc.id(), lastAt);

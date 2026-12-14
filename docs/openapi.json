@@ -1476,6 +1476,15 @@
         },
         "type" : "object"
       },
+      "ConsumptionRetryOut" : {
+        "properties" : {
+          "processed" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "CouponIn" : {
         "properties" : {
           "code" : {
@@ -3572,6 +3581,57 @@
         "required" : [ "email", "name", "password", "role" ],
         "type" : "object"
       },
+      "NoRecipeReport" : {
+        "properties" : {
+          "coveragePercent" : {
+            "type" : "number"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NoRecipeRow"
+            },
+            "type" : "array"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "NoRecipeRow" : {
+        "properties" : {
+          "lastSold" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "menuItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "salesAmount" : {
+            "type" : "number"
+          },
+          "units" : {
+            "type" : "number"
+          },
+          "variantId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "NoteLine" : {
         "properties" : {
           "billLineId" : {
@@ -5527,6 +5587,182 @@
           },
           "reason" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "RecipeIn" : {
+        "properties" : {
+          "inheritItemRecipe" : {
+            "type" : "boolean"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RecipeLineIn"
+            },
+            "maxItems" : 40,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "note" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "portionFactor" : {
+            "maximum" : 100,
+            "minimum" : 0,
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "RecipeLineIn" : {
+        "properties" : {
+          "quantity" : {
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "stockItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "unit" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "wastagePercent" : {
+            "maximum" : 99.99,
+            "minimum" : 0,
+            "type" : "number"
+          }
+        },
+        "required" : [ "quantity", "stockItemId", "unit" ],
+        "type" : "object"
+      },
+      "RecipeLineView" : {
+        "properties" : {
+          "avgCost" : {
+            "type" : "number"
+          },
+          "avgCostKnown" : {
+            "type" : "boolean"
+          },
+          "baseUnit" : {
+            "type" : "string"
+          },
+          "cost" : {
+            "type" : "number"
+          },
+          "grossBase" : {
+            "type" : "number"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "quantityBase" : {
+            "type" : "number"
+          },
+          "stockItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "wastagePercent" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "RecipeTarget" : {
+        "properties" : {
+          "categoryName" : {
+            "type" : "string"
+          },
+          "hasRecipe" : {
+            "type" : "boolean"
+          },
+          "ingredients" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "inherits" : {
+            "type" : "boolean"
+          },
+          "menuItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "parentName" : {
+            "type" : "string"
+          },
+          "price" : {
+            "type" : "number"
+          },
+          "targetId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "targetType" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "RecipeView" : {
+        "properties" : {
+          "cost" : {
+            "type" : "number"
+          },
+          "costComplete" : {
+            "type" : "boolean"
+          },
+          "effectiveFrom" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "foodCostPercent" : {
+            "type" : "number"
+          },
+          "inheritItemRecipe" : {
+            "type" : "boolean"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RecipeLineView"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "portionFactor" : {
+            "type" : "number"
+          },
+          "price" : {
+            "type" : "number"
+          },
+          "targetId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "targetType" : {
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -9292,7 +9528,7 @@
         "tags" : [ "mapping-controller" ]
       },
       "put" : {
-        "operationId" : "save",
+        "operationId" : "save_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -9853,6 +10089,33 @@
         "tags" : [ "inventory-controller" ]
       }
     },
+    "/api/v1/inventory/consumption/retry" : {
+      "post" : {
+        "operationId" : "retry_2",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConsumptionRetryOut"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "recipe-controller" ]
+      }
+    },
     "/api/v1/inventory/items" : {
       "get" : {
         "operationId" : "items_1",
@@ -10033,6 +10296,171 @@
           }
         },
         "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/inventory/recipes" : {
+      "get" : {
+        "operationId" : "targets",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RecipeTarget"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "recipe-controller" ]
+      }
+    },
+    "/api/v1/inventory/recipes/no-recipe" : {
+      "get" : {
+        "operationId" : "noRecipe",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NoRecipeReport"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "recipe-controller" ]
+      }
+    },
+    "/api/v1/inventory/recipes/{type}/{id}" : {
+      "get" : {
+        "operationId" : "view",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "type",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecipeView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "recipe-controller" ]
+      },
+      "put" : {
+        "operationId" : "save",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "type",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecipeIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecipeView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "recipe-controller" ]
       }
     },
     "/api/v1/inventory/summary" : {
@@ -12998,7 +13426,7 @@
     },
     "/api/v1/platform/support/tenants/{id}" : {
       "get" : {
-        "operationId" : "view_1",
+        "operationId" : "view_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -15335,7 +15763,7 @@
     },
     "/api/v1/subscription" : {
       "get" : {
-        "operationId" : "view",
+        "operationId" : "view_1",
         "responses" : {
           "200" : {
             "content" : {

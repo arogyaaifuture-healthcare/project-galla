@@ -796,7 +796,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["mappings"];
-        put: operations["save"];
+        put: operations["save_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1028,6 +1028,22 @@ export interface paths {
         patch: operations["changeCategory"];
         trace?: never;
     };
+    "/api/v1/inventory/consumption/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["retry_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory/items": {
         parameters: {
             query?: never;
@@ -1086,6 +1102,54 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["opening"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["targets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/recipes/no-recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["noRecipe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/recipes/{type}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["view"];
+        put: operations["save"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2299,7 +2363,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_1"];
+        get: operations["view_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3259,7 +3323,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view"];
+        get: operations["view_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4307,6 +4371,10 @@ export interface components {
             recordedAt?: string;
             status?: string;
         };
+        ConsumptionRetryOut: {
+            /** Format: int32 */
+            processed?: number;
+        };
         CouponIn: {
             code: string;
             description?: string;
@@ -5023,6 +5091,26 @@ export interface components {
             password: string;
             role: string;
         };
+        NoRecipeReport: {
+            coveragePercent?: number;
+            /** Format: date */
+            from?: string;
+            rows?: components["schemas"]["NoRecipeRow"][];
+            /** Format: date */
+            to?: string;
+        };
+        NoRecipeRow: {
+            /** Format: date-time */
+            lastSold?: string;
+            /** Format: uuid */
+            menuItemId?: string;
+            name?: string;
+            reason?: string;
+            salesAmount?: number;
+            units?: number;
+            /** Format: uuid */
+            variantId?: string;
+        };
         NoteLine: {
             /** Format: uuid */
             billLineId?: string;
@@ -5698,6 +5786,66 @@ export interface components {
             bills?: number;
             listValue?: string;
             reason?: string;
+        };
+        RecipeIn: {
+            inheritItemRecipe?: boolean;
+            lines?: components["schemas"]["RecipeLineIn"][];
+            note?: string;
+            portionFactor?: number;
+        };
+        RecipeLineIn: {
+            quantity: number;
+            /** Format: uuid */
+            stockItemId: string;
+            unit: string;
+            wastagePercent?: number;
+        };
+        RecipeLineView: {
+            avgCost?: number;
+            avgCostKnown?: boolean;
+            baseUnit?: string;
+            cost?: number;
+            grossBase?: number;
+            itemName?: string;
+            quantity?: number;
+            quantityBase?: number;
+            /** Format: uuid */
+            stockItemId?: string;
+            unit?: string;
+            wastagePercent?: number;
+        };
+        RecipeTarget: {
+            categoryName?: string;
+            hasRecipe?: boolean;
+            /** Format: int32 */
+            ingredients?: number;
+            inherits?: boolean;
+            /** Format: uuid */
+            menuItemId?: string;
+            name?: string;
+            parentName?: string;
+            price?: number;
+            /** Format: uuid */
+            targetId?: string;
+            targetType?: string;
+        };
+        RecipeView: {
+            cost?: number;
+            costComplete?: boolean;
+            /** Format: date-time */
+            effectiveFrom?: string;
+            foodCostPercent?: number;
+            inheritItemRecipe?: boolean;
+            lines?: components["schemas"]["RecipeLineView"][];
+            name?: string;
+            note?: string;
+            portionFactor?: number;
+            price?: number;
+            /** Format: uuid */
+            targetId?: string;
+            targetType?: string;
+            /** Format: int32 */
+            version?: number;
         };
         Refundable: {
             /** Format: uuid */
@@ -7786,7 +7934,7 @@ export interface operations {
             };
         };
     };
-    save: {
+    save_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -8207,6 +8355,28 @@ export interface operations {
             };
         };
     };
+    retry_2: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConsumptionRetryOut"];
+                };
+            };
+        };
+    };
     items_1: {
         parameters: {
             query: {
@@ -8326,6 +8496,106 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["StockRow"];
+                };
+            };
+        };
+    };
+    targets: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecipeTarget"][];
+                };
+            };
+        };
+    };
+    noRecipe: {
+        parameters: {
+            query: {
+                outletId: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NoRecipeReport"];
+                };
+            };
+        };
+    };
+    view: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path: {
+                type: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecipeView"];
+                };
+            };
+        };
+    };
+    save: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path: {
+                type: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecipeView"];
                 };
             };
         };
@@ -10622,7 +10892,7 @@ export interface operations {
             };
         };
     };
-    view_1: {
+    view_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -12300,7 +12570,7 @@ export interface operations {
             };
         };
     };
-    view: {
+    view_1: {
         parameters: {
             query?: never;
             header?: never;

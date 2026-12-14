@@ -71,6 +71,14 @@ Write PASS or FAIL next to each line and send the list back. Anything FAIL becom
 - [ ] Set a reorder level above the current stock: the item shows Low and appears under Running low.
 - [ ] History shows every change with who and when is in the Activity page.
 
+## B9. Recipes and automatic stock (new, slice I2)
+- [ ] Stock > Recipes: add a recipe for one dish (for example 150 g paneer, 10% wastage). The cost and % of price look right.
+- [ ] Take 3 of that dish, pay the bill. Stock drops by 500 g (3 x 150 / 0.9). History shows "Used in sale".
+- [ ] Void that bill (owner). The 500 g comes back.
+- [ ] Refund one portion with "put back in stock" ticked: 166.7 g comes back. Refund without the tick: nothing comes back.
+- [ ] Sell a dish with no recipe: the bill works, and the dish shows under "Sold without a recipe".
+- [ ] Change the recipe quantity. A bill made before the change still uses the old quantity.
+
 ## C. WhatsApp bill (on a real phone)
 - [ ] After payment: Send bill on WhatsApp. Tick consent, tap Share. WhatsApp opens with the message ready (guest name, amount, date, link).
 - [ ] Send it to your own phone. Open the link: the bill matches, no phone number or staff name is shown.

@@ -1,6 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { rupees } from '../../lib/format'
+import RecipesTab from './RecipesTab'
 
 type Unit = { code: string; name: string; family: string; factorToBase: string | null }
 type Cat = { id: string; name: string; active: boolean }
@@ -26,7 +27,7 @@ export function qty(n: string | number, unit: string): string {
 
 export default function StockPage() {
   const [outlet, setOutlet] = useState<string | null>(null)
-  const [tab, setTab] = useState<'stock' | 'low' | 'vendors' | 'records'>('stock')
+  const [tab, setTab] = useState<'stock' | 'low' | 'recipes' | 'vendors' | 'records'>('stock')
   const [rows, setRows] = useState<Row[]>([]); const [sum, setSum] = useState<Summary | null>(null); const [cats, setCats] = useState<Cat[]>([]); const [vendors, setVendors] = useState<Vendor[]>([]); const [units, setUnits] = useState<Unit[]>([]); const [adjs, setAdjs] = useState<Adj[]>([])
   const [q, setQ] = useState(''); const [error, setError] = useState<string | null>(null); const [note, setNote] = useState<string | null>(null); const [busy, setBusy] = useState(false)
   const [adding, setAdding] = useState(false); const [act, setAct] = useState<{ mode: Mode; row: Row } | null>(null); const [hist, setHist] = useState<{ row: Row; list: Mv[] } | null>(null)
@@ -51,7 +52,7 @@ export default function StockPage() {
       <div className="row between"><h2>Stock</h2><button className="btn primary" onClick={() => { setAdding(true); setNote(null) }}>Add stock item</button></div>
       {sum && <p className="muted">{sum.items} items · stock worth {rupees(sum.value)} · {sum.lowStock} running low{sum.negative > 0 ? ` · ${sum.negative} below zero` : ''}</p>}
       {error && <div role="alert" className="alert">{error}</div>}{note && <p role="status" className="ok">{note}</p>}
-      <nav className="row wrap" aria-label="Stock sections">{([['stock', 'All stock'], ['low', `Running low${sum ? ` (${sum.lowStock})` : ''}`], ['vendors', 'Vendors'], ['records', 'Wastage and adjustments']] as const).map(([id, l]) =>
+      <nav className="row wrap" aria-label="Stock sections">{([['stock', 'All stock'], ['low', `Running low${sum ? ` (${sum.lowStock})` : ''}`], ['recipes', 'Recipes'], ['vendors', 'Vendors'], ['records', 'Wastage and adjustments']] as const).map(([id, l]) =>
         <button key={id} className={'btn' + (tab === id ? ' primary' : '')} aria-pressed={tab === id} onClick={() => setTab(id)}>{l}</button>)}</nav>
 
       {(tab === 'stock' || tab === 'low') && (<>
@@ -63,6 +64,7 @@ export default function StockPage() {
               <td className="row wrap"><button className="btn" onClick={() => setAct({ mode: 'opening', row: r })}>Opening stock</button><button className="btn" onClick={() => setAct({ mode: 'wastage', row: r })}>Wastage</button><button className="btn" onClick={() => setAct({ mode: 'adjust', row: r })}>Adjust</button><button className="btn" onClick={() => void history(r)}>History</button></td></tr>))}</tbody></table>)}
       </>)}
 
+      {tab === 'recipes' && outlet && <RecipesTab outlet={outlet} stock={rows} units={units} />}
       {tab === 'vendors' && <Vendors list={vendors} onChanged={reload} onError={setError} />}
       {tab === 'records' && (adjs.length === 0 ? <p className="muted">No wastage or adjustments yet.</p> : (
         <table className="table"><thead><tr><th>No.</th><th>When</th><th>Item</th><th>Quantity</th><th>Reason</th><th>Worth</th></tr></thead><tbody>{adjs.map((a) => (

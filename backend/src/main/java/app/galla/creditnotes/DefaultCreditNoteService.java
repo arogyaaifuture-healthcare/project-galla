@@ -30,8 +30,9 @@ import org.springframework.transaction.annotation.Transactional;
 class DefaultCreditNoteService implements CreditNoteService {
   private final CreditNoteRepository repo; private final OverrideService override; private final PolicyService policy; private final DayCloseGuard dayClose;
   private final ShiftGate shifts; private final AuditLog audit; private final Clock clock;
-  DefaultCreditNoteService(CreditNoteRepository repo, OverrideService override, PolicyService policy, DayCloseGuard dayClose, ShiftGate shifts, AuditLog audit, Clock clock) {
-    this.repo = repo; this.override = override; this.policy = policy; this.dayClose = dayClose; this.shifts = shifts; this.audit = audit; this.clock = clock;
+  private final org.springframework.context.ApplicationEventPublisher events;
+  DefaultCreditNoteService(CreditNoteRepository repo, OverrideService override, PolicyService policy, DayCloseGuard dayClose, ShiftGate shifts, AuditLog audit, org.springframework.context.ApplicationEventPublisher events, Clock clock) {
+    this.repo = repo; this.override = override; this.policy = policy; this.dayClose = dayClose; this.shifts = shifts; this.audit = audit; this.events = events; this.clock = clock;
   }
   private static ApiException unprocessable(String code, String msg) { return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, code, msg); }
   private static String m(BigDecimal v) { return Money.round(v).toPlainString(); }
@@ -131,6 +132,7 @@ class DefaultCreditNoteService implements CreditNoteService {
     } catch (DataIntegrityViolationException e) { throw map(e); }
     boolean complete = refundedGrand.add(gt).compareTo(bill.grandTotal()) == 0;
     if (complete) repo.releaseCoupon(t, billId);
+    events.publishEvent(new app.galla.common.BillEvents.CreditNoteIssued(t, billId, noteId));
     audit.record(AuditEvent.tenantUser(t, user, "CREDIT_NOTE_CREATED", "credit_note", noteId, Map.of("number", number, "billNumber", bill.billNumber(), "grandTotal", m(gt), "method", method, "reasonCode", reasonCode, "approvedBy", approver.toString(), "complete", complete)));
     return repo.get(t, noteId).orElseThrow();
   }

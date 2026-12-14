@@ -108,3 +108,12 @@ POS order screen restyled to the supplied design (soft green, rounded cards, cat
 - If the stock step fails, the bill still goes through and the failure is written to Activity as INVENTORY_CONSUMPTION_FAILED. There is no automatic retry job; the button "Check for bills with no stock taken off" retries bills from the last 3 days.
 - Stock can go below zero (the default policy allows it for sales). Cost uses the average at the moment of sale; if no price is known yet, the cost is recorded as unknown (0).
 - Ingredients are counted in grams, millilitres or pieces; a recipe line cannot use pack units.
+
+### Inventory I3 (buying): honest limits
+- Backend verified by CI only; not tried in a real kitchen (docs/FIELD_TEST.md B10).
+- No photo or PDF of the vendor invoice can be attached yet.
+- Voiding a receipt takes the stock back off at the **current average cost**, not the original purchase price, so the average can shift slightly. It is refused if that stock was already used and the outlet does not allow stock below zero.
+- Returns post straight away (no draft) and cannot be voided yet. Credits reduce what you owe a vendor but are not tied to a specific invoice.
+- A payment that is not set against an invoice is recorded but does not reduce the amount owed.
+- Sending an order only marks it as sent; it does not e-mail or WhatsApp the vendor yet.
+- Vendors are shared across outlets, and payables show all outlets together.

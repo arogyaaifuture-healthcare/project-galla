@@ -155,9 +155,9 @@ class JdbcBillingRepository implements BillingRepository {
   @Override public BigDecimal paidSoFar(UUID t, UUID bill) { return db.sql("SELECT COALESCE(sum(amount),0) FROM payments WHERE bill_id=:b AND tenant_id=:t AND status='SUCCESS'").param("b", bill).param("t", t).query(BigDecimal.class).single(); }
   @Override public UUID insertPayment(UUID t, NewPayment p) {
     return db.sql("""
-        INSERT INTO payments(id,tenant_id,outlet_id,bill_id,method,amount,tendered_amount,change_amount,status,reference,created_by,confirmed_at,confirmed_by,shift_id,tip_amount,tip_staff_id)
-        VALUES (gen_random_uuid(),:t,:o,:b,:m,:a,:te,:c,'SUCCESS',:r,:by,now(),:by,CAST(:sh AS uuid),:tip,CAST(:ts AS uuid)) RETURNING id""")
-        .param("t", t).param("o", p.outletId()).param("b", p.billId()).param("m", p.method()).param("a", p.amount()).param("te", p.tendered()).param("c", p.change()).param("r", p.reference()).param("by", p.by()).param("sh", p.shiftId()).param("tip", p.tip()).param("ts", p.tipStaff())
+        INSERT INTO payments(id,tenant_id,outlet_id,bill_id,method,amount,tendered_amount,change_amount,status,reference,created_by,confirmed_at,confirmed_by,shift_id,tip_amount,tip_staff_id,customer_id,loyalty_points)
+        VALUES (gen_random_uuid(),:t,:o,:b,:m,:a,:te,:c,'SUCCESS',:r,:by,now(),:by,CAST(:sh AS uuid),:tip,CAST(:ts AS uuid),CAST(:cu AS uuid),CAST(:lp AS integer)) RETURNING id""")
+        .param("t", t).param("o", p.outletId()).param("b", p.billId()).param("m", p.method()).param("a", p.amount()).param("te", p.tendered()).param("c", p.change()).param("r", p.reference()).param("by", p.by()).param("sh", p.shiftId()).param("tip", p.tip()).param("ts", p.tipStaff()).param("cu", p.customerId()).param("lp", p.loyaltyPoints())
         .query(UUID.class).single();
   }
   @Override public void markPaid(UUID t, UUID bill, BigDecimal paid) { db.sql("UPDATE bills SET status='PAID', paid_at=now(), amount_paid=:p, version=version+1 WHERE id=:b AND tenant_id=:t").param("p", paid).param("b", bill).param("t", t).update(); }

@@ -27,7 +27,7 @@ Done: kitchen item statuses/bump/recall (#37); billing switches, reason lists, O
 In progress: price rules (5). Resolver + tests are in; still to do: rule CRUD endpoints, apply on line add (snapshot price_source/price_rule_id/list_unit_price), `/catalog/pos` carries rules, rules screen, chips on lines.
 Done: shifts and cash movements (open/close with blind count, cash in/out/safe drops, payments stamped with the cashier's shift, SHIFT_REQUIRED, day close blocked while open, screen "Shifts & cash"). Field test list: `docs/FIELD_TEST.md`.
 Done (H3): coupons (admin page "Coupons", all refusal reasons, per-total/day/guest limits, void gives the use back), complimentary bills (reason list, cashier needs manager PIN, outlet chooses whether the restaurant bears tax), tips (outside the bill, in the shift drawer when cash, in reports). Not verified by a lawyer or accountant: how NC bills and tips are treated for tax in your state.
-Still to do, in order: combos, packaging line, open items, credit ledger / ON_ACCOUNT (refund to account is refused until the ledger exists), kitchen expo view, barcode, customer display, central menu publish, reports/EOD keys, screens S18–S26, E2E 34–44.
+Still to do, in order: combos, packaging line, open items, kitchen expo view, barcode, customer display, central menu publish, reports/EOD keys, screens S18–S26, E2E 34–44.
 Acceptance: BX01–BX91 as Java tests, V013's DB cases, E2E 34–44.
 Also asked for, not yet planned: breakfast/lunch/dinner menus shown by time of day; owner to confirm starter-menu prices.
 Outside Phase 1B: 2R registers, 2O offline, 2W WhatsApp.
@@ -125,3 +125,16 @@ POS order screen restyled to the supplied design (soft green, rounded cards, cat
 - A count is not frozen against sales made while counting. The review shows what moved since the count started; the best time to count is before opening or after closing. There is no "re-freeze".
 - Counts cannot be approved by the person who submitted them. A restaurant with a single user needs a second login (manager) to approve.
 - No CSV import of items, opening stock or recipes yet.
+
+### Guests (PR A: customers, on account, loyalty, reservations, tokens): honest limits
+- Backend verified by CI only; not tried at a real counter (docs/FIELD_TEST.md B12).
+- On-account and points payments need the internet. They are hidden while offline; the offline sync still accepts only cash, card, UPI and other.
+- Refunds (credit notes) still choose cash, card, UPI or other. For a bill that was put on account, the refund also lowers what the customer owes (up to what is still owed on that bill); the cashier must not also hand back cash for that part.
+- Points are earned when a bill is fully paid, whatever the payment method. A bill put on account earns points straight away. Points paid for with points do not earn points (when counted on the bill total).
+- Voiding a bill takes back its points, gives back points that were used, and clears what was still owed on it. Credit-note refunds take back points in proportion.
+- Points that have passed their date cannot be spent; a nightly job (3:30 am India time) removes them. Taking back points can leave a balance below zero.
+- A customer can be added to an order until it is paid. Bills already generated keep the guest name typed at billing; it is not linked to the customer automatically.
+- Reservations: one table per reservation, staff entry only (no guest-facing booking, no SMS/WhatsApp reminder). The check against double booking uses the table and time only; it does not know which tables are free right now. Seating does not open an order for you.
+- Token board: a token is the order number of a takeaway order. It shows PREPARING until every kitchen item is ready, then READY, and disappears once everything is served. It reads the latest business day and refreshes every 5 seconds. Orders without kitchen items do not appear.
+- Customers are shared across outlets; reservations and ledger entries belong to one outlet.
+- Not built: customer import from CSV, birthdays/anniversary offers, tiered loyalty, WhatsApp messages to customers, statements for credit customers, per-customer credit reports.

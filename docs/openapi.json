@@ -2052,6 +2052,150 @@
         },
         "type" : "object"
       },
+      "CustomerDetail" : {
+        "properties" : {
+          "customer" : {
+            "$ref" : "#/components/schemas/CustomerView"
+          },
+          "ledger" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LedgerEntry"
+            },
+            "type" : "array"
+          },
+          "points" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PointsEntry"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "CustomerIn" : {
+        "properties" : {
+          "creditLimit" : {
+            "maximum" : 10000000,
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "email" : {
+            "maxLength" : 160,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "gstin" : {
+            "pattern" : "^$|^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$",
+            "type" : "string"
+          },
+          "legalName" : {
+            "maxLength" : 150,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "notes" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "phone" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "phone" ],
+        "type" : "object"
+      },
+      "CustomerReasonIn" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
+      },
+      "CustomerRow" : {
+        "properties" : {
+          "balance" : {
+            "type" : "number"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "points" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "CustomerView" : {
+        "properties" : {
+          "balance" : {
+            "type" : "number"
+          },
+          "creditAvailable" : {
+            "type" : "number"
+          },
+          "creditLimit" : {
+            "type" : "number"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "gstin" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastVisit" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "legalName" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "points" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "spend" : {
+            "type" : "number"
+          },
+          "visits" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "DailySales" : {
         "properties" : {
           "bills" : {
@@ -3503,6 +3647,59 @@
         },
         "type" : "object"
       },
+      "LedgerAdjustIn" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 5,
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "outletId", "reason" ],
+        "type" : "object"
+      },
+      "LedgerEntry" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "billNumber" : {
+            "type" : "string"
+          },
+          "businessDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "method" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "LineIn" : {
         "properties" : {
           "menuItemId" : {
@@ -3609,6 +3806,72 @@
           }
         },
         "required" : [ "email", "password" ],
+        "type" : "object"
+      },
+      "LoyaltyIn" : {
+        "properties" : {
+          "earnOn" : {
+            "pattern" : "GRAND_TOTAL|TAXABLE_VALUE",
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "expiryDays" : {
+            "format" : "int32",
+            "maximum" : 3650,
+            "minimum" : 30,
+            "type" : "integer"
+          },
+          "maxRedeemPercent" : {
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "number"
+          },
+          "minRedeemPoints" : {
+            "format" : "int32",
+            "maximum" : 1000000,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "rupeesPerPoint" : {
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "spendPerPoint" : {
+            "minimum" : 0,
+            "type" : "number"
+          }
+        },
+        "required" : [ "earnOn", "maxRedeemPercent", "minRedeemPoints", "rupeesPerPoint", "spendPerPoint" ],
+        "type" : "object"
+      },
+      "LoyaltyView" : {
+        "properties" : {
+          "earnOn" : {
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "expiryDays" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "maxRedeemPercent" : {
+            "type" : "number"
+          },
+          "minRedeemPoints" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rupeesPerPoint" : {
+            "type" : "number"
+          },
+          "spendPerPoint" : {
+            "type" : "number"
+          }
+        },
         "type" : "object"
       },
       "ManualRow" : {
@@ -4337,6 +4600,15 @@
         "required" : [ "outletId", "quantity", "stockItemId", "unit", "unitPrice" ],
         "type" : "object"
       },
+      "OrderCustomerIn" : {
+        "properties" : {
+          "customerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "OrderDetail" : {
         "properties" : {
           "items" : {
@@ -4905,7 +5177,7 @@
             "type" : "string"
           },
           "method" : {
-            "pattern" : "CASH|CARD|UPI|OTHER",
+            "pattern" : "CASH|CARD|UPI|OTHER|ON_ACCOUNT|LOYALTY",
             "type" : "string"
           },
           "reference" : {
@@ -5484,6 +5756,53 @@
             "type" : "string"
           },
           "vendorName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PointsAdjustIn" : {
+        "properties" : {
+          "points" : {
+            "format" : "int32",
+            "maximum" : 1000000,
+            "minimum" : -1000000,
+            "type" : "integer"
+          },
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "points", "reason" ],
+        "type" : "object"
+      },
+      "PointsEntry" : {
+        "properties" : {
+          "billNumber" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "points" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "type" : {
             "type" : "string"
           }
         },
@@ -6699,6 +7018,120 @@
         },
         "type" : "object"
       },
+      "ReservationIn" : {
+        "properties" : {
+          "customerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "durationMinutes" : {
+            "format" : "int32",
+            "maximum" : 480,
+            "minimum" : 15,
+            "type" : "integer"
+          },
+          "guestName" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "guestPhone" : {
+            "pattern" : "^$|^\\+?[0-9]{7,15}$",
+            "type" : "string"
+          },
+          "notes" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "partySize" : {
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "reservedFor" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "source" : {
+            "pattern" : "STAFF|PHONE|WALK_IN_WAITLIST",
+            "type" : "string"
+          },
+          "tableId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "guestName", "outletId", "partySize", "reservedFor" ],
+        "type" : "object"
+      },
+      "ReservationView" : {
+        "properties" : {
+          "cancelReason" : {
+            "type" : "string"
+          },
+          "customerId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "durationMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "guestName" : {
+            "type" : "string"
+          },
+          "guestPhone" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "partySize" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reservedFor" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "reservedUntil" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "seatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "tableId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "tableName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ResetPasswordRequest" : {
         "properties" : {
           "password" : {
@@ -7137,6 +7570,29 @@
             "type" : "number"
           }
         },
+        "type" : "object"
+      },
+      "SettleIn" : {
+        "properties" : {
+          "amount" : {
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "method" : {
+            "pattern" : "CASH|CARD|UPI|OTHER",
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "reference" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "method", "outletId" ],
         "type" : "object"
       },
       "SettlementIn" : {
@@ -8046,6 +8502,25 @@
           },
           "user" : {
             "$ref" : "#/components/schemas/UserView"
+          }
+        },
+        "type" : "object"
+      },
+      "TokenRow" : {
+        "properties" : {
+          "label" : {
+            "type" : "string"
+          },
+          "orderId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "since" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -9076,7 +9551,7 @@
         "tags" : [ "credit-note-controller" ]
       },
       "post" : {
-        "operationId" : "create_11",
+        "operationId" : "create_12",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -9220,7 +9695,7 @@
     },
     "/api/v1/bills/{id}/share-link" : {
       "post" : {
-        "operationId" : "create_10",
+        "operationId" : "create_11",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -9518,7 +9993,7 @@
     },
     "/api/v1/coupons" : {
       "get" : {
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -9546,7 +10021,7 @@
         "tags" : [ "coupon-controller" ]
       },
       "post" : {
-        "operationId" : "create_9",
+        "operationId" : "create_10",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -9599,7 +10074,7 @@
         "tags" : [ "coupon-controller" ]
       },
       "put" : {
-        "operationId" : "update_2",
+        "operationId" : "update_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -9696,6 +10171,242 @@
           }
         },
         "tags" : [ "credit-note-controller" ]
+      }
+    },
+    "/api/v1/customers" : {
+      "get" : {
+        "operationId" : "list_9",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "owing",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CustomerRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_9",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CustomerIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      }
+    },
+    "/api/v1/customers/{id}" : {
+      "get" : {
+        "operationId" : "detail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      },
+      "put" : {
+        "operationId" : "update_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CustomerIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      }
+    },
+    "/api/v1/customers/{id}/adjust" : {
+      "post" : {
+        "operationId" : "adjust_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LedgerAdjustIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      }
+    },
+    "/api/v1/customers/{id}/points" : {
+      "post" : {
+        "operationId" : "points",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PointsAdjustIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      }
+    },
+    "/api/v1/customers/{id}/settle" : {
+      "post" : {
+        "operationId" : "settle",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SettleIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
       }
     },
     "/api/v1/day-closing/close" : {
@@ -10397,7 +11108,7 @@
     },
     "/api/v1/integrations/accounts/{id}" : {
       "patch" : {
-        "operationId" : "update_4",
+        "operationId" : "update_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -10577,7 +11288,7 @@
     },
     "/api/v1/integrations/orders/{id}" : {
       "get" : {
-        "operationId" : "detail_3",
+        "operationId" : "detail_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -10668,7 +11379,7 @@
     },
     "/api/v1/integrations/orders/{id}/settlement" : {
       "patch" : {
-        "operationId" : "settle",
+        "operationId" : "settle_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -11996,6 +12707,36 @@
         "tags" : [ "kitchen-controller" ]
       }
     },
+    "/api/v1/kitchen/tokens" : {
+      "get" : {
+        "operationId" : "tokens",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/TokenRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      }
+    },
     "/api/v1/kots/{id}/bump" : {
       "post" : {
         "operationId" : "bump",
@@ -12057,6 +12798,50 @@
           }
         },
         "tags" : [ "print-controller" ]
+      }
+    },
+    "/api/v1/loyalty" : {
+      "get" : {
+        "operationId" : "program",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LoyaltyView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveProgram",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoyaltyIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LoyaltyView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
       }
     },
     "/api/v1/me" : {
@@ -13057,6 +13842,68 @@
           }
         },
         "tags" : [ "order-controller" ]
+      }
+    },
+    "/api/v1/orders/{id}/customer" : {
+      "get" : {
+        "operationId" : "orderCustomer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      },
+      "put" : {
+        "operationId" : "attach",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrderCustomerIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
       }
     },
     "/api/v1/orders/{id}/items" : {
@@ -14829,7 +15676,7 @@
     },
     "/api/v1/platform/tenants/{id}" : {
       "get" : {
-        "operationId" : "detail_2",
+        "operationId" : "detail_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -15378,7 +16225,7 @@
     },
     "/api/v1/platform/tickets/{id}" : {
       "get" : {
-        "operationId" : "detail_1",
+        "operationId" : "detail_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -17304,6 +18151,150 @@
         "tags" : [ "reports-controller" ]
       }
     },
+    "/api/v1/reservations" : {
+      "get" : {
+        "operationId" : "day",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReservationView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      },
+      "post" : {
+        "operationId" : "book",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReservationIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReservationView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      }
+    },
+    "/api/v1/reservations/{id}" : {
+      "put" : {
+        "operationId" : "change",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReservationIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReservationView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      }
+    },
+    "/api/v1/reservations/{id}/{action}" : {
+      "post" : {
+        "operationId" : "act",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "action",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CustomerReasonIn"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReservationView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      }
+    },
     "/api/v1/shifts" : {
       "get" : {
         "operationId" : "list_2",
@@ -17497,7 +18488,7 @@
     },
     "/api/v1/starter-menus" : {
       "get" : {
-        "operationId" : "list_10",
+        "operationId" : "list_11",
         "responses" : {
           "200" : {
             "content" : {
@@ -18370,7 +19361,7 @@
     },
     "/api/v1/tickets/{id}" : {
       "get" : {
-        "operationId" : "detail",
+        "operationId" : "detail_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -18536,7 +19527,7 @@
     },
     "/api/v1/users/{id}" : {
       "patch" : {
-        "operationId" : "update_3",
+        "operationId" : "update_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",

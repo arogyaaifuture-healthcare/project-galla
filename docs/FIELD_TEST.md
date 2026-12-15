@@ -100,6 +100,15 @@ Write PASS or FAIL next to each line and send the list back. Anything FAIL becom
 - [ ] Void a bill, open its old link: it says VOID.
 - [ ] Ask for a link only (no number): QR scans and opens the bill.
 
+## B12. Guests (customers, on account, points, reservations, tokens)
+- [ ] Add a customer from Guests. On a bill, "Add customer" finds them by phone; or type a new name and phone there.
+- [ ] Give the customer a credit limit. Pay a bill "On account": the amount shows as owed. Try a bill above the limit: it is refused with a clear message.
+- [ ] In Guests, record the customer paying part of what they owe in cash. The owed amount goes down and the cash shows in that cashier's shift.
+- [ ] Switch loyalty on (Guests, Loyalty points). Pay a bill in full: points appear. On a later bill choose "Points" and "Use as many as allowed".
+- [ ] Void a paid test bill: the points and the amount owed for it go back.
+- [ ] Book a reservation for a table, then try booking the same table at an overlapping time: it is refused. Confirm, seat and cancel (with a reason) one.
+- [ ] Make a takeaway order. Open "Token display" on a second screen: it shows PREPARING, then READY once the kitchen marks it ready, then vanishes when served.
+
 ## D. Offline (follow docs/OFFLINE_GO_LIVE.md)
 - [ ] Switch the internet off on the counter. Take an order, make a bill, take cash. Switch it on: it syncs and shows no duplicates.
 - [ ] If "Cashiers must open a shift" is on, offline payments are refused with a clear message; with it off they work.

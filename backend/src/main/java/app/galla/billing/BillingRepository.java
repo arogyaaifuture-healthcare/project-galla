@@ -15,7 +15,9 @@ public interface BillingRepository {
       String discountReason, BigDecimal serviceChargeTotal, BigDecimal taxTotal, BigDecimal beforeRoundOff, BigDecimal roundOff, BigDecimal grandTotal, String customerName, String customerPhone, UUID generatedBy, boolean paid,
       boolean complimentary, String ncReason, BigDecimal ncTaxLiability, UUID couponId, String couponCode, BigDecimal packagingTotal, String packagingKind) {}
   record BillRow(UUID id, UUID orderId, UUID outletId, String status, BigDecimal grandTotal, String billNumber) {}
-  record NewPayment(UUID outletId, UUID billId, String method, BigDecimal amount, BigDecimal tendered, BigDecimal change, String reference, UUID by, UUID shiftId, BigDecimal tip, UUID tipStaff) {}
+  record NewPayment(UUID outletId, UUID billId, String method, BigDecimal amount, BigDecimal tendered, BigDecimal change, String reference, UUID by, UUID shiftId, BigDecimal tip, UUID tipStaff, UUID customerId, Integer loyaltyPoints) {
+    NewPayment(UUID outletId, UUID billId, String method, BigDecimal amount, BigDecimal tendered, BigDecimal change, String reference, UUID by, UUID shiftId, BigDecimal tip, UUID tipStaff) { this(outletId, billId, method, amount, tendered, change, reference, by, shiftId, tip, tipStaff, null, null); }
+  }
 
   record UpiAccount(UUID id, String label, String vpa, String payeeName) {}
   record PendingPayment(UUID id, UUID billId, UUID outletId, String method, BigDecimal amount, String status, java.time.Instant expiresAt) {}

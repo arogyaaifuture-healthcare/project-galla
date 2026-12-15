@@ -14,7 +14,7 @@ public final class BillingDtos {
   /** A working staff member a guest can tip; cashiers cannot list users, so this small list is offered to them. */
   public record TipStaffView(UUID id, String name, String role) {}
   public record VoidIn(@NotBlank @Size(min = 5, max = 200, message = "Give a reason of at least 5 characters") String reason) {}
-  public record PaymentIn(@NotNull @Pattern(regexp = "CASH|CARD|UPI|OTHER") String method, @NotBlank @Pattern(regexp = MONEY, message = "Amount must have at most 2 decimals") String amount,
+  public record PaymentIn(@NotNull @Pattern(regexp = "CASH|CARD|UPI|OTHER|ON_ACCOUNT|LOYALTY") String method, @NotBlank @Pattern(regexp = MONEY, message = "Amount must have at most 2 decimals") String amount,
       @Pattern(regexp = MONEY, message = "Tendered amount must have at most 2 decimals") String tenderedAmount, @Size(max = 60) String reference,
       @Pattern(regexp = MONEY, message = "Tip must have at most 2 decimals") String tipAmount, UUID tipStaffId) {}
 

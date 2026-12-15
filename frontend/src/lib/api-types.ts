@@ -221,7 +221,7 @@ export interface paths {
         };
         get: operations["forBill"];
         put?: never;
-        post: operations["create_11"];
+        post: operations["create_12"];
         delete?: never;
         options?: never;
         head?: never;
@@ -285,7 +285,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["create_10"];
+        post: operations["create_11"];
         delete?: never;
         options?: never;
         head?: never;
@@ -395,9 +395,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_9"];
+        get: operations["list_10"];
         put?: never;
-        post: operations["create_9"];
+        post: operations["create_10"];
         delete?: never;
         options?: never;
         head?: never;
@@ -412,7 +412,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get"];
-        put: operations["update_2"];
+        put: operations["update_3"];
         post?: never;
         delete?: never;
         options?: never;
@@ -446,6 +446,86 @@ export interface paths {
         get: operations["get_5"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_9"];
+        put?: never;
+        post: operations["create_9"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail"];
+        put: operations["update_2"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}/adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["adjust_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["points"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["settle"];
         delete?: never;
         options?: never;
         head?: never;
@@ -785,7 +865,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update_4"];
+        patch: operations["update_5"];
         trace?: never;
     };
     "/api/v1/integrations/mappings": {
@@ -859,7 +939,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_3"];
+        get: operations["detail_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -913,7 +993,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["settle"];
+        patch: operations["settle_1"];
         trace?: never;
     };
     "/api/v1/integrations/orders/{id}/status": {
@@ -1428,6 +1508,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/kitchen/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tokens"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/kots/{id}/bump": {
         parameters: {
             query?: never;
@@ -1454,6 +1550,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["kot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["program"];
+        put: operations["saveProgram"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1806,6 +1918,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["cancel_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/customer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["orderCustomer"];
+        put: operations["attach"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2555,7 +2683,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_2"];
+        get: operations["detail_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2811,7 +2939,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail_1"];
+        get: operations["detail_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3524,6 +3652,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["day"];
+        put?: never;
+        post: operations["book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reservations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reservations/{id}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["act"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/shifts": {
         parameters: {
             query?: never;
@@ -3611,7 +3787,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_10"];
+        get: operations["list_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4043,7 +4219,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["detail"];
+        get: operations["detail_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4145,7 +4321,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update_3"];
+        patch: operations["update_4"];
         trace?: never;
     };
     "/api/v1/users/{id}/reset-password": {
@@ -4916,6 +5092,52 @@ export interface components {
             reopenCount?: number;
             status?: string;
         };
+        CustomerDetail: {
+            customer?: components["schemas"]["CustomerView"];
+            ledger?: components["schemas"]["LedgerEntry"][];
+            points?: components["schemas"]["PointsEntry"][];
+        };
+        CustomerIn: {
+            creditLimit?: number;
+            email?: string;
+            gstin?: string;
+            legalName?: string;
+            name: string;
+            notes?: string;
+            phone: string;
+        };
+        CustomerReasonIn: {
+            reason: string;
+        };
+        CustomerRow: {
+            balance?: number;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            phone?: string;
+            /** Format: int32 */
+            points?: number;
+        };
+        CustomerView: {
+            balance?: number;
+            creditAvailable?: number;
+            creditLimit?: number;
+            email?: string;
+            gstin?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            lastVisit?: string;
+            legalName?: string;
+            name?: string;
+            notes?: string;
+            phone?: string;
+            /** Format: int32 */
+            points?: number;
+            spend?: number;
+            /** Format: int32 */
+            visits?: number;
+        };
         DailySales: {
             bills?: components["schemas"]["Bills"];
             byOrderType?: components["schemas"]["TypeAmount"][];
@@ -5434,6 +5656,26 @@ export interface components {
             stationName?: string;
             status?: string;
         };
+        LedgerAdjustIn: {
+            amount: number;
+            /** Format: uuid */
+            outletId: string;
+            reason: string;
+        };
+        LedgerEntry: {
+            amount?: number;
+            billNumber?: string;
+            /** Format: date */
+            businessDate?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+            method?: string;
+            reason?: string;
+            reference?: string;
+            type?: string;
+        };
         LineIn: {
             /** Format: uuid */
             menuItemId: string;
@@ -5468,6 +5710,28 @@ export interface components {
         LoginRequest: {
             email: string;
             password: string;
+        };
+        LoyaltyIn: {
+            earnOn: string;
+            enabled?: boolean;
+            /** Format: int32 */
+            expiryDays?: number;
+            maxRedeemPercent: number;
+            /** Format: int32 */
+            minRedeemPoints: number;
+            rupeesPerPoint: number;
+            spendPerPoint: number;
+        };
+        LoyaltyView: {
+            earnOn?: string;
+            enabled?: boolean;
+            /** Format: int32 */
+            expiryDays?: number;
+            maxRedeemPercent?: number;
+            /** Format: int32 */
+            minRedeemPoints?: number;
+            rupeesPerPoint?: number;
+            spendPerPoint?: number;
         };
         ManualRow: {
             /** Format: date */
@@ -5714,6 +5978,10 @@ export interface components {
             stockItemId: string;
             unit: string;
             unitPrice: number;
+        };
+        OrderCustomerIn: {
+            /** Format: uuid */
+            customerId?: string;
         };
         OrderDetail: {
             items?: components["schemas"]["ItemView"][];
@@ -6125,6 +6393,24 @@ export interface components {
             vendorId?: string;
             vendorName?: string;
         };
+        PointsAdjustIn: {
+            /** Format: int32 */
+            points: number;
+            reason: string;
+        };
+        PointsEntry: {
+            billNumber?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            points?: number;
+            reason?: string;
+            type?: string;
+        };
         PosCatalog: {
             categories?: components["schemas"]["PosCategory"][];
             etag?: string;
@@ -6533,6 +6819,51 @@ export interface components {
             /** Format: date */
             to?: string;
         };
+        ReservationIn: {
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: int32 */
+            durationMinutes?: number;
+            guestName: string;
+            guestPhone?: string;
+            notes?: string;
+            /** Format: uuid */
+            outletId: string;
+            /** Format: int32 */
+            partySize: number;
+            /** Format: date-time */
+            reservedFor: string;
+            source?: string;
+            /** Format: uuid */
+            tableId?: string;
+        };
+        ReservationView: {
+            cancelReason?: string;
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: int32 */
+            durationMinutes?: number;
+            guestName?: string;
+            guestPhone?: string;
+            /** Format: uuid */
+            id?: string;
+            notes?: string;
+            /** Format: uuid */
+            outletId?: string;
+            /** Format: int32 */
+            partySize?: number;
+            /** Format: date-time */
+            reservedFor?: string;
+            /** Format: date-time */
+            reservedUntil?: string;
+            /** Format: date-time */
+            seatedAt?: string;
+            source?: string;
+            status?: string;
+            /** Format: uuid */
+            tableId?: string;
+            tableName?: string;
+        };
         ResetPasswordRequest: {
             password: string;
         };
@@ -6671,6 +7002,13 @@ export interface components {
         SettingsView: {
             negativeStockPolicy?: string;
             wastageApprovalThreshold?: number;
+        };
+        SettleIn: {
+            amount: number;
+            method: string;
+            /** Format: uuid */
+            outletId: string;
+            reference?: string;
         };
         SettlementIn: {
             commissionAmount?: string;
@@ -6999,6 +7337,14 @@ export interface components {
             /** Format: int64 */
             expiresInSeconds?: number;
             user?: components["schemas"]["UserView"];
+        };
+        TokenRow: {
+            label?: string;
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: date-time */
+            since?: string;
+            state?: string;
         };
         Totals: {
             cashPayments?: string;
@@ -7562,7 +7908,7 @@ export interface operations {
             };
         };
     };
-    create_11: {
+    create_12: {
         parameters: {
             query?: never;
             header?: {
@@ -7664,7 +8010,7 @@ export interface operations {
             };
         };
     };
-    create_10: {
+    create_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -7883,7 +8229,7 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query?: {
                 outletId?: string;
@@ -7905,7 +8251,7 @@ export interface operations {
             };
         };
     };
-    create_9: {
+    create_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -7951,7 +8297,7 @@ export interface operations {
             };
         };
     };
-    update_2: {
+    update_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -8021,6 +8367,179 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CreditNoteView"];
+                };
+            };
+        };
+    };
+    list_9: {
+        parameters: {
+            query?: {
+                q?: string;
+                owing?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerRow"][];
+                };
+            };
+        };
+    };
+    create_9: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerView"];
+                };
+            };
+        };
+    };
+    detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerDetail"];
+                };
+            };
+        };
+    };
+    update_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerView"];
+                };
+            };
+        };
+    };
+    adjust_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerAdjustIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerView"];
+                };
+            };
+        };
+    };
+    points: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointsAdjustIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerView"];
+                };
+            };
+        };
+    };
+    settle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettleIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerView"];
                 };
             };
         };
@@ -8580,7 +9099,7 @@ export interface operations {
             };
         };
     };
-    update_4: {
+    update_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -8717,7 +9236,7 @@ export interface operations {
             };
         };
     };
-    detail_3: {
+    detail_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -8787,7 +9306,7 @@ export interface operations {
             };
         };
     };
-    settle: {
+    settle_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -9730,6 +10249,28 @@ export interface operations {
             };
         };
     };
+    tokens: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TokenRow"][];
+                };
+            };
+        };
+    };
     bump: {
         parameters: {
             query?: never;
@@ -9774,6 +10315,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PrintResult"];
+                };
+            };
+        };
+    };
+    program: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LoyaltyView"];
+                };
+            };
+        };
+    };
+    saveProgram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoyaltyIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LoyaltyView"];
                 };
             };
         };
@@ -10526,6 +11111,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    orderCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerView"];
+                };
+            };
+        };
+    };
+    attach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderCustomerIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerView"];
                 };
             };
         };
@@ -11914,7 +12547,7 @@ export interface operations {
             };
         };
     };
-    detail_2: {
+    detail_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -12310,7 +12943,7 @@ export interface operations {
             };
         };
     };
-    detail_1: {
+    detail_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -13703,6 +14336,106 @@ export interface operations {
             };
         };
     };
+    day: {
+        parameters: {
+            query: {
+                outletId: string;
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReservationView"][];
+                };
+            };
+        };
+    };
+    book: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReservationView"];
+                };
+            };
+        };
+    };
+    change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReservationView"];
+                };
+            };
+        };
+    };
+    act: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                action: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CustomerReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReservationView"];
+                };
+            };
+        };
+    };
     list_2: {
         parameters: {
             query: {
@@ -13846,7 +14579,7 @@ export interface operations {
             };
         };
     };
-    list_10: {
+    list_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -14569,7 +15302,7 @@ export interface operations {
             };
         };
     };
-    detail: {
+    detail_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -14721,7 +15454,7 @@ export interface operations {
             };
         };
     };
-    update_3: {
+    update_4: {
         parameters: {
             query?: never;
             header?: never;

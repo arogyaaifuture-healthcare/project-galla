@@ -117,3 +117,11 @@ POS order screen restyled to the supplied design (soft green, rounded cards, cat
 - A payment that is not set against an invoice is recorded but does not reduce the amount owed.
 - Sending an order only marks it as sent; it does not e-mail or WhatsApp the vendor yet.
 - Vendors are shared across outlets, and payables show all outlets together.
+
+### Inventory I4 (counts and reports): honest limits
+- Backend verified by CI only; see docs/FIELD_TEST.md B11.
+- **Not built:** transfers between outlets, and production of prep items (gravy base and so on). Single-outlet restaurants do not need them; they come later if a multi-outlet customer asks.
+- **Not built:** daily low-stock e-mail alert, "theoretical vs actual" variance, food cost % per dish, price-change report, and the stock block in the end-of-day e-mail. The Reports tab has stock value, wastage, used in sales, purchases and not-moving stock (each with a CSV download).
+- A count is not frozen against sales made while counting. The review shows what moved since the count started; the best time to count is before opening or after closing. There is no "re-freeze".
+- Counts cannot be approved by the person who submitted them. A restaurant with a single user needs a second login (manager) to approve.
+- No CSV import of items, opening stock or recipes yet.

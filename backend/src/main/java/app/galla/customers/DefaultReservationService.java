@@ -29,7 +29,11 @@ class DefaultReservationService implements ReservationService {
     if (in.reservedFor().isBefore(clock.instant().minus(1, ChronoUnit.DAYS))) throw bad("IN_THE_PAST", "That time has already passed");
     return in.guestPhone() == null || in.guestPhone().isBlank() ? null : DefaultCustomerService.phone(in.guestPhone());
   }
-  private static ApiException clash() { return ApiException.conflict("TABLE_BOOKED", "That table is already booked for part of this time"); }
+  /** Only the table-and-time overlap rule means "already booked"; any other database complaint is a real error. */
+  private static RuntimeException clash(DataIntegrityViolationException e) {
+    if (e.getMessage() == null || !e.getMessage().contains("exclusion constraint")) return e;
+    return ApiException.conflict("TABLE_BOOKED", "That table is already booked for part of this time");
+  }
   private static int minutes(ReservationIn in) { return in.durationMinutes() == null ? 90 : in.durationMinutes(); }
 
   @Override @Transactional public ReservationView create(UUID t, UUID u, ReservationIn in) {
@@ -38,7 +42,7 @@ class DefaultReservationService implements ReservationService {
       var id = repo.insert(t, u, in, phone, minutes(in), in.source() == null ? "STAFF" : in.source());
       audit.record(AuditEvent.tenantUser(t, u, "RESERVATION_CREATED", "reservation", id, Map.of("guest", in.guestName(), "partySize", in.partySize(), "for", in.reservedFor().toString())));
       return repo.get(t, id).orElseThrow();
-    } catch (DataIntegrityViolationException e) { throw clash(); }
+    } catch (DataIntegrityViolationException e) { throw clash(e); }
   }
   @Override @Transactional public ReservationView update(UUID t, UUID u, UUID id, ReservationIn in) {
     var cur = repo.get(t, id).orElseThrow(() -> ApiException.notFound("Reservation"));
@@ -46,7 +50,7 @@ class DefaultReservationService implements ReservationService {
     if (!"BOOKED".equals(cur.status()) && !"CONFIRMED".equals(cur.status())) throw ApiException.conflict("NOT_EDITABLE", "Only a booked or confirmed reservation can be changed");
     var phone = check(t, in);
     try { repo.update(t, id, in, phone, minutes(in)); }
-    catch (DataIntegrityViolationException e) { throw clash(); }
+    catch (DataIntegrityViolationException e) { throw clash(e); }
     audit.record(AuditEvent.tenantUser(t, u, "RESERVATION_UPDATED", "reservation", id, Map.of("guest", in.guestName(), "for", in.reservedFor().toString())));
     return repo.get(t, id).orElseThrow();
   }

@@ -23,14 +23,14 @@ class JdbcReservationRepository implements ReservationRepository {
   @Override public boolean tableInOutlet(UUID t, UUID o, UUID table) { return db.sql("SELECT EXISTS (SELECT 1 FROM dining_tables WHERE id=:d AND tenant_id=:t AND outlet_id=:o AND active)").param("d", table).param("t", t).param("o", o).query(Boolean.class).single(); }
   @Override public boolean customerExists(UUID t, UUID c) { return db.sql("SELECT EXISTS (SELECT 1 FROM customers WHERE id=:c AND tenant_id=:t)").param("c", c).param("t", t).query(Boolean.class).single(); }
   @Override public UUID insert(UUID t, UUID user, ReservationIn in, String phone, int duration, String source) {
-    return db.sql("INSERT INTO reservations(tenant_id,outlet_id,guest_name,guest_phone,party_size,table_id,customer_id,reserved_for,duration_minutes,notes,source,created_by) VALUES (:t,:o,:g,:p,:s,:d,:c,:f,:m,:n,:src,:u) RETURNING id")
-        .param("t", t).param("o", in.outletId()).param("g", in.guestName().trim()).param("p", phone, java.sql.Types.VARCHAR).param("s", in.partySize()).param("d", in.tableId(), java.sql.Types.OTHER).param("c", in.customerId(), java.sql.Types.OTHER)
-        .param("f", Timestamp.from(in.reservedFor())).param("m", duration).param("n", nz(in.notes()), java.sql.Types.VARCHAR).param("src", source).param("u", user).query(UUID.class).single();
+    return db.sql("INSERT INTO reservations(tenant_id,outlet_id,guest_name,guest_phone,party_size,table_id,customer_id,reserved_for,reserved_until,duration_minutes,notes,source,created_by) VALUES (:t,:o,:g,:p,:s,:d,:c,:f,CAST(:f AS timestamptz) + make_interval(mins => :m),:m,:n,:src,:u) RETURNING id")
+        .param("t", t).param("o", in.outletId()).param("g", in.guestName().trim()).param("p", phone).param("s", in.partySize()).param("d", in.tableId()).param("c", in.customerId())
+        .param("f", Timestamp.from(in.reservedFor())).param("m", duration).param("n", nz(in.notes())).param("src", source).param("u", user).query(UUID.class).single();
   }
   @Override public void update(UUID t, UUID id, ReservationIn in, String phone, int duration) {
-    db.sql("UPDATE reservations SET guest_name=:g, guest_phone=:p, party_size=:s, table_id=:d, customer_id=:c, reserved_for=:f, duration_minutes=:m, notes=:n, updated_at=now(), version=version+1 WHERE id=:id AND tenant_id=:t")
-        .param("g", in.guestName().trim()).param("p", phone, java.sql.Types.VARCHAR).param("s", in.partySize()).param("d", in.tableId(), java.sql.Types.OTHER).param("c", in.customerId(), java.sql.Types.OTHER)
-        .param("f", Timestamp.from(in.reservedFor())).param("m", duration).param("n", nz(in.notes()), java.sql.Types.VARCHAR).param("id", id).param("t", t).update();
+    db.sql("UPDATE reservations SET guest_name=:g, guest_phone=:p, party_size=:s, table_id=:d, customer_id=:c, reserved_for=:f, reserved_until=CAST(:f AS timestamptz) + make_interval(mins => :m), duration_minutes=:m, notes=:n, updated_at=now(), version=version+1 WHERE id=:id AND tenant_id=:t")
+        .param("g", in.guestName().trim()).param("p", phone).param("s", in.partySize()).param("d", in.tableId()).param("c", in.customerId())
+        .param("f", Timestamp.from(in.reservedFor())).param("m", duration).param("n", nz(in.notes())).param("id", id).param("t", t).update();
   }
   @Override public Optional<ReservationView> get(UUID t, UUID id) { return db.sql(SELECT + "WHERE r.id=:id AND r.tenant_id=:t").param("id", id).param("t", t).query(JdbcReservationRepository::map).optional(); }
   @Override public List<ReservationView> between(UUID t, UUID o, Instant from, Instant to) {
@@ -38,6 +38,6 @@ class JdbcReservationRepository implements ReservationRepository {
   }
   @Override public boolean move(UUID t, UUID id, String to, String[] from, Instant seatedAt, String reason) {
     return db.sql("UPDATE reservations SET status=:to, seated_at=coalesce(:sa, seated_at), cancel_reason=coalesce(:cr, cancel_reason), updated_at=now(), version=version+1 WHERE id=:id AND tenant_id=:t AND status = ANY (CAST(:from AS text[]))")
-        .param("to", to).param("sa", seatedAt == null ? null : Timestamp.from(seatedAt), java.sql.Types.TIMESTAMP_WITH_TIMEZONE).param("cr", reason, java.sql.Types.VARCHAR).param("id", id).param("t", t).param("from", from).update() > 0;
+        .param("to", to).param("sa", seatedAt == null ? null : Timestamp.from(seatedAt)).param("cr", reason).param("id", id).param("t", t).param("from", from).update() > 0;
   }
 }

@@ -147,7 +147,7 @@ class GuestsApiTest extends TenantApiBase {
     post(a, "/api/v1/reservations/" + r + "/complete", null).andExpect(status().isConflict());
     post(a, "/api/v1/reservations/" + r + "/cancel", Map.of("reason", " ")).andExpect(status().isUnprocessableEntity());
     post(a, "/api/v1/reservations/" + r + "/cancel", Map.of("reason", "Guest called")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED")).andExpect(jsonPath("$.cancelReason").value("Guest called"));
-    post(a, "/api/v1/reservations", clash).andExpect(status().isOk());
+    post(a, "/api/v1/reservations", body).andExpect(status().isOk());
     var day = java.time.LocalDate.ofInstant(when, java.time.ZoneId.of("Asia/Kolkata"));
     var n = jdbc.queryForObject("select count(*) from reservations where tenant_id=?", Integer.class, a.tenant());
     assertEquals(3, n);
@@ -158,6 +158,7 @@ class GuestsApiTest extends TenantApiBase {
   @Test void theTokenBoardShowsTakeawayOrdersPreparingThenReadyThenGone() throws Exception {
     var f = fixture(); var a = f.a();
     var o = order(f, null, "1");
+    post(a, "/api/v1/orders/" + o + "/kots", Map.of()).andExpect(status().isCreated());
     get(a, "/api/v1/kitchen/tokens?outletId=" + a.outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].state").value("PREPARING"));
     jdbc.update("update order_items set kitchen_status='READY' where order_id=?", o);
     get(a, "/api/v1/kitchen/tokens?outletId=" + a.outlet()).andExpect(jsonPath("$[0].state").value("READY"));

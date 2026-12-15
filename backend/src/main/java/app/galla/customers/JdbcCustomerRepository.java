@@ -20,16 +20,16 @@ class JdbcCustomerRepository implements CustomerRepository {
 
   @Override public UUID insert(UUID t, CustomerIn in, String phone) {
     return db.sql("INSERT INTO customers(tenant_id,name,phone,email,notes,legal_name,gstin,credit_limit) VALUES (:t,:n,:p,:e,:no,:l,:g,:c) RETURNING id")
-        .param("t", t).param("n", in.name().trim()).param("p", phone).param("e", nz(in.email()), java.sql.Types.VARCHAR).param("no", nz(in.notes()), java.sql.Types.VARCHAR).param("l", nz(in.legalName()), java.sql.Types.VARCHAR).param("g", nz(in.gstin()), java.sql.Types.VARCHAR)
+        .param("t", t).param("n", in.name().trim()).param("p", phone).param("e", nz(in.email())).param("no", nz(in.notes())).param("l", nz(in.legalName())).param("g", nz(in.gstin()))
         .param("c", in.creditLimit() == null ? BigDecimal.ZERO : in.creditLimit()).query(UUID.class).single();
   }
   @Override public void update(UUID t, UUID id, CustomerIn in, String phone) {
     db.sql("UPDATE customers SET name=:n, phone=:p, email=:e, notes=:no, legal_name=:l, gstin=:g, credit_limit=:c, updated_at=now() WHERE id=:id AND tenant_id=:t")
-        .param("n", in.name().trim()).param("p", phone).param("e", nz(in.email()), java.sql.Types.VARCHAR).param("no", nz(in.notes()), java.sql.Types.VARCHAR).param("l", nz(in.legalName()), java.sql.Types.VARCHAR).param("g", nz(in.gstin()), java.sql.Types.VARCHAR)
+        .param("n", in.name().trim()).param("p", phone).param("e", nz(in.email())).param("no", nz(in.notes())).param("l", nz(in.legalName())).param("g", nz(in.gstin()))
         .param("c", in.creditLimit() == null ? BigDecimal.ZERO : in.creditLimit()).param("id", id).param("t", t).update();
   }
   @Override public boolean phoneTaken(UUID t, String phone, UUID except) {
-    return db.sql("SELECT EXISTS (SELECT 1 FROM customers WHERE tenant_id=:t AND phone=:p AND (CAST(:x AS uuid) IS NULL OR id<>CAST(:x AS uuid)))").param("t", t).param("p", phone).param("x", except, java.sql.Types.OTHER).query(Boolean.class).single();
+    return db.sql("SELECT EXISTS (SELECT 1 FROM customers WHERE tenant_id=:t AND phone=:p AND (CAST(:x AS uuid) IS NULL OR id<>CAST(:x AS uuid)))").param("t", t).param("p", phone).param("x", except).query(Boolean.class).single();
   }
   @Override public Optional<CustomerView> get(UUID t, UUID id) {
     return db.sql("""
@@ -47,7 +47,7 @@ class JdbcCustomerRepository implements CustomerRepository {
     return db.sql("""
         SELECT * FROM (SELECT c.id, c.name, c.phone, coalesce((SELECT sum(amount) FROM customer_ledger WHERE customer_id=c.id),0) AS balance, coalesce((SELECT sum(points) FROM loyalty_ledger WHERE customer_id=c.id),0) AS points
           FROM customers c WHERE c.tenant_id=:t AND (CAST(:q AS text) IS NULL OR c.name ILIKE '%' || :q || '%' OR c.phone LIKE '%' || :q || '%')) x
-        WHERE (NOT :owing OR balance > 0) ORDER BY name LIMIT :l""").param("t", t).param("q", q, java.sql.Types.VARCHAR).param("owing", owing).param("l", limit)
+        WHERE (NOT :owing OR balance > 0) ORDER BY name LIMIT :l""").param("t", t).param("q", q).param("owing", owing).param("l", limit)
         .query((r, n) -> new CustomerRow(r.getObject(1, UUID.class), r.getString(2), r.getString(3), r.getBigDecimal(4), r.getInt(5))).list();
   }
   @Override public List<LedgerEntry> ledger(UUID t, UUID c, int limit) {
@@ -63,12 +63,12 @@ class JdbcCustomerRepository implements CustomerRepository {
   @Override public int pointsBalance(UUID c) { return db.sql("SELECT coalesce(sum(points),0) FROM loyalty_ledger WHERE customer_id=:c").param("c", c).query(Integer.class).single(); }
   @Override public void ledgerEntry(UUID t, UUID c, UUID o, String type, BigDecimal amount, UUID bill, UUID payment, UUID cn, String method, String ref, String reason, UUID shift, LocalDate date, UUID by) {
     db.sql("INSERT INTO customer_ledger(tenant_id,customer_id,outlet_id,entry_type,amount,bill_id,payment_id,credit_note_id,method,reference,reason,shift_id,business_date,created_by) VALUES (:t,:c,:o,:ty,:a,:b,:p,:cn,:m,:r,:re,:s,:d,:by)")
-        .param("t", t).param("c", c).param("o", o).param("ty", type).param("a", amount).param("b", bill, java.sql.Types.OTHER).param("p", payment, java.sql.Types.OTHER).param("cn", cn, java.sql.Types.OTHER).param("m", method, java.sql.Types.VARCHAR).param("r", ref, java.sql.Types.VARCHAR)
-        .param("re", reason, java.sql.Types.VARCHAR).param("s", shift, java.sql.Types.OTHER).param("d", java.sql.Date.valueOf(date)).param("by", by).update();
+        .param("t", t).param("c", c).param("o", o).param("ty", type).param("a", amount).param("b", bill).param("p", payment).param("cn", cn).param("m", method).param("r", ref)
+        .param("re", reason).param("s", shift).param("d", java.sql.Date.valueOf(date)).param("by", by).update();
   }
   @Override public void pointsEntry(UUID t, UUID c, UUID o, String type, int points, UUID bill, UUID cn, Instant exp, String reason, UUID by) {
     db.sql("INSERT INTO loyalty_ledger(tenant_id,customer_id,outlet_id,entry_type,points,bill_id,credit_note_id,expires_at,reason,created_by) VALUES (:t,:c,:o,:ty,:p,:b,:cn,:e,:r,:by)")
-        .param("t", t).param("c", c).param("o", o, java.sql.Types.OTHER).param("ty", type).param("p", points).param("b", bill, java.sql.Types.OTHER).param("cn", cn, java.sql.Types.OTHER).param("e", exp == null ? null : Timestamp.from(exp), java.sql.Types.TIMESTAMP_WITH_TIMEZONE).param("r", reason, java.sql.Types.VARCHAR).param("by", by, java.sql.Types.OTHER).update();
+        .param("t", t).param("c", c).param("o", o).param("ty", type).param("p", points).param("b", bill).param("cn", cn).param("e", exp == null ? null : Timestamp.from(exp)).param("r", reason).param("by", by).update();
   }
   @Override public Optional<LoyaltyView> program(UUID t) {
     return db.sql("SELECT enabled, spend_per_point, earn_on, rupees_per_point, min_redeem_points, max_redeem_percent, expiry_days FROM loyalty_programs WHERE tenant_id=:t").param("t", t)
@@ -76,11 +76,11 @@ class JdbcCustomerRepository implements CustomerRepository {
   }
   @Override public void saveProgram(UUID t, LoyaltyIn in) {
     db.sql("INSERT INTO loyalty_programs(tenant_id,enabled,spend_per_point,earn_on,rupees_per_point,min_redeem_points,max_redeem_percent,expiry_days) VALUES (:t,:en,:s,:e,:r,:m,:x,:d) ON CONFLICT (tenant_id) DO UPDATE SET enabled=:en, spend_per_point=:s, earn_on=:e, rupees_per_point=:r, min_redeem_points=:m, max_redeem_percent=:x, expiry_days=:d, updated_at=now(), version=loyalty_programs.version+1")
-        .param("t", t).param("en", in.enabled()).param("s", in.spendPerPoint()).param("e", in.earnOn()).param("r", in.rupeesPerPoint()).param("m", in.minRedeemPoints()).param("x", in.maxRedeemPercent()).param("d", in.expiryDays(), java.sql.Types.INTEGER).update();
+        .param("t", t).param("en", in.enabled()).param("s", in.spendPerPoint()).param("e", in.earnOn()).param("r", in.rupeesPerPoint()).param("m", in.minRedeemPoints()).param("x", in.maxRedeemPercent()).param("d", in.expiryDays()).update();
   }
   @Override public boolean attach(UUID t, UUID order, UUID customer) {
     return db.sql("UPDATE orders o SET customer_id=CAST(:c AS uuid), updated_at=now() WHERE o.id=:o AND o.tenant_id=:t AND o.status IN ('OPEN','BILLED') AND NOT EXISTS (SELECT 1 FROM bills b WHERE b.order_id=o.id AND b.status='PAID') AND (CAST(:c AS uuid) IS NULL OR EXISTS (SELECT 1 FROM customers c WHERE c.id=CAST(:c AS uuid) AND c.tenant_id=:t))")
-        .param("c", customer, java.sql.Types.OTHER).param("o", order).param("t", t).update() > 0;
+        .param("c", customer).param("o", order).param("t", t).update() > 0;
   }
   @Override public Optional<UUID> orderCustomer(UUID t, UUID order) { return db.sql("SELECT customer_id FROM orders WHERE id=:o AND tenant_id=:t AND customer_id IS NOT NULL").param("o", order).param("t", t).query(UUID.class).optional(); }
   @Override public Optional<BillFacts> bill(UUID t, UUID bill) {

@@ -88,6 +88,12 @@ Write PASS or FAIL next to each line and send the list back. Anything FAIL becom
 - [ ] Return 1 kg to the vendor: stock drops and the vendor's credit shows.
 - [ ] Void a receipt (owner): the stock goes back down; with payments recorded it is refused.
 
+## B11. Stock counts and reports (new, slice I4)
+- [ ] Stock > Counts: start a count of all items, enter what is on the shelf, submit.
+- [ ] Sign in as a different manager and approve: stock matches what you counted. The same person approving is refused.
+- [ ] Start a count with "hide system quantities": the quantities are hidden until you submit.
+- [ ] Stock > Reports: each report loads, and "Download CSV" opens correctly in a spreadsheet.
+
 ## C. WhatsApp bill (on a real phone)
 - [ ] After payment: Send bill on WhatsApp. Tick consent, tap Share. WhatsApp opens with the message ready (guest name, amount, date, link).
 - [ ] Send it to your own phone. Open the link: the bill matches, no phone number or staff name is shown.

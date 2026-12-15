@@ -1521,6 +1521,218 @@
         },
         "type" : "object"
       },
+      "ConsumptionRow" : {
+        "properties" : {
+          "baseUnit" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "value" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "CountIn" : {
+        "properties" : {
+          "blind" : {
+            "type" : "boolean"
+          },
+          "categoryId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "itemIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 500,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "scope" : {
+            "pattern" : "FULL|CATEGORY|SELECTED",
+            "type" : "string"
+          }
+        },
+        "required" : [ "outletId", "scope" ],
+        "type" : "object"
+      },
+      "CountLineIn" : {
+        "properties" : {
+          "note" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "quantity" : {
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "stockItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "stockItemId" ],
+        "type" : "object"
+      },
+      "CountLineView" : {
+        "properties" : {
+          "avgCost" : {
+            "type" : "number"
+          },
+          "baseUnit" : {
+            "type" : "string"
+          },
+          "categoryName" : {
+            "type" : "string"
+          },
+          "countedQty" : {
+            "type" : "number"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "movedSinceFreeze" : {
+            "type" : "number"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "stockItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "systemQty" : {
+            "type" : "number"
+          },
+          "varianceQty" : {
+            "type" : "number"
+          },
+          "varianceValue" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "CountLinesIn" : {
+        "properties" : {
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CountLineIn"
+            },
+            "maxItems" : 500,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "lines" ],
+        "type" : "object"
+      },
+      "CountRow" : {
+        "properties" : {
+          "blind" : {
+            "type" : "boolean"
+          },
+          "counted" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "items" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "scope" : {
+            "type" : "string"
+          },
+          "startedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "varianceValue" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "CountView" : {
+        "properties" : {
+          "approvedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "blind" : {
+            "type" : "boolean"
+          },
+          "counted" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "items" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CountLineView"
+            },
+            "type" : "array"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "scope" : {
+            "type" : "string"
+          },
+          "startedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "submittedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "varianceValue" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "CouponIn" : {
         "properties" : {
           "code" : {
@@ -2068,6 +2280,27 @@
           }
         },
         "required" : [ "reason" ],
+        "type" : "object"
+      },
+      "DeadStockRow" : {
+        "properties" : {
+          "baseUnit" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "lastOutflow" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "onHand" : {
+            "type" : "number"
+          },
+          "value" : {
+            "type" : "number"
+          }
+        },
         "type" : "object"
       },
       "Detail" : {
@@ -6214,6 +6447,36 @@
         "required" : [ "reason" ],
         "type" : "object"
       },
+      "PurchaseRow" : {
+        "properties" : {
+          "grnNumber" : {
+            "type" : "string"
+          },
+          "invoiceDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "invoiceNumber" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "subtotal" : {
+            "type" : "number"
+          },
+          "tax" : {
+            "type" : "number"
+          },
+          "total" : {
+            "type" : "number"
+          },
+          "vendorName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "PushIn" : {
         "properties" : {
           "commands" : {
@@ -8841,6 +9104,26 @@
           }
         },
         "required" : [ "outletId", "quantity", "reasonCode", "stockItemId", "unit" ],
+        "type" : "object"
+      },
+      "WastageRow" : {
+        "properties" : {
+          "baseUnit" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "reasonCode" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "number"
+          }
+        },
         "type" : "object"
       }
     }
@@ -11478,6 +11761,207 @@
         "tags" : [ "recipe-controller" ]
       }
     },
+    "/api/v1/inventory/counts" : {
+      "get" : {
+        "operationId" : "counts",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CountRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "count-controller" ]
+      },
+      "post" : {
+        "operationId" : "start",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CountIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CountView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "count-controller" ]
+      }
+    },
+    "/api/v1/inventory/counts/{id}" : {
+      "get" : {
+        "operationId" : "count",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CountView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "count-controller" ]
+      }
+    },
+    "/api/v1/inventory/counts/{id}/approve" : {
+      "post" : {
+        "operationId" : "approve_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CountView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "count-controller" ]
+      }
+    },
+    "/api/v1/inventory/counts/{id}/cancel" : {
+      "post" : {
+        "operationId" : "cancel_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CountView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "count-controller" ]
+      }
+    },
+    "/api/v1/inventory/counts/{id}/lines" : {
+      "put" : {
+        "operationId" : "lines",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CountLinesIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CountView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "count-controller" ]
+      }
+    },
+    "/api/v1/inventory/counts/{id}/submit" : {
+      "post" : {
+        "operationId" : "submit_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CountView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "count-controller" ]
+      }
+    },
     "/api/v1/inventory/items" : {
       "get" : {
         "operationId" : "items_1",
@@ -11823,6 +12307,183 @@
           }
         },
         "tags" : [ "recipe-controller" ]
+      }
+    },
+    "/api/v1/inventory/reports/consumption" : {
+      "get" : {
+        "operationId" : "consumption",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ConsumptionRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "count-controller" ]
+      }
+    },
+    "/api/v1/inventory/reports/dead-stock" : {
+      "get" : {
+        "operationId" : "deadStock",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "default" : 30,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DeadStockRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "count-controller" ]
+      }
+    },
+    "/api/v1/inventory/reports/purchases" : {
+      "get" : {
+        "operationId" : "purchases",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PurchaseRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "count-controller" ]
+      }
+    },
+    "/api/v1/inventory/reports/wastage" : {
+      "get" : {
+        "operationId" : "wastage_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/WastageRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "count-controller" ]
       }
     },
     "/api/v1/inventory/summary" : {

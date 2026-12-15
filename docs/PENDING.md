@@ -118,6 +118,14 @@ POS order screen restyled to the supplied design (soft green, rounded cards, cat
 - Sending an order only marks it as sent; it does not e-mail or WhatsApp the vendor yet.
 - Vendors are shared across outlets, and payables show all outlets together.
 
+### Inventory I4 (counts and reports): honest limits
+- Backend verified by CI only; see docs/FIELD_TEST.md B11.
+- **Not built:** transfers between outlets, and production of prep items (gravy base and so on). Single-outlet restaurants do not need them; they come later if a multi-outlet customer asks.
+- **Not built:** daily low-stock e-mail alert, "theoretical vs actual" variance, food cost % per dish, price-change report, and the stock block in the end-of-day e-mail. The Reports tab has stock value, wastage, used in sales, purchases and not-moving stock (each with a CSV download).
+- A count is not frozen against sales made while counting. The review shows what moved since the count started; the best time to count is before opening or after closing. There is no "re-freeze".
+- Counts cannot be approved by the person who submitted them. A restaurant with a single user needs a second login (manager) to approve.
+- No CSV import of items, opening stock or recipes yet.
+
 ### Guests (PR A: customers, on account, loyalty, reservations, tokens): honest limits
 - Backend verified by CI only; not tried at a real counter (docs/FIELD_TEST.md B12).
 - On-account and points payments need the internet. They are hidden while offline; the offline sync still accepts only cash, card, UPI and other.

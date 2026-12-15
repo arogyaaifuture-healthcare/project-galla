@@ -1124,6 +1124,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["counts"];
+        put?: never;
+        post: operations["start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/counts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/counts/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approve_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/counts/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/counts/{id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["lines"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/counts/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submit_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory/items": {
         parameters: {
             query?: never;
@@ -1229,6 +1325,70 @@ export interface paths {
         };
         get: operations["view"];
         put: operations["save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/reports/consumption": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consumption"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/reports/dead-stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["deadStock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/reports/purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["purchases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/reports/wastage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["wastage_1"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -4756,6 +4916,82 @@ export interface components {
             /** Format: int32 */
             processed?: number;
         };
+        ConsumptionRow: {
+            baseUnit?: string;
+            itemName?: string;
+            quantity?: number;
+            value?: number;
+        };
+        CountIn: {
+            blind?: boolean;
+            /** Format: uuid */
+            categoryId?: string;
+            itemIds?: string[];
+            /** Format: uuid */
+            outletId: string;
+            scope: string;
+        };
+        CountLineIn: {
+            note?: string;
+            quantity?: number;
+            /** Format: uuid */
+            stockItemId: string;
+            unit?: string;
+        };
+        CountLineView: {
+            avgCost?: number;
+            baseUnit?: string;
+            categoryName?: string;
+            countedQty?: number;
+            itemName?: string;
+            movedSinceFreeze?: number;
+            note?: string;
+            /** Format: uuid */
+            stockItemId?: string;
+            systemQty?: number;
+            varianceQty?: number;
+            varianceValue?: number;
+        };
+        CountLinesIn: {
+            lines: components["schemas"]["CountLineIn"][];
+        };
+        CountRow: {
+            blind?: boolean;
+            /** Format: int32 */
+            counted?: number;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            items?: number;
+            number?: string;
+            scope?: string;
+            /** Format: date-time */
+            startedAt?: string;
+            status?: string;
+            varianceValue?: number;
+        };
+        CountView: {
+            /** Format: date-time */
+            approvedAt?: string;
+            blind?: boolean;
+            /** Format: int32 */
+            counted?: number;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            items?: number;
+            lines?: components["schemas"]["CountLineView"][];
+            number?: string;
+            /** Format: uuid */
+            outletId?: string;
+            scope?: string;
+            /** Format: date-time */
+            startedAt?: string;
+            status?: string;
+            /** Format: date-time */
+            submittedAt?: string;
+            varianceValue?: number;
+        };
         CouponIn: {
             code: string;
             description?: string;
@@ -4930,6 +5166,14 @@ export interface components {
             /** Format: int32 */
             days?: number;
             reason: string;
+        };
+        DeadStockRow: {
+            baseUnit?: string;
+            itemName?: string;
+            /** Format: date-time */
+            lastOutflow?: string;
+            onHand?: number;
+            value?: number;
         };
         Detail: {
             messages?: components["schemas"]["Message"][];
@@ -6381,6 +6625,17 @@ export interface components {
         PurchaseReasonIn: {
             reason: string;
         };
+        PurchaseRow: {
+            grnNumber?: string;
+            /** Format: date */
+            invoiceDate?: string;
+            invoiceNumber?: string;
+            status?: string;
+            subtotal?: number;
+            tax?: number;
+            total?: number;
+            vendorName?: string;
+        };
         PushIn: {
             commands: components["schemas"]["CommandIn"][];
         };
@@ -7284,6 +7539,13 @@ export interface components {
             /** Format: uuid */
             stockItemId: string;
             unit: string;
+        };
+        WastageRow: {
+            baseUnit?: string;
+            itemName?: string;
+            quantity?: number;
+            reasonCode?: string;
+            value?: number;
         };
     };
     responses: never;
@@ -9328,6 +9590,166 @@ export interface operations {
             };
         };
     };
+    counts: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CountRow"][];
+                };
+            };
+        };
+    };
+    start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CountIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CountView"];
+                };
+            };
+        };
+    };
+    count: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CountView"];
+                };
+            };
+        };
+    };
+    approve_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CountView"];
+                };
+            };
+        };
+    };
+    cancel_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CountView"];
+                };
+            };
+        };
+    };
+    lines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CountLinesIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CountView"];
+                };
+            };
+        };
+    };
+    submit_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CountView"];
+                };
+            };
+        };
+    };
     items_1: {
         parameters: {
             query: {
@@ -9547,6 +9969,101 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RecipeView"];
+                };
+            };
+        };
+    };
+    consumption: {
+        parameters: {
+            query: {
+                outletId: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConsumptionRow"][];
+                };
+            };
+        };
+    };
+    deadStock: {
+        parameters: {
+            query: {
+                outletId: string;
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeadStockRow"][];
+                };
+            };
+        };
+    };
+    purchases: {
+        parameters: {
+            query: {
+                outletId: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PurchaseRow"][];
+                };
+            };
+        };
+    };
+    wastage_1: {
+        parameters: {
+            query: {
+                outletId: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WastageRow"][];
                 };
             };
         };

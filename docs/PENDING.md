@@ -138,3 +138,13 @@ POS order screen restyled to the supplied design (soft green, rounded cards, cat
 - Token board: a token is the order number of a takeaway order. It shows PREPARING until every kitchen item is ready, then READY, and disappears once everything is served. It reads the latest business day and refreshes every 5 seconds. Orders without kitchen items do not appear.
 - Customers are shared across outlets; reservations and ledger entries belong to one outlet.
 - Not built: customer import from CSV, birthdays/anniversary offers, tiered loyalty, WhatsApp messages to customers, statements for credit customers, per-customer credit reports.
+
+## Bug-list round (PR D, 2026-12-17) - what was done and what was not
+Done (by reading and building the code; the live site could not be reached from the build environment, so nothing below was measured on production):
+- Slowness: the app was one 957 kB script file. Pages now load on first use (main file 686 kB) and are fetched quietly a few seconds after sign-in so they still open offline. The subscription lookup no longer repeats on every click.
+- Settings -> Setup: the five requests that fill the tabs were all-or-nothing, so one failing request left tabs empty. They now load independently and the page says which part failed.
+- Install: there was no install button at all. Settings now has an "Install the app" card (Chrome/Edge button, iPhone steps, manual steps) and the manifest has an id.
+Not done / needs your decision or details:
+- Opening the app offline after a reload still shows the sign-in page, because sign-in needs the server. Offline billing is designed for a paired counter whose session stays open (see OFFLINE_GO_LIVE.md). Letting a reloaded device in without the server needs a security decision (quick PIN gate) - not built.
+- "First 2-3 tabs not working after Settings": I could not reproduce it without a login on the live site. The Setup all-or-nothing load is the one cause found in code. Please tell me which exact tabs/buttons and what you see (blank, error text, nothing happens) if it persists.
+- Other bugs you found: not yet received.

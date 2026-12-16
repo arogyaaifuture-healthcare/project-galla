@@ -1,6 +1,10 @@
 import ShiftsPage from './pages/ShiftsPage'
 import StockPage from './pages/stock/StockPage'
 import GuestsPage from './pages/guests/GuestsPage'
+import DeliveryPage from './pages/delivery/DeliveryPage'
+import RiderPage from './pages/delivery/RiderPage'
+import TrackPage from './pages/Track'
+import { trackTokenFromPath } from './pages/delivery/types'
 import TokenBoard from './pages/guests/TokenBoard'
 import CouponsPage from './pages/coupons/CouponsPage'
 import PublicBill from './pages/PublicBill'
@@ -44,7 +48,7 @@ import { useOfflineSupport } from './pages/terminals/useOfflineSupport'
 import { OfflineCard, OfflineLocked, SignOutConfirm, SyncBanner } from './pages/terminals/OfflineUi'
 import Landing from './pages/landing/Landing'
 import './pages/workspace.css'
-type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'shifts' | 'kitchen' | 'online' | 'pricing' | 'coupons' | 'menutimes' | 'terminals' | 'stock' | 'guests' | 'tokens' | 'help' | 'password'
+type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'shifts' | 'kitchen' | 'online' | 'pricing' | 'coupons' | 'menutimes' | 'terminals' | 'stock' | 'guests' | 'tokens' | 'delivery' | 'rider' | 'help' | 'password'
 
 function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
   if (!sub) return null
@@ -57,11 +61,13 @@ function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
 function RestaurantApp({ session, onLogout, onSession }: { session: Session; onLogout: () => void; onSession: (s: Session) => void }) {
   const boss = session.user.role === 'OWNER' || session.user.role === 'MANAGER'
   const sells = session.user.role !== 'KITCHEN'
+  const isRider = session.user.role === 'RIDER'
+  const desk = ['OWNER', 'MANAGER', 'CASHIER'].includes(session.user.role)
   const fronts = ['OWNER', 'MANAGER', 'CASHIER', 'CAPTAIN'].includes(session.user.role)
   const stocks = boss || session.user.role === 'INVENTORY'
   const takesOnline = ['OWNER', 'MANAGER', 'CASHIER'].includes(session.user.role)
   const sees = ['OWNER', 'MANAGER', 'CASHIER', 'CAPTAIN', 'KITCHEN'].includes(session.user.role)
-  const [page, setPage] = useState<Page>(session.user.role === 'KITCHEN' ? 'kitchen' : sells ? 'pos' : 'menu')
+  const [page, setPage] = useState<Page>(session.user.role === 'KITCHEN' ? 'kitchen' : isRider ? 'rider' : sells ? 'pos' : 'menu')
   const [locked, setLocked] = useState(false)
   const [sub, setSub] = useState<Sub | null>(null)
   useEffect(() => { const f = () => setLocked(true); window.addEventListener('galla:inactive', f); return () => window.removeEventListener('galla:inactive', f) }, [])
@@ -92,6 +98,8 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
     ...(sells ? [{ id: 'shifts', label: 'Shifts & cash', icon: '💵' }] : []),
     ...(stocks ? [{ id: 'stock', label: 'Stock', icon: '📦' }] : []),
     ...(fronts ? [{ id: 'guests', label: 'Guests', icon: '🧑‍🤝‍🧑' }, { id: 'tokens', label: 'Tokens', icon: '🔢' }] : []),
+    ...(desk ? [{ id: 'delivery', label: 'Delivery', icon: '🛵' }] : []),
+    ...(isRider ? [{ id: 'rider', label: 'My deliveries', icon: '🛵' }] : []),
     { id: 'settings', label: 'Settings', icon: '⚙️' },
     { id: 'help', label: 'Help', icon: '❓' }]
   // The top bar: the busiest pages stay one click away, the rest sit in three menus. A menu with a single page for this role is shown as that page.
@@ -103,6 +111,8 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
     ...(sells ? [{ id: 'pos', label: 'Tables', icon: '🪑' }] : []),
     ...(takesOnline ? [{ id: 'online', label: 'Online orders', icon: '🛵', badge: waitingOnline }] : []),
     ...(fronts ? [{ id: 'guests', label: 'Guests', icon: '🧑‍🤝‍🧑' }] : []),
+    ...(desk ? [{ id: 'delivery', label: 'Delivery', icon: '🛵' }] : []),
+    ...(isRider ? [{ id: 'rider', label: 'My deliveries', icon: '🛵' }] : []),
     ...group('g-orders', 'Orders', 'orders', [sees && { id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }, fronts && { id: 'tokens', label: 'Token display', icon: '🔢' }, sells && { id: 'shifts', label: 'Shifts & cash', icon: '💵' }, boss && { id: 'orders', label: 'Order history', icon: '🧾' },
       boss && { id: 'reports', label: 'Reports', icon: '📊' }, boss && { id: 'dayclose', label: 'Day close', icon: '📅' }]),
     ...group('g-menu', 'Menu', 'menu', [{ id: 'menu', label: 'Menu', icon: '🍴' }, boss && { id: 'pricing', label: 'Price rules', icon: '🏷️' }, boss && { id: 'coupons', label: 'Coupons', icon: '🎟️' }, boss && { id: 'menutimes', label: 'Menu times', icon: '🕒' }, stocks && { id: 'stock', label: 'Stock', icon: '📦' }, boss && { id: 'tools', label: 'Menu tools', icon: '🛠️' }]),
@@ -133,6 +143,8 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
         {page === 'stock' && stocks && <StockPage />}
         {page === 'guests' && fronts && <GuestsPage canManage={boss} />}
         {page === 'tokens' && fronts && <TokenBoard />}
+        {page === 'delivery' && desk && <DeliveryPage boss={boss} isOwner={session.user.role === 'OWNER'} />}
+        {page === 'rider' && isRider && <RiderPage />}
         {page === 'menutimes' && boss && <MenuTimesPage />}
         {page === 'terminals' && boss && <TerminalsPage isOwner={session.user.role === 'OWNER'} tenantId={session.user.tenantId} />}
         {page === 'menu' && <MenuPage session={session} />}
@@ -158,6 +170,8 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
 export default function App() {
   const billToken = billTokenFromPath(window.location.pathname)   // a customer opening the link from WhatsApp: no sign-in, nothing else
   if (billToken) return <PublicBill token={billToken} />
+  const trackToken = trackTokenFromPath(window.location.pathname)   // a customer following their delivery: no sign-in, nothing else
+  if (trackToken) return <TrackPage token={trackToken} />
   const tableToken = tableTokenFromPath(window.location.pathname)   // a guest scanning the QR on a table: the menu and nothing else
   if (tableToken) return <GuestMenu token={tableToken} />
   return <Workspace />

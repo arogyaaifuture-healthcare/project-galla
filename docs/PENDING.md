@@ -138,3 +138,22 @@ POS order screen restyled to the supplied design (soft green, rounded cards, cat
 - Token board: a token is the order number of a takeaway order. It shows PREPARING until every kitchen item is ready, then READY, and disappears once everything is served. It reads the latest business day and refreshes every 5 seconds. Orders without kitchen items do not appear.
 - Customers are shared across outlets; reservations and ledger entries belong to one outlet.
 - Not built: customer import from CSV, birthdays/anniversary offers, tiered loyalty, WhatsApp messages to customers, statements for credit customers, per-customer credit reports.
+
+### Delivery and riders (PR B): what is built and honest limits
+- Built: delivery charge rules (none, flat, distance bands; free above an amount; delivery radius; road factor; manager can set the charge with a reason) added to the bill as its own line, taxed with a chosen tax profile, never discounted; riders (own, with a login, or partner) and a Delivery board (placed, preparing, ready, assign a rider, picked up, delivered, could not deliver, cancel, take rider off); a rider page for a phone (their deliveries, call, open in Maps, status buttons, cash to collect, live location while the page is open); a customer tracking link `/track/<token>` (status, steps, first name of the rider, estimated minutes, last rider position as a Maps link; no customer name or phone; expires 2 hours after the delivery ends); rider location points deleted after 30 days.
+- Not built: a live map picture (no map provider chosen; the page gives a link to the position instead); WhatsApp or SMS messages to the customer when the order is picked up, nearby or delivered (the "nearby" flag and the minutes estimate are worked out, but nothing is sent); automatic move from the kitchen to "ready" (staff press Ready on the board); partner-platform orders do not get our delivery charge; road routing (distance is straight line x road factor); a rider app that tracks with the screen off (the browser only shares location while the page is open on the screen; a phone app can be decided after the field test); cash collected by the rider is shown but not reconciled in the shift.
+- The customer link opens `/track/...`; this needs the Cloudflare site to serve the app for that path just as it does for `/b/...` bill links. I could not check this from here (the hosting settings are not touched): open one tracking link after the deploy.
+- Cancelling a delivery does not cancel the order or void its bill; do that in Billing.
+- The charge is worked out when the bill is made. If the address changes after that, void the bill first.
+- Test in the field: docs/FIELD_TEST.md B13.
+
+## Master to-do (written 2026-12-16, everything discussed so far)
+Plan agreed on 2026-12-15 to finish all pending items in about two days using a few large pull requests.
+1. PR A Guests (customers, on account, loyalty, reservations, token display): MERGED (#102).
+2. PR B Delivery and riders: built, see above.
+3. PR C Billing leftovers: customer-facing display screen, barcode scanning for items, central menu publish to several outlets. WhatsApp ordering (behind an off switch; it needs the owner's Meta setup, see docs/WHATSAPP_META_SETUP.md).
+4. PR D The owner's bug reports, to be fixed after the features and each checked on the live site first: (a) the app feels slow: measure the live site, find the slow screens; (b) after opening Settings the first two or three tabs/buttons do not work and their pages do not show: find which tabs and any console errors; (c) offline mode and installing the app (PWA) do not work: nothing can be done after login while offline and the install option is not visible; read the service worker and offline code and test on a real device; (d) other bugs the owner found: to be listed by the owner.
+5. Housekeeping: compliance and deploy docs that still say Oracle (hosting is AWS EC2 for the backend and Cloudflare for the UI).
+6. Not built in stock: transfers between outlets, prep-item production, CSV import, low-stock email, food-cost %, end-of-day stock block.
+7. Owner-side tasks: H1 field test on a real counter (docs/FIELD_TEST.md), Meta/WhatsApp, SMTP and UPI setup, rider login accounts.
+8. Standing rules: no changes to workflows, deploy files, Docker, Cloudflare/AWS config, application.yml, build files or `_headers`; honest reporting; never paste secrets in chat; small number of large PRs to save tokens.

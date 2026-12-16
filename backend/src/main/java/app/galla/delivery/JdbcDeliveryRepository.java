@@ -15,7 +15,7 @@ class JdbcDeliveryRepository implements DeliveryRepository {
   private static final String VIEW = """
       SELECT d.id, d.order_id, o.order_no, d.status, d.customer_name, d.customer_phone, d.address_text, d.dest_lat, d.dest_lng, d.distance_km, d.charge_override, d.rider_id, r.name, r.rider_type, d.eta_minutes,
         d.tracking_token, (o.order_source = 'PARTNER'), o.partner_name, o.external_ref, d.created_at
-      FROM deliveries d JOIN orders o ON o.id=d.order_id LEFT JOIN riders r ON r.id=d.rider_id """;
+      FROM deliveries d JOIN orders o ON o.id=d.order_id LEFT JOIN riders r ON r.id=d.rider_id\s""";
   private final JdbcClient db;
   JdbcDeliveryRepository(JdbcClient db) { this.db = db; }
   private static Instant ts(java.sql.ResultSet r, String c) throws java.sql.SQLException { var t = r.getTimestamp(c); return t == null ? null : t.toInstant(); }

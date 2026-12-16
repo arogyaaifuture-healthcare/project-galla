@@ -2303,6 +2303,331 @@
         },
         "type" : "object"
       },
+      "DeliveryAssignIn" : {
+        "properties" : {
+          "riderId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "riderId" ],
+        "type" : "object"
+      },
+      "DeliveryEvent" : {
+        "properties" : {
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "DeliveryIn" : {
+        "properties" : {
+          "addressText" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "customerName" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "customerPhone" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "destLat" : {
+            "maximum" : 90,
+            "minimum" : -90,
+            "type" : "number"
+          },
+          "destLng" : {
+            "maximum" : 180,
+            "minimum" : -180,
+            "type" : "number"
+          }
+        },
+        "required" : [ "addressText", "customerName", "customerPhone" ],
+        "type" : "object"
+      },
+      "DeliveryOverrideIn" : {
+        "properties" : {
+          "charge" : {
+            "pattern" : "^\\d{1,8}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 5,
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
+      },
+      "DeliveryQuoteIn" : {
+        "properties" : {
+          "destLat" : {
+            "maximum" : 90,
+            "minimum" : -90,
+            "type" : "number"
+          },
+          "destLng" : {
+            "maximum" : 180,
+            "minimum" : -180,
+            "type" : "number"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "subtotalAfterDiscount" : {
+            "pattern" : "^\\d{1,8}(\\.\\d{1,2})?$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "destLat", "destLng" ],
+        "type" : "object"
+      },
+      "DeliveryQuoteOut" : {
+        "properties" : {
+          "charge" : {
+            "type" : "string"
+          },
+          "distanceKm" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "DeliverySettingsIn" : {
+        "properties" : {
+          "distanceFactor" : {
+            "pattern" : "^[123](\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "flatCharge" : {
+            "pattern" : "^\\d{1,8}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "freeAbove" : {
+            "pattern" : "^\\d{1,8}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "latitude" : {
+            "maximum" : 90,
+            "minimum" : -90,
+            "type" : "number"
+          },
+          "longitude" : {
+            "maximum" : 180,
+            "minimum" : -180,
+            "type" : "number"
+          },
+          "maxRadiusKm" : {
+            "pattern" : "^\\d{1,4}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "mode" : {
+            "pattern" : "NONE|FLAT|DISTANCE_SLABS",
+            "type" : "string"
+          },
+          "taxProfileId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "distanceFactor", "mode" ],
+        "type" : "object"
+      },
+      "DeliverySettingsView" : {
+        "properties" : {
+          "arrivingRadiusM" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "avgSpeedKmph" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "distanceFactor" : {
+            "type" : "string"
+          },
+          "flatCharge" : {
+            "type" : "string"
+          },
+          "freeAbove" : {
+            "type" : "string"
+          },
+          "latitude" : {
+            "type" : "number"
+          },
+          "longitude" : {
+            "type" : "number"
+          },
+          "maxRadiusKm" : {
+            "type" : "string"
+          },
+          "mode" : {
+            "type" : "string"
+          },
+          "taxProfileId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "DeliverySlabIn" : {
+        "properties" : {
+          "charge" : {
+            "pattern" : "^\\d{1,8}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "fromKm" : {
+            "pattern" : "^\\d{1,4}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "toKm" : {
+            "pattern" : "^\\d{1,4}(\\.\\d{1,2})?$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "charge", "fromKm", "toKm" ],
+        "type" : "object"
+      },
+      "DeliverySlabView" : {
+        "properties" : {
+          "charge" : {
+            "type" : "string"
+          },
+          "fromKm" : {
+            "type" : "string"
+          },
+          "toKm" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "DeliverySlabsIn" : {
+        "properties" : {
+          "slabs" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DeliverySlabIn"
+            },
+            "maxItems" : 30,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "slabs" ],
+        "type" : "object"
+      },
+      "DeliveryStatusIn" : {
+        "properties" : {
+          "note" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "to" : {
+            "pattern" : "PREPARING|READY|PICKED_UP|DELIVERED|CANCELLED|FAILED",
+            "type" : "string"
+          }
+        },
+        "required" : [ "to" ],
+        "type" : "object"
+      },
+      "DeliveryView" : {
+        "properties" : {
+          "addressText" : {
+            "type" : "string"
+          },
+          "chargeOverride" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "customerPhone" : {
+            "type" : "string"
+          },
+          "destLat" : {
+            "type" : "number"
+          },
+          "destLng" : {
+            "type" : "number"
+          },
+          "distanceKm" : {
+            "type" : "string"
+          },
+          "etaMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "externalRef" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "orderId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "orderNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "partnerOrder" : {
+            "type" : "boolean"
+          },
+          "riderId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "riderName" : {
+            "type" : "string"
+          },
+          "riderType" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "timeline" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DeliveryEvent"
+            },
+            "type" : "array"
+          },
+          "trackingToken" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Detail" : {
         "properties" : {
           "messages" : {
@@ -7236,6 +7561,190 @@
         },
         "type" : "object"
       },
+      "RiderIn" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "partnerName" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "phone" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "riderType" : {
+            "pattern" : "OWN|PARTNER",
+            "type" : "string"
+          },
+          "status" : {
+            "pattern" : "AVAILABLE|OFFLINE",
+            "type" : "string"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "vehicle" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "outletId", "phone", "riderType" ],
+        "type" : "object"
+      },
+      "RiderJobView" : {
+        "properties" : {
+          "addressText" : {
+            "type" : "string"
+          },
+          "cashToCollect" : {
+            "type" : "string"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "customerPhone" : {
+            "type" : "string"
+          },
+          "destLat" : {
+            "type" : "number"
+          },
+          "destLng" : {
+            "type" : "number"
+          },
+          "distanceKm" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "orderNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "RiderLocationIn" : {
+        "properties" : {
+          "deliveryId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "points" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RiderPoint"
+            },
+            "maxItems" : 10,
+            "minItems" : 1,
+            "type" : "array"
+          }
+        },
+        "required" : [ "deliveryId", "points" ],
+        "type" : "object"
+      },
+      "RiderLocationOut" : {
+        "properties" : {
+          "dropped" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "saved" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "RiderPoint" : {
+        "properties" : {
+          "accuracyM" : {
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "headingDeg" : {
+            "maximum" : 360,
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "latitude" : {
+            "maximum" : 90,
+            "minimum" : -90,
+            "type" : "number"
+          },
+          "longitude" : {
+            "maximum" : 180,
+            "minimum" : -180,
+            "type" : "number"
+          },
+          "recordedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "speedMps" : {
+            "minimum" : 0,
+            "type" : "number"
+          }
+        },
+        "required" : [ "latitude", "longitude", "recordedAt" ],
+        "type" : "object"
+      },
+      "RiderView" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "riderType" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "vehicle" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Row" : {
         "properties" : {
           "businessDate" : {
@@ -8554,6 +9063,60 @@
         },
         "type" : "object"
       },
+      "TrackPoint" : {
+        "properties" : {
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "latitude" : {
+            "type" : "number"
+          },
+          "longitude" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "TrackView" : {
+        "properties" : {
+          "arriving" : {
+            "type" : "boolean"
+          },
+          "destLat" : {
+            "type" : "number"
+          },
+          "destLng" : {
+            "type" : "number"
+          },
+          "etaMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "outletName" : {
+            "type" : "string"
+          },
+          "outletPhone" : {
+            "type" : "string"
+          },
+          "riderFirstName" : {
+            "type" : "string"
+          },
+          "riderLocation" : {
+            "$ref" : "#/components/schemas/TrackPoint"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "timeline" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DeliveryEvent"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "TransferIn" : {
         "properties" : {
           "tableId" : {
@@ -9308,7 +9871,7 @@
     },
     "/api/v1/auth/override" : {
       "post" : {
-        "operationId" : "override",
+        "operationId" : "override_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -9496,7 +10059,7 @@
     },
     "/api/v1/bills/{id}" : {
       "get" : {
-        "operationId" : "get_6",
+        "operationId" : "get_7",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -10148,7 +10711,7 @@
     },
     "/api/v1/credit-notes/{id}" : {
       "get" : {
-        "operationId" : "get_5",
+        "operationId" : "get_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -10503,7 +11066,7 @@
     },
     "/api/v1/day-closing/{id}" : {
       "get" : {
-        "operationId" : "get_4",
+        "operationId" : "get_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -10590,6 +11153,210 @@
           }
         },
         "tags" : [ "day-close-controller" ]
+      }
+    },
+    "/api/v1/deliveries" : {
+      "get" : {
+        "operationId" : "list_12",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "scope",
+          "required" : false,
+          "schema" : {
+            "default" : "active",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DeliveryView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "delivery-controller" ]
+      }
+    },
+    "/api/v1/deliveries/{id}" : {
+      "get" : {
+        "operationId" : "get_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveryView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "delivery-controller" ]
+      }
+    },
+    "/api/v1/deliveries/{id}/assign" : {
+      "post" : {
+        "operationId" : "assign_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeliveryAssignIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveryView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "delivery-controller" ]
+      }
+    },
+    "/api/v1/deliveries/{id}/charge-override" : {
+      "post" : {
+        "operationId" : "override",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeliveryOverrideIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveryView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "delivery-controller" ]
+      }
+    },
+    "/api/v1/deliveries/{id}/status" : {
+      "post" : {
+        "operationId" : "status_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeliveryStatusIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveryView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "delivery-controller" ]
+      }
+    },
+    "/api/v1/delivery-charge/quote" : {
+      "post" : {
+        "operationId" : "quote",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeliveryQuoteIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveryQuoteOut"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "delivery-controller" ]
       }
     },
     "/api/v1/devices" : {
@@ -11173,7 +11940,7 @@
         "tags" : [ "mapping-controller" ]
       },
       "put" : {
-        "operationId" : "save_1",
+        "operationId" : "save_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -11416,7 +12183,7 @@
     },
     "/api/v1/integrations/orders/{id}/status" : {
       "post" : {
-        "operationId" : "status_2",
+        "operationId" : "status_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -12259,7 +13026,7 @@
         "tags" : [ "recipe-controller" ]
       },
       "put" : {
-        "operationId" : "save",
+        "operationId" : "save_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "type",
@@ -13675,7 +14442,7 @@
     },
     "/api/v1/order-items/{id}/kitchen-status" : {
       "post" : {
-        "operationId" : "status_1",
+        "operationId" : "status_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -13904,6 +14671,68 @@
           }
         },
         "tags" : [ "customer-controller" ]
+      }
+    },
+    "/api/v1/orders/{id}/delivery" : {
+      "get" : {
+        "operationId" : "forOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveryView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "delivery-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveForOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeliveryIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveryView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "delivery-controller" ]
       }
     },
     "/api/v1/orders/{id}/items" : {
@@ -14258,7 +15087,7 @@
     },
     "/api/v1/orders/{orderId}/bills" : {
       "get" : {
-        "operationId" : "forOrder",
+        "operationId" : "forOrder_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "orderId",
@@ -14446,6 +15275,136 @@
           }
         },
         "tags" : [ "outlet-controller" ]
+      }
+    },
+    "/api/v1/outlets/{id}/delivery-settings" : {
+      "get" : {
+        "operationId" : "settings_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliverySettingsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "delivery-controller" ]
+      },
+      "put" : {
+        "operationId" : "save",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeliverySettingsIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliverySettingsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "delivery-controller" ]
+      }
+    },
+    "/api/v1/outlets/{id}/delivery-slabs" : {
+      "get" : {
+        "operationId" : "slabs",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DeliverySlabView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "delivery-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveSlabs",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeliverySlabsIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DeliverySlabView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "delivery-controller" ]
       }
     },
     "/api/v1/outlets/{id}/offline-settings" : {
@@ -16312,7 +17271,7 @@
     },
     "/api/v1/platform/tickets/{id}/status" : {
       "post" : {
-        "operationId" : "status",
+        "operationId" : "status_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -16700,7 +17659,7 @@
     },
     "/api/v1/print-jobs" : {
       "get" : {
-        "operationId" : "jobs",
+        "operationId" : "jobs_1",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -16977,7 +17936,7 @@
     },
     "/api/v1/public/table/{token}/orders/{id}" : {
       "get" : {
-        "operationId" : "status_4",
+        "operationId" : "status_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "token",
@@ -17007,6 +17966,32 @@
           }
         },
         "tags" : [ "guest-order-controller" ]
+      }
+    },
+    "/api/v1/public/track/{token}" : {
+      "get" : {
+        "operationId" : "track",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TrackView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "public-track-controller" ]
       }
     },
     "/api/v1/public/whatsapp/webhook" : {
@@ -18293,6 +19278,185 @@
           }
         },
         "tags" : [ "customer-controller" ]
+      }
+    },
+    "/api/v1/rider/deliveries" : {
+      "get" : {
+        "operationId" : "jobs",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RiderJobView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "rider-controller" ]
+      }
+    },
+    "/api/v1/rider/deliveries/{id}/status" : {
+      "post" : {
+        "operationId" : "status",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeliveryStatusIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveryView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "rider-controller" ]
+      }
+    },
+    "/api/v1/rider/location" : {
+      "post" : {
+        "operationId" : "location",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RiderLocationIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RiderLocationOut"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "rider-controller" ]
+      }
+    },
+    "/api/v1/riders" : {
+      "get" : {
+        "operationId" : "riders",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RiderView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "delivery-controller" ]
+      },
+      "post" : {
+        "operationId" : "createRider",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RiderIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RiderView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "delivery-controller" ]
+      }
+    },
+    "/api/v1/riders/{id}" : {
+      "put" : {
+        "operationId" : "updateRider",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RiderIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RiderView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "delivery-controller" ]
       }
     },
     "/api/v1/shifts" : {
@@ -19631,7 +20795,7 @@
     },
     "/api/v1/whatsapp/status" : {
       "get" : {
-        "operationId" : "status_3",
+        "operationId" : "status_5",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",

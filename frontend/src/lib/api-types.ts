@@ -109,7 +109,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["override"];
+        post: operations["override_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -203,7 +203,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_6"];
+        get: operations["get_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -443,7 +443,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_5"];
+        get: operations["get_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -587,7 +587,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_4"];
+        get: operations["get_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -622,6 +622,102 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["resend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_12"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deliveries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deliveries/{id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["assign_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deliveries/{id}/charge-override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["override"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deliveries/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["status_4"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-charge/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["quote"];
         delete?: never;
         options?: never;
         head?: never;
@@ -876,7 +972,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["mappings"];
-        put: operations["save_1"];
+        put: operations["save_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1005,7 +1101,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["status_2"];
+        post: operations["status_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1324,7 +1420,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["view"];
-        put: operations["save"];
+        put: operations["save_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1869,7 +1965,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["status_1"];
+        post: operations["status_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1933,6 +2029,22 @@ export interface paths {
         };
         get: operations["orderCustomer"];
         put: operations["attach"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["forOrder"];
+        put: operations["saveForOrder"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2075,7 +2187,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["forOrder"];
+        get: operations["forOrder_1"];
         put?: never;
         post: operations["generate"];
         delete?: never;
@@ -2130,6 +2242,38 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["patch_2"];
+        trace?: never;
+    };
+    "/api/v1/outlets/{id}/delivery-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings_3"];
+        put: operations["save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outlets/{id}/delivery-slabs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["slabs"];
+        put: operations["saveSlabs"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/outlets/{id}/offline-settings": {
@@ -2989,7 +3133,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["status"];
+        post: operations["status_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3115,7 +3259,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["jobs"];
+        get: operations["jobs_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3259,7 +3403,23 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status_4"];
+        get: operations["status_6"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/track/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["track"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3694,6 +3854,86 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["act"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rider/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["jobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rider/deliveries/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rider/location": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["location"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/riders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["riders"];
+        put?: never;
+        post: operations["createRider"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/riders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateRider"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4363,7 +4603,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status_3"];
+        get: operations["status_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5174,6 +5414,111 @@ export interface components {
             lastOutflow?: string;
             onHand?: number;
             value?: number;
+        };
+        DeliveryAssignIn: {
+            /** Format: uuid */
+            riderId: string;
+        };
+        DeliveryEvent: {
+            /** Format: date-time */
+            at?: string;
+            note?: string;
+            status?: string;
+        };
+        DeliveryIn: {
+            addressText: string;
+            customerName: string;
+            customerPhone: string;
+            destLat?: number;
+            destLng?: number;
+        };
+        DeliveryOverrideIn: {
+            charge?: string;
+            reason: string;
+        };
+        DeliveryQuoteIn: {
+            destLat: number;
+            destLng: number;
+            /** Format: uuid */
+            outletId?: string;
+            subtotalAfterDiscount?: string;
+        };
+        DeliveryQuoteOut: {
+            charge?: string;
+            distanceKm?: string;
+            reason?: string;
+        };
+        DeliverySettingsIn: {
+            distanceFactor: string;
+            flatCharge?: string;
+            freeAbove?: string;
+            latitude?: number;
+            longitude?: number;
+            maxRadiusKm?: string;
+            mode: string;
+            /** Format: uuid */
+            taxProfileId?: string;
+        };
+        DeliverySettingsView: {
+            /** Format: int32 */
+            arrivingRadiusM?: number;
+            /** Format: int32 */
+            avgSpeedKmph?: number;
+            distanceFactor?: string;
+            flatCharge?: string;
+            freeAbove?: string;
+            latitude?: number;
+            longitude?: number;
+            maxRadiusKm?: string;
+            mode?: string;
+            /** Format: uuid */
+            taxProfileId?: string;
+        };
+        DeliverySlabIn: {
+            charge: string;
+            fromKm: string;
+            toKm: string;
+        };
+        DeliverySlabView: {
+            charge?: string;
+            fromKm?: string;
+            toKm?: string;
+        };
+        DeliverySlabsIn: {
+            slabs: components["schemas"]["DeliverySlabIn"][];
+        };
+        DeliveryStatusIn: {
+            note?: string;
+            to: string;
+        };
+        DeliveryView: {
+            addressText?: string;
+            chargeOverride?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            customerName?: string;
+            customerPhone?: string;
+            destLat?: number;
+            destLng?: number;
+            distanceKm?: string;
+            /** Format: int32 */
+            etaMinutes?: number;
+            externalRef?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: int32 */
+            orderNo?: number;
+            partnerName?: string;
+            partnerOrder?: boolean;
+            /** Format: uuid */
+            riderId?: string;
+            riderName?: string;
+            riderType?: string;
+            status?: string;
+            timeline?: components["schemas"]["DeliveryEvent"][];
+            trackingToken?: string;
         };
         Detail: {
             messages?: components["schemas"]["Message"][];
@@ -6900,6 +7245,68 @@ export interface components {
             reason?: string;
             vendorName?: string;
         };
+        RiderIn: {
+            active?: boolean;
+            name: string;
+            /** Format: uuid */
+            outletId: string;
+            partnerName?: string;
+            phone: string;
+            riderType: string;
+            status?: string;
+            /** Format: uuid */
+            userId?: string;
+            vehicle?: string;
+        };
+        RiderJobView: {
+            addressText?: string;
+            cashToCollect?: string;
+            customerName?: string;
+            customerPhone?: string;
+            destLat?: number;
+            destLng?: number;
+            distanceKm?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            orderNo?: number;
+            status?: string;
+        };
+        RiderLocationIn: {
+            /** Format: uuid */
+            deliveryId: string;
+            points: components["schemas"]["RiderPoint"][];
+        };
+        RiderLocationOut: {
+            /** Format: int32 */
+            dropped?: number;
+            /** Format: int32 */
+            saved?: number;
+        };
+        RiderPoint: {
+            accuracyM?: number;
+            headingDeg?: number;
+            latitude: number;
+            longitude: number;
+            /** Format: date-time */
+            recordedAt: string;
+            speedMps?: number;
+        };
+        RiderView: {
+            active?: boolean;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** Format: uuid */
+            outletId?: string;
+            partnerName?: string;
+            phone?: string;
+            riderType?: string;
+            status?: string;
+            /** Format: uuid */
+            userId?: string;
+            vehicle?: string;
+        };
         Row: {
             /** Format: date */
             businessDate?: string;
@@ -7356,6 +7763,25 @@ export interface components {
             payIns?: string;
             payOuts?: string;
         };
+        TrackPoint: {
+            /** Format: date-time */
+            at?: string;
+            latitude?: number;
+            longitude?: number;
+        };
+        TrackView: {
+            arriving?: boolean;
+            destLat?: number;
+            destLng?: number;
+            /** Format: int32 */
+            etaMinutes?: number;
+            outletName?: string;
+            outletPhone?: string;
+            riderFirstName?: string;
+            riderLocation?: components["schemas"]["TrackPoint"];
+            status?: string;
+            timeline?: components["schemas"]["DeliveryEvent"][];
+        };
         TransferIn: {
             /** Format: uuid */
             tableId: string;
@@ -7695,7 +8121,7 @@ export interface operations {
             };
         };
     };
-    override: {
+    override_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -7864,7 +8290,7 @@ export interface operations {
             };
         };
     };
-    get_6: {
+    get_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -8349,7 +8775,7 @@ export interface operations {
             };
         };
     };
-    get_5: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -8613,7 +9039,7 @@ export interface operations {
             };
         };
     };
-    get_4: {
+    get_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -8679,6 +9105,153 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Closing"];
+                };
+            };
+        };
+    };
+    list_12: {
+        parameters: {
+            query: {
+                outletId: string;
+                scope?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryView"][];
+                };
+            };
+        };
+    };
+    get_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryView"];
+                };
+            };
+        };
+    };
+    assign_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryAssignIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryView"];
+                };
+            };
+        };
+    };
+    override: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryOverrideIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryView"];
+                };
+            };
+        };
+    };
+    status_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryStatusIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryView"];
+                };
+            };
+        };
+    };
+    quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryQuoteIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryQuoteOut"];
                 };
             };
         };
@@ -9147,7 +9720,7 @@ export interface operations {
             };
         };
     };
-    save_1: {
+    save_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -9332,7 +9905,7 @@ export interface operations {
             };
         };
     };
-    status_2: {
+    status_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -9944,7 +10517,7 @@ export interface operations {
             };
         };
     };
-    save: {
+    save_1: {
         parameters: {
             query: {
                 outletId: string;
@@ -10992,7 +11565,7 @@ export interface operations {
             };
         };
     };
-    status_1: {
+    status_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -11159,6 +11732,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CustomerView"];
+                };
+            };
+        };
+    };
+    forOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryView"];
+                };
+            };
+        };
+    };
+    saveForOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryView"];
                 };
             };
         };
@@ -11395,7 +12016,7 @@ export interface operations {
             };
         };
     };
-    forOrder: {
+    forOrder_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -11535,6 +12156,102 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["View"];
+                };
+            };
+        };
+    };
+    settings_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliverySettingsView"];
+                };
+            };
+        };
+    };
+    save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliverySettingsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliverySettingsView"];
+                };
+            };
+        };
+    };
+    slabs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliverySlabView"][];
+                };
+            };
+        };
+    };
+    saveSlabs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliverySlabsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliverySlabView"][];
                 };
             };
         };
@@ -13013,7 +13730,7 @@ export interface operations {
             };
         };
     };
-    status: {
+    status_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -13302,7 +14019,7 @@ export interface operations {
             };
         };
     };
-    jobs: {
+    jobs_1: {
         parameters: {
             query: {
                 outletId: string;
@@ -13530,7 +14247,7 @@ export interface operations {
             };
         };
     };
-    status_4: {
+    status_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -13549,6 +14266,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["GuestOrderView"];
+                };
+            };
+        };
+    };
+    track: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TrackView"];
                 };
             };
         };
@@ -14432,6 +15171,148 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ReservationView"];
+                };
+            };
+        };
+    };
+    jobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RiderJobView"][];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryStatusIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryView"];
+                };
+            };
+        };
+    };
+    location: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiderLocationIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RiderLocationOut"];
+                };
+            };
+        };
+    };
+    riders: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RiderView"][];
+                };
+            };
+        };
+    };
+    createRider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiderIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RiderView"];
+                };
+            };
+        };
+    };
+    updateRider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiderIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RiderView"];
                 };
             };
         };
@@ -15529,7 +16410,7 @@ export interface operations {
             };
         };
     };
-    status_3: {
+    status_5: {
         parameters: {
             query: {
                 outletId: string;

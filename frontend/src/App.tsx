@@ -2,6 +2,7 @@ import ShiftsPage from './pages/ShiftsPage'
 import StockPage from './pages/stock/StockPage'
 import GuestsPage from './pages/guests/GuestsPage'
 import TokenBoard from './pages/guests/TokenBoard'
+import CentralMenuPage from './pages/centralmenu/CentralMenuPage'
 import CouponsPage from './pages/coupons/CouponsPage'
 import PublicBill from './pages/PublicBill'
 import DisplayPage from './pages/DisplayPage'
@@ -46,7 +47,7 @@ import { useOfflineSupport } from './pages/terminals/useOfflineSupport'
 import { OfflineCard, OfflineLocked, SignOutConfirm, SyncBanner } from './pages/terminals/OfflineUi'
 import Landing from './pages/landing/Landing'
 import './pages/workspace.css'
-type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'shifts' | 'kitchen' | 'online' | 'pricing' | 'coupons' | 'menutimes' | 'terminals' | 'stock' | 'guests' | 'tokens' | 'help' | 'password'
+type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'shifts' | 'kitchen' | 'online' | 'pricing' | 'coupons' | 'centralmenu' | 'menutimes' | 'terminals' | 'stock' | 'guests' | 'tokens' | 'help' | 'password'
 
 function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
   if (!sub) return null
@@ -107,7 +108,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
     ...(fronts ? [{ id: 'guests', label: 'Guests', icon: '🧑‍🤝‍🧑' }] : []),
     ...group('g-orders', 'Orders', 'orders', [sees && { id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }, fronts && { id: 'tokens', label: 'Token display', icon: '🔢' }, sells && { id: 'shifts', label: 'Shifts & cash', icon: '💵' }, boss && { id: 'orders', label: 'Order history', icon: '🧾' },
       boss && { id: 'reports', label: 'Reports', icon: '📊' }, boss && { id: 'dayclose', label: 'Day close', icon: '📅' }]),
-    ...group('g-menu', 'Menu', 'menu', [{ id: 'menu', label: 'Menu', icon: '🍴' }, boss && { id: 'pricing', label: 'Price rules', icon: '🏷️' }, boss && { id: 'coupons', label: 'Coupons', icon: '🎟️' }, boss && { id: 'menutimes', label: 'Menu times', icon: '🕒' }, stocks && { id: 'stock', label: 'Stock', icon: '📦' }, boss && { id: 'tools', label: 'Menu tools', icon: '🛠️' }]),
+    ...group('g-menu', 'Menu', 'menu', [{ id: 'menu', label: 'Menu', icon: '🍴' }, boss && { id: 'pricing', label: 'Price rules', icon: '🏷️' }, boss && { id: 'coupons', label: 'Coupons', icon: '🎟️' }, boss && { id: 'menutimes', label: 'Menu times', icon: '🕒' }, stocks && { id: 'stock', label: 'Stock', icon: '📦' }, boss && { id: 'tools', label: 'Menu tools', icon: '🛠️' }, session.user.role === 'OWNER' && { id: 'centralmenu', label: 'Central menu', icon: '🏢' }]),
     ...group('g-settings', 'Settings', 'settings', [boss && { id: 'setup', label: 'Setup', icon: '🎛️' }, boss && { id: 'staff', label: 'Staff', icon: '👥' }, boss && { id: 'terminals', label: 'Terminals', icon: '🖥️' }, { id: 'settings', label: 'Settings', icon: '⚙️' },
       boss && { id: 'subscription', label: 'Subscription', icon: '👑' }, boss && { id: 'activity', label: 'Activity', icon: '📜' }, { id: 'help', label: 'Help', icon: '❓' }])]
   useEffect(() => { if (boss) api<Sub>('/subscription').then(setSub).catch(() => setSub(null)) }, [boss, page])
@@ -132,6 +133,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
         {page === 'online' && takesOnline && <OnlineOrdersPage canManage={boss} canAct={takesOnline} />}
         {page === 'pricing' && boss && <PriceRulesPage />}
         {page === 'coupons' && boss && <CouponsPage />}
+        {page === 'centralmenu' && session.user.role === 'OWNER' && <CentralMenuPage />}
         {page === 'stock' && stocks && <StockPage />}
         {page === 'guests' && fronts && <GuestsPage canManage={boss} />}
         {page === 'tokens' && fronts && <TokenBoard />}

@@ -117,3 +117,10 @@ Write PASS or FAIL next to each line and send the list back. Anything FAIL becom
 Counter device and browser:
 Printer model and paper width:
 Anything slow or confusing:
+
+## B14. Billing leftovers (barcode, customer display, central menu)
+1. Menu tools → type a barcode (e.g. 8901234) against an item; typing the same barcode on a second item must be refused with "already has barcode".
+2. On the order screen, scan that barcode with a real scanner into the search box: the item is added once and a short beep plays. Type slowly by hand: nothing is added. **Note the scanner model; the 35 ms rule is not yet verified.**
+3. Press "Customer display": a second window opens. Move it to the second screen. Adding items on the order screen updates it; opening the bill shows a note about taxes; paying shows "Thank you". It must never show a name or phone.
+4. (Owners with two outlets) Central menu: pick the master, tick the other outlet, Preview, then Publish. Change a price at the other outlet, change the master price, publish again: the outlet's price stays and the item is listed under "Changed by an outlet"; "Reset to master" brings the master price back.
+5. Day close / reports: the extras card shows customer credit charged, settled and still owed.

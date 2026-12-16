@@ -10,7 +10,7 @@ Every acceptance item in `TECHNICAL_PLAN.md` for Phase 0 and Phase 1 has a passi
 - Real receipt printer (browser print dialog today): model and paper width, check the layout.
 - WhatsApp bill, Slice A (manual share link, consent, public page, QR) is built. Slice B (automatic send through Meta, templates, delivery status, server PDF) is not built and needs a Meta Business account.
 - Slow tab switching on the live site: measure `/api/v1/...` time in the browser Network tab and note the AWS region (Mumbai `ap-south-1` is closest to India).
-- Deployment docs still describe Oracle; production runs on AWS + Cloudflare (docs untouched on purpose).
+- Deployment docs carry a banner saying production is AWS EC2 + Cloudflare; the Oracle steps are history. `deploy/` files were not touched on purpose.
 
 ## Decisions taken
 - Yearly plan price ₹4,999 is a placeholder; edit under Plans in the console.
@@ -27,7 +27,8 @@ Done: kitchen item statuses/bump/recall (#37); billing switches, reason lists, O
 In progress: price rules (5). Resolver + tests are in; still to do: rule CRUD endpoints, apply on line add (snapshot price_source/price_rule_id/list_unit_price), `/catalog/pos` carries rules, rules screen, chips on lines.
 Done: shifts and cash movements (open/close with blind count, cash in/out/safe drops, payments stamped with the cashier's shift, SHIFT_REQUIRED, day close blocked while open, screen "Shifts & cash"). Field test list: `docs/FIELD_TEST.md`.
 Done (H3): coupons (admin page "Coupons", all refusal reasons, per-total/day/guest limits, void gives the use back), complimentary bills (reason list, cashier needs manager PIN, outlet chooses whether the restaurant bears tax), tips (outside the bill, in the shift drawer when cash, in reports). Not verified by a lawyer or accountant: how NC bills and tips are treated for tax in your state.
-Still to do, in order: combos, packaging line, open items, kitchen expo view, barcode, customer display, central menu publish, reports/EOD keys, screens S18–S26, E2E 34–44.
+Done: combos, packaging line, open items, kitchen expo view, barcode, customer display, central menu publish, EOD keys (including customer credit), screens S18–S26. Still open: browser E2E 34–44 (not written; the API tests cover the behaviour).
+Billing leftovers (PR C) limits: the customer display shows items and subtotal only (no UPI QR, no tax lines) and works only in the same browser on the same computer; the Cloudflare site must serve the app for `/display` (untested, `_headers` untouched). Barcode scanning is a keyboard-wedge rule (35 ms, 4 characters) that is NOT verified with a real scanner; barcodes are not copied by central menu publish. Central menu copies categories, items, sizes and option groups; it does not copy price rules, combos, barcodes or short codes, and an item that already exists by name at the target is skipped, not linked. Taxes are tenant-wide so no tax mapping is needed. ADD_ONLY adds only new things. Outlet edits to a published item are tracked by a database trigger. Browser E2E 34–44 not written.
 Acceptance: BX01–BX91 as Java tests, V013's DB cases, E2E 34–44.
 Also asked for, not yet planned: breakfast/lunch/dinner menus shown by time of day; owner to confirm starter-menu prices.
 Outside Phase 1B: 2R registers, 2O offline, 2W WhatsApp.

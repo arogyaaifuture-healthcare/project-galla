@@ -4,7 +4,7 @@ export type Extras = {
   ncBills: number; ncListValue: string; ncTaxLiability: string; ncByReason: { reason: string; bills: number; listValue: string }[]
   couponBills: number; couponDiscount: string; couponsByCode: { code: string; bills: number; discount: string }[]
   tipsTotal: string; tipsCash: string; tipsOther: string
-  creditNotes?: number; creditNoteTotal?: string; packagingTotal?: string; openItemLines?: number; openItemsValue?: string; openItems?: { name: string; quantity: string; amount: string }[]
+  creditNotes?: number; creditNoteTotal?: string; packagingTotal?: string; openItemLines?: number; openItemsValue?: string; openItems?: { name: string; quantity: string; amount: string }[]; creditCharged?: string; creditSettled?: string; creditOutstanding?: string
 }
 const pretty = (r: string) => { const t = r.replace(/_/g, ' ').toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1) }
 
@@ -13,7 +13,8 @@ export default function ExtrasCard({ extras }: { extras?: Extras | null }) {
   if (!extras) return null
   const tips = Number(extras.tipsTotal) > 0
   const refunds = (extras.creditNotes ?? 0) > 0; const packaging = Number(extras.packagingTotal ?? 0) > 0; const openLines = extras.openItems ?? []
-  if (extras.ncBills === 0 && extras.couponBills === 0 && !tips && !refunds && !packaging && openLines.length === 0) return null
+  const credit = Number(extras.creditCharged ?? 0) > 0 || Number(extras.creditSettled ?? 0) > 0 || Number(extras.creditOutstanding ?? 0) !== 0
+  if (extras.ncBills === 0 && extras.couponBills === 0 && !tips && !refunds && !packaging && openLines.length === 0 && !credit) return null
   return (
     <section className="workspace-card" aria-label="Free bills, coupons, refunds and tips">
       <h3>Free bills, coupons, refunds and tips</h3>
@@ -26,6 +27,7 @@ export default function ExtrasCard({ extras }: { extras?: Extras | null }) {
         {packaging && <tr><td>Packaging charges</td><td /><td>{rupees(extras.packagingTotal ?? '0')}</td></tr>}
         {openLines.length > 0 && <tr><td>Open items (not on the menu)</td><td>{openLines.length}</td><td>{rupees(extras.openItemsValue ?? '0')}: {openLines.map((x) => `${x.name} ×${x.quantity}`).join(', ')}</td></tr>}
         {refunds && <tr><td>Refunds (credit notes)</td><td>{extras.creditNotes}</td><td>{rupees(extras.creditNoteTotal ?? '0')} given back</td></tr>}
+        {credit && <tr><td>Customer credit (on account)</td><td /><td>{rupees(extras.creditCharged ?? '0')} charged, {rupees(extras.creditSettled ?? '0')} settled, {rupees(extras.creditOutstanding ?? '0')} still owed</td></tr>}
         {tips && <tr><td>Tips for staff</td><td /><td>{rupees(extras.tipsTotal)} ({rupees(extras.tipsCash)} cash, {rupees(extras.tipsOther)} other)</td></tr>}
       </tbody></table>
       {tips && <p className="muted">Tips are not part of sales or tax.</p>}

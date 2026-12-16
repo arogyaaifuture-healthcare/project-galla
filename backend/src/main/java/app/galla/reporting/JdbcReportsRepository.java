@@ -54,13 +54,16 @@ class JdbcReportsRepository implements ReportsRepository {
     var open = range("SELECT i.name_snapshot AS name, sum(i.quantity) AS qty, sum(round(i.unit_price * i.quantity, 2)) AS amount FROM order_items i JOIN orders od ON od.id = i.order_id WHERE i.tenant_id = :t AND od.outlet_id = :o AND od.business_date BETWEEN :from AND :to"
         + " AND i.is_open_item AND i.status = 'ACTIVE' AND od.status <> 'CANCELLED' GROUP BY i.name_snapshot ORDER BY sum(round(i.unit_price * i.quantity, 2)) DESC, i.name_snapshot", t, o, from, to)
         .query((r, i) -> new OpenItemTotal(r.getString("name"), r.getBigDecimal("qty").stripTrailingZeros().toPlainString(), money(r.getBigDecimal("amount")))).list();
+    var credit = db.sql("SELECT coalesce(sum(amount) FILTER (WHERE entry_type = 'CHARGE' AND business_date BETWEEN :from AND :to), 0) AS charged, coalesce(-sum(amount) FILTER (WHERE entry_type = 'PAYMENT' AND business_date BETWEEN :from AND :to), 0) AS settled, "
+        + "coalesce(sum(amount) FILTER (WHERE business_date <= :to), 0) AS outstanding FROM customer_ledger WHERE tenant_id = :t AND outlet_id = :o").param("t", t).param("o", o).param("from", from).param("to", to)
+        .query((r, i) -> new BigDecimal[] {r.getBigDecimal("charged"), r.getBigDecimal("settled"), r.getBigDecimal("outstanding")}).single();
     BigDecimal openValue = BigDecimal.ZERO; int openLines = 0;
     for (var x : open) { openValue = openValue.add(new BigDecimal(x.amount())); openLines++; }
     int ncBills = 0; BigDecimal ncListed = BigDecimal.ZERO, ncLiability = BigDecimal.ZERO; var byReason = new java.util.ArrayList<ReasonTotal>();
     for (var x : nc) { ncBills += (Integer) x[1]; ncListed = ncListed.add((BigDecimal) x[2]); ncLiability = ncLiability.add((BigDecimal) x[3]); byReason.add(new ReasonTotal((String) x[0], (Integer) x[1], money((BigDecimal) x[2]))); }
     int cBills = 0; BigDecimal cOff = BigDecimal.ZERO; var byCode = new java.util.ArrayList<CodeTotal>();
     for (var x : coupons) { cBills += (Integer) x[1]; cOff = cOff.add((BigDecimal) x[2]); byCode.add(new CodeTotal((String) x[0], (Integer) x[1], money((BigDecimal) x[2]))); }
-    return new Extras(ncBills, money(ncListed), money(ncLiability), byReason, cBills, money(cOff), byCode, money(tips[0].add(tips[1])), money(tips[0]), money(tips[1]), (Integer) cn[0], money((BigDecimal) cn[1]), money(pack), openLines, money(openValue), open);
+    return new Extras(ncBills, money(ncListed), money(ncLiability), byReason, cBills, money(cOff), byCode, money(tips[0].add(tips[1])), money(tips[0]), money(tips[1]), (Integer) cn[0], money((BigDecimal) cn[1]), money(pack), openLines, money(openValue), open, money(credit[0]), money(credit[1]), money(credit[2]));
   }
 
   @Override public int cancelledOrders(UUID t, UUID o, LocalDate from, LocalDate to) {

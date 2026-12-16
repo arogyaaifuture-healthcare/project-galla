@@ -4,6 +4,8 @@ import GuestsPage from './pages/guests/GuestsPage'
 import TokenBoard from './pages/guests/TokenBoard'
 import CouponsPage from './pages/coupons/CouponsPage'
 import PublicBill from './pages/PublicBill'
+import DisplayPage from './pages/DisplayPage'
+import { displayPath } from './lib/display/channel'
 import { billTokenFromPath, tableTokenFromPath } from './lib/whatsapp'
 import GuestMenu from './pages/GuestMenu'
 import { useEffect, useRef, useState } from 'react'
@@ -156,6 +158,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
 }
 
 export default function App() {
+  if (displayPath(window.location.pathname)) return <DisplayPage />   // the customer-facing second screen: listens only, no sign-in
   const billToken = billTokenFromPath(window.location.pathname)   // a customer opening the link from WhatsApp: no sign-in, nothing else
   if (billToken) return <PublicBill token={billToken} />
   const tableToken = tableTokenFromPath(window.location.pathname)   // a guest scanning the QR on a table: the menu and nothing else

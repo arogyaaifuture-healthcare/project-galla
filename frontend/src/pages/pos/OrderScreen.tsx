@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { foodIcon } from '../../lib/foodIcon'
 import { api, ApiError, newIdempotencyKey } from '../../lib/api'
 import { rupees } from '../../lib/format'
 import { playActionSound } from '../../lib/actionSounds'
+import { openDisplayWindow, publishDisplay } from '../../lib/display/channel'
+import { createScanDetector, scanBeep } from '../../lib/scan/barcodeScan'
 import FoodImage from '../../components/FoodImage'
 import Pagination from '../../components/Pagination'
 import BillPanel from './BillPanel'
@@ -93,6 +95,23 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
   const addItem = (item: PosItem, v: { variantId?: string; modifierIds: string[]; quantity: string; notes?: string }) =>
     act(async () => { setOrder(await post('/items', { menuItemId: item.id, variantId: v.variantId, modifierIds: v.modifierIds, quantity: v.quantity, notes: v.notes })); setPicking(null) })
   const tap = (i: PosItem) => { if (!i.available || later.has(i.categoryId ?? '')) return; if (i.variants.length === 0 && i.groupIds.length === 0) void addItem(i, { modifierIds: [], quantity: '1' }); else setPicking(i) }
+  useEffect(() => {
+    if (!order) return
+    const lines = order.items.filter((i) => i.status === 'ACTIVE' && i.comboRole !== 'COMPONENT').map((i) => ({ name: i.name, qty: i.quantity, amount: i.lineTotal }))
+    const subtotal = lines.reduce((a, l) => a + Number(l.amount), 0).toFixed(2)
+    const closed = order.order.status === 'PAID'
+    publishDisplay({ type: 'cart', state: closed ? 'THANKS' : billing ? 'PAYING' : lines.length ? 'ORDERING' : 'IDLE', outletName: restaurant, lines, subtotal })
+  }, [order, billing, restaurant])
+  useEffect(() => () => publishDisplay({ type: 'cart', state: 'IDLE', outletName: restaurant, lines: [], subtotal: '0' }), [restaurant])
+  const scanner = useRef(createScanDetector())
+  const onSearchKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    const code = scanner.current.key(e.key, e.timeStamp)
+    if (!code) return
+    e.preventDefault()
+    const hit = cat?.items.find((i) => i.barcode === code)
+    if (!hit) { setError('Barcode ' + code + ' not found'); return }
+    setQ(''); setError(null); scanBeep(); tap(hit)
+  }
   const send = () => act(async () => { const updated = await post('/kots', {}, { 'Idempotency-Key': newIdempotencyKey() }); setOrder(updated); playActionSound('kitchen') })
   const setQty = (id: string, quantity: string) => act(async () => setOrder(await api<OrderDetail>(`/orders/${orderId}/items/${id}`, { method: 'PATCH', body: JSON.stringify({ quantity }) })))
   const removeDraft = (id: string) => act(async () => setOrder(await api<OrderDetail>(`/orders/${orderId}/items/${id}`, { method: 'DELETE' })))
@@ -127,7 +146,8 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
     <div className="pos2">
       <header className="p2-menu-toolbar">
         <div className="p2-toolbar-title"><span className="p2-menu-title-icon" aria-hidden="true"><ClocheIcon /></span><div><h2>Menu</h2><span>Manage your restaurant menu easily</span></div></div>
-        <label className="p2-search"><SearchIcon /><input aria-label="Search the menu" placeholder="Search for item..." value={q} onChange={(e) => { setQ(e.target.value); setMenuPage(1) }} /></label>
+        <label className="p2-search"><SearchIcon /><input aria-label="Search the menu" placeholder="Search for item..." value={q} onKeyDown={onSearchKey} onChange={(e) => { setQ(e.target.value); setMenuPage(1) }} /></label>
+        <button className="btn small" onClick={openDisplayWindow} title="Open the customer display on a second screen">Customer display</button>
         <div className="p2-view-switch" role="group" aria-label="Menu layout">
           <button className={viewMode === 'grid' ? 'on' : ''} aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')}><GridIcon />Grid</button>
           <button className={viewMode === 'list' ? 'on' : ''} aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')}><ListIcon />List</button>

@@ -30,9 +30,9 @@ import org.springframework.transaction.annotation.Transactional;
 class DefaultBillingService implements BillingService {
   private final BillingRepository repo; private final OverrideService override; private final AuditLog audit; private final Clock clock; private final app.galla.reporting.DayCloseGuard dayClose; private final app.galla.creditnotes.CreditNoteRepository creditNotes;
   private final CouponRedeemer coupons; private final PolicyService policy;
-  private final org.springframework.context.ApplicationEventPublisher events;
-  DefaultBillingService(BillingRepository repo, OverrideService override, AuditLog audit, org.springframework.context.ApplicationEventPublisher events, Clock clock, app.galla.reporting.DayCloseGuard dayClose, CouponRedeemer coupons, PolicyService policy, app.galla.creditnotes.CreditNoteRepository creditNotes) {
-    this.creditNotes = creditNotes;
+  private final org.springframework.context.ApplicationEventPublisher events; private final app.galla.common.DeliveryCharges delivery;
+  DefaultBillingService(BillingRepository repo, OverrideService override, AuditLog audit, org.springframework.context.ApplicationEventPublisher events, Clock clock, app.galla.reporting.DayCloseGuard dayClose, CouponRedeemer coupons, PolicyService policy, app.galla.creditnotes.CreditNoteRepository creditNotes, app.galla.common.DeliveryCharges delivery) {
+    this.creditNotes = creditNotes; this.delivery = delivery;
     this.repo = repo; this.override = override; this.audit = audit; this.events = events; this.clock = clock; this.dayClose = dayClose; this.coupons = coupons; this.policy = policy;
   }
 
@@ -113,7 +113,13 @@ class DefaultBillingService implements BillingService {
         extras.add(new Charge("PACKAGING_CHARGE", "Packaging charge", Money.round(amount), pc));
       } else packKind = null;
     }
-    var options = new Options(settings.pricesIncludeTax(), round, discount, serviceCharge, scComps, BigDecimal.ZERO, List.of(), extras);
+    BigDecimal deliveryAmount = BigDecimal.ZERO; List<TaxComponent> deliveryComps = List.of();
+    if (!nc && "DELIVERY".equals(order.orderType())) {      // delivery charge (plan 20.2): worked out on what is left after discount; never discounted, not in the service-charge base
+      var pre = BillCalculator.calculate(lines, new Options(settings.pricesIncludeTax(), round, discount, serviceCharge, scComps, BigDecimal.ZERO, List.of(), extras));
+      var applied = delivery.forOrder(t, order.id(), pre.subtotal().subtract(pre.discountTotal()));
+      if (applied.isPresent()) { deliveryAmount = applied.get().amount(); if (applied.get().taxProfileId() != null) deliveryComps = repo.taxComponents(t, applied.get().taxProfileId()); }
+    }
+    var options = new Options(settings.pricesIncludeTax(), round, discount, serviceCharge, scComps, deliveryAmount, deliveryComps, extras);
     return new Computed(settings, items, BillCalculator.calculate(lines, options), discount, reason, manual, coupon, nc, ncReason, ncLiability, packKind);
   }
 
@@ -129,6 +135,7 @@ class DefaultBillingService implements BillingService {
     for (var e : sum.entrySet()) out.add(new TaxPartView(e.getKey().substring(0, e.getKey().lastIndexOf('|')), e.getValue()[0].stripTrailingZeros().toPlainString(), Money.round(e.getValue()[1]).toPlainString()));
     return out;
   }
+  private static BigDecimal deliveryTotal(Result r) { return r.lines().stream().filter(l -> "DELIVERY_CHARGE".equals(l.type())).map(BillLine::total).reduce(Money.ZERO, BigDecimal::add); }
   private static BigDecimal packagingTotal(Result r) { return r.lines().stream().filter(l -> "PACKAGING_CHARGE".equals(l.type())).map(BillLine::gross).reduce(Money.ZERO, BigDecimal::add); }
   private static BigDecimal serviceCharge(Result r) { return r.lines().stream().filter(l -> "SERVICE_CHARGE".equals(l.type())).map(BillLine::gross).reduce(Money.ZERO, BigDecimal::add); }
 
@@ -165,7 +172,7 @@ class DefaultBillingService implements BillingService {
     var billId = repo.insertBill(t, new NewBill(order.outletId(), orderId, fy, seq, billNumber("B", fy, seq), s.pricesIncludeTax(), r.subtotal(), c.discount() == null ? null : c.discount().kind().name(),
         c.discount() == null ? null : c.discount().value(), r.discountTotal(), c.discountReason() == null || c.discountReason().isEmpty() ? null : c.discountReason(), serviceCharge(r), r.taxTotal(),
         r.totalBeforeRoundOff(), r.roundOff(), r.grandTotal(), blank(in.customerName()), blank(in.customerPhone()), user, paidNow,
-        c.complimentary(), c.ncReason(), c.ncLiability(), c.coupon() == null ? null : c.coupon().couponId(), c.coupon() == null ? null : c.coupon().code(), packagingTotal(r), c.packagingKind()));
+        c.complimentary(), c.ncReason(), c.ncLiability(), c.coupon() == null ? null : c.coupon().couponId(), c.coupon() == null ? null : c.coupon().code(), packagingTotal(r), c.packagingKind(), deliveryTotal(r)));
     for (var l : r.lines()) repo.insertLine(t, billId, l);
     if (c.coupon() != null) coupons.redeem(t, c.coupon(), order.outletId(), billId, order.businessDate());
     OrderStatus.recompute(repo, t, orderId);

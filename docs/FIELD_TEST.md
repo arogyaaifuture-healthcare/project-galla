@@ -109,6 +109,15 @@ Write PASS or FAIL next to each line and send the list back. Anything FAIL becom
 - [ ] Book a reservation for a table, then try booking the same table at an overlapping time: it is refused. Confirm, seat and cancel (with a reason) one.
 - [ ] Make a takeaway order. Open "Token display" on a second screen: it shows PREPARING, then READY once the kitchen marks it ready, then vanishes when served.
 
+## B13. Delivery and riders
+- [ ] Delivery > Delivery charges: set the restaurant location, pick "Distance bands", add 2 bands, use "Try it" with a customer location. Check the charge and distance look right (distance is a straight line times the road factor).
+- [ ] Add a rider with a login (Staff > Rider role) and a partner rider.
+- [ ] Make a delivery order, add the address and a map pin, make the bill: the delivery charge line appears once.
+- [ ] Try an address beyond the delivery radius: the bill is refused; a manager sets the charge ("Set charge" on the board) and the bill works.
+- [ ] Walk one delivery: Start preparing, Ready, Assign rider, rider signs in on a phone and presses "Start sharing location", "I picked it up", then Delivered. The rider shows free again.
+- [ ] Open the "Copy tracking link" on another phone: it shows steps, the rider's first name and minutes away, and no customer name or phone. After delivery it still opens for 2 hours, then says expired.
+- [ ] Check the link opens at all after the deploy (the website must serve the app for /track/ paths).
+
 ## D. Offline (follow docs/OFFLINE_GO_LIVE.md)
 - [ ] Switch the internet off on the counter. Take an order, make a bill, take cash. Switch it on: it syncs and shows no duplicates.
 - [ ] If "Cashiers must open a shift" is on, offline payments are refused with a clear message; with it off they work.

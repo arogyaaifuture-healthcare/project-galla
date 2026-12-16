@@ -62,16 +62,16 @@ class JdbcBillingRepository implements BillingRepository {
     return db.sql("""
         INSERT INTO bills(id,tenant_id,outlet_id,order_id,series,fiscal_year,bill_seq,bill_number,status,prices_include_tax,currency_code,subtotal,discount_type,discount_value,discount_total,discount_reason,
           service_charge_total,tax_total,total_before_round_off,round_off,grand_total,amount_paid,customer_name,customer_phone,generated_by,paid_at,
-          seller_legal_name,seller_gstin,seller_state_code,seller_fssai_licence_no,document_title,is_complimentary,nc_reason_code,nc_tax_liability,coupon_id,coupon_code,packaging_charge_total,packaging_kind)
+          seller_legal_name,seller_gstin,seller_state_code,seller_fssai_licence_no,document_title,is_complimentary,nc_reason_code,nc_tax_liability,coupon_id,coupon_code,packaging_charge_total,packaging_kind,delivery_charge_total)
         VALUES (gen_random_uuid(),:t,:o,:od,'B',:fy,:seq,:no,:st,:inc,(SELECT currency_code FROM outlets WHERE id=:o),:sub,:dt,:dv,:dtot,:dr,:sc,:tax,:bro,:ro,:gt,:paid,:cn,:cp,:by,
           CASE WHEN :isPaid THEN now() ELSE NULL END,
           (SELECT legal_name FROM outlets WHERE id=:o),(SELECT gstin FROM outlets WHERE id=:o),(SELECT state_code FROM outlets WHERE id=:o),
-          (SELECT fssai_licence_no FROM outlets WHERE id=:o),(SELECT document_title FROM outlets WHERE id=:o),:nc,:ncr,:nct,CAST(:cid AS uuid),:cc,:pk,:pkk)
+          (SELECT fssai_licence_no FROM outlets WHERE id=:o),(SELECT document_title FROM outlets WHERE id=:o),:nc,:ncr,:nct,CAST(:cid AS uuid),:cc,:pk,:pkk,:dlv)
         RETURNING id""")
         .param("t", t).param("o", b.outletId()).param("od", b.orderId()).param("fy", b.fiscalYear()).param("seq", b.seq()).param("no", b.number()).param("st", b.paid() ? "PAID" : "GENERATED")
         .param("inc", b.pricesIncludeTax()).param("sub", b.subtotal()).param("dt", b.discountType()).param("dv", b.discountValue()).param("dtot", b.discountTotal()).param("dr", b.discountReason())
         .param("sc", b.serviceChargeTotal()).param("tax", b.taxTotal()).param("bro", b.beforeRoundOff()).param("ro", b.roundOff()).param("gt", b.grandTotal())
-        .param("paid", b.paid() ? b.grandTotal() : BigDecimal.ZERO).param("cn", b.customerName()).param("cp", b.customerPhone()).param("by", b.generatedBy()).param("isPaid", b.paid()).param("nc", b.complimentary()).param("ncr", b.ncReason()).param("nct", b.ncTaxLiability()).param("pk", b.packagingTotal()).param("pkk", b.packagingKind()).param("cid", b.couponId()).param("cc", b.couponCode())
+        .param("paid", b.paid() ? b.grandTotal() : BigDecimal.ZERO).param("cn", b.customerName()).param("cp", b.customerPhone()).param("by", b.generatedBy()).param("isPaid", b.paid()).param("nc", b.complimentary()).param("ncr", b.ncReason()).param("nct", b.ncTaxLiability()).param("pk", b.packagingTotal()).param("pkk", b.packagingKind()).param("dlv", b.deliveryTotal() == null ? BigDecimal.ZERO : b.deliveryTotal()).param("cid", b.couponId()).param("cc", b.couponCode())
         .query(UUID.class).single();
   }
   @Override public void insertLine(UUID t, UUID bill, BillCalculator.BillLine l) {

@@ -18,8 +18,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 @Component
 public class SubscriptionAccessFilter extends OncePerRequestFilter {
-  private final SubscriptionService subscriptions; private final app.galla.user.UserRepository users;
-  public SubscriptionAccessFilter(SubscriptionService subscriptions, app.galla.user.UserRepository users) { this.subscriptions = subscriptions; this.users = users; }
+  private final RequestAccessCache access;
+  public SubscriptionAccessFilter(RequestAccessCache access) { this.access = access; }
 
   @Override protected boolean shouldNotFilterAsyncDispatch() { return true; }
   /** Spring Boot would also register a @Component filter with the servlet container; the security chain is the only place it must run. */
@@ -32,17 +32,17 @@ public class SubscriptionAccessFilter extends OncePerRequestFilter {
     Authentication a = SecurityContextHolder.getContext().getAuthentication();
     if (a != null && a.getPrincipal() instanceof Jwt j && "TENANT".equals(j.getClaimAsString("typ"))) {
       // a user disabled by the owner (or a deactivated restaurant) loses access at once, not when the 15-minute token expires
-      var gate = users.gate(UUID.fromString(j.getSubject()));
+      var gate = access.gate(UUID.fromString(j.getSubject()));
       if (!gate.active()) { SecurityConfig.json(res, 401, "UNAUTHENTICATED", "Please sign in again"); return; }
       String path = req.getRequestURI();
       if (gate.mustChangePassword() && !(path.startsWith("/api/v1/auth/") || path.equals("/api/v1/me"))) { SecurityConfig.json(res, 403, "PASSWORD_CHANGE_REQUIRED", "Please set a new password to continue"); return; }
       boolean alwaysAllowed = path.startsWith("/api/v1/subscription") || path.equals("/api/v1/me") || path.startsWith("/api/v1/auth/") || path.startsWith("/api/v1/tickets") || path.startsWith("/api/v1/feedback") || path.startsWith("/api/v1/support-access");
       if (!alwaysAllowed) {
-        var access = subscriptions.access(UUID.fromString(j.getClaimAsString("tid")));
-        if (!access.full()) {
+        var acc = access.access(UUID.fromString(j.getClaimAsString("tid")));
+        if (!acc.full()) {
           // READ_ONLY_SETTLE: everything passes the filter, @RequiresActiveSubscription endpoints are then refused by SubscriptionGuardInterceptor
-          if (!access.readOnlyAllowed()) { SecurityConfig.json(res, 402, "SUBSCRIPTION_INACTIVE", "Your free trial or subscription has ended. Please pay to continue."); return; }
-        } else if ("PAST_DUE".equals(access.effective())) res.setHeader("X-Subscription-Warning", "PAST_DUE");
+          if (!acc.readOnlyAllowed()) { SecurityConfig.json(res, 402, "SUBSCRIPTION_INACTIVE", "Your free trial or subscription has ended. Please pay to continue."); return; }
+        } else if ("PAST_DUE".equals(acc.effective())) res.setHeader("X-Subscription-Warning", "PAST_DUE");
       }
     }
     chain.doFilter(req, res);

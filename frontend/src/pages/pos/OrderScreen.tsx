@@ -7,6 +7,7 @@ import { openDisplayWindow, publishDisplay } from '../../lib/display/channel'
 import { createScanDetector, scanBeep } from '../../lib/scan/barcodeScan'
 import FoodImage from '../../components/FoodImage'
 import Pagination from '../../components/Pagination'
+import DeliveryBar from '../delivery/DeliveryBar'
 import BillPanel from './BillPanel'
 import ItemPicker from './ItemPicker'
 import OverrideDialog from './OverrideDialog'
@@ -143,6 +144,8 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
   const chip = (f: Filter, text: string, icon: string) => <button key={f} className={'p2-chip' + (filter === f ? ' on' : '')} aria-pressed={filter === f} onClick={() => { setFilter(f); setMenuPage(1) }}>{f === 'popular' ? <StarIcon /> : <span aria-hidden="true">{icon}</span>}{text}</button>
 
   return (
+    <>
+    {o.orderType === 'DELIVERY' && !closed && <DeliveryBar orderId={o.id} outletId={outletId} />}
     <div className="pos2">
       <header className="p2-menu-toolbar">
         <div className="p2-toolbar-title"><span className="p2-menu-title-icon" aria-hidden="true"><ClocheIcon /></span><div><h2>Menu</h2><span>Manage your restaurant menu easily</span></div></div>
@@ -247,5 +250,6 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
       {picking && cat && <ItemPicker item={picking} groups={cat.groups} onAdd={(v) => addItem(picking, v)} onCancel={() => setPicking(null)} />}
       {pin && <OverrideDialog outletId={outletId} reason={pin.reason} onToken={pin.run} onCancel={() => setPin(null)} />}
     </div>
+    </>
   )
 }

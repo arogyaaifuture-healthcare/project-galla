@@ -49,5 +49,7 @@ public interface CatalogRepository {
   void clearCombo(UUID tenant, UUID item);
   List<ComboPartRow> comboParts(UUID tenant, UUID item);
   boolean usedAsComboPart(UUID tenant, UUID item);
+  boolean barcodeTaken(UUID tenant, UUID outlet, String barcode, UUID exceptItem);
+  void setBarcode(UUID tenant, UUID item, String barcode);
   void setPackaging(UUID tenant, UUID item, java.math.BigDecimal charge);
 }

@@ -18,7 +18,7 @@ Billing and tables, KOT and kitchen board, GST, UPI QR, printing, reports, day c
 | 8 | Kitchen leftovers | Not built | Live push instead of polling (SSE), mark out-of-stock from the kitchen screen, average prep time, combo lines |
 | 9 | Online orders leftovers | Partly | Real Zomato/Swiggy adapter and pilot are **blocked on platform approval** (nothing to build until you have it). Browser E2E 51–55 against the fake platform, rate limit on the webhook route, platform name on kitchen tickets, nav badge for waiting online orders |
 | 10 | Compliance, registers, exports, languages, data management (plan section 28) and the Hindi/English switch beyond bills | Mostly not built | |
-| 11 | Housekeeping | | Per-IP limit on password-reset requests; browser E2E for forgot password and menu times; deployment docs still describe Oracle (production is AWS + Cloudflare); measure slow tab switching on the live site; plan-document version bump |
+| 11 | Housekeeping | | Per-IP limit on password-reset requests; browser E2E for forgot password and menu times; deployment docs now carry a banner (production is AWS + Cloudflare); measure slow tab switching on the live site; plan-document version bump |
 
 ## 3. Offline mode, how it will be delivered (small, safe slices)
 1. **Installable app + cached screens** so the site opens with no internet (service worker). No behaviour change online.

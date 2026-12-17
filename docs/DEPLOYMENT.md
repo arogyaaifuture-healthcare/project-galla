@@ -1,3 +1,5 @@
+> **Current setup (read first):** production runs the UI on Cloudflare and the backend on AWS EC2, both deployed by the CI/CD workflows on `main` (see `.github/workflows/`). The Oracle VM steps below are the original plan and are kept only as history; they do not describe the live system. AWS-specific steps are defined by the workflow files, not by this document.
+
 # Deploying Galla (dev + prod on galla.org.in)
 See also the fill-in-the-blanks guide for VM form values and Tunnel setup: [ORACLE_QUICKSTART.md](ORACLE_QUICKSTART.md).
 

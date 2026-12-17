@@ -69,6 +69,14 @@ class DefaultCatalogService implements CatalogService {
     log(t, user, "COMBO_REMOVED", "menu_item", item, Map.of());
     return comboView(t, item, repo.itemKind(t, item).orElseThrow());
   }
+  @Override @Transactional public BarcodeView setBarcode(UUID t, UUID user, UUID item, BarcodeIn in) {
+    var outlet = itemOutlet(t, item);
+    var code = in.barcode() == null || in.barcode().isBlank() ? null : in.barcode().trim();
+    if (code != null && repo.barcodeTaken(t, outlet, code, item)) throw ApiException.conflict("BARCODE_IN_USE", "Another item in this outlet already has barcode " + code);
+    repo.setBarcode(t, item, code);
+    log(t, user, "ITEM_BARCODE_CHANGED", "menu_item", item, Map.of("barcode", String.valueOf(code)));
+    return new BarcodeView(item, code);
+  }
   @Override @Transactional public PackagingView setPackaging(UUID t, UUID user, UUID item, PackagingIn in) {
     repo.itemKind(t, item).orElseThrow(() -> ApiException.notFound("Menu item"));
     var c = Money.round(new BigDecimal(in.packagingCharge()));

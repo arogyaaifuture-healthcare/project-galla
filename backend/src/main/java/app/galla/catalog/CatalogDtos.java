@@ -12,6 +12,8 @@ public final class CatalogDtos {
   public record ComboPartView(UUID itemId, String name, UUID variantId, String variantName, String quantity, String listPrice) {}
   public record ComboView(UUID itemId, boolean combo, String price, List<ComboPartView> parts, String partsListTotal) {}
   public record PackagingIn(@NotBlank @Pattern(regexp = MONEY, message = "Price must have at most 2 decimals") String packagingCharge) {}
+  public record BarcodeIn(@Pattern(regexp = "^$|^[0-9A-Za-z-]{4,32}$", message = "Barcode must be 4 to 32 letters, digits or dashes") String barcode) {}
+  public record BarcodeView(UUID itemId, String barcode) {}
   public record PackagingView(UUID itemId, String packagingCharge) {}
   public record AssignView(UUID itemId, UUID taxProfileId, UUID stationId) {}
 
@@ -30,7 +32,7 @@ public final class CatalogDtos {
   /** {@code servedNow} is false for a category outside its menu time; {@code servedDuring} says when it is served (null when served all day). */
   public record PosCategory(UUID id, String name, boolean servedNow, String servedDuring) {}
   public record PosItem(UUID id, UUID categoryId, String name, String shortCode, String basePrice, String foodType, boolean available, UUID taxProfileId, UUID stationId, List<VariantView> variants, List<UUID> groupIds,
-      /** How many times this item was ordered in the last 30 days; the order screen uses it for its Popular view and Most Ordered badge. */ int soldRecently, String itemKind, String packagingCharge) {}
+      /** How many times this item was ordered in the last 30 days; the order screen uses it for its Popular view and Most Ordered badge. */ int soldRecently, String itemKind, String packagingCharge, String barcode) {}
   /** Everything the order screen needs in one response; etag changes whenever any of it changes. */
   public record PosCatalog(String etag, List<PosCategory> categories, List<PosItem> items, List<GroupView> groups, List<app.galla.pricing.PricingDtos.PosPriceRule> priceRules) {}
 

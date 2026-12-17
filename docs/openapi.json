@@ -464,6 +464,27 @@
         },
         "type" : "object"
       },
+      "BarcodeIn" : {
+        "properties" : {
+          "barcode" : {
+            "pattern" : "^$|^[0-9A-Za-z-]{4,32}$",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "BarcodeView" : {
+        "properties" : {
+          "barcode" : {
+            "type" : "string"
+          },
+          "itemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "BillHeader" : {
         "properties" : {
           "documentTitle" : {
@@ -1054,6 +1075,149 @@
           "sortOrder" : {
             "format" : "int32",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "CentralCounts" : {
+        "properties" : {
+          "categoriesCreated" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "groupsChanged" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "itemsCreated" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "itemsDeactivated" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "itemsUpdated" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "skippedNameExists" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "skippedOverridden" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "variantsChanged" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "CentralOverrideView" : {
+        "properties" : {
+          "fields" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "itemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "sourceItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CentralPublishIn" : {
+        "properties" : {
+          "mode" : {
+            "pattern" : "ADD_AND_UPDATE|ADD_ONLY",
+            "type" : "string"
+          },
+          "sourceOutletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "targetOutletIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 20,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "sourceOutletId", "targetOutletIds" ],
+        "type" : "object"
+      },
+      "CentralPublishResult" : {
+        "properties" : {
+          "dryRun" : {
+            "type" : "boolean"
+          },
+          "mode" : {
+            "type" : "string"
+          },
+          "runId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "targets" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CentralTargetResult"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "CentralRunView" : {
+        "properties" : {
+          "createdAt" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "mode" : {
+            "type" : "string"
+          },
+          "sourceOutletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "targets" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CentralTargetResult"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "CentralTargetResult" : {
+        "properties" : {
+          "counts" : {
+            "$ref" : "#/components/schemas/CentralCounts"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "outletName" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -2831,12 +2995,21 @@
             },
             "type" : "array"
           },
+          "creditCharged" : {
+            "type" : "string"
+          },
           "creditNoteTotal" : {
             "type" : "string"
           },
           "creditNotes" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "creditOutstanding" : {
+            "type" : "string"
+          },
+          "creditSettled" : {
+            "type" : "string"
           },
           "ncBills" : {
             "format" : "int32",
@@ -6187,6 +6360,9 @@
         "properties" : {
           "available" : {
             "type" : "boolean"
+          },
+          "barcode" : {
+            "type" : "string"
           },
           "basePrice" : {
             "type" : "string"
@@ -10485,6 +10661,140 @@
         "tags" : [ "catalog-controller" ]
       }
     },
+    "/api/v1/central-menu/items/{id}/reset" : {
+      "post" : {
+        "operationId" : "reset_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CentralCounts"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "central-menu-controller" ]
+      }
+    },
+    "/api/v1/central-menu/overrides" : {
+      "get" : {
+        "operationId" : "overrides",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CentralOverrideView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "central-menu-controller" ]
+      }
+    },
+    "/api/v1/central-menu/preview" : {
+      "post" : {
+        "operationId" : "preview_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CentralPublishIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CentralPublishResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "central-menu-controller" ]
+      }
+    },
+    "/api/v1/central-menu/publish" : {
+      "post" : {
+        "operationId" : "publish",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CentralPublishIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CentralPublishResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "central-menu-controller" ]
+      }
+    },
+    "/api/v1/central-menu/runs" : {
+      "get" : {
+        "operationId" : "runs",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CentralRunView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "central-menu-controller" ]
+      }
+    },
     "/api/v1/consents" : {
       "get" : {
         "operationId" : "consent",
@@ -14008,6 +14318,43 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AssignView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "catalog-controller" ]
+      }
+    },
+    "/api/v1/menu/items/{id}/barcode" : {
+      "put" : {
+        "operationId" : "barcode",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BarcodeIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BarcodeView"
                 }
               }
             },

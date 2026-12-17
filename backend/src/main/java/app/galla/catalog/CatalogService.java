@@ -19,5 +19,6 @@ public interface CatalogService {
   ComboView combo(UUID tenant, UUID item);
   ComboView saveCombo(UUID tenant, UUID user, UUID item, ComboIn in);
   ComboView clearCombo(UUID tenant, UUID user, UUID item);
+  BarcodeView setBarcode(UUID tenant, UUID user, UUID item, BarcodeIn in);
   PackagingView setPackaging(UUID tenant, UUID user, UUID item, PackagingIn in);
 }

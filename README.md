@@ -156,7 +156,7 @@ All of the above run automatically on every pull request (`.github/workflows/ci.
 
 ## Put it on the internet
 
-See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md): web app on Cloudflare Pages, API and PostgreSQL in Docker on a free Oracle VM behind a Cloudflare Tunnel. Dev deploys from `main`, prod from a `v*` tag.
+See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md): web app on Cloudflare Pages, the API runs on AWS EC2 (deployed by CI/CD on `main`); the Oracle VM plan in that document is historical. Dev deploys from `main`, prod from a `v*` tag.
 
 ## Troubleshooting
 

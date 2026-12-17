@@ -13,7 +13,7 @@ public interface BillingRepository {
   record Billable(UUID id, String name, BigDecimal quantity, BigDecimal unitPrice, UUID taxProfileId, String comboRole, UUID comboParent, BigDecimal fixedAmount, BigDecimal packaging) {}
   record NewBill(UUID outletId, UUID orderId, String fiscalYear, int seq, String number, boolean pricesIncludeTax, BigDecimal subtotal, String discountType, BigDecimal discountValue, BigDecimal discountTotal,
       String discountReason, BigDecimal serviceChargeTotal, BigDecimal taxTotal, BigDecimal beforeRoundOff, BigDecimal roundOff, BigDecimal grandTotal, String customerName, String customerPhone, UUID generatedBy, boolean paid,
-      boolean complimentary, String ncReason, BigDecimal ncTaxLiability, UUID couponId, String couponCode, BigDecimal packagingTotal, String packagingKind) {}
+      boolean complimentary, String ncReason, BigDecimal ncTaxLiability, UUID couponId, String couponCode, BigDecimal packagingTotal, String packagingKind, BigDecimal deliveryTotal) {}
   record BillRow(UUID id, UUID orderId, UUID outletId, String status, BigDecimal grandTotal, String billNumber) {}
   record NewPayment(UUID outletId, UUID billId, String method, BigDecimal amount, BigDecimal tendered, BigDecimal change, String reference, UUID by, UUID shiftId, BigDecimal tip, UUID tipStaff, UUID customerId, Integer loyaltyPoints) {
     NewPayment(UUID outletId, UUID billId, String method, BigDecimal amount, BigDecimal tendered, BigDecimal change, String reference, UUID by, UUID shiftId, BigDecimal tip, UUID tipStaff) { this(outletId, billId, method, amount, tendered, change, reference, by, shiftId, tip, tipStaff, null, null); }

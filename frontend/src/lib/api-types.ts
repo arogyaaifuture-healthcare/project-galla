@@ -372,6 +372,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/central-menu/items/{id}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reset_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/central-menu/overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["overrides"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/central-menu/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preview_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/central-menu/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/central-menu/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["runs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/consents": {
         parameters: {
             query?: never;
@@ -1805,6 +1885,22 @@ export interface paths {
         };
         get?: never;
         put: operations["assign"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/menu/items/{id}/barcode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["barcode"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4787,6 +4883,14 @@ export interface components {
             autoSend?: boolean;
             available?: boolean;
         };
+        BarcodeIn: {
+            barcode?: string;
+        };
+        BarcodeView: {
+            barcode?: string;
+            /** Format: uuid */
+            itemId?: string;
+        };
         BillHeader: {
             documentTitle?: string;
             fssai?: string;
@@ -4987,6 +5091,60 @@ export interface components {
             name?: string;
             /** Format: int32 */
             sortOrder?: number;
+        };
+        CentralCounts: {
+            /** Format: int32 */
+            categoriesCreated?: number;
+            /** Format: int32 */
+            groupsChanged?: number;
+            /** Format: int32 */
+            itemsCreated?: number;
+            /** Format: int32 */
+            itemsDeactivated?: number;
+            /** Format: int32 */
+            itemsUpdated?: number;
+            /** Format: int32 */
+            skippedNameExists?: number;
+            /** Format: int32 */
+            skippedOverridden?: number;
+            /** Format: int32 */
+            variantsChanged?: number;
+        };
+        CentralOverrideView: {
+            fields?: string[];
+            /** Format: uuid */
+            itemId?: string;
+            name?: string;
+            /** Format: uuid */
+            sourceItemId?: string;
+        };
+        CentralPublishIn: {
+            mode?: string;
+            /** Format: uuid */
+            sourceOutletId: string;
+            targetOutletIds: string[];
+        };
+        CentralPublishResult: {
+            dryRun?: boolean;
+            mode?: string;
+            /** Format: uuid */
+            runId?: string;
+            targets?: components["schemas"]["CentralTargetResult"][];
+        };
+        CentralRunView: {
+            createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+            mode?: string;
+            /** Format: uuid */
+            sourceOutletId?: string;
+            targets?: components["schemas"]["CentralTargetResult"][];
+        };
+        CentralTargetResult: {
+            counts?: components["schemas"]["CentralCounts"];
+            /** Format: uuid */
+            outletId?: string;
+            outletName?: string;
         };
         ChangePasswordRequest: {
             currentPassword: string;
@@ -5595,9 +5753,12 @@ export interface components {
             couponBills?: number;
             couponDiscount?: string;
             couponsByCode?: components["schemas"]["CodeTotal"][];
+            creditCharged?: string;
             creditNoteTotal?: string;
             /** Format: int32 */
             creditNotes?: number;
+            creditOutstanding?: string;
+            creditSettled?: string;
             /** Format: int32 */
             ncBills?: number;
             ncByReason?: components["schemas"]["ReasonTotal"][];
@@ -6772,6 +6933,7 @@ export interface components {
         };
         PosItem: {
             available?: boolean;
+            barcode?: string;
             basePrice?: string;
             /** Format: uuid */
             categoryId?: string;
@@ -8602,6 +8764,118 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PosCatalog"];
+                };
+            };
+        };
+    };
+    reset_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CentralCounts"];
+                };
+            };
+        };
+    };
+    overrides: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CentralOverrideView"][];
+                };
+            };
+        };
+    };
+    preview_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CentralPublishIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CentralPublishResult"];
+                };
+            };
+        };
+    };
+    publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CentralPublishIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CentralPublishResult"];
+                };
+            };
+        };
+    };
+    runs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CentralRunView"][];
                 };
             };
         };
@@ -11243,6 +11517,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AssignView"];
+                };
+            };
+        };
+    };
+    barcode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BarcodeIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BarcodeView"];
                 };
             };
         };

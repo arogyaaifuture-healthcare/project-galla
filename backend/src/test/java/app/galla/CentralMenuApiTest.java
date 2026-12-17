@@ -10,6 +10,10 @@ class CentralMenuApiTest extends TenantApiBase {
   private org.springframework.test.web.servlet.ResultActions put(Acct a, String url, Object body) throws Exception {
     return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url).header("Authorization", "Bearer " + a.token()).contentType("application/json").content(json(body)));
   }
+  private org.springframework.test.web.servlet.ResultActions price(Acct a, Object item, String price) throws Exception {
+    long v = jdbc.queryForObject("select version from menu_items where id = ?", Long.class, UUID.fromString(item.toString()));
+    return patch(a, "/api/v1/menu/items/" + item, Map.of("basePrice", price, "version", v));
+  }
   private UUID branch(Acct a) {
     return jdbc.queryForObject("insert into outlets (tenant_id, code, name, country_code, timezone, currency_code, currency_symbol, prices_include_tax, fiscal_year_start_month) "
         + "select tenant_id, 'B2', 'Branch', country_code, timezone, currency_code, currency_symbol, prices_include_tax, fiscal_year_start_month from outlets where id = ? returning id", UUID.class, a.outlet());
@@ -32,15 +36,15 @@ class CentralMenuApiTest extends TenantApiBase {
     get(a, "/api/v1/central-menu/runs").andExpect(status().isOk()).andExpect(jsonPath("$[0].mode").value("ADD_AND_UPDATE"));
 
     // Master price change flows to the copy.
-    patch(a, "/api/v1/menu/items/" + thali, Map.of("basePrice", "220.00")).andExpect(status().isOk());
+    price(a, thali, "220.00").andExpect(status().isOk());
     post(a, "/api/v1/central-menu/publish", pub(a, b, "ADD_AND_UPDATE")).andExpect(status().isOk()).andExpect(jsonPath("$.targets[0].counts.itemsUpdated").value(1));
     assertEquals(0, new java.math.BigDecimal("220.00").compareTo(jdbc.queryForObject("select base_price from menu_items where id=?", java.math.BigDecimal.class, copy)));
 
     // The branch edits its own price: that field is remembered and a later publish skips it.
-    patch(a, "/api/v1/menu/items/" + copy, Map.of("basePrice", "250.00")).andExpect(status().isOk());
+    price(a, copy, "250.00").andExpect(status().isOk());
     assertTrue(jdbc.queryForObject("select 'base_price' = any(overridden_fields) from menu_items where id=?", Boolean.class, copy));
     get(a, "/api/v1/central-menu/overrides?outletId=" + b).andExpect(status().isOk()).andExpect(jsonPath("$[0].fields[0]").value("base_price"));
-    patch(a, "/api/v1/menu/items/" + thali, Map.of("basePrice", "230.00")).andExpect(status().isOk());
+    price(a, thali, "230.00").andExpect(status().isOk());
     post(a, "/api/v1/central-menu/publish", pub(a, b, "ADD_AND_UPDATE")).andExpect(status().isOk()).andExpect(jsonPath("$.targets[0].counts.skippedOverridden").value(1));
     assertEquals(0, new java.math.BigDecimal("250.00").compareTo(jdbc.queryForObject("select base_price from menu_items where id=?", java.math.BigDecimal.class, copy)));
 
@@ -55,7 +59,7 @@ class CentralMenuApiTest extends TenantApiBase {
     var cat = id(post(a, "/api/v1/menu/categories", Map.of("outletId", a.outlet(), "name", "Mains")).andExpect(status().isCreated()));
     var thali = id(post(a, "/api/v1/menu/items", Map.of("outletId", a.outlet(), "categoryId", cat, "name", "Thali", "basePrice", "200.00")).andExpect(status().isCreated()));
     post(a, "/api/v1/central-menu/publish", pub(a, b, "ADD_ONLY")).andExpect(status().isOk());
-    patch(a, "/api/v1/menu/items/" + thali, Map.of("basePrice", "300.00")).andExpect(status().isOk());
+    price(a, thali, "300.00").andExpect(status().isOk());
     post(a, "/api/v1/central-menu/publish", pub(a, b, "ADD_ONLY")).andExpect(status().isOk()).andExpect(jsonPath("$.targets[0].counts.itemsUpdated").value(0));
     // Source cannot be its own target; a foreign outlet is 404; staff cannot publish.
     post(a, "/api/v1/central-menu/publish", pub(a, a.outlet(), "ADD_ONLY")).andExpect(status().isUnprocessableEntity());

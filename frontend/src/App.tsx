@@ -72,20 +72,14 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
   useEffect(() => { void api<{ name: string }[]>('/outlets').then((l) => setRestaurant(l[0]?.name ?? '')).catch(() => undefined) }, [])
   const ready = useReadyCount(sees)
   const waitingOnline = useWaitingOnlineCount(takesOnline)
+  // The sidebar keeps only the daily essentials. Everything else lives in the top bar menus (Orders, Menu, Settings...).
   const mainNav: NavItem[] = [
     ...(sells ? [{ id: 'pos', label: 'Dashboard', icon: '🏠' }] : []),
     ...(sees ? [{ id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }] : []),
     { id: 'menu', label: 'Menu', icon: '🍴' },
-    ...(boss ? [{ id: 'pricing', label: 'Price rules', icon: '🏷️' }, { id: 'coupons', label: 'Coupons', icon: '🎟️' }, { id: 'menutimes', label: 'Menu times', icon: '🕒' }] : []),
     ...(takesOnline ? [{ id: 'online', label: 'Online orders', icon: '🛵', badge: waitingOnline }] : []),
-    ...(boss ? [{ id: 'orders', label: 'Orders', icon: '🧾' }, { id: 'reports', label: 'Reports', icon: '📊' }, { id: 'dayclose', label: 'Day Close', icon: '📅' }] : []),
-    ...(sells ? [{ id: 'shifts', label: 'Shifts & cash', icon: '💵' }] : []),
-    ...(stocks ? [{ id: 'stock', label: 'Stock', icon: '📦' }] : []),
-    ...(fronts ? [{ id: 'guests', label: 'Guests', icon: '🧑‍🤝‍🧑' }, { id: 'tokens', label: 'Tokens', icon: '🔢' }] : []),
-    ...(desk ? [{ id: 'delivery', label: 'Delivery', icon: '🛵' }] : []),
-    ...(isRider ? [{ id: 'rider', label: 'My deliveries', icon: '🛵' }] : []),
-    { id: 'settings', label: 'Settings', icon: '⚙️' },
-    { id: 'help', label: 'Help', icon: '❓' }]
+    ...(boss ? [{ id: 'orders', label: 'Orders', icon: '🧾' }, { id: 'reports', label: 'Reports', icon: '📊' }] : []),
+    ...(isRider ? [{ id: 'rider', label: 'My deliveries', icon: '🛵' }] : [])]
   // The top bar: the busiest pages stay one click away, the rest sit in three menus. A menu with a single page for this role is shown as that page.
   const group = (id: string, label: string, glyph: string, kids: (NavItem | false)[]): NavItem[] => {
     const items = kids.filter((k): k is NavItem => k !== false)
@@ -114,7 +108,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
         <section className="panel stack" role="alert"><h2>Subscription ended</h2>
           <p>Your free trial or subscription has ended. {session.user.role === 'OWNER' ? 'Pay to continue.' : 'Please ask the restaurant owner to pay.'}</p>
           {session.user.role === 'OWNER' && <SubscriptionPage isOwner />}</section>
-      ) : (<Suspense fallback={<p role="status" className="muted">Loading…</p>}>
+      ) : (<ErrorBoundary resetKey={page}><Suspense fallback={<p role="status" className="muted">Loading…</p>}>
         <Banner sub={sub?.status === 'TRIALING' ? null : sub} goPay={() => setPage('subscription')} />
         <SyncBanner o={offline} />
         {confirmOut && <SignOutConfirm o={offline} canForce={boss} onCancel={() => setConfirmOut(false)} onSignOut={onLogout} />}
@@ -150,7 +144,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
         {page === 'dayclose' && boss && <DayClosePage isOwner={session.user.role === 'OWNER'} />}
         {page === 'help' && <HelpPage />}
         {boss && <FeedbackPrompt />}
-      </Suspense>)}
+      </Suspense></ErrorBoundary>)}
     </Shell>)
 }
 

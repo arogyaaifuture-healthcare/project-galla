@@ -39,11 +39,19 @@ export function TileBoard({ storageKey, defaultOrder, className, children }: { s
   }
   const dragMove = (e: { clientX: number; clientY: number }) => {
     if (!dragging) return
+    const box = boardRef.current?.getBoundingClientRect()   // carry the page along when the pointer nears the top or bottom edge
+    if (box && boardRef.current) { if (e.clientY < box.top + 48) boardRef.current.scrollBy(0, -16); else if (e.clientY > box.bottom - 48) boardRef.current.scrollBy(0, 16) }
     const hit = document.elementsFromPoint(e.clientX, e.clientY).map((n) => n.closest<HTMLElement>('[data-tile-id]')).find((n) => n && n.dataset.tileId !== dragging)
     if (!hit || !boardRef.current?.contains(hit)) return
     const r = hit.getBoundingClientRect(); const target = hit.dataset.tileId as string
-    const after = e.clientY > r.top + r.height / 2 && (e.clientX > r.left + r.width / 2 || r.width > (boardRef.current?.clientWidth ?? 0) * 0.9)
-    const next = moveNear(orderRef.current, dragging, target, after)
+    const cur = orderRef.current; const forward = cur.indexOf(dragging) < cur.indexOf(target)
+    const mine = boardRef.current.querySelector<HTMLElement>(`[data-tile-id="${dragging}"]`)?.getBoundingClientRect()
+    const sameRow = !!mine && Math.abs(mine.top - r.top) < 12
+    const midY = r.top + r.height / 2, midX = r.left + r.width / 2
+    // Only swap once the pointer is past the middle of the card it is crossing, in the direction it is travelling (no flicker back and forth).
+    const crossed = forward ? (sameRow ? e.clientX > midX : e.clientY > midY) : (sameRow ? e.clientX < midX : e.clientY < midY)
+    if (!crossed) return
+    const next = moveNear(cur, dragging, target, forward)
     if (!sameOrder(next, orderRef.current)) { setSaved(next) }
   }
   const endDrag = () => { if (dragging) { write(storageKey, orderRef.current); setLive(`${byId.get(dragging)?.props.title} moved to position ${orderRef.current.indexOf(dragging) + 1} of ${orderRef.current.length}`); setDragging(null) } }

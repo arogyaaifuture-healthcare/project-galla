@@ -168,3 +168,6 @@ Not done / needs your decision or details:
 - Opening the app offline after a reload still shows the sign-in page, because sign-in needs the server. Offline billing is designed for a paired counter whose session stays open (see OFFLINE_GO_LIVE.md). Letting a reloaded device in without the server needs a security decision (quick PIN gate) - not built.
 - "First 2-3 tabs not working after Settings": I could not reproduce it without a login on the live site. The Setup all-or-nothing load is the one cause found in code. Please tell me which exact tabs/buttons and what you see (blank, error text, nothing happens) if it persists.
 - Other bugs you found: not yet received.
+
+## Dashboard cards are rearrangeable (2026-12-17)
+Every card on the order-screen dashboard (today at a glance, cash, tables, takeaway and delivery, top items, needs attention, channels, hourly) has a grip bar. Drag it with mouse or finger, or use the up/down arrows (or arrow keys on the grip); the order is remembered per role on that device only (not on the server, so it does not follow the person to another device). "Reset layout" restores the default. Cards wrap to the screen width and have no fixed width. Checked in a real browser at 1280 and 390 px wide with a test page; not yet checked on a real phone.

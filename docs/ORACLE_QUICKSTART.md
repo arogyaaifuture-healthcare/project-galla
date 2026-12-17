@@ -1,5 +1,8 @@
 # Backend on Oracle Cloud (Always Free) — everything to fill in
 
+> **Current setup (read first):** production runs the UI on Cloudflare and the backend on AWS EC2, both deployed by the CI/CD workflows on `main` (see `.github/workflows/`). The Oracle VM steps below are the original plan and are kept only as history; they do not describe the live system. AWS-specific steps are defined by the workflow files, not by this document.
+
+
 Not yet run on a real Oracle account; if a screen differs, follow the same intent. `____` = fill in. Never paste secrets into chat or commit them.
 
 ## A. Create the VM (Oracle Console → Compute → Instances → Create instance)

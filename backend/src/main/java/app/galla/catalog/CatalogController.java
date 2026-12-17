@@ -26,6 +26,8 @@ public class CatalogController {
   ComboView saveCombo(@PathVariable UUID id, @Valid @RequestBody ComboIn in) { var c = CurrentUser.get(); return svc.saveCombo(c.tenantId(), c.userId(), id, in); }
   @RequiresActiveSubscription @DeleteMapping("/menu/items/{id}/combo") @PreAuthorize(WRITE)
   ComboView clearCombo(@PathVariable UUID id) { var c = CurrentUser.get(); return svc.clearCombo(c.tenantId(), c.userId(), id); }
+  @RequiresActiveSubscription @PutMapping("/menu/items/{id}/barcode") @PreAuthorize(WRITE)
+  BarcodeView barcode(@PathVariable UUID id, @Valid @RequestBody BarcodeIn in) { var c = CurrentUser.get(); return svc.setBarcode(c.tenantId(), c.userId(), id, in); }
   @RequiresActiveSubscription @PutMapping("/menu/items/{id}/packaging") @PreAuthorize(WRITE)
   PackagingView packaging(@PathVariable UUID id, @Valid @RequestBody PackagingIn in) { var c = CurrentUser.get(); return svc.setPackaging(c.tenantId(), c.userId(), id, in); }
   @GetMapping("/menu/items/{id}/variants") List<VariantView> variants(@PathVariable UUID id) { return svc.variants(tenant(), id); }

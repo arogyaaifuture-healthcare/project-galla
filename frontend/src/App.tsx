@@ -1,10 +1,12 @@
 import TrackPage from './pages/Track'
 import { trackTokenFromPath } from './pages/delivery/types'
 import PublicBill from './pages/PublicBill'
+import DisplayPage from './pages/DisplayPage'
+import { displayPath } from './lib/display/channel'
 import { billTokenFromPath, tableTokenFromPath } from './lib/whatsapp'
 import GuestMenu from './pages/GuestMenu'
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { ShiftsPage, StockPage, GuestsPage, TokenBoard, CouponsPage, MenuPage, MenuTools, SetupPage, SubscriptionPage, ActivityPage, StaffPage, KitchenPage, DayClosePage, ReportsPage, OrdersPage, HelpPage, OnlineOrdersPage, PriceRulesPage, MenuTimesPage, TerminalsPage, DeliveryPage, RiderPage, prefetchPages } from './lazyPages'
+import { ShiftsPage, StockPage, GuestsPage, TokenBoard, CouponsPage, MenuPage, MenuTools, SetupPage, SubscriptionPage, ActivityPage, StaffPage, KitchenPage, DayClosePage, ReportsPage, OrdersPage, HelpPage, OnlineOrdersPage, PriceRulesPage, MenuTimesPage, TerminalsPage, DeliveryPage, RiderPage, CentralMenuPage, prefetchPages } from './lazyPages'
 import { setSnapshotOwner, clearSnapshot } from './lib/offline/snapshot'
 import { api, setToken, refreshSession, logoutSession, hasSessionHint, setSessionHint, type Session } from './lib/api'
 import { ErrorBoundary } from './ui/ErrorBoundary'
@@ -29,7 +31,7 @@ import { OfflineCard, OfflineLocked, SignOutConfirm, SyncBanner } from './pages/
 import InstallCard from './pages/InstallCard'
 import Landing from './pages/landing/Landing'
 import './pages/workspace.css'
-type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'shifts' | 'kitchen' | 'online' | 'pricing' | 'coupons' | 'menutimes' | 'terminals' | 'stock' | 'guests' | 'tokens' | 'delivery' | 'rider' | 'help' | 'password'
+type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'shifts' | 'kitchen' | 'online' | 'pricing' | 'coupons' | 'centralmenu' | 'menutimes' | 'terminals' | 'stock' | 'guests' | 'tokens' | 'delivery' | 'rider' | 'help' | 'password'
 
 function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
   if (!sub) return null
@@ -97,7 +99,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
     ...(isRider ? [{ id: 'rider', label: 'My deliveries', icon: '🛵' }] : []),
     ...group('g-orders', 'Orders', 'orders', [sees && { id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }, fronts && { id: 'tokens', label: 'Token display', icon: '🔢' }, sells && { id: 'shifts', label: 'Shifts & cash', icon: '💵' }, boss && { id: 'orders', label: 'Order history', icon: '🧾' },
       boss && { id: 'reports', label: 'Reports', icon: '📊' }, boss && { id: 'dayclose', label: 'Day close', icon: '📅' }]),
-    ...group('g-menu', 'Menu', 'menu', [{ id: 'menu', label: 'Menu', icon: '🍴' }, boss && { id: 'pricing', label: 'Price rules', icon: '🏷️' }, boss && { id: 'coupons', label: 'Coupons', icon: '🎟️' }, boss && { id: 'menutimes', label: 'Menu times', icon: '🕒' }, stocks && { id: 'stock', label: 'Stock', icon: '📦' }, boss && { id: 'tools', label: 'Menu tools', icon: '🛠️' }]),
+    ...group('g-menu', 'Menu', 'menu', [{ id: 'menu', label: 'Menu', icon: '🍴' }, boss && { id: 'pricing', label: 'Price rules', icon: '🏷️' }, boss && { id: 'coupons', label: 'Coupons', icon: '🎟️' }, boss && { id: 'menutimes', label: 'Menu times', icon: '🕒' }, stocks && { id: 'stock', label: 'Stock', icon: '📦' }, boss && { id: 'tools', label: 'Menu tools', icon: '🛠️' }, session.user.role === 'OWNER' && { id: 'centralmenu', label: 'Central menu', icon: '🏢' }]),
     ...group('g-settings', 'Settings', 'settings', [boss && { id: 'setup', label: 'Setup', icon: '🎛️' }, boss && { id: 'staff', label: 'Staff', icon: '👥' }, boss && { id: 'terminals', label: 'Terminals', icon: '🖥️' }, { id: 'settings', label: 'Settings', icon: '⚙️' },
       boss && { id: 'subscription', label: 'Subscription', icon: '👑' }, boss && { id: 'activity', label: 'Activity', icon: '📜' }, { id: 'help', label: 'Help', icon: '❓' }])]
   const onSubscriptionPage = page === 'subscription'
@@ -124,6 +126,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
         {page === 'online' && takesOnline && <OnlineOrdersPage canManage={boss} canAct={takesOnline} />}
         {page === 'pricing' && boss && <PriceRulesPage />}
         {page === 'coupons' && boss && <CouponsPage />}
+        {page === 'centralmenu' && session.user.role === 'OWNER' && <CentralMenuPage />}
         {page === 'stock' && stocks && <StockPage />}
         {page === 'guests' && fronts && <GuestsPage canManage={boss} />}
         {page === 'tokens' && fronts && <TokenBoard />}
@@ -152,6 +155,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
 }
 
 export default function App() {
+  if (displayPath(window.location.pathname)) return <DisplayPage />   // the customer-facing second screen: listens only, no sign-in
   const billToken = billTokenFromPath(window.location.pathname)   // a customer opening the link from WhatsApp: no sign-in, nothing else
   if (billToken) return <PublicBill token={billToken} />
   const trackToken = trackTokenFromPath(window.location.pathname)   // a customer following their delivery: no sign-in, nothing else

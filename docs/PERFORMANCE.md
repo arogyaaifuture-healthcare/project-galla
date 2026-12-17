@@ -21,3 +21,12 @@ A counter screen polls about 4 requests every 15 s (open orders, bills waiting, 
 
 ## Not done
 - No server-side cache for the polled lists, no push (WebSocket/SSE) to replace polling. Push is the real answer for 5000 counters; it is a design change, not a quick fix.
+
+## Backend round 1 (2026-12-17)
+
+What was checked by reading the code (the backend cannot be load-tested from the build environment, so none of this is a measured result):
+- **Indexes (V032):** the orders list and reports filter by outlet + date/created time, opening an order reads KOTs by `order_id`, the kitchen board reads SENT KOTs per outlet, and the activity log reads the newest rows per restaurant. None had an index. Added five; applied and checked on a local Postgres 16.
+- **Two lookups before every signed-in request:** "is this user still active" and "is the subscription valid" each hit the database, and mutating calls checked the subscription a third time. `RequestAccessCache` can reuse those answers for a few seconds.
+  - **Off by default**, so behaviour is unchanged. To switch on, set the server environment variable `GALLA_ACCESS_CACHE_SECONDS` (for example `5`; capped at 60). Cost: a user you disable, or a subscription that just ended, is noticed within that many seconds instead of at once. Not applied by this PR; it is your decision and your server setting.
+- **Looked at and found fine:** background jobs claim rows with `FOR UPDATE SKIP LOCKED` (safe with more than one server); no HTTP call is made inside a database transaction; the public-endpoint rate limiters evict old entries and read the real client IP from `CF-Connecting-IP`; quantities and amounts are validated (422); updates by id are preceded by tenant-scoped lookups.
+- **Not done:** push updates (SSE/WebSocket) instead of polling, caching `/catalog/pos` server-side, `pg_trgm` index for customer/ingredient search (needs an extension), and any measurement. `DB_POOL` (default 10) and the instance size remain the real ceiling; raise `DB_POOL` together with Postgres `max_connections`.

@@ -1,3 +1,4 @@
+import { pollEvery } from '../../lib/poll'
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { when } from '../../lib/format'
@@ -9,7 +10,7 @@ const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went
 export default function GuestOrdersBar({ outletId, onChanged }: { outletId: string; onChanged: () => void }) {
   const [rows, setRows] = useState<Pending[]>([]); const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState<string | null>(null); const [rejecting, setRejecting] = useState<string | null>(null); const [why, setWhy] = useState('')
   const load = useCallback(() => { api<Pending[]>('/guest-orders?outletId=' + outletId).then(setRows).catch(() => { /* a failed refresh keeps what is shown; the next check retries */ }) }, [outletId])
-  useEffect(() => { load(); const t = setInterval(load, 15000); return () => clearInterval(t) }, [load])
+  useEffect(() => { load(); return pollEvery(load, 15000) }, [load])
   async function decide(id: string, path: 'accept' | 'reject') {
     setBusy(id); setErr(null)
     try { await api(`/guest-orders/${id}/${path}`, { method: 'POST', ...(path === 'reject' ? { body: JSON.stringify({ reason: why.trim() }) } : {}) }); setRejecting(null); setWhy(''); load(); onChanged() }

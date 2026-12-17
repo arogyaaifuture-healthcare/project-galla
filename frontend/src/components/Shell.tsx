@@ -1,3 +1,4 @@
+import { pollEvery } from '../lib/poll'
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { api } from '../lib/api'
 import { SAVED_EVENT, LIVE_EVENT } from '../lib/offline/snapshot'
@@ -219,8 +220,8 @@ export function useReadyCount(enabled: boolean): number {
         if (alive) setN(c)
       } catch { /* keep the last count */ }
     }
-    void tick(); const t = setInterval(tick, 15000)
-    return () => { alive = false; clearInterval(t) }
+    void tick(); const stop = pollEvery(() => void tick(), 15000)
+    return () => { alive = false; stop() }
   }, [enabled])
   return enabled ? n : 0
 }
@@ -237,8 +238,8 @@ export function useWaitingOnlineCount(enabled: boolean): number {
         if (alive) setN(list.filter((o) => o.status === 'RECEIVED' || o.status === 'NEEDS_MAPPING' || o.status === 'MAPPED').length)
       } catch { /* keep the last count */ }
     }
-    void tick(); const t = setInterval(tick, 20000)
-    return () => { alive = false; clearInterval(t) }
+    void tick(); const stop = pollEvery(() => void tick(), 20000)
+    return () => { alive = false; stop() }
   }, [enabled])
   return enabled ? n : 0
 }

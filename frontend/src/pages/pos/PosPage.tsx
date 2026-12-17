@@ -1,3 +1,4 @@
+import { pollEvery } from "../../lib/poll";
 import { TileBoard, Tile } from "../../components/TileBoard";
 import GuestOrdersBar from "./GuestOrdersBar";
 import { useCallback, useEffect, useState } from "react";
@@ -243,8 +244,7 @@ export default function PosPage({
   }, [refresh]);
   useEffect(() => {
     if (!outlet || open) return;
-    const id = window.setInterval(() => void refresh(outlet), 15000);
-    return () => window.clearInterval(id);
+    return pollEvery(() => void refresh(outlet), 15000);
   }, [outlet, open, refresh]);
   useEffect(() => {
     if (!outlet || open || !canViewSales) return;
@@ -307,10 +307,10 @@ export default function PosPage({
       }
     };
     void loadKitchenBoard();
-    const id = window.setInterval(() => void loadKitchenBoard(), 15000);
+    const stopPoll = pollEvery(() => void loadKitchenBoard(), 15000);
     return () => {
       active = false;
-      window.clearInterval(id);
+      stopPoll();
     };
   }, [outlet, open]);
 

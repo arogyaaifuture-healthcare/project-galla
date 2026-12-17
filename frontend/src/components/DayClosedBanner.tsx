@@ -1,3 +1,4 @@
+import { pollEvery } from '../lib/poll'
 import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
 
@@ -14,8 +15,8 @@ export default function DayClosedBanner({ page, canReopen, goDayClose }: { page:
       } catch { /* a failed check must never get in the way of work */ }
     }
     void check()
-    const t = setInterval(() => void check(), 60_000)
-    return () => { alive = false; clearInterval(t) }
+    const stop = pollEvery(() => void check(), 60_000)
+    return () => { alive = false; stop() }
   }, [page])
   if (!date) return null
   return <div role="status" className="banner warn">The business day {date} is closed, so new orders and bills are blocked. {canReopen ? <button className="link" onClick={goDayClose}>Open Day close</button> : 'Ask the owner to reopen the day.'}</div>

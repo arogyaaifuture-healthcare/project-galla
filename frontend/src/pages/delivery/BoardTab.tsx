@@ -1,3 +1,4 @@
+import { pollEvery } from '../../lib/poll'
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { rupees } from '../../lib/format'
@@ -12,7 +13,7 @@ export default function BoardTab({ outletId, canOverride }: { outletId: string; 
   const load = useCallback(async () => {
     try { setRows(await api<Delivery[]>(`/deliveries?outletId=${outletId}&scope=${scope}`)); setRiders(await api<Rider[]>('/riders?outletId=' + outletId)); setError(null) } catch (e) { setError(msg(e)) }
   }, [outletId, scope])
-  useEffect(() => { void load(); const t = setInterval(() => void load(), 15000); return () => clearInterval(t) }, [load])
+  useEffect(() => { void load(); return pollEvery(() => void load(), 15000) }, [load])
   async function act(path: string, body: object) { setBusy(true); setError(null); try { await api(path, { method: 'POST', body: JSON.stringify(body) }); await load() } catch (e) { setError(msg(e)) } finally { setBusy(false) } }
   const move = (d: Delivery, to: string, ask?: string) => { let note: string | undefined; if (ask) { const n = window.prompt(ask); if (!n || !n.trim()) return; note = n.trim() } void act(`/deliveries/${d.id}/status`, { to, note }) }
   async function copy(d: Delivery) { try { await navigator.clipboard.writeText(trackLink(d.trackingToken)); setCopied(d.id) } catch { window.prompt('Copy this tracking link', trackLink(d.trackingToken)) } }

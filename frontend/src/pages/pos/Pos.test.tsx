@@ -326,9 +326,9 @@ describe('PosPage', () => {
       { id: 'a1', name: 'Hall', sortOrder: 0, active: true },
       { id: 'a2', name: 'Patio', sortOrder: 1, active: true },
     ]
-    const tables = Array.from({ length: 7 }, (_, index) => ({
+    const tables = Array.from({ length: 11 }, (_, index) => ({
       id: `table-${index + 1}`,
-      areaId: index === 6 ? 'a2' : 'a1',
+      areaId: index === 10 ? 'a2' : 'a1',
       name: `T${index + 1}`,
       capacity: 4,
       active: true,
@@ -345,18 +345,18 @@ describe('PosPage', () => {
 
     const tablePanel = await screen.findByRole('region', { name: 'Tables' })
     const pages = await within(tablePanel).findByRole('navigation', { name: 'Table pages' })
-    expect(pages).toHaveTextContent('1–4 of 7')
+    expect(pages).toHaveTextContent('1–8 of 11')
     expect(within(pages).getByRole('button', { name: 'Previous tables' })).toBeDisabled()
-    expect(within(tablePanel).getByRole('button', { name: 'Table T4, Free, 4 seats' })).toBeInTheDocument()
-    expect(within(tablePanel).queryByRole('button', { name: 'Table T5, Free, 4 seats' })).not.toBeInTheDocument()
+    expect(within(tablePanel).getByRole('button', { name: 'Table T8, Free, 4 seats' })).toBeInTheDocument()
+    expect(within(tablePanel).queryByRole('button', { name: 'Table T9, Free, 4 seats' })).not.toBeInTheDocument()
 
     await userEvent.click(within(pages).getByRole('button', { name: 'Next tables' }))
-    expect(pages).toHaveTextContent('5–7 of 7')
+    expect(pages).toHaveTextContent('9–11 of 11')
     expect(within(pages).getByRole('button', { name: 'Next tables' })).toBeDisabled()
-    expect(within(tablePanel).getByRole('button', { name: 'Table T7, Free, 4 seats' })).toBeInTheDocument()
+    expect(within(tablePanel).getByRole('button', { name: 'Table T11, Free, 4 seats' })).toBeInTheDocument()
 
     await userEvent.click(within(tablePanel).getByRole('button', { name: 'Patio' }))
-    expect(within(tablePanel).getByRole('button', { name: 'Table T7, Free, 4 seats' })).toBeInTheDocument()
+    expect(within(tablePanel).getByRole('button', { name: 'Table T11, Free, 4 seats' })).toBeInTheDocument()
     expect(within(tablePanel).queryByRole('navigation', { name: 'Table pages' })).not.toBeInTheDocument()
   })
 

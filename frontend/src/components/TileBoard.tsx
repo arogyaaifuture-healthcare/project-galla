@@ -22,6 +22,7 @@ export function TileBoard({ storageKey, defaultOrder, className, children }: { s
   const [live, setLive] = useState('')
   const orderRef = useRef(order); orderRef.current = order
   const boardRef = useRef<HTMLDivElement>(null)
+  const lastSwap = useRef<string | null>(null)   // the card just swapped with: ignore it until the pointer has left it, or a tall card swaps straight back
 
   const commit = useCallback((next: string[]) => { setSaved(next); write(storageKey, next) }, [storageKey])
   const byId = new Map(tiles.map((t) => [t.props.id, t]))
@@ -35,24 +36,27 @@ export function TileBoard({ storageKey, defaultOrder, className, children }: { s
 
   const startDrag = (e: React.PointerEvent, id: string) => {
     if (e.button !== undefined && e.button > 0) return
-    e.preventDefault(); setDragging(id)
+    e.preventDefault(); lastSwap.current = null; setDragging(id)
   }
   const dragMove = (e: { clientX: number; clientY: number }) => {
     if (!dragging) return
     const box = boardRef.current?.getBoundingClientRect()   // carry the page along when the pointer nears the top or bottom edge
     if (box && boardRef.current) { if (e.clientY < box.top + 48) boardRef.current.scrollBy(0, -16); else if (e.clientY > box.bottom - 48) boardRef.current.scrollBy(0, 16) }
     const hit = document.elementsFromPoint(e.clientX, e.clientY).map((n) => n.closest<HTMLElement>('[data-tile-id]')).find((n) => n && n.dataset.tileId !== dragging)
-    if (!hit || !boardRef.current?.contains(hit)) return
+    if (!hit || !boardRef.current?.contains(hit)) { lastSwap.current = null; return }
+    if (hit.dataset.tileId === lastSwap.current) return
+    lastSwap.current = null
     const r = hit.getBoundingClientRect(); const target = hit.dataset.tileId as string
     const cur = orderRef.current; const forward = cur.indexOf(dragging) < cur.indexOf(target)
     const mine = boardRef.current.querySelector<HTMLElement>(`[data-tile-id="${dragging}"]`)?.getBoundingClientRect()
     const sameRow = !!mine && Math.abs(mine.top - r.top) < 12
-    const midY = r.top + r.height / 2, midX = r.left + r.width / 2
-    // Only swap once the pointer is past the middle of the card it is crossing, in the direction it is travelling (no flicker back and forth).
-    const crossed = forward ? (sameRow ? e.clientX > midX : e.clientY > midY) : (sameRow ? e.clientX < midX : e.clientY < midY)
+    // Swap once the pointer is a little way into the card it is crossing (at most 90px / 140px in, so tall cards do not need a long drag),
+    // in the direction it is travelling, so the cards do not flicker back and forth.
+    const dy = Math.min(r.height / 2, 90), dx = Math.min(r.width / 2, 140)
+    const crossed = forward ? (sameRow ? e.clientX > r.left + dx : e.clientY > r.top + dy) : (sameRow ? e.clientX < r.right - dx : e.clientY < r.bottom - dy)
     if (!crossed) return
     const next = moveNear(cur, dragging, target, forward)
-    if (!sameOrder(next, orderRef.current)) { setSaved(next) }
+    if (!sameOrder(next, orderRef.current)) { lastSwap.current = target; setSaved(next) }
   }
   const endDrag = () => { if (dragging) { write(storageKey, orderRef.current); setLive(`${byId.get(dragging)?.props.title} moved to position ${orderRef.current.indexOf(dragging) + 1} of ${orderRef.current.length}`); setDragging(null) } }
   // While dragging, listen on the window: the card's element is moved in the page as the order changes, which would drop capture on the handle.

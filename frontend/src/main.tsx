@@ -6,5 +6,7 @@ import './components/ui/ui.css'
 import './pages/pos/pos.css'
 import App from './App'
 import { registerServiceWorker } from './lib/serviceWorker'
+import { captureInstallPrompt } from './lib/installPrompt'
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
+captureInstallPrompt()
 registerServiceWorker()

@@ -8,7 +8,9 @@
 .sh-nav button:hover{background:#ffffff14}.sh-nav button.on{background:linear-gradient(135deg,var(--o1),var(--o2));color:#fff;box-shadow:0 4px 12px #e8590c66}.sh-nav .ic{display:grid;flex:0 0 26px;place-items:center;color:#f4efe9}.sh-nav .ic svg{display:block;width:24px;height:24px}.sh-nav button.on .ic{color:#fff}
 .sh-badge{margin-left:auto;background:#e5484d;color:#fff;border-radius:999px;min-width:22px;height:22px;display:inline-grid;place-items:center;font-size:12px;font-weight:700;padding:0 6px}.sh-badge.top{position:absolute;top:-4px;right:-4px;margin:0}
 .sh-chef{margin-top:auto;padding:14px 0}.sh-chef img{display:block;width:100%;height:auto;max-height:min(310px,36vh);object-fit:contain;object-position:center top;border-radius:16px}
-.sh-main{position:relative;height:100%;min-height:0;min-width:0;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:12px;align-content:stretch}
+.sh-main{position:relative;height:100%;min-height:0;min-width:0;display:flex;flex-direction:column;gap:12px}
+.sh-main>.sh-top,.sh-main>.sh-primary,.sh-main>.sh-foot{flex:0 0 auto}
+.sh-main>.sh-content{flex:1 1 0;min-height:0}
 .sh-main::after{position:absolute;z-index:0;content:"";background-repeat:no-repeat;background-size:contain;pointer-events:none}
 .sh-main::after{top:0;right:-14px;bottom:-14px;width:110px;height:auto;background-image:url('/foods/top-leaves-right.jpg'),url('/foods/bottom-leaves-right.jpg');background-size:90px 170px,110px 70px;background-position:right 46px,right bottom}
 .sh-top,.sh-primary,.sh-secondary,.sh-content,.sh-foot{position:relative;z-index:1}

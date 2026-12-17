@@ -171,3 +171,11 @@ Not done / needs your decision or details:
 
 ## Dashboard cards are rearrangeable (2026-12-17)
 Every card on the order-screen dashboard (today at a glance, cash, tables, takeaway and delivery, top items, needs attention, channels, hourly) has a grip bar. Drag it with mouse or finger, or use the up/down arrows (or arrow keys on the grip); the order is remembered per role on that device only (not on the server, so it does not follow the person to another device). "Reset layout" restores the default. Cards wrap to the screen width and have no fixed width. Checked in a real browser at 1280 and 390 px wide with a test page; not yet checked on a real phone.
+
+## UI fixes round 2 (2026-12-17)
+Found by running the app in a real browser with a mocked server:
+- **Footer/blank page bug:** the page frame's grid still had a row for a removed menu bar, so the footer took the big stretchy row (a huge white pill in the middle) and the page content was squeezed or invisible. The frame is now a simple column: header, menus, scrolling content, footer.
+- **Setup tab clipped:** on desktop the Setup panels had a fixed height with hidden overflow, so Billing/Everyday billing/QR/WhatsApp cards were cut off. They now take the height they need and the page scrolls.
+- **A broken page no longer blanks the app:** an error in one page is caught inside the page area (menus stay; "Try again"; changing page clears it) and is logged to the console.
+- **Sidebar reduced** to Dashboard, Kitchen, Menu, Online orders, Orders, Reports, Settings, Help (plus My deliveries for riders); the chef picture is gone. Everything else is in the top menus (Orders, Menu, Settings). Missing icons added (guests, delivery, tokens, coupons, menu times, shifts, stock, central menu).
+- **Dashboard drag:** dragging now swaps once the pointer passes the middle of the card it crosses (the earlier rule often did nothing), and the board scrolls when you drag near its top or bottom edge. Checked with a real mouse in a headless browser; not on a real phone.

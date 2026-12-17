@@ -72,14 +72,16 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
   useEffect(() => { void api<{ name: string }[]>('/outlets').then((l) => setRestaurant(l[0]?.name ?? '')).catch(() => undefined) }, [])
   const ready = useReadyCount(sees)
   const waitingOnline = useWaitingOnlineCount(takesOnline)
-  // The sidebar keeps only the daily essentials. Everything else lives in the top bar menus (Orders, Menu, Settings...).
+  // The sidebar keeps only the daily essentials plus Settings and Help. Everything else lives in the top bar menus (Orders, Menu, Settings...).
   const mainNav: NavItem[] = [
     ...(sells ? [{ id: 'pos', label: 'Dashboard', icon: '🏠' }] : []),
     ...(sees ? [{ id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }] : []),
     { id: 'menu', label: 'Menu', icon: '🍴' },
     ...(takesOnline ? [{ id: 'online', label: 'Online orders', icon: '🛵', badge: waitingOnline }] : []),
     ...(boss ? [{ id: 'orders', label: 'Orders', icon: '🧾' }, { id: 'reports', label: 'Reports', icon: '📊' }] : []),
-    ...(isRider ? [{ id: 'rider', label: 'My deliveries', icon: '🛵' }] : [])]
+    ...(isRider ? [{ id: 'rider', label: 'My deliveries', icon: '🛵' }] : []),
+    { id: 'settings', label: 'Settings', icon: '⚙️' },
+    { id: 'help', label: 'Help', icon: '❓' }]
   // The top bar: the busiest pages stay one click away, the rest sit in three menus. A menu with a single page for this role is shown as that page.
   const group = (id: string, label: string, glyph: string, kids: (NavItem | false)[]): NavItem[] => {
     const items = kids.filter((k): k is NavItem => k !== false)

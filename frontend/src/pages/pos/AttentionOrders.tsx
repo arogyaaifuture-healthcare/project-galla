@@ -24,7 +24,7 @@ export default function AttentionOrders({ orders, onChanged }: { orders: OrderSu
   }
   return (
     <section className="panel stack attention-orders" aria-label="Orders that need a look">
-      <h3>{rows.length} order{rows.length === 1 ? '' : 's'} need a look</h3>
+      <h3>{rows.length} order{rows.length === 1 ? ' needs' : 's need'} a look</h3>
       {error && <div role="alert" className="alert">{error}</div>}
       <ul>{rows.map(({ order, other }) => (
         <li key={order.id}><strong>{orderLabel(order)}{order.tableName ? ` · ${order.tableName}` : ''}</strong> — {order.attentionReason ?? 'Please check this order.'}

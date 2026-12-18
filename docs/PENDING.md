@@ -183,3 +183,13 @@ Found by running the app in a real browser with a mocked server:
 ## Backend hardening round 1 (2026-12-17)
 Done: V032 hot-path indexes; optional per-request access cache (off by default, env `GALLA_ACCESS_CACHE_SECONDS`). Details and what was checked: `docs/PERFORMANCE.md`.
 Open: load test with k6 (`tools/loadtest`) against a staging server; push updates instead of polling; server-side `/catalog/pos` cache; trigram search index; decide the cache delay.
+
+## UI round 3 (2026-12-18)
+Checked in a real browser at 1440/1920 px and 390 px with realistic mock data:
+- **Phone unreadable:** the colour tokens followed the phone's dark mode, but the screens are light-only, so light text landed on the peach background. The app now always uses the light palette (the dark palette is kept for an explicit `data-theme="dark"`, which no screen sets).
+- **Pop-up forms cut off (Add stock item etc.):** the page card's blur/animation made it the frame for pop-ups, so they were clipped to the card, sat under the header and were see-through. Fixed in `shell.css`; applies to every pop-up (12 `.modal` + the confirm/PIN dialogs).
+- **Stock (and other pages built from stacked blocks):** extra height was spread between the rows, giving giant buttons and fields. Blocks now stack from the top.
+- **Dashboard layout:** two columns on wide screens (full-width for the summary, tables, needs-attention and hourly cards), one on phones; cards in a row share a height. Tables show 8 at a time. "1 order needs a look" strip is compact.
+- **Dashboard drag:** a tall card swapped straight back under the pointer (flicker, so nothing moved). Fixed; a card now swaps after the pointer is at most 90 px / 140 px into the one it crosses. Verified drag + reload keeps the order on desktop, narrow and phone-emulated sizes. Real finger drag on a phone is not tested.
+- Settings tabs checked at 1440 and 1920 px: all five open with content.
+Not covered: pages whose real server answers differ from the mock (a "Shifts & cash" screen shows the error card with the mock's empty answer; it recovers with "Try again").

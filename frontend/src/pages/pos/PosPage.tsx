@@ -18,7 +18,7 @@ const STATUS: Record<string, string> = {
   BILL_PENDING: "Bill pending",
 };
 const TOP_ITEMS_PER_PAGE = 3;
-const TABLES_PER_PAGE = 4;
+const TABLES_PER_PAGE = 8;
 const ORDERS_PER_PAGE = 5;
 const DASH_ORDER = ["stats", "cash", "tables", "loose", "top", "attention", "channels", "hourly"];
 
@@ -897,7 +897,7 @@ export default function PosPage({
                 </section>
               )}
 </Tile>
-<Tile id="hourly" title="Hourly sales trend">
+<Tile id="hourly" title="Hourly sales trend" wide>
               {canViewSales && (
                 <section
                   className="pos-dashboard-card"

@@ -91,7 +91,7 @@ POS order screen restyled to the supplied design (soft green, rounded cards, cat
 ### Inventory I1 (stock items and the ledger): honest limits
 - Backend verified by CI only; not tried by a real stock-keeper yet (docs/FIELD_TEST.md B8).
 - Stock moves by hand (opening, wastage, adjustments) and, from I2, automatically on paid bills for dishes that have recipes.
-- No purchasing, goods receipts, vendor payments, stock counts, transfers, production or inventory reports yet (I3, I4). Vendors are a list only.
+- Purchasing, counts, reports, transfers, production and CSV import now exist (I3, I4 and the inventory-leftovers PR).
 - Opening stock can be entered once per item and outlet; later corrections are adjustments. Found stock enters at the current average cost.
 - A wastage or removal worth more than the outlet limit (default 500) needs an owner or manager; there is no PIN prompt yet, the stock-keeper simply cannot save it.
 - Quantities are counted in grams, millilitres or pieces. No density conversions (a litre of oil is not a kilogram).
@@ -121,11 +121,17 @@ POS order screen restyled to the supplied design (soft green, rounded cards, cat
 
 ### Inventory I4 (counts and reports): honest limits
 - Backend verified by CI only; see docs/FIELD_TEST.md B11.
-- **Not built:** transfers between outlets, and production of prep items (gravy base and so on). Single-outlet restaurants do not need them; they come later if a multi-outlet customer asks.
-- **Not built:** daily low-stock e-mail alert, "theoretical vs actual" variance, food cost % per dish, price-change report, and the stock block in the end-of-day e-mail. The Reports tab has stock value, wastage, used in sales, purchases and not-moving stock (each with a CSV download).
+- **Built later (inventory-leftovers PR, backend verified by CI only):**
+  - Transfers between outlets (Stock → Transfers). Draft, send, receive with the quantity that really arrived, cancel. Stock keeps the cost it had when it left; a send is refused if that cost is unknown. A cancelled in-transit transfer returns the stock to the sender.
+  - Prep-item production (Stock → Prep and production). One recipe version per prep item, shared by all outlets; a batch takes the ingredients off at their average cost and adds the prepared item at the real total cost. Prep items cannot be ingredients of other prep items.
+  - CSV import of stock items, opening stock and recipes (Stock → Import), with "Check only". Nothing is saved if any row has a problem; at most 1000 rows.
+  - Food cost % per dish and size (Reports → Food cost), at today's average prices. Add-ons are not listed; a dish with an ingredient of unknown price is marked "Some missing".
+  - Running-low e-mail (Stock → Running low): once a business day after 08:00 outlet time, only if something is low, to the chosen addresses or else the owners. It is ON by default for every outlet, because the setting already defaulted to on; outlets that have no reorder levels get nothing. A "Send now" button sends it at once.
+  - A stock block (low items, wastage, stock used by sales at cost) in the end-of-day e-mail. If stock cannot be read the e-mail still goes without it.
+- **Still not built:** "theoretical vs actual" variance and a price-change report. A transfer cannot be partly sent.
 - A count is not frozen against sales made while counting. The review shows what moved since the count started; the best time to count is before opening or after closing. There is no "re-freeze".
 - Counts cannot be approved by the person who submitted them. A restaurant with a single user needs a second login (manager) to approve.
-- No CSV import of items, opening stock or recipes yet.
+- CSV import: the file must be comma separated with a header row; there is no Excel (.xlsx) import.
 
 ### Guests (PR A: customers, on account, loyalty, reservations, tokens): honest limits
 - Backend verified by CI only; not tried at a real counter (docs/FIELD_TEST.md B12).
@@ -155,7 +161,7 @@ Plan agreed on 2026-12-15 to finish all pending items in about two days using a 
 3. PR C Billing leftovers: customer-facing display screen, barcode scanning for items, central menu publish to several outlets. WhatsApp ordering (behind an off switch; it needs the owner's Meta setup, see docs/WHATSAPP_META_SETUP.md).
 4. PR D The owner's bug reports, to be fixed after the features and each checked on the live site first: (a) the app feels slow: measure the live site, find the slow screens; (b) after opening Settings the first two or three tabs/buttons do not work and their pages do not show: find which tabs and any console errors; (c) offline mode and installing the app (PWA) do not work: nothing can be done after login while offline and the install option is not visible; read the service worker and offline code and test on a real device; (d) other bugs the owner found: to be listed by the owner.
 5. Housekeeping: compliance and deploy docs that still say Oracle (hosting is AWS EC2 for the backend and Cloudflare for the UI).
-6. Not built in stock: transfers between outlets, prep-item production, CSV import, low-stock email, food-cost %, end-of-day stock block.
+6. Stock leftovers (transfers, prep-item production, CSV import, low-stock email, food-cost %, end-of-day stock block): built in the inventory-leftovers PR (2026-12-18), backend verified by CI only.
 7. Owner-side tasks: H1 field test on a real counter (docs/FIELD_TEST.md), Meta/WhatsApp, SMTP and UPI setup, rider login accounts.
 8. Standing rules: no changes to workflows, deploy files, Docker, Cloudflare/AWS config, application.yml, build files or `_headers`; honest reporting; never paste secrets in chat; small number of large PRs to save tokens.
 

@@ -48,6 +48,13 @@ public final class EmailTemplates {
     if (raw.isBlank()) return java.util.List.of();
     return java.util.Arrays.stream(raw.split(ROW)).map(r -> r.split(COL, -1)).toList();
   }
+  private static String lowStock(Map<String, String> vars, String hi, String foot) {
+    var sb = new StringBuilder(hi);
+    sb.append(v(vars, "count")).append(" item(s) at ").append(v(vars, "outlet")).append(" are at or below their reorder level:\n\n");
+    for (var r : table(vars, "items")) sb.append("• ").append(r[0]).append(" — ").append(r.length > 1 ? r[1] : "").append(" left (reorder at ").append(r.length > 2 ? r[2] : "").append(")\n");
+    sb.append("\nOpen Stock → Low stock to see them, and Stock → Buying to order more.").append(foot);
+    return sb.toString();
+  }
   private static String eod(Map<String, String> vars, String hi, String foot) {
     var sb = new StringBuilder(hi);
     boolean prov = v(vars, "provisional").equals("true");
@@ -58,6 +65,7 @@ public final class EmailTemplates {
     sb.append("Subtotal ₹").append(v(vars, "subtotal")).append(" · Discounts ₹").append(v(vars, "discounts")).append(" · Tax ₹").append(v(vars, "tax")).append('\n');
     sb.append("Voided bills: ").append(v(vars, "voided")).append(" (₹").append(v(vars, "voidedAmount")).append("). Cancelled orders: ").append(v(vars, "cancelled")).append('\n');
     if (!v(vars, "extras").isEmpty()) sb.append('\n').append(v(vars, "extras"));
+    if (!v(vars, "stock").isEmpty()) sb.append('\n').append(v(vars, "stock"));
     var methods = table(vars, "methods");
     if (!methods.isEmpty()) { sb.append("\nBy payment method\n"); for (var m : methods) sb.append("  ").append(m[0]).append(": ₹").append(m.length > 1 ? m[1] : "").append('\n'); }
     var types = table(vars, "types");
@@ -113,6 +121,7 @@ public final class EmailTemplates {
               + (v(vars, "decidedAt").isEmpty() ? "" : "Decided on " + v(vars, "decidedAt") + "\n")
               + "\nIf you think this is a mistake, or you can fix what is missing, reply to this email or contact Galla support and we will look at it again." + foot);
       case "EOD_SUMMARY" -> new Text((v(vars, "provisional").equals("true") ? "Provisional day summary — " : "Day summary — ") + v(vars, "outlet") + " — " + v(vars, "date"), eod(vars, hi, foot));
+      case "LOW_STOCK" -> new Text("Stock running low — " + v(vars, "outlet") + " — " + v(vars, "date"), lowStock(vars, hi, foot));
       case "PAYMENT_ACCOUNT_CHANGED" -> new Text("A UPI account on your Galla changed",
           hi + v(vars, "change") + ".\n\n" + line("Account", v(vars, "label")) + line("UPI ID", v(vars, "upiId")) + line("Payee name", v(vars, "payee")) + line("When", v(vars, "decidedAt"))
               + "\nGuests pay this UPI ID, so make sure the change was made by you or someone you trust. If it was not, open Settings → Payment accounts and fix it now, and change your password." + foot);

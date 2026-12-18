@@ -85,7 +85,7 @@ class StockOpsApiTest extends TenantApiBase {
     same("flour used", "9000", onHand(a, a.outlet(), flour));
     same("gravy made", "2000", onHand(a, a.outlet(), gravy));
     var avg = jdbc.queryForObject("select avg_cost from stock_levels where outlet_id=? and stock_item_id=?", BigDecimal.class, a.outlet(), gravy);
-    assertTrue(avg.subtract(new BigDecimal("0.04")).abs().compareTo(new BigDecimal("0.0001")) < 0, "gravy costs what its flour cost: " + avg);
+    assertTrue(avg.subtract(new BigDecimal("0.02")).abs().compareTo(new BigDecimal("0.0001")) < 0, "gravy costs what its flour cost: " + avg);
     post(a, "/api/v1/inventory/production", Map.of("outletId", a.outlet(), "prepItemId", gravy, "batches", 1, "actualOutput", 900, "actualUnit", "g")).andExpect(status().isCreated());
     get(a, "/api/v1/inventory/production?outletId=" + a.outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
   }

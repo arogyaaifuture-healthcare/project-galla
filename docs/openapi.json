@@ -3154,6 +3154,36 @@
         "required" : [ "orders" ],
         "type" : "object"
       },
+      "FoodCostRow" : {
+        "properties" : {
+          "cost" : {
+            "type" : "number"
+          },
+          "costComplete" : {
+            "type" : "boolean"
+          },
+          "foodCostPercent" : {
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "parentName" : {
+            "type" : "string"
+          },
+          "price" : {
+            "type" : "number"
+          },
+          "targetId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "targetType" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "GapView" : {
         "properties" : {
           "cause" : {
@@ -4304,6 +4334,55 @@
           }
         },
         "required" : [ "email", "password" ],
+        "type" : "object"
+      },
+      "LowStockSendOut" : {
+        "properties" : {
+          "businessDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "emailsQueued" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lowItems" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "LowStockSettingsIn" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "recipients" : {
+            "items" : {
+              "maxLength" : 120,
+              "minLength" : 0,
+              "type" : "string"
+            },
+            "maxItems" : 10,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "LowStockSettingsView" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "recipients" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
         "type" : "object"
       },
       "LoyaltyIn" : {
@@ -6480,6 +6559,88 @@
         },
         "type" : "object"
       },
+      "PrepItemView" : {
+        "properties" : {
+          "baseUnit" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PrepLineView"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "yieldBase" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "PrepLineIn" : {
+        "properties" : {
+          "quantity" : {
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "stockItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "unit" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "quantity", "stockItemId", "unit" ],
+        "type" : "object"
+      },
+      "PrepLineView" : {
+        "properties" : {
+          "baseUnit" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "quantityBase" : {
+            "type" : "number"
+          },
+          "stockItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PrepRecipeIn" : {
+        "properties" : {
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PrepLineIn"
+            },
+            "maxItems" : 40,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "yieldQuantity" : {
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "yieldUnit" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "lines", "yieldQuantity", "yieldUnit" ],
+        "type" : "object"
+      },
       "PriceCheck" : {
         "properties" : {
           "itemName" : {
@@ -6651,6 +6812,66 @@
           },
           "stationId" : {
             "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ProduceIn" : {
+        "properties" : {
+          "actualOutput" : {
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "actualUnit" : {
+            "type" : "string"
+          },
+          "batches" : {
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "prepItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "batches", "outletId", "prepItemId" ],
+        "type" : "object"
+      },
+      "ProductionRow" : {
+        "properties" : {
+          "baseUnit" : {
+            "type" : "string"
+          },
+          "batches" : {
+            "type" : "number"
+          },
+          "cost" : {
+            "type" : "number"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "outputBase" : {
+            "type" : "number"
+          },
+          "prepItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "producedAt" : {
+            "format" : "date-time",
             "type" : "string"
           }
         },
@@ -8598,6 +8819,54 @@
         "required" : [ "status" ],
         "type" : "object"
       },
+      "StockImportError" : {
+        "properties" : {
+          "message" : {
+            "type" : "string"
+          },
+          "row" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "StockImportIn" : {
+        "properties" : {
+          "csv" : {
+            "maxLength" : 600000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "dryRun" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "csv" ],
+        "type" : "object"
+      },
+      "StockImportResult" : {
+        "properties" : {
+          "created" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "dryRun" : {
+            "type" : "boolean"
+          },
+          "errors" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StockImportError"
+            },
+            "type" : "array"
+          },
+          "rows" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "StockRow" : {
         "properties" : {
           "active" : {
@@ -9864,6 +10133,186 @@
           }
         },
         "type" : "object"
+      },
+      "XferIn" : {
+        "properties" : {
+          "fromOutletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/XferLineIn"
+            },
+            "maxItems" : 200,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "note" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "toOutletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "fromOutletId", "lines", "toOutletId" ],
+        "type" : "object"
+      },
+      "XferLineIn" : {
+        "properties" : {
+          "quantity" : {
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "stockItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "unit" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "quantity", "stockItemId", "unit" ],
+        "type" : "object"
+      },
+      "XferLineView" : {
+        "properties" : {
+          "baseUnit" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "qtyReceived" : {
+            "type" : "number"
+          },
+          "qtySent" : {
+            "type" : "number"
+          },
+          "stockItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "unitCost" : {
+            "type" : "number"
+          },
+          "value" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "XferReceiveIn" : {
+        "properties" : {
+          "arrived" : {
+            "items" : {
+              "$ref" : "#/components/schemas/XferLineIn"
+            },
+            "maxItems" : 200,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "XferRow" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "fromOutletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "fromOutletName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lines" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "receivedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "sentAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "toOutletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "toOutletName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "XferView" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "fromOutletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "fromOutletName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/XferLineView"
+            },
+            "type" : "array"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "receivedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "sentAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "toOutletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "toOutletName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
       }
     }
   },
@@ -10235,7 +10684,7 @@
     },
     "/api/v1/bills/{id}" : {
       "get" : {
-        "operationId" : "get_7",
+        "operationId" : "get_8",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -10290,7 +10739,7 @@
         "tags" : [ "credit-note-controller" ]
       },
       "post" : {
-        "operationId" : "create_12",
+        "operationId" : "create_13",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -10434,7 +10883,7 @@
     },
     "/api/v1/bills/{id}/share-link" : {
       "post" : {
-        "operationId" : "create_11",
+        "operationId" : "create_12",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -10592,7 +11041,7 @@
         "tags" : [ "whatsapp-send-controller" ]
       },
       "post" : {
-        "operationId" : "send",
+        "operationId" : "send_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -10776,7 +11225,7 @@
     },
     "/api/v1/central-menu/runs" : {
       "get" : {
-        "operationId" : "runs",
+        "operationId" : "runs_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -10866,7 +11315,7 @@
     },
     "/api/v1/coupons" : {
       "get" : {
-        "operationId" : "list_10",
+        "operationId" : "list_11",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -10894,7 +11343,7 @@
         "tags" : [ "coupon-controller" ]
       },
       "post" : {
-        "operationId" : "create_10",
+        "operationId" : "create_11",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -11021,7 +11470,7 @@
     },
     "/api/v1/credit-notes/{id}" : {
       "get" : {
-        "operationId" : "get_6",
+        "operationId" : "get_7",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -11048,7 +11497,7 @@
     },
     "/api/v1/customers" : {
       "get" : {
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "parameters" : [ {
           "in" : "query",
           "name" : "q",
@@ -11083,7 +11532,7 @@
         "tags" : [ "customer-controller" ]
       },
       "post" : {
-        "operationId" : "create_9",
+        "operationId" : "create_10",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -11376,7 +11825,7 @@
     },
     "/api/v1/day-closing/{id}" : {
       "get" : {
-        "operationId" : "get_5",
+        "operationId" : "get_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -11467,7 +11916,7 @@
     },
     "/api/v1/deliveries" : {
       "get" : {
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -11505,7 +11954,7 @@
     },
     "/api/v1/deliveries/{id}" : {
       "get" : {
-        "operationId" : "get_4",
+        "operationId" : "get_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -11671,7 +12120,7 @@
     },
     "/api/v1/devices" : {
       "get" : {
-        "operationId" : "list_8",
+        "operationId" : "list_9",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -11699,7 +12148,7 @@
         "tags" : [ "device-controller" ]
       },
       "post" : {
-        "operationId" : "create_8",
+        "operationId" : "create_9",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -12157,7 +12606,7 @@
         "tags" : [ "integration-controller" ]
       },
       "post" : {
-        "operationId" : "create_7",
+        "operationId" : "create_8",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -12250,7 +12699,7 @@
         "tags" : [ "mapping-controller" ]
       },
       "put" : {
-        "operationId" : "save_2",
+        "operationId" : "save_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -12950,7 +13399,7 @@
     },
     "/api/v1/inventory/counts/{id}/cancel" : {
       "post" : {
-        "operationId" : "cancel_3",
+        "operationId" : "cancel_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -13037,6 +13486,108 @@
           }
         },
         "tags" : [ "count-controller" ]
+      }
+    },
+    "/api/v1/inventory/import/items" : {
+      "post" : {
+        "operationId" : "items_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockImportIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockImportResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "stock-import-controller" ]
+      }
+    },
+    "/api/v1/inventory/import/opening" : {
+      "post" : {
+        "operationId" : "opening_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockImportIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockImportResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "stock-import-controller" ]
+      }
+    },
+    "/api/v1/inventory/import/recipes" : {
+      "post" : {
+        "operationId" : "recipes",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockImportIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockImportResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "stock-import-controller" ]
       }
     },
     "/api/v1/inventory/items" : {
@@ -13193,6 +13744,95 @@
         "tags" : [ "inventory-controller" ]
       }
     },
+    "/api/v1/inventory/low-stock-alert" : {
+      "get" : {
+        "operationId" : "settings_4",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LowStockSettingsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "stock-insights-controller" ]
+      },
+      "put" : {
+        "operationId" : "save_2",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LowStockSettingsIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LowStockSettingsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "stock-insights-controller" ]
+      }
+    },
+    "/api/v1/inventory/low-stock-alert/send" : {
+      "post" : {
+        "operationId" : "send_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LowStockSendOut"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "stock-insights-controller" ]
+      }
+    },
     "/api/v1/inventory/opening" : {
       "post" : {
         "operationId" : "opening",
@@ -13219,6 +13859,120 @@
           }
         },
         "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/inventory/prep-items" : {
+      "get" : {
+        "operationId" : "prepItems",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PrepItemView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "production-controller" ]
+      }
+    },
+    "/api/v1/inventory/prep-items/{id}/recipe" : {
+      "put" : {
+        "operationId" : "saveRecipe",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PrepRecipeIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PrepItemView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "production-controller" ]
+      }
+    },
+    "/api/v1/inventory/production" : {
+      "get" : {
+        "operationId" : "runs",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProductionRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "production-controller" ]
+      },
+      "post" : {
+        "operationId" : "produce",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProduceIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductionRow"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "production-controller" ]
       }
     },
     "/api/v1/inventory/recipes" : {
@@ -13471,6 +14225,36 @@
         "tags" : [ "count-controller" ]
       }
     },
+    "/api/v1/inventory/reports/food-cost" : {
+      "get" : {
+        "operationId" : "foodCost",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/FoodCostRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "stock-insights-controller" ]
+      }
+    },
     "/api/v1/inventory/reports/purchases" : {
       "get" : {
         "operationId" : "purchases",
@@ -13588,6 +14372,179 @@
           }
         },
         "tags" : [ "inventory-controller" ]
+      }
+    },
+    "/api/v1/inventory/transfers" : {
+      "get" : {
+        "operationId" : "list_8",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/XferRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "transfer-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_7",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/XferIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/XferView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "transfer-controller" ]
+      }
+    },
+    "/api/v1/inventory/transfers/{id}" : {
+      "get" : {
+        "operationId" : "get_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/XferView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "transfer-controller" ]
+      }
+    },
+    "/api/v1/inventory/transfers/{id}/cancel" : {
+      "post" : {
+        "operationId" : "cancel_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/XferView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "transfer-controller" ]
+      }
+    },
+    "/api/v1/inventory/transfers/{id}/receive" : {
+      "post" : {
+        "operationId" : "receive_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/XferReceiveIn"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/XferView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "transfer-controller" ]
+      }
+    },
+    "/api/v1/inventory/transfers/{id}/send" : {
+      "post" : {
+        "operationId" : "send",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/XferView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "transfer-controller" ]
       }
     },
     "/api/v1/inventory/units" : {
@@ -19231,7 +20188,7 @@
     },
     "/api/v1/reports/item-sales" : {
       "get" : {
-        "operationId" : "items_2",
+        "operationId" : "items_3",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -19999,7 +20956,7 @@
     },
     "/api/v1/starter-menus" : {
       "get" : {
-        "operationId" : "list_11",
+        "operationId" : "list_12",
         "responses" : {
           "200" : {
             "content" : {

@@ -203,7 +203,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_7"];
+        get: operations["get_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -221,7 +221,7 @@ export interface paths {
         };
         get: operations["forBill"];
         put?: never;
-        post: operations["create_12"];
+        post: operations["create_13"];
         delete?: never;
         options?: never;
         head?: never;
@@ -285,7 +285,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["create_11"];
+        post: operations["create_12"];
         delete?: never;
         options?: never;
         head?: never;
@@ -349,7 +349,7 @@ export interface paths {
         };
         get: operations["sent"];
         put?: never;
-        post: operations["send"];
+        post: operations["send_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -443,7 +443,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["runs"];
+        get: operations["runs_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -475,9 +475,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_10"];
+        get: operations["list_11"];
         put?: never;
-        post: operations["create_10"];
+        post: operations["create_11"];
         delete?: never;
         options?: never;
         head?: never;
@@ -523,7 +523,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_6"];
+        get: operations["get_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -539,9 +539,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_9"];
+        get: operations["list_10"];
         put?: never;
-        post: operations["create_9"];
+        post: operations["create_10"];
         delete?: never;
         options?: never;
         head?: never;
@@ -667,7 +667,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_5"];
+        get: operations["get_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -715,7 +715,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_12"];
+        get: operations["list_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -731,7 +731,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_4"];
+        get: operations["get_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -811,9 +811,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_8"];
+        get: operations["list_9"];
         put?: never;
-        post: operations["create_8"];
+        post: operations["create_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1021,7 +1021,7 @@ export interface paths {
         };
         get: operations["accounts"];
         put?: never;
-        post: operations["create_7"];
+        post: operations["create_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1052,7 +1052,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["mappings"];
-        put: operations["save_2"];
+        put: operations["save_3"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1357,7 +1357,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cancel_3"];
+        post: operations["cancel_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1390,6 +1390,54 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["submit_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/import/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["items_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/import/opening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["opening_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/import/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recipes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1444,6 +1492,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory/low-stock-alert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings_4"];
+        put: operations["save_2"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/low-stock-alert/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["send_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory/opening": {
         parameters: {
             query?: never;
@@ -1454,6 +1534,54 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["opening"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/prep-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["prepItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/prep-items/{id}/recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveRecipe"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/production": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["runs"];
+        put?: never;
+        post: operations["produce"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1540,6 +1668,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory/reports/food-cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["foodCost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory/reports/purchases": {
         parameters: {
             query?: never;
@@ -1582,6 +1726,86 @@ export interface paths {
         get: operations["summary"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_8"];
+        put?: never;
+        post: operations["create_7"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/transfers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/transfers/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/transfers/{id}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["receive_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/transfers/{id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["send"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3835,7 +4059,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["items_2"];
+        get: operations["items_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4123,7 +4347,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_11"];
+        get: operations["list_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5807,6 +6031,17 @@ export interface components {
         FinalIn: {
             orders: components["schemas"]["JsonNode"][];
         };
+        FoodCostRow: {
+            cost?: number;
+            costComplete?: boolean;
+            foodCostPercent?: number;
+            name?: string;
+            parentName?: string;
+            price?: number;
+            /** Format: uuid */
+            targetId?: string;
+            targetType?: string;
+        };
         GapView: {
             cause?: string;
             /** Format: date-time */
@@ -6216,6 +6451,22 @@ export interface components {
         LoginRequest: {
             email: string;
             password: string;
+        };
+        LowStockSendOut: {
+            /** Format: date */
+            businessDate?: string;
+            /** Format: int32 */
+            emailsQueued?: number;
+            /** Format: int32 */
+            lowItems?: number;
+        };
+        LowStockSettingsIn: {
+            enabled?: boolean;
+            recipients?: string[];
+        };
+        LowStockSettingsView: {
+            enabled?: boolean;
+            recipients?: string[];
         };
         LoyaltyIn: {
             earnOn: string;
@@ -6973,6 +7224,32 @@ export interface components {
             /** Format: uuid */
             variantId?: string;
         };
+        PrepItemView: {
+            baseUnit?: string;
+            /** Format: uuid */
+            id?: string;
+            lines?: components["schemas"]["PrepLineView"][];
+            name?: string;
+            yieldBase?: number;
+        };
+        PrepLineIn: {
+            quantity: number;
+            /** Format: uuid */
+            stockItemId: string;
+            unit: string;
+        };
+        PrepLineView: {
+            baseUnit?: string;
+            itemName?: string;
+            quantityBase?: number;
+            /** Format: uuid */
+            stockItemId?: string;
+        };
+        PrepRecipeIn: {
+            lines: components["schemas"]["PrepLineIn"][];
+            yieldQuantity: number;
+            yieldUnit: string;
+        };
         PriceCheck: {
             itemName?: string;
             listPrice?: string;
@@ -7035,6 +7312,29 @@ export interface components {
             purpose?: string;
             /** Format: uuid */
             stationId?: string;
+        };
+        ProduceIn: {
+            actualOutput?: number;
+            actualUnit?: string;
+            batches: number;
+            /** Format: uuid */
+            outletId: string;
+            /** Format: uuid */
+            prepItemId: string;
+        };
+        ProductionRow: {
+            baseUnit?: string;
+            batches?: number;
+            cost?: number;
+            /** Format: uuid */
+            id?: string;
+            itemName?: string;
+            number?: string;
+            outputBase?: number;
+            /** Format: uuid */
+            prepItemId?: string;
+            /** Format: date-time */
+            producedAt?: string;
         };
         Prompt: {
             context?: string;
@@ -7692,6 +7992,23 @@ export interface components {
         StatusIn: {
             status: string;
         };
+        StockImportError: {
+            message?: string;
+            /** Format: int32 */
+            row?: number;
+        };
+        StockImportIn: {
+            csv: string;
+            dryRun?: boolean;
+        };
+        StockImportResult: {
+            /** Format: int32 */
+            created?: number;
+            dryRun?: boolean;
+            errors?: components["schemas"]["StockImportError"][];
+            /** Format: int32 */
+            rows?: number;
+        };
         StockRow: {
             active?: boolean;
             avgCost?: number;
@@ -8135,6 +8452,73 @@ export interface components {
             reasonCode?: string;
             value?: number;
         };
+        XferIn: {
+            /** Format: uuid */
+            fromOutletId: string;
+            lines: components["schemas"]["XferLineIn"][];
+            note?: string;
+            /** Format: uuid */
+            toOutletId: string;
+        };
+        XferLineIn: {
+            quantity: number;
+            /** Format: uuid */
+            stockItemId: string;
+            unit: string;
+        };
+        XferLineView: {
+            baseUnit?: string;
+            itemName?: string;
+            qtyReceived?: number;
+            qtySent?: number;
+            /** Format: uuid */
+            stockItemId?: string;
+            unitCost?: number;
+            value?: number;
+        };
+        XferReceiveIn: {
+            arrived?: components["schemas"]["XferLineIn"][];
+        };
+        XferRow: {
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            fromOutletId?: string;
+            fromOutletName?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            lines?: number;
+            number?: string;
+            /** Format: date-time */
+            receivedAt?: string;
+            /** Format: date-time */
+            sentAt?: string;
+            status?: string;
+            /** Format: uuid */
+            toOutletId?: string;
+            toOutletName?: string;
+        };
+        XferView: {
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            fromOutletId?: string;
+            fromOutletName?: string;
+            /** Format: uuid */
+            id?: string;
+            lines?: components["schemas"]["XferLineView"][];
+            note?: string;
+            number?: string;
+            /** Format: date-time */
+            receivedAt?: string;
+            /** Format: date-time */
+            sentAt?: string;
+            status?: string;
+            /** Format: uuid */
+            toOutletId?: string;
+            toOutletName?: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -8452,7 +8836,7 @@ export interface operations {
             };
         };
     };
-    get_7: {
+    get_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -8496,7 +8880,7 @@ export interface operations {
             };
         };
     };
-    create_12: {
+    create_13: {
         parameters: {
             query?: never;
             header?: {
@@ -8598,7 +8982,7 @@ export interface operations {
             };
         };
     };
-    create_11: {
+    create_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -8718,7 +9102,7 @@ export interface operations {
             };
         };
     };
-    send: {
+    send_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -8860,7 +9244,7 @@ export interface operations {
             };
         };
     };
-    runs: {
+    runs_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -8929,7 +9313,7 @@ export interface operations {
             };
         };
     };
-    list_10: {
+    list_11: {
         parameters: {
             query?: {
                 outletId?: string;
@@ -8951,7 +9335,7 @@ export interface operations {
             };
         };
     };
-    create_10: {
+    create_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -9049,7 +9433,7 @@ export interface operations {
             };
         };
     };
-    get_6: {
+    get_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -9071,7 +9455,7 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query?: {
                 q?: string;
@@ -9094,7 +9478,7 @@ export interface operations {
             };
         };
     };
-    create_9: {
+    create_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -9313,7 +9697,7 @@ export interface operations {
             };
         };
     };
-    get_5: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -9383,7 +9767,7 @@ export interface operations {
             };
         };
     };
-    list_12: {
+    list_13: {
         parameters: {
             query: {
                 outletId: string;
@@ -9406,7 +9790,7 @@ export interface operations {
             };
         };
     };
-    get_4: {
+    get_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -9530,7 +9914,7 @@ export interface operations {
             };
         };
     };
-    list_8: {
+    list_9: {
         parameters: {
             query: {
                 outletId: string;
@@ -9552,7 +9936,7 @@ export interface operations {
             };
         };
     };
-    create_8: {
+    create_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -9922,7 +10306,7 @@ export interface operations {
             };
         };
     };
-    create_7: {
+    create_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -9994,7 +10378,7 @@ export interface operations {
             };
         };
     };
-    save_2: {
+    save_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -10527,7 +10911,7 @@ export interface operations {
             };
         };
     };
-    cancel_3: {
+    cancel_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -10593,6 +10977,82 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CountView"];
+                };
+            };
+        };
+    };
+    items_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockImportIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockImportResult"];
+                };
+            };
+        };
+    };
+    opening_1: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockImportIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockImportResult"];
+                };
+            };
+        };
+    };
+    recipes: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockImportIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockImportResult"];
                 };
             };
         };
@@ -10696,6 +11156,76 @@ export interface operations {
             };
         };
     };
+    settings_4: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LowStockSettingsView"];
+                };
+            };
+        };
+    };
+    save_2: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LowStockSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LowStockSettingsView"];
+                };
+            };
+        };
+    };
+    send_1: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LowStockSendOut"];
+                };
+            };
+        };
+    };
     opening: {
         parameters: {
             query?: never;
@@ -10716,6 +11246,98 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["StockRow"];
+                };
+            };
+        };
+    };
+    prepItems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PrepItemView"][];
+                };
+            };
+        };
+    };
+    saveRecipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepRecipeIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PrepItemView"];
+                };
+            };
+        };
+    };
+    runs: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductionRow"][];
+                };
+            };
+        };
+    };
+    produce: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProduceIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductionRow"];
                 };
             };
         };
@@ -10867,6 +11489,28 @@ export interface operations {
             };
         };
     };
+    foodCost: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FoodCostRow"][];
+                };
+            };
+        };
+    };
     purchases: {
         parameters: {
             query: {
@@ -10933,6 +11577,144 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Summary"];
+                };
+            };
+        };
+    };
+    list_8: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["XferRow"][];
+                };
+            };
+        };
+    };
+    create_7: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["XferIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["XferView"];
+                };
+            };
+        };
+    };
+    get_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["XferView"];
+                };
+            };
+        };
+    };
+    cancel_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["XferView"];
+                };
+            };
+        };
+    };
+    receive_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["XferReceiveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["XferView"];
+                };
+            };
+        };
+    };
+    send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["XferView"];
                 };
             };
         };
@@ -15249,7 +16031,7 @@ export interface operations {
             };
         };
     };
-    items_2: {
+    items_3: {
         parameters: {
             query: {
                 outletId: string;
@@ -15760,7 +16542,7 @@ export interface operations {
             };
         };
     };
-    list_11: {
+    list_12: {
         parameters: {
             query?: never;
             header?: never;

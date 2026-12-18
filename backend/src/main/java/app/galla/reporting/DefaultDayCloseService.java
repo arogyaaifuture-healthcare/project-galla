@@ -31,9 +31,9 @@ import org.springframework.transaction.annotation.Transactional;
 class DefaultDayCloseService implements DayCloseService {
   /** A discount total above this share of the subtotal is flagged in the summary. */
   static final BigDecimal DISCOUNT_WARNING_PERCENT = BigDecimal.TEN;
-  private final DayCloseRepository repo; private final ReportsService reports; private final NotificationService notifications; private final AuditLog audit; private final Clock clock; private final ObjectMapper json;
-  DefaultDayCloseService(DayCloseRepository repo, ReportsService reports, NotificationService notifications, AuditLog audit, Clock clock, ObjectMapper json) {
-    this.repo = repo; this.reports = reports; this.notifications = notifications; this.audit = audit; this.clock = clock; this.json = json;
+  private final DayCloseRepository repo; private final ReportsService reports; private final NotificationService notifications; private final AuditLog audit; private final Clock clock; private final ObjectMapper json; private final app.galla.inventory.StockDigest stock;
+  DefaultDayCloseService(DayCloseRepository repo, ReportsService reports, NotificationService notifications, AuditLog audit, Clock clock, ObjectMapper json, app.galla.inventory.StockDigest stock) {
+    this.repo = repo; this.reports = reports; this.notifications = notifications; this.audit = audit; this.clock = clock; this.json = json; this.stock = stock;
   }
 
   private static ApiException unprocessable(String code, String msg) { return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, code, msg); }
@@ -80,7 +80,7 @@ class DefaultDayCloseService implements DayCloseService {
         repo.upiConfirmations(t, o.id(), d).stream().map(c -> new UpiConfirmation(c.cashier(), c.count(), money(c.amount()))).toList(), cash, warnings, day.extras());
   }
 
-  private Map<String, String> mailVars(Outlet o, Summary s, boolean provisional) {
+  private Map<String, String> mailVars(UUID t, Outlet o, Summary s, boolean provisional) {
     var v = new HashMap<String, String>();
     v.put("outlet", o.name()); v.put("date", s.businessDate()); v.put("provisional", String.valueOf(provisional));
     v.put("bills", String.valueOf(s.bills().count())); v.put("paid", String.valueOf(s.bills().paidCount())); v.put("unpaid", String.valueOf(s.bills().unpaidCount()));
@@ -93,6 +93,7 @@ class DefaultDayCloseService implements DayCloseService {
     v.put("upiBy", EmailTemplates.rows((s.manualUpi() == null ? List.<UpiConfirmation>of() : s.manualUpi()).stream().map(m -> new String[] {m.cashier(), String.valueOf(m.count()), m.amount()}).toList()));
     v.put("warnings", EmailTemplates.rows(s.warnings().stream().map(w -> new String[] {w}).toList()));
     v.put("extras", extrasText(s.extras()));
+    v.put("stock", stock.endOfDayLines(t, o.id(), java.time.LocalDate.parse(s.businessDate())));
     if (s.cash() != null) { v.put("opening", s.cash().opening()); v.put("expected", s.cash().expected()); v.put("counted", s.cash().counted()); v.put("variance", s.cash().variance()); }
     return v;
   }
@@ -134,7 +135,7 @@ class DefaultDayCloseService implements DayCloseService {
         .orElseThrow(() -> ApiException.conflict("DAY_ALREADY_CLOSED", "This day is already closed"));
     var row = repo.byId(t, id).orElseThrow();
     audit.record(AuditEvent.tenantUser(t, user, "DAY_CLOSED", "day_closing", id, Map.of("date", d.toString(), "outlet", o.name(), "variance", cash.variance(), "forced", open > 0)));
-    int queued = queue(t, o, mailVars(o, s, false), "eod:" + o.id() + ":" + d + ":r" + row.reopenCount());
+    int queued = queue(t, o, mailVars(t, o, s, false), "eod:" + o.id() + ":" + d + ":r" + row.reopenCount());
     if (queued > 0) repo.markEmailQueued(id, now);
     return view(o.id(), repo.byId(t, id).orElseThrow());
   }
@@ -149,7 +150,7 @@ class DefaultDayCloseService implements DayCloseService {
     var r = repo.byId(t, id).orElseThrow(() -> ApiException.notFound("Day closing"));
     if (!"CLOSED".equals(r.status())) throw ApiException.conflict("NOT_CLOSED", "This day is not closed");
     var o = outlet(t, r.outletId()); var s = readSummary(r);
-    int queued = queue(t, o, mailVars(o, s, false), "eod:" + o.id() + ":" + r.date() + ":r" + r.reopenCount() + ":resend:" + clock.millis());
+    int queued = queue(t, o, mailVars(t, o, s, false), "eod:" + o.id() + ":" + r.date() + ":r" + r.reopenCount() + ":resend:" + clock.millis());
     if (queued == 0) throw ApiException.conflict("NO_RECIPIENT", "There is no one to send it to. Add an email address in Settings.");
     repo.markEmailQueued(id, clock.instant());
     audit.record(AuditEvent.tenantUser(t, user, "DAY_CLOSE_EMAIL_RESENT", "day_closing", id, Map.of("date", r.date().toString())));
@@ -177,7 +178,7 @@ class DefaultDayCloseService implements DayCloseService {
       // an email time before the day-start hour (for example 01:00 with a 04:00 start) belongs to the next calendar day
       var due = d.atTime(o.eodTime()).plusDays(o.eodTime().getHour() < o.dayStartHour() ? 1 : 0).atZone(java.time.ZoneId.of(o.timezone())).toInstant();
       if (now.isBefore(due)) continue;
-      total += queue(c.tenantId(), o, mailVars(o, summary(c.tenantId(), o, d, null, repo.openOrders(c.tenantId(), o.id(), d)), true), "eod-prov:" + o.id() + ":" + d);
+      total += queue(c.tenantId(), o, mailVars(c.tenantId(), o, summary(c.tenantId(), o, d, null, repo.openOrders(c.tenantId(), o.id(), d)), true), "eod-prov:" + o.id() + ":" + d);
     }
     return total;
   }

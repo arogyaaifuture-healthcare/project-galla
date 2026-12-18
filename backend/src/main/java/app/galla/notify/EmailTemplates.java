@@ -57,6 +57,7 @@ public final class EmailTemplates {
     sb.append("Collected: ₹").append(v(vars, "collected")).append("   Still to collect: ₹").append(v(vars, "outstanding")).append('\n');
     sb.append("Subtotal ₹").append(v(vars, "subtotal")).append(" · Discounts ₹").append(v(vars, "discounts")).append(" · Tax ₹").append(v(vars, "tax")).append('\n');
     sb.append("Voided bills: ").append(v(vars, "voided")).append(" (₹").append(v(vars, "voidedAmount")).append("). Cancelled orders: ").append(v(vars, "cancelled")).append('\n');
+    if (!v(vars, "extras").isEmpty()) sb.append('\n').append(v(vars, "extras"));
     var methods = table(vars, "methods");
     if (!methods.isEmpty()) { sb.append("\nBy payment method\n"); for (var m : methods) sb.append("  ").append(m[0]).append(": ₹").append(m.length > 1 ? m[1] : "").append('\n'); }
     var types = table(vars, "types");

@@ -119,12 +119,14 @@ class DefaultPrintService implements PrintService {
     var h = b.header(); var lines = new ArrayList<Line>();
     for (var l : b.lines()) lines.add(new Line(l.name(), "ITEM".equals(l.type()) ? l.quantity() : "", "ITEM".equals(l.type()) ? l.unitPrice() : "", l.gross(), l.hsn()));
     var totals = new ArrayList<Pair>(); totals.add(new Pair("Subtotal", b.subtotal()));
-    if (nonZero(b.discountTotal())) totals.add(new Pair("Discount" + ("PERCENT".equals(b.discountType()) && b.discountValue() != null ? " (" + new BigDecimal(b.discountValue()).stripTrailingZeros().toPlainString() + "%)" : ""), "-" + b.discountTotal()));
+    if (nonZero(b.discountTotal())) totals.add(new Pair((b.couponCode() != null ? "Coupon " + b.couponCode() : "Discount") + ("PERCENT".equals(b.discountType()) && b.discountValue() != null ? " (" + new BigDecimal(b.discountValue()).stripTrailingZeros().toPlainString() + "%)" : ""), "-" + b.discountTotal()));
     if (nonZero(b.serviceChargeTotal())) totals.add(new Pair("Service charge", b.serviceChargeTotal()));
     for (var t : b.taxSummary()) totals.add(new Pair(t.name() + " " + t.ratePercent() + "%", t.amount()));
     if (nonZero(b.roundOff())) totals.add(new Pair("Round off", b.roundOff()));
     var paid = new ArrayList<Pair>();
     for (var p : b.payments()) if (!"FAILED".equals(p.status()) && !"CANCELLED".equals(p.status()) && !"EXPIRED".equals(p.status()) && !"PENDING".equals(p.status())) paid.add(new Pair("Paid: " + p.method(), p.amount()));
+    if (b.complimentary()) paid.add(new Pair("COMPLIMENTARY" + (b.ncReasonCode() == null ? "" : " - " + b.ncReasonCode().replace('_', ' ').toLowerCase()), "0.00"));
+    if (nonZero(b.tipTotal())) paid.add(new Pair("Tip (not part of bill)", b.tipTotal()));
     String title = h == null ? null : h.documentTitle() == null ? null : switch (h.documentTitle()) { case "TAX_INVOICE" -> "Tax Invoice"; case "BILL_OF_SUPPLY" -> "Bill of Supply"; case "INVOICE" -> "Invoice"; default -> null; };
     if ("VOID".equals(b.status())) title = "VOID";
     String name = h != null && h.legalName() != null && !h.legalName().isBlank() ? h.legalName() : m.outlet().name();

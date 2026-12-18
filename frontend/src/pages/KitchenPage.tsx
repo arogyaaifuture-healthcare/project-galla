@@ -7,6 +7,8 @@ import { chime, enableSound, soundRunning } from './kitchen/sound'
 import './kitchen.css'
 
 const REFRESH_MS = 5000
+const LIVE_QUIET_MS = 45000   // live answers arrive at least every ~20 s, so this means the live connection is down
+type LiveBoard = { hash: string; changed: boolean; board?: Board | null }
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Could not load the kitchen board.')
 const TYPES = [['ALL', 'All orders'], ['DINE_IN', 'Dine-in'], ['TAKEAWAY', 'Takeaway'], ['DELIVERY', 'Delivery']] as const
 const pref = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d } catch { return d } }
@@ -20,6 +22,7 @@ export default function KitchenPage({ canAct = false }: { canAct?: boolean }) {
   const [actionError, setActionError] = useState<string | null>(null)
   const [updated, setUpdated] = useState<Date | null>(null)
   const [printNote, setPrintNote] = useState<string | null>(null)
+  const liveAt = useRef(0)
   const alive = useRef(true)
   const [view, setView] = useState<'tickets' | 'expo'>('tickets')
   const [picked, setPicked] = useState<string[]>(() => { try { return JSON.parse(pref('galla_kds_stations', '[]')) as string[] } catch { return [] } })
@@ -46,9 +49,33 @@ export default function KitchenPage({ canAct = false }: { canAct?: boolean }) {
   useEffect(() => {
     if (!outlet) return
     void load(outlet)
-    const t = setInterval(() => { if (document.visibilityState !== 'hidden') void load(outlet) }, REFRESH_MS)
+    // The slow refresh is the safety net; while the live connection is working it stays quiet.
+    const t = setInterval(() => { if (document.visibilityState !== 'hidden' && Date.now() - liveAt.current > LIVE_QUIET_MS) void load(outlet) }, REFRESH_MS)
     return () => clearInterval(t)
   }, [outlet, load])
+  /** Live updates: the server answers as soon as the board changes (or after ~20 s with "no change"), then we ask again. */
+  useEffect(() => {
+    if (!outlet) return
+    let stop = false; let since = ''; let fails = 0
+    const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
+    void (async () => {
+      while (!stop) {
+        if (document.visibilityState === 'hidden') { await pause(2000); continue }
+        try {
+          const r = await api<LiveBoard>('/kitchen/board/live?outletId=' + outlet + (since ? '&since=' + since : ''))
+          if (stop) return
+          if (!r || typeof r.hash !== 'string') return           // not supported here: the normal refresh carries on
+          fails = 0; liveAt.current = Date.now(); since = r.hash
+          if (r.changed && r.board) { setBoard(r.board); setUpdated(new Date()); setError(null) }
+        } catch (e) {
+          if (stop) return
+          if (e instanceof ApiError && e.status === 429) { liveAt.current = 0; await pause(30000); continue }
+          liveAt.current = 0; fails += 1; await pause(Math.min(30000, 2000 * fails))
+        }
+      }
+    })()
+    return () => { stop = true }
+  }, [outlet])
 
   const shown = useMemo(() => (board?.stations ?? [])
     .filter((st) => picked.length === 0 || picked.includes(st.id ?? 'none'))
@@ -169,6 +196,6 @@ export default function KitchenPage({ canAct = false }: { canAct?: boolean }) {
           </section>))}</div>)}
       {board && board.stations.length > 0 && view === 'tickets' && canAct && <p className="muted kb-keys">Keys: arrows select a ticket · B or Space bumps it · R recalls it</p>}
       {printNote && <p role="status" className="muted">{printNote}</p>}
-      {updated && <p className="muted">Updated {updated.toLocaleTimeString()} · refreshes every {REFRESH_MS / 1000} seconds</p>}
+      {updated && <p className="muted">Updated {updated.toLocaleTimeString()} · updates live, or every {REFRESH_MS / 1000} seconds if the live link drops</p>}
     </section>)
 }

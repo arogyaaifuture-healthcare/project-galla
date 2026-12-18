@@ -10,7 +10,7 @@ Every acceptance item in `TECHNICAL_PLAN.md` for Phase 0 and Phase 1 has a passi
 - Real receipt printer (browser print dialog today): model and paper width, check the layout.
 - WhatsApp bill, Slice A (manual share link, consent, public page, QR) is built. Slice B (automatic send through Meta, templates, delivery status, server PDF) is not built and needs a Meta Business account.
 - Slow tab switching on the live site: measure `/api/v1/...` time in the browser Network tab and note the AWS region (Mumbai `ap-south-1` is closest to India).
-- Deployment docs still describe Oracle; production runs on AWS + Cloudflare (docs untouched on purpose).
+- Deployment docs carry a banner saying production is AWS EC2 + Cloudflare; the Oracle steps are history. `deploy/` files were not touched on purpose.
 
 ## Decisions taken
 - Yearly plan price ₹4,999 is a placeholder; edit under Plans in the console.
@@ -26,7 +26,9 @@ Needs a person: real printer with the print agent, real UPI scan, SMTP/WhatsApp,
 Done: kitchen item statuses/bump/recall (#37); billing switches, reason lists, OPEN_ITEM permission (#40); ready-made starter menus (#41, extra, requested).
 In progress: price rules (5). Resolver + tests are in; still to do: rule CRUD endpoints, apply on line add (snapshot price_source/price_rule_id/list_unit_price), `/catalog/pos` carries rules, rules screen, chips on lines.
 Done: shifts and cash movements (open/close with blind count, cash in/out/safe drops, payments stamped with the cashier's shift, SHIFT_REQUIRED, day close blocked while open, screen "Shifts & cash"). Field test list: `docs/FIELD_TEST.md`.
-Still to do, in order: combos, packaging line, open items, coupons, NC bills, tips, credit ledger / ON_ACCOUNT, credit notes, kitchen expo view, barcode, customer display, central menu publish, reports/EOD keys, screens S18–S26, E2E 34–44.
+Done (H3): coupons (admin page "Coupons", all refusal reasons, per-total/day/guest limits, void gives the use back), complimentary bills (reason list, cashier needs manager PIN, outlet chooses whether the restaurant bears tax), tips (outside the bill, in the shift drawer when cash, in reports). Not verified by a lawyer or accountant: how NC bills and tips are treated for tax in your state.
+Done: combos, packaging line, open items, kitchen expo view, barcode, customer display, central menu publish, EOD keys (including customer credit), screens S18–S26. Still open: browser E2E 34–44 (not written; the API tests cover the behaviour).
+Billing leftovers (PR C) limits: the customer display shows items and subtotal only (no UPI QR, no tax lines) and works only in the same browser on the same computer; the Cloudflare site must serve the app for `/display` (untested, `_headers` untouched). Barcode scanning is a keyboard-wedge rule (35 ms, 4 characters) that is NOT verified with a real scanner; barcodes are not copied by central menu publish. Central menu copies categories, items, sizes and option groups; it does not copy price rules, combos, barcodes or short codes, and an item that already exists by name at the target is skipped, not linked. Taxes are tenant-wide so no tax mapping is needed. ADD_ONLY adds only new things. Outlet edits to a published item are tracked by a database trigger. Browser E2E 34–44 not written.
 Acceptance: BX01–BX91 as Java tests, V013's DB cases, E2E 34–44.
 Also asked for, not yet planned: breakfast/lunch/dinner menus shown by time of day; owner to confirm starter-menu prices.
 Outside Phase 1B: 2R registers, 2O offline, 2W WhatsApp.
@@ -39,3 +41,155 @@ Until slice 7 passes the platform's own certification, Galla must not be describ
 
 ## Screen redesign
 POS order screen restyled to the supplied design (soft green, rounded cards, category rail, order panel). Other screens keep the current look until asked.
+
+### H4 credit notes and refunds: honest limits
+- Backend is verified by CI only; nothing was tried on a real counter yet (see docs/FIELD_TEST.md B3).
+- Refunds need the internet (not available offline).
+- Card and UPI refunds are made by the cashier in the card/UPI app; Galla records the reference. It does not move the money.
+- Credit notes print through the browser (Print). They are not yet sent to the thermal printer.
+- The component tax of a refund uses the line's taxable value for each component. Tax and legal treatment of credit notes is not checked by an accountant.
+- Restock is only recorded (hook for the inventory module).
+
+### H5 packaging, open items and combos: honest limits
+- Backend is verified by CI only; nothing was tried on a real counter yet (docs/FIELD_TEST.md B4).
+- These need the internet. The offline till does not add packaging, open items or combos: a combo sold offline goes as one line at the combo price, with no kitchen split.
+- A combo is billed whole. Its price is split over the parts by their menu prices (exact to the paisa), so tax follows each part. The bill and print show each part with its share, not one combo line with indented parts.
+- The kitchen and KOT show the parts with the combo name; the combo header line itself is not sent to a station.
+- A combo's quantity cannot be changed once added: remove it and add it again. A combo cannot contain a combo.
+- Stock is not reduced yet (no inventory module): the combo parts are ready for it.
+- Open items: the open line stays an open line after "Save to menu"; there is no "who added it" column.
+- Packaging tax uses the outlet's packaging tax profile; whether that treatment is right for your invoices has not been checked by an accountant.
+
+### H6 customer QR on the table: honest limits
+- Off by default (mode Off). Backend is verified by CI only; nothing was tried on real phones yet (docs/FIELD_TEST.md B5).
+- The guest menu shows menu prices. Price rules (happy hour, area prices) are applied when the order is made, so the bill can differ. The page says taxes and discounts are on the final bill.
+- No online payment: the guest pays at the counter.
+- In "straight to the kitchen" mode the order waits for staff when the table has items not yet sent or its bill is already made.
+- A guest can only add orders; they cannot see the bill or change or cancel a sent order.
+- Anyone who scans the QR can order. Limits are 12 orders per 10 minutes per phone address, 8 per table, and 3 waiting per table. These counters are kept in memory on one server, so a restart resets them.
+- A manager can make a new code for a table at any time; the old printed QR stops working.
+- Needs the internet on the guest's phone and the counter. The offline till does not take guest orders. Staff screen checks every 15 seconds (instant push comes with H8).
+
+### H8 live kitchen screens: honest limits
+- Backend is verified by CI only; not yet tried on a real kitchen tablet (docs/FIELD_TEST.md B6).
+- This is "hold the request until the board changes", not a permanent socket. The server compares the board about once a second per outlet, so a change reaches the screen in about 1-2 seconds. It was chosen because it works through Cloudflare and the current server setup with no configuration change.
+- A waiting screen holds one server request for up to 20 seconds at a time. Up to 60 screens can wait at once on a server; beyond that the screen quietly goes back to refreshing every 5 seconds.
+- If the live link fails, the board refreshes every 5 seconds as before; nothing is lost.
+- Only the kitchen board is live. The counter's "Guest orders waiting" and the online-orders inbox still check every 15 seconds or so.
+
+### H7 automatic WhatsApp bills: honest limits
+- **Never tried against Meta.** There are no Meta credentials yet, so the code is verified only with a stand-in sender in CI. First real send is docs/FIELD_TEST.md B7.
+- Off by default at two levels: server settings (GALLA_WHATSAPP_*) and a per-outlet switch. Setup steps are in docs/WHATSAPP_META_SETUP.md; the server settings must be added to your server environment (no deploy file was changed).
+- Meta must approve a template with six variables in a fixed order. If Meta asks for a different text or variable count, a small code change is needed.
+- Sends go out within about 30 seconds (background job). Retries: up to 5 times with growing waits; a refusal is final.
+- The date in the message uses the outlet's time zone; the amount is the bill total with the outlet's currency symbol.
+- Delivery status needs the webhook and the app secret set up; without them the status stays at Sent.
+- Meta's conversation charges apply and are not tracked in Galla.
+- The bill link is kept only until the message is sent, then removed from the queue row.
+- Only the bill is sent. Order-ready or other WhatsApp messages and customer replies (WhatsApp ordering) are not built.
+
+### Inventory I1 (stock items and the ledger): honest limits
+- Backend verified by CI only; not tried by a real stock-keeper yet (docs/FIELD_TEST.md B8).
+- Stock moves by hand (opening, wastage, adjustments) and, from I2, automatically on paid bills for dishes that have recipes.
+- No purchasing, goods receipts, vendor payments, stock counts, transfers, production or inventory reports yet (I3, I4). Vendors are a list only.
+- Opening stock can be entered once per item and outlet; later corrections are adjustments. Found stock enters at the current average cost.
+- A wastage or removal worth more than the outlet limit (default 500) needs an owner or manager; there is no PIN prompt yet, the stock-keeper simply cannot save it.
+- Quantities are counted in grams, millilitres or pieces. No density conversions (a litre of oil is not a kilogram).
+- Stock levels are per outlet but items are shared by the whole restaurant. The screen uses the first outlet. Per-outlet reorder overrides exist in the database but not on the screen.
+- Available to every plan (the plan feature flag is not wired). Kitchen and captain logins cannot record wastage.
+- Item units cannot be changed after creation; switch an item off and make a new one instead.
+
+### Inventory I2 (recipes and automatic deduction): honest limits
+- Backend verified by CI only; not tried in a real kitchen yet (docs/FIELD_TEST.md B9).
+- Only plain ingredients are used (no prep items such as gravy base, no production). That comes in I4.
+- A size (variant) needs its own recipe or must reuse the dish recipe with a portion factor. There is no silent fallback to the dish recipe; otherwise it shows as "No recipe".
+- Combos, open items and anything without a recipe are never deducted. They appear in "Sold without a recipe" and never block billing.
+- Bills paid before the outlet's first recipe are not deducted. A recipe saved after a bill was made does not apply to that bill (the version in force at bill time is used).
+- A refund puts stock back only for lines marked "put back in stock". A void puts back whatever remains of the deduction, at the original cost.
+- If the stock step fails, the bill still goes through and the failure is written to Activity as INVENTORY_CONSUMPTION_FAILED. There is no automatic retry job; the button "Check for bills with no stock taken off" retries bills from the last 3 days.
+- Stock can go below zero (the default policy allows it for sales). Cost uses the average at the moment of sale; if no price is known yet, the cost is recorded as unknown (0).
+- Ingredients are counted in grams, millilitres or pieces; a recipe line cannot use pack units.
+
+### Inventory I3 (buying): honest limits
+- Backend verified by CI only; not tried in a real kitchen (docs/FIELD_TEST.md B10).
+- No photo or PDF of the vendor invoice can be attached yet.
+- Voiding a receipt takes the stock back off at the **current average cost**, not the original purchase price, so the average can shift slightly. It is refused if that stock was already used and the outlet does not allow stock below zero.
+- Returns post straight away (no draft) and cannot be voided yet. Credits reduce what you owe a vendor but are not tied to a specific invoice.
+- A payment that is not set against an invoice is recorded but does not reduce the amount owed.
+- Sending an order only marks it as sent; it does not e-mail or WhatsApp the vendor yet.
+- Vendors are shared across outlets, and payables show all outlets together.
+
+### Inventory I4 (counts and reports): honest limits
+- Backend verified by CI only; see docs/FIELD_TEST.md B11.
+- **Not built:** transfers between outlets, and production of prep items (gravy base and so on). Single-outlet restaurants do not need them; they come later if a multi-outlet customer asks.
+- **Not built:** daily low-stock e-mail alert, "theoretical vs actual" variance, food cost % per dish, price-change report, and the stock block in the end-of-day e-mail. The Reports tab has stock value, wastage, used in sales, purchases and not-moving stock (each with a CSV download).
+- A count is not frozen against sales made while counting. The review shows what moved since the count started; the best time to count is before opening or after closing. There is no "re-freeze".
+- Counts cannot be approved by the person who submitted them. A restaurant with a single user needs a second login (manager) to approve.
+- No CSV import of items, opening stock or recipes yet.
+
+### Guests (PR A: customers, on account, loyalty, reservations, tokens): honest limits
+- Backend verified by CI only; not tried at a real counter (docs/FIELD_TEST.md B12).
+- On-account and points payments need the internet. They are hidden while offline; the offline sync still accepts only cash, card, UPI and other.
+- Refunds (credit notes) still choose cash, card, UPI or other. For a bill that was put on account, the refund also lowers what the customer owes (up to what is still owed on that bill); the cashier must not also hand back cash for that part.
+- Points are earned when a bill is fully paid, whatever the payment method. A bill put on account earns points straight away. Points paid for with points do not earn points (when counted on the bill total).
+- Voiding a bill takes back its points, gives back points that were used, and clears what was still owed on it. Credit-note refunds take back points in proportion.
+- Points that have passed their date cannot be spent; a nightly job (3:30 am India time) removes them. Taking back points can leave a balance below zero.
+- A customer can be added to an order until it is paid. Bills already generated keep the guest name typed at billing; it is not linked to the customer automatically.
+- Reservations: one table per reservation, staff entry only (no guest-facing booking, no SMS/WhatsApp reminder). The check against double booking uses the table and time only; it does not know which tables are free right now. Seating does not open an order for you.
+- Token board: a token is the order number of a takeaway order. It shows PREPARING until every kitchen item is ready, then READY, and disappears once everything is served. It reads the latest business day and refreshes every 5 seconds. Orders without kitchen items do not appear.
+- Customers are shared across outlets; reservations and ledger entries belong to one outlet.
+- Not built: customer import from CSV, birthdays/anniversary offers, tiered loyalty, WhatsApp messages to customers, statements for credit customers, per-customer credit reports.
+
+### Delivery and riders (PR B): what is built and honest limits
+- Built: delivery charge rules (none, flat, distance bands; free above an amount; delivery radius; road factor; manager can set the charge with a reason) added to the bill as its own line, taxed with a chosen tax profile, never discounted; riders (own, with a login, or partner) and a Delivery board (placed, preparing, ready, assign a rider, picked up, delivered, could not deliver, cancel, take rider off); a rider page for a phone (their deliveries, call, open in Maps, status buttons, cash to collect, live location while the page is open); a customer tracking link `/track/<token>` (status, steps, first name of the rider, estimated minutes, last rider position as a Maps link; no customer name or phone; expires 2 hours after the delivery ends); rider location points deleted after 30 days.
+- Not built: a live map picture (no map provider chosen; the page gives a link to the position instead); WhatsApp or SMS messages to the customer when the order is picked up, nearby or delivered (the "nearby" flag and the minutes estimate are worked out, but nothing is sent); automatic move from the kitchen to "ready" (staff press Ready on the board); partner-platform orders do not get our delivery charge; road routing (distance is straight line x road factor); a rider app that tracks with the screen off (the browser only shares location while the page is open on the screen; a phone app can be decided after the field test); cash collected by the rider is shown but not reconciled in the shift.
+- The customer link opens `/track/...`; this needs the Cloudflare site to serve the app for that path just as it does for `/b/...` bill links. I could not check this from here (the hosting settings are not touched): open one tracking link after the deploy.
+- Cancelling a delivery does not cancel the order or void its bill; do that in Billing.
+- The charge is worked out when the bill is made. If the address changes after that, void the bill first.
+- Test in the field: docs/FIELD_TEST.md B13.
+
+## Master to-do (written 2026-12-16, everything discussed so far)
+Plan agreed on 2026-12-15 to finish all pending items in about two days using a few large pull requests.
+1. PR A Guests (customers, on account, loyalty, reservations, token display): MERGED (#102).
+2. PR B Delivery and riders: built, see above.
+3. PR C Billing leftovers: customer-facing display screen, barcode scanning for items, central menu publish to several outlets. WhatsApp ordering (behind an off switch; it needs the owner's Meta setup, see docs/WHATSAPP_META_SETUP.md).
+4. PR D The owner's bug reports, to be fixed after the features and each checked on the live site first: (a) the app feels slow: measure the live site, find the slow screens; (b) after opening Settings the first two or three tabs/buttons do not work and their pages do not show: find which tabs and any console errors; (c) offline mode and installing the app (PWA) do not work: nothing can be done after login while offline and the install option is not visible; read the service worker and offline code and test on a real device; (d) other bugs the owner found: to be listed by the owner.
+5. Housekeeping: compliance and deploy docs that still say Oracle (hosting is AWS EC2 for the backend and Cloudflare for the UI).
+6. Not built in stock: transfers between outlets, prep-item production, CSV import, low-stock email, food-cost %, end-of-day stock block.
+7. Owner-side tasks: H1 field test on a real counter (docs/FIELD_TEST.md), Meta/WhatsApp, SMTP and UPI setup, rider login accounts.
+8. Standing rules: no changes to workflows, deploy files, Docker, Cloudflare/AWS config, application.yml, build files or `_headers`; honest reporting; never paste secrets in chat; small number of large PRs to save tokens.
+
+## Bug-list round (PR D, 2026-12-17) - what was done and what was not
+Done (by reading and building the code; the live site could not be reached from the build environment, so nothing below was measured on production):
+- Slowness: the app was one 957 kB script file. Pages now load on first use (main file 686 kB) and are fetched quietly a few seconds after sign-in so they still open offline. The subscription lookup no longer repeats on every click.
+- Settings -> Setup: the five requests that fill the tabs were all-or-nothing, so one failing request left tabs empty. They now load independently and the page says which part failed.
+- Install: there was no install button at all. Settings now has an "Install the app" card (Chrome/Edge button, iPhone steps, manual steps) and the manifest has an id.
+Not done / needs your decision or details:
+- Opening the app offline after a reload still shows the sign-in page, because sign-in needs the server. Offline billing is designed for a paired counter whose session stays open (see OFFLINE_GO_LIVE.md). Letting a reloaded device in without the server needs a security decision (quick PIN gate) - not built.
+- "First 2-3 tabs not working after Settings": I could not reproduce it without a login on the live site. The Setup all-or-nothing load is the one cause found in code. Please tell me which exact tabs/buttons and what you see (blank, error text, nothing happens) if it persists.
+- Other bugs you found: not yet received.
+
+## Dashboard cards are rearrangeable (2026-12-17)
+Every card on the order-screen dashboard (today at a glance, cash, tables, takeaway and delivery, top items, needs attention, channels, hourly) has a grip bar. Drag it with mouse or finger, or use the up/down arrows (or arrow keys on the grip); the order is remembered per role on that device only (not on the server, so it does not follow the person to another device). "Reset layout" restores the default. Cards wrap to the screen width and have no fixed width. Checked in a real browser at 1280 and 390 px wide with a test page; not yet checked on a real phone.
+
+## UI fixes round 2 (2026-12-17)
+Found by running the app in a real browser with a mocked server:
+- **Footer/blank page bug:** the page frame's grid still had a row for a removed menu bar, so the footer took the big stretchy row (a huge white pill in the middle) and the page content was squeezed or invisible. The frame is now a simple column: header, menus, scrolling content, footer.
+- **Setup tab clipped:** on desktop the Setup panels had a fixed height with hidden overflow, so Billing/Everyday billing/QR/WhatsApp cards were cut off. They now take the height they need and the page scrolls.
+- **A broken page no longer blanks the app:** an error in one page is caught inside the page area (menus stay; "Try again"; changing page clears it) and is logged to the console.
+- **Sidebar reduced** to Dashboard, Kitchen, Menu, Online orders, Orders, Reports, Settings, Help (plus My deliveries for riders); the chef picture is gone. Everything else is in the top menus (Orders, Menu, Settings). Missing icons added (guests, delivery, tokens, coupons, menu times, shifts, stock, central menu).
+- **Dashboard drag:** dragging now swaps once the pointer passes the middle of the card it crosses (the earlier rule often did nothing), and the board scrolls when you drag near its top or bottom edge. Checked with a real mouse in a headless browser; not on a real phone.
+
+## Backend hardening round 1 (2026-12-17)
+Done: V032 hot-path indexes; optional per-request access cache (off by default, env `GALLA_ACCESS_CACHE_SECONDS`). Details and what was checked: `docs/PERFORMANCE.md`.
+Open: load test with k6 (`tools/loadtest`) against a staging server; push updates instead of polling; server-side `/catalog/pos` cache; trigram search index; decide the cache delay.
+
+## UI round 3 (2026-12-18)
+Checked in a real browser at 1440/1920 px and 390 px with realistic mock data:
+- **Phone unreadable:** the colour tokens followed the phone's dark mode, but the screens are light-only, so light text landed on the peach background. The app now always uses the light palette (the dark palette is kept for an explicit `data-theme="dark"`, which no screen sets).
+- **Pop-up forms cut off (Add stock item etc.):** the page card's blur/animation made it the frame for pop-ups, so they were clipped to the card, sat under the header and were see-through. Fixed in `shell.css`; applies to every pop-up (12 `.modal` + the confirm/PIN dialogs).
+- **Stock (and other pages built from stacked blocks):** extra height was spread between the rows, giving giant buttons and fields. Blocks now stack from the top.
+- **Dashboard layout:** two columns on wide screens (full-width for the summary, tables, needs-attention and hourly cards), one on phones; cards in a row share a height. Tables show 8 at a time. "1 order needs a look" strip is compact.
+- **Dashboard drag:** a tall card swapped straight back under the pointer (flicker, so nothing moved). Fixed; a card now swaps after the pointer is at most 90 px / 140 px into the one it crosses. Verified drag + reload keeps the order on desktop, narrow and phone-emulated sizes. Real finger drag on a phone is not tested.
+- Settings tabs checked at 1440 and 1920 px: all five open with content.
+Not covered: pages whose real server answers differ from the mock (a "Shifts & cash" screen shows the error card with the mock's empty answer; it recovers with "Try again").

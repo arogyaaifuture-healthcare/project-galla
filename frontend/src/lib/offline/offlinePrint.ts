@@ -11,7 +11,7 @@ export function billHtml(bill: Bill, outlet: PrintOutlet | null, duplicate: bool
   const h = bill.header; const name = h?.legalName || outlet?.legalName || outlet?.name || ''
   const rows = bill.lines.map((l) => `<tr><td>${esc(l.name)}${l.type === 'ITEM' ? ` x${esc(l.quantity)}` : ''}</td><td class="r">${esc(l.total)}</td></tr>`).join('')
   const taxes = bill.taxSummary.map((t) => `<tr><td>${esc(t.name)} ${esc(t.ratePercent)}%</td><td class="r">${esc(t.amount)}</td></tr>`).join('')
-  const pays = bill.payments.map((p) => `<tr><td>${esc(p.method)}</td><td class="r">${esc(p.amount)}</td></tr>`).join('')
+  const pays = bill.payments.map((p) => `<tr><td>${esc(p.method)}</td><td class="r">${esc(p.amount)}</td></tr>`).join('') + (bill.payments.some((p) => Number(p.tipAmount ?? 0) > 0) ? `<tr><td>Tip (not part of bill)</td><td class="r">${bill.payments.reduce((a, p) => a + Number(p.tipAmount ?? 0), 0).toFixed(2)}</td></tr>` : '')
   return page(bill.billNumber, `<h1>${esc(name)}</h1>${outlet?.addressLine1 ? `<p class="c">${esc(outlet.addressLine1)}${outlet.city ? ', ' + esc(outlet.city) : ''}</p>` : ''}${(h?.gstin || outlet?.gstin) ? `<p class="c">GSTIN ${esc(h?.gstin || outlet?.gstin)}</p>` : ''}
     <p class="c"><b>${esc(h?.documentTitle || outlet?.documentTitle || 'Bill')}</b></p>${duplicate ? '<p class="dup">** DUPLICATE **</p>' : ''}
     <p>No. ${esc(bill.billNumber)}<br>${esc(new Date(bill.generatedAt).toLocaleString())}${bill.deviceOrderNo ? `<br>Order ${esc(bill.deviceOrderNo)}` : ''}${bill.customerName ? `<br>${esc(bill.customerName)}` : ''}</p><hr>

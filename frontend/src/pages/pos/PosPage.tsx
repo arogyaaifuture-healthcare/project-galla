@@ -1,3 +1,6 @@
+import { pollEvery } from "../../lib/poll";
+import { TileBoard, Tile } from "../../components/TileBoard";
+import GuestOrdersBar from "./GuestOrdersBar";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../../lib/api";
 import { rupees } from "../../lib/format";
@@ -15,8 +18,10 @@ const STATUS: Record<string, string> = {
   BILL_PENDING: "Bill pending",
 };
 const TOP_ITEMS_PER_PAGE = 3;
-const TABLES_PER_PAGE = 4;
+const TABLES_PER_PAGE = 8;
 const ORDERS_PER_PAGE = 5;
+const DASH_ORDER = ["stats", "cash", "tables", "loose", "top", "attention", "channels", "hourly"];
+
 type DailySales = {
   date: string;
   sales: { grandTotal: string };
@@ -239,8 +244,7 @@ export default function PosPage({
   }, [refresh]);
   useEffect(() => {
     if (!outlet || open) return;
-    const id = window.setInterval(() => void refresh(outlet), 15000);
-    return () => window.clearInterval(id);
+    return pollEvery(() => void refresh(outlet), 15000);
   }, [outlet, open, refresh]);
   useEffect(() => {
     if (!outlet || open || !canViewSales) return;
@@ -303,10 +307,10 @@ export default function PosPage({
       }
     };
     void loadKitchenBoard();
-    const id = window.setInterval(() => void loadKitchenBoard(), 15000);
+    const stopPoll = pollEvery(() => void loadKitchenBoard(), 15000);
     return () => {
       active = false;
-      window.clearInterval(id);
+      stopPoll();
     };
   }, [outlet, open]);
 
@@ -375,6 +379,7 @@ export default function PosPage({
 
   return (
     <section className="pos-dashboard" aria-label="Dashboard">
+      {outlet && <GuestOrdersBar outletId={outlet.id} onChanged={() => void refresh(outlet)} />}
       <header className="pos-dashboard-header">
         <div>
           <h2>Dashboard</h2>
@@ -429,6 +434,8 @@ export default function PosPage({
           Sales summary unavailable: {dailySalesError}
         </div>
       )}
+      <TileBoard storageKey={`galla:dash-order:${role}`} defaultOrder={DASH_ORDER} className="pos-dashboard-content">
+<Tile id="stats" title="Today at a glance" wide>
       <section className="pos-dashboard-stats" aria-label="Today's overview">
         {canViewSales && (
           <article
@@ -470,9 +477,8 @@ export default function PosPage({
           </small>
         </article>
       </section>
-
-      <div className="pos-dashboard-content">
-        <div className="pos-dashboard-left">
+</Tile>
+<Tile id="cash" title="Cash collected & outstanding">
           {canViewSales && (
             <section
               className="pos-dashboard-card pos-dashboard-cash"
@@ -530,6 +536,8 @@ export default function PosPage({
               ) : null}
             </section>
           )}
+</Tile>
+<Tile id="tables" title="Table overview" wide>
           <section
             className="pos-dashboard-card pos-dashboard-tables"
             aria-label="Tables"
@@ -649,6 +657,8 @@ export default function PosPage({
               </>
             )}
           </section>
+</Tile>
+<Tile id="top" title="Top items today">
           {canViewSales && (
             <section
               className="pos-dashboard-card pos-dashboard-top-items"
@@ -733,7 +743,8 @@ export default function PosPage({
               )}
             </section>
           )}
-          <div className="pos-dashboard-analytics">
+</Tile>
+<Tile id="attention" title="Needs attention" wide>
             <section
               className="pos-dashboard-card pos-dashboard-attention"
               aria-label="Needs attention"
@@ -848,7 +859,8 @@ export default function PosPage({
                 </section>
               </div>
             </section>
-            <div className="pos-dashboard-analytics-grid">
+</Tile>
+<Tile id="channels" title="Order channel mix">
               {canViewSales && (
                 <section
                   className="pos-dashboard-card"
@@ -884,6 +896,8 @@ export default function PosPage({
                   )}
                 </section>
               )}
+</Tile>
+<Tile id="hourly" title="Hourly sales trend" wide>
               {canViewSales && (
                 <section
                   className="pos-dashboard-card"
@@ -953,10 +967,8 @@ export default function PosPage({
                   )}
                 </section>
               )}
-            </div>
-          </div>
-        </div>
-        <aside className="pos-dashboard-side">
+</Tile>
+<Tile id="loose" title="Takeaway & delivery">
           <section
             className="pos-dashboard-card pos-dashboard-loose-orders"
             aria-label="Takeaway and delivery orders"
@@ -1075,8 +1087,8 @@ export default function PosPage({
               </>
             )}
           </section>
-        </aside>
-      </div>
+</Tile>
+      </TileBoard>
     </section>
   );
 }

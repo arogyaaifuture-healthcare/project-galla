@@ -15,14 +15,14 @@ import org.springframework.web.servlet.HandlerInterceptor;
 /** Enforces {@link RequiresActiveSubscription} on the handler that is about to run. */
 @Component
 public class SubscriptionGuardInterceptor implements HandlerInterceptor {
-  private final SubscriptionService subscriptions;
-  public SubscriptionGuardInterceptor(SubscriptionService subscriptions) { this.subscriptions = subscriptions; }
+  private final RequestAccessCache access;
+  public SubscriptionGuardInterceptor(RequestAccessCache access) { this.access = access; }
 
   @Override public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object handler) {
     if (!(handler instanceof HandlerMethod hm) || !hm.hasMethodAnnotation(RequiresActiveSubscription.class)) return true;
     Authentication a = SecurityContextHolder.getContext().getAuthentication();
     if (a == null || !(a.getPrincipal() instanceof Jwt j) || !"TENANT".equals(j.getClaimAsString("typ"))) return true;
-    if (!subscriptions.access(UUID.fromString(j.getClaimAsString("tid"))).full())
+    if (!access.access(UUID.fromString(j.getClaimAsString("tid"))).full())
       throw new ApiException(HttpStatus.PAYMENT_REQUIRED, "SUBSCRIPTION_INACTIVE", "Your free trial or subscription has ended. Please pay to continue.");
     return true;
   }

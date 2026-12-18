@@ -15,4 +15,10 @@ public interface CatalogService {
   void setItemGroups(UUID tenant, UUID user, UUID item, ItemGroupsIn in);
   PosCatalog pos(UUID tenant, UUID outlet);
   ImportResult importCsv(UUID tenant, UUID user, UUID outlet, ImportIn in);
+
+  ComboView combo(UUID tenant, UUID item);
+  ComboView saveCombo(UUID tenant, UUID user, UUID item, ComboIn in);
+  ComboView clearCombo(UUID tenant, UUID user, UUID item);
+  BarcodeView setBarcode(UUID tenant, UUID user, UUID item, BarcodeIn in);
+  PackagingView setPackaging(UUID tenant, UUID user, UUID item, PackagingIn in);
 }

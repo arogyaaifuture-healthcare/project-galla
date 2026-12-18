@@ -49,7 +49,7 @@ export default function EverydayBillingCard({ outletId, isOwner, taxProfiles, pa
   const ready = (!withSwitches || s) && (!withReasons || reasonsLoaded)
   if (!ready || (withSwitches && !s)) return error ? <div role="alert" className="alert">{error}</div> : <p className="setup-loading" role="status">Loading billing settings…</p>
   const set = (patch: Partial<Settings>) => s && setS({ ...s, ...patch })
-  const toggleType = (t: string) => s && set({ packagingOrderTypes: s.packagingOrderTypes.includes(t) ? s.packagingOrderTypes.filter((x) => x !== t) : [...s.packagingOrderTypes, t] })
+  const toggleType = (t: string) => s && set({ packagingOrderTypes: (s.packagingOrderTypes ?? []).includes(t) ? (s.packagingOrderTypes ?? []).filter((x) => x !== t) : [...(s.packagingOrderTypes ?? []), t] })
   const feedback = (error || note) && <div className="setup-feedback">{error && <div role="alert" className="alert">{error}</div>}{note && <div role="status" className="ok">{note}</div>}</div>
 
   return (
@@ -67,7 +67,7 @@ export default function EverydayBillingCard({ outletId, isOwner, taxProfiles, pa
                   {s.packagingMode === 'FLAT_PER_ORDER' && <label>Amount (₹)<input value={s.packagingFlatCharge} inputMode="decimal" onChange={(e) => set({ packagingFlatCharge: e.target.value })} /></label>}
                   {s.packagingMode !== 'NONE' && <label>Tax on packaging<select value={s.packagingTaxProfileId ?? ''} onChange={(e) => set({ packagingTaxProfileId: e.target.value || null })}><option value="">No tax</option>{taxProfiles.filter((t) => t.active).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>}
                 </div>
-                {s.packagingMode !== 'NONE' && <div className="setup-chips" role="group" aria-label="Packaging applies to">{ORDER_TYPES.map(([v, l]) => <label key={v} className="setup-check"><input type="checkbox" checked={s.packagingOrderTypes.includes(v)} onChange={() => toggleType(v)} /> {l}</label>)}</div>}
+                {s.packagingMode !== 'NONE' && <div className="setup-chips" role="group" aria-label="Packaging applies to">{ORDER_TYPES.map(([v, l]) => <label key={v} className="setup-check"><input type="checkbox" checked={(s.packagingOrderTypes ?? []).includes(v)} onChange={() => toggleType(v)} /> {l}</label>)}</div>}
               </fieldset>
               <fieldset className="setup-fieldset" disabled={!isOwner}><legend>Other switches</legend>
                 <div className="setup-fields">

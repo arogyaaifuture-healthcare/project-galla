@@ -305,3 +305,7 @@ fieldset { border: 1px solid var(--border); border-radius: var(--radius); paddin
   .pos-dashboard-actions .btn:hover:not(:disabled),.pos-dashboard-tables .table-card:hover { transform: none; }
   .pos-dashboard-order:hover,.pos-dashboard-order:active,.pos-dashboard-pagination button:hover:not(:disabled),.pos-dashboard-pagination button:active:not(:disabled),.pos-dashboard-partner:hover { transform: none; }
 }
+/* The "needs a look" strip inside the dashboard card: compact, not a big empty box. */
+.pos-dashboard-attention .attention-orders { margin: 0 0 12px; padding: 10px 14px; gap: 4px; border-radius: 14px; box-shadow: none; }
+.pos-dashboard-attention .attention-orders h3, .pos-dashboard-attention .attention-orders h2 { margin: 0; font-size: .95rem; }
+.pos-dashboard-attention .attention-orders ul { margin: 0; padding-left: 18px; }

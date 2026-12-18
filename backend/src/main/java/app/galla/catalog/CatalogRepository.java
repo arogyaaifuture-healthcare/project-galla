@@ -40,4 +40,16 @@ public interface CatalogRepository {
   boolean itemExists(UUID tenant, UUID outlet, UUID category, String name);
   boolean shortCodeTaken(UUID tenant, UUID outlet, String code);
   void insertItem(UUID tenant, UUID outlet, NewItem item);
+
+  record ComboPartRow(UUID itemId, String name, UUID variantId, String variantName, java.math.BigDecimal quantity, java.math.BigDecimal listPrice) {}
+  record ItemKind(String kind, java.math.BigDecimal basePrice) {}
+  java.util.Optional<ItemKind> itemKind(UUID tenant, UUID item);
+  /** Switches the item to a combo with exactly these parts. The database refuses a part that is itself a combo, is of another outlet, or a variant that is not the part's own. */
+  void saveCombo(UUID tenant, UUID item, List<ComboPartIn> parts);
+  void clearCombo(UUID tenant, UUID item);
+  List<ComboPartRow> comboParts(UUID tenant, UUID item);
+  boolean usedAsComboPart(UUID tenant, UUID item);
+  boolean barcodeTaken(UUID tenant, UUID outlet, String barcode, UUID exceptItem);
+  void setBarcode(UUID tenant, UUID item, String barcode);
+  void setPackaging(UUID tenant, UUID item, java.math.BigDecimal charge);
 }

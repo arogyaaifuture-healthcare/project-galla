@@ -1,3 +1,4 @@
+import ExtrasCard, { type Extras } from './ExtrasCard'
 import { useCallback, useEffect, useState } from 'react'
 import { api, apiBlob, ApiError } from '../lib/api'
 import { rupees } from '../lib/format'
@@ -10,6 +11,7 @@ type Daily = {
   byPaymentMethod: { method: string; amount: string }[]
   byOrderType: { type: string; bills: number; amount: string }[]
   topItems: { name: string; quantity: string; amount: string }[]
+  extras?: Extras | null
 }
 type CashierRow = { cashier: string; method: string; payments: number; amount: string }
 type Hour = { hour: number; bills: number; amount: string }
@@ -87,7 +89,7 @@ export default function ReportsPage() {
               return [...mine.map((c) => <tr key={name + c.method}><td>{name}</td><td>{label(c.method)}</td><td>{c.payments}</td><td>{rupees(c.amount)}</td></tr>),
                 <tr key={name + '-total'}><td colSpan={2}><strong>{name} total</strong></td><td>{mine.reduce((a, c) => a + c.payments, 0)}</td><td><strong>{rupees(mine.reduce((a, c) => a + Number(c.amount), 0).toFixed(2))}</strong></td></tr>]
             })}</tbody></table>)}
-        </section><section className="workspace-card">
+        </section><ExtrasCard extras={data.extras} /><section className="workspace-card">
         <h3>Top items</h3>
         {data.topItems.length === 0 ? <p className="muted">No items sold.</p> : (
           <table className="tbl"><thead><tr><th>Item</th><th>Qty</th><th>Amount</th></tr></thead>

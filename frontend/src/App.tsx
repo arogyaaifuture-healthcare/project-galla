@@ -1,45 +1,37 @@
-import ShiftsPage from './pages/ShiftsPage'
+import TrackPage from './pages/Track'
+import { trackTokenFromPath } from './pages/delivery/types'
 import PublicBill from './pages/PublicBill'
-import { billTokenFromPath } from './lib/whatsapp'
-import { useEffect, useRef, useState } from 'react'
+import DisplayPage from './pages/DisplayPage'
+import { displayPath } from './lib/display/channel'
+import { billTokenFromPath, tableTokenFromPath } from './lib/whatsapp'
+import GuestMenu from './pages/GuestMenu'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { ShiftsPage, StockPage, GuestsPage, TokenBoard, CouponsPage, MenuPage, MenuTools, SetupPage, SubscriptionPage, ActivityPage, StaffPage, KitchenPage, DayClosePage, ReportsPage, OrdersPage, HelpPage, OnlineOrdersPage, PriceRulesPage, MenuTimesPage, TerminalsPage, DeliveryPage, RiderPage, CentralMenuPage, prefetchPages } from './lazyPages'
 import { setSnapshotOwner, clearSnapshot } from './lib/offline/snapshot'
 import { api, setToken, refreshSession, logoutSession, hasSessionHint, setSessionHint, type Session } from './lib/api'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import Login from './ui/Login'
 import PlatformLogin from './ui/PlatformLogin'
-import MenuPage from './pages/MenuPage'
-import MenuTools from './pages/MenuTools'
-import SetupPage from './pages/SetupPage'
 import PaymentAccountsCard from './pages/PaymentAccountsCard'
 import OverridePinCard from './pages/OverridePinCard'
 import PosPage from './pages/pos/PosPage'
-import SubscriptionPage, { type Sub } from './pages/SubscriptionPage'
-import ActivityPage from './pages/ActivityPage'
-import StaffPage from './pages/StaffPage'
+import type { Sub } from './pages/SubscriptionPage'
 import OutletPage from './pages/OutletPage'
 import SupportAccessCard from './pages/SupportAccessCard'
 import PlatformConsole from './pages/PlatformConsole'
 import ChangePassword, { AccountPassword } from './pages/ChangePassword'
-import KitchenPage from './pages/KitchenPage'
-import DayClosePage from './pages/DayClosePage'
-import ReportsPage from './pages/ReportsPage'
-import OrdersPage from './pages/OrdersPage'
 import PrintersCard from './pages/PrintersCard'
-import HelpPage from './pages/HelpPage'
 import FeedbackPrompt from './pages/FeedbackPrompt'
 import Shell, { useReadyCount, useWaitingOnlineCount, type NavItem } from './components/Shell'
 import ActionSoundControl from './components/ActionSoundControl'
 import DayClosedBanner from './components/DayClosedBanner'
-import OnlineOrdersPage from './pages/online/OnlineOrdersPage'
-import PriceRulesPage from './pages/pricing/PriceRulesPage'
-import MenuTimesPage from './pages/menutimes/MenuTimesPage'
-import TerminalsPage from './pages/terminals/TerminalsPage'
 import { useHeartbeat } from './pages/terminals/useHeartbeat'
 import { useOfflineSupport } from './pages/terminals/useOfflineSupport'
 import { OfflineCard, OfflineLocked, SignOutConfirm, SyncBanner } from './pages/terminals/OfflineUi'
+import InstallCard from './pages/InstallCard'
 import Landing from './pages/landing/Landing'
 import './pages/workspace.css'
-type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'shifts' | 'kitchen' | 'online' | 'pricing' | 'menutimes' | 'terminals' | 'help' | 'password'
+type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'shifts' | 'kitchen' | 'online' | 'pricing' | 'coupons' | 'centralmenu' | 'menutimes' | 'terminals' | 'stock' | 'guests' | 'tokens' | 'delivery' | 'rider' | 'help' | 'password'
 
 function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
   if (!sub) return null
@@ -52,9 +44,13 @@ function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
 function RestaurantApp({ session, onLogout, onSession }: { session: Session; onLogout: () => void; onSession: (s: Session) => void }) {
   const boss = session.user.role === 'OWNER' || session.user.role === 'MANAGER'
   const sells = session.user.role !== 'KITCHEN'
+  const isRider = session.user.role === 'RIDER'
+  const desk = ['OWNER', 'MANAGER', 'CASHIER'].includes(session.user.role)
+  const fronts = ['OWNER', 'MANAGER', 'CASHIER', 'CAPTAIN'].includes(session.user.role)
+  const stocks = boss || session.user.role === 'INVENTORY'
   const takesOnline = ['OWNER', 'MANAGER', 'CASHIER'].includes(session.user.role)
   const sees = ['OWNER', 'MANAGER', 'CASHIER', 'CAPTAIN', 'KITCHEN'].includes(session.user.role)
-  const [page, setPage] = useState<Page>(session.user.role === 'KITCHEN' ? 'kitchen' : sells ? 'pos' : 'menu')
+  const [page, setPage] = useState<Page>(session.user.role === 'KITCHEN' ? 'kitchen' : isRider ? 'rider' : sells ? 'pos' : 'menu')
   const [locked, setLocked] = useState(false)
   const [sub, setSub] = useState<Sub | null>(null)
   useEffect(() => { const f = () => setLocked(true); window.addEventListener('galla:inactive', f); return () => window.removeEventListener('galla:inactive', f) }, [])
@@ -69,20 +65,21 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
     }).catch(() => undefined)
   }, [boss, takesOnline])
   useHeartbeat(session.user.tenantId)
+  useEffect(() => prefetchPages(), [])   // quietly fetch every page's code so it also opens offline
   const [confirmOut, setConfirmOut] = useState(false)
   const offline = useOfflineSupport({ tenantId: session.user.tenantId, userId: session.user.id, role: session.user.role, name: session.user.name })
   const [restaurant, setRestaurant] = useState('')
   useEffect(() => { void api<{ name: string }[]>('/outlets').then((l) => setRestaurant(l[0]?.name ?? '')).catch(() => undefined) }, [])
   const ready = useReadyCount(sees)
   const waitingOnline = useWaitingOnlineCount(takesOnline)
+  // The sidebar keeps only the daily essentials plus Settings and Help. Everything else lives in the top bar menus (Orders, Menu, Settings...).
   const mainNav: NavItem[] = [
     ...(sells ? [{ id: 'pos', label: 'Dashboard', icon: '🏠' }] : []),
     ...(sees ? [{ id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }] : []),
     { id: 'menu', label: 'Menu', icon: '🍴' },
-    ...(boss ? [{ id: 'pricing', label: 'Price rules', icon: '🏷️' }, { id: 'menutimes', label: 'Menu times', icon: '🕒' }] : []),
     ...(takesOnline ? [{ id: 'online', label: 'Online orders', icon: '🛵', badge: waitingOnline }] : []),
-    ...(boss ? [{ id: 'orders', label: 'Orders', icon: '🧾' }, { id: 'reports', label: 'Reports', icon: '📊' }, { id: 'dayclose', label: 'Day Close', icon: '📅' }] : []),
-    ...(sells ? [{ id: 'shifts', label: 'Shifts & cash', icon: '💵' }] : []),
+    ...(boss ? [{ id: 'orders', label: 'Orders', icon: '🧾' }, { id: 'reports', label: 'Reports', icon: '📊' }] : []),
+    ...(isRider ? [{ id: 'rider', label: 'My deliveries', icon: '🛵' }] : []),
     { id: 'settings', label: 'Settings', icon: '⚙️' },
     { id: 'help', label: 'Help', icon: '❓' }]
   // The top bar: the busiest pages stay one click away, the rest sit in three menus. A menu with a single page for this role is shown as that page.
@@ -93,12 +90,17 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
   const topNav: NavItem[] = [
     ...(sells ? [{ id: 'pos', label: 'Tables', icon: '🪑' }] : []),
     ...(takesOnline ? [{ id: 'online', label: 'Online orders', icon: '🛵', badge: waitingOnline }] : []),
-    ...group('g-orders', 'Orders', 'orders', [sees && { id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }, sells && { id: 'shifts', label: 'Shifts & cash', icon: '💵' }, boss && { id: 'orders', label: 'Order history', icon: '🧾' },
+    ...(fronts ? [{ id: 'guests', label: 'Guests', icon: '🧑‍🤝‍🧑' }] : []),
+    ...(desk ? [{ id: 'delivery', label: 'Delivery', icon: '🛵' }] : []),
+    ...(isRider ? [{ id: 'rider', label: 'My deliveries', icon: '🛵' }] : []),
+    ...group('g-orders', 'Orders', 'orders', [sees && { id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }, fronts && { id: 'tokens', label: 'Token display', icon: '🔢' }, sells && { id: 'shifts', label: 'Shifts & cash', icon: '💵' }, boss && { id: 'orders', label: 'Order history', icon: '🧾' },
       boss && { id: 'reports', label: 'Reports', icon: '📊' }, boss && { id: 'dayclose', label: 'Day close', icon: '📅' }]),
-    ...group('g-menu', 'Menu', 'menu', [{ id: 'menu', label: 'Menu', icon: '🍴' }, boss && { id: 'pricing', label: 'Price rules', icon: '🏷️' }, boss && { id: 'menutimes', label: 'Menu times', icon: '🕒' }, boss && { id: 'tools', label: 'Menu tools', icon: '🛠️' }]),
+    ...group('g-menu', 'Menu', 'menu', [{ id: 'menu', label: 'Menu', icon: '🍴' }, boss && { id: 'pricing', label: 'Price rules', icon: '🏷️' }, boss && { id: 'coupons', label: 'Coupons', icon: '🎟️' }, boss && { id: 'menutimes', label: 'Menu times', icon: '🕒' }, stocks && { id: 'stock', label: 'Stock', icon: '📦' }, boss && { id: 'tools', label: 'Menu tools', icon: '🛠️' }, session.user.role === 'OWNER' && { id: 'centralmenu', label: 'Central menu', icon: '🏢' }]),
     ...group('g-settings', 'Settings', 'settings', [boss && { id: 'setup', label: 'Setup', icon: '🎛️' }, boss && { id: 'staff', label: 'Staff', icon: '👥' }, boss && { id: 'terminals', label: 'Terminals', icon: '🖥️' }, { id: 'settings', label: 'Settings', icon: '⚙️' },
       boss && { id: 'subscription', label: 'Subscription', icon: '👑' }, boss && { id: 'activity', label: 'Activity', icon: '📜' }, { id: 'help', label: 'Help', icon: '❓' }])]
-  useEffect(() => { if (boss) api<Sub>('/subscription').then(setSub).catch(() => setSub(null)) }, [boss, page])
+  const onSubscriptionPage = page === 'subscription'
+  // Asked once, and again when the owner leaves the subscription page (where it can change) - not on every click.
+  useEffect(() => { if (boss) api<Sub>('/subscription').then(setSub).catch(() => setSub(null)) }, [boss, onSubscriptionPage])
 
   return (
     <Shell main={mainNav} topNav={topNav} page={page} onPage={(id) => setPage(id as Page)} userName={session.user.name} role={session.user.role} restaurant={restaurant}
@@ -108,7 +110,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
         <section className="panel stack" role="alert"><h2>Subscription ended</h2>
           <p>Your free trial or subscription has ended. {session.user.role === 'OWNER' ? 'Pay to continue.' : 'Please ask the restaurant owner to pay.'}</p>
           {session.user.role === 'OWNER' && <SubscriptionPage isOwner />}</section>
-      ) : (<>
+      ) : (<ErrorBoundary resetKey={page}><Suspense fallback={<p role="status" className="muted">Loading…</p>}>
         <Banner sub={sub?.status === 'TRIALING' ? null : sub} goPay={() => setPage('subscription')} />
         <SyncBanner o={offline} />
         {confirmOut && <SignOutConfirm o={offline} canForce={boss} onCancel={() => setConfirmOut(false)} onSignOut={onLogout} />}
@@ -119,6 +121,13 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
         {page === 'kitchen' && sees && <KitchenPage canAct={['OWNER', 'MANAGER', 'KITCHEN'].includes(session.user.role)} />}
         {page === 'online' && takesOnline && <OnlineOrdersPage canManage={boss} canAct={takesOnline} />}
         {page === 'pricing' && boss && <PriceRulesPage />}
+        {page === 'coupons' && boss && <CouponsPage />}
+        {page === 'centralmenu' && session.user.role === 'OWNER' && <CentralMenuPage />}
+        {page === 'stock' && stocks && <StockPage />}
+        {page === 'guests' && fronts && <GuestsPage canManage={boss} />}
+        {page === 'tokens' && fronts && <TokenBoard />}
+        {page === 'delivery' && desk && <DeliveryPage boss={boss} isOwner={session.user.role === 'OWNER'} />}
+        {page === 'rider' && isRider && <RiderPage />}
         {page === 'menutimes' && boss && <MenuTimesPage />}
         {page === 'terminals' && boss && <TerminalsPage isOwner={session.user.role === 'OWNER'} tenantId={session.user.tenantId} />}
         {page === 'menu' && <MenuPage session={session} />}
@@ -128,7 +137,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
         {page === 'settings' && <div className="workspace-page settings-page">
           <header className="workspace-heading"><span className="workspace-mark" aria-hidden="true">⚙️</span><div><p className="workspace-eyebrow">RESTAURANT SETTINGS</p><h2>Settings</h2><p>Manage your restaurant details and available account settings.</p></div></header>
           {sells && <section className="panel workspace-sound-info" aria-label="Sound notifications"><h2>Sound notifications</h2><p>Use the Sound button in the header to enable or mute confirmations for new orders, kitchen sends and recorded payments in this tab. The kitchen board has its own sound control.</p><p>New orders from other devices are checked every 15 seconds for the first outlet, using its latest 300 orders. Alerts can be delayed or missed while the tab is inactive or offline.</p></section>}
-          <OfflineCard o={offline} /><OutletPage canEdit={boss} />{boss && <PaymentAccountsCard isOwner={session.user.role === 'OWNER'} />}{boss && <PrintersCard />}{boss && <OverridePinCard />}{session.user.role === 'OWNER' && <SupportAccessCard />}
+          <InstallCard /><OfflineCard o={offline} /><OutletPage canEdit={boss} />{boss && <PaymentAccountsCard isOwner={session.user.role === 'OWNER'} />}{boss && <PrintersCard />}{boss && <OverridePinCard />}{session.user.role === 'OWNER' && <SupportAccessCard />}
         </div>}
         {page === 'subscription' && boss && <SubscriptionPage isOwner={session.user.role === 'OWNER'} />}
         {page === 'activity' && boss && <ActivityPage />}
@@ -137,13 +146,18 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
         {page === 'dayclose' && boss && <DayClosePage isOwner={session.user.role === 'OWNER'} />}
         {page === 'help' && <HelpPage />}
         {boss && <FeedbackPrompt />}
-      </>)}
+      </Suspense></ErrorBoundary>)}
     </Shell>)
 }
 
 export default function App() {
+  if (displayPath(window.location.pathname)) return <DisplayPage />   // the customer-facing second screen: listens only, no sign-in
   const billToken = billTokenFromPath(window.location.pathname)   // a customer opening the link from WhatsApp: no sign-in, nothing else
   if (billToken) return <PublicBill token={billToken} />
+  const trackToken = trackTokenFromPath(window.location.pathname)   // a customer following their delivery: no sign-in, nothing else
+  if (trackToken) return <TrackPage token={trackToken} />
+  const tableToken = tableTokenFromPath(window.location.pathname)   // a guest scanning the QR on a table: the menu and nothing else
+  if (tableToken) return <GuestMenu token={tableToken} />
   return <Workspace />
 }
 

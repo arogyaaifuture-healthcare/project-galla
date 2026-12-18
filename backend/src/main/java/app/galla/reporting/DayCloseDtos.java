@@ -26,5 +26,5 @@ public final class DayCloseDtos {
   public record UpiConfirmation(String cashier, int count, String amount) {}
   public record OutletRef(String id, String name) {}
   public record Summary(String businessDate, OutletRef outlet, int orders, int cancelledOrders, ReportsDtos.Bills bills, ReportsDtos.Sales sales, String collected, String outstanding,
-                        List<ReportsDtos.MethodAmount> byPaymentMethod, List<ReportsDtos.TypeAmount> byOrderType, List<ReportsDtos.ItemSale> topItems, List<UpiConfirmation> manualUpi, Cash cash, List<String> warnings) {}
+                        List<ReportsDtos.MethodAmount> byPaymentMethod, List<ReportsDtos.TypeAmount> byOrderType, List<ReportsDtos.ItemSale> topItems, List<UpiConfirmation> manualUpi, Cash cash, List<String> warnings, ReportsDtos.Extras extras) {}
 }

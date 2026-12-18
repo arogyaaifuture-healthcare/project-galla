@@ -24,8 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class DefaultOrderService implements OrderService {
   private final app.galla.menutimes.MenuTimeService menuTimes;
-  private final OrderRepository repo; private final OverrideService override; private final AuditLog audit; private final Clock clock; private final app.galla.reporting.DayCloseGuard dayClose; private final org.springframework.context.ApplicationEventPublisher events; private final app.galla.pricing.PriceRuleService priceRules;
-  DefaultOrderService(app.galla.menutimes.MenuTimeService menuTimes, app.galla.pricing.PriceRuleService priceRules, OrderRepository repo, OverrideService override, AuditLog audit, Clock clock, app.galla.reporting.DayCloseGuard dayClose, org.springframework.context.ApplicationEventPublisher events) { this.menuTimes = menuTimes; this.priceRules = priceRules; this.events = events; this.repo = repo; this.override = override; this.audit = audit; this.clock = clock; this.dayClose = dayClose; }
+  private final OrderRepository repo; private final OverrideService override; private final AuditLog audit; private final Clock clock; private final app.galla.reporting.DayCloseGuard dayClose; private final org.springframework.context.ApplicationEventPublisher events; private final app.galla.pricing.PriceRuleService priceRules; private final app.galla.policy.PolicyService policy;
+  DefaultOrderService(app.galla.menutimes.MenuTimeService menuTimes, app.galla.pricing.PriceRuleService priceRules, OrderRepository repo, OverrideService override, AuditLog audit, Clock clock, app.galla.reporting.DayCloseGuard dayClose, org.springframework.context.ApplicationEventPublisher events, app.galla.policy.PolicyService policy) { this.policy = policy; this.menuTimes = menuTimes; this.priceRules = priceRules; this.events = events; this.repo = repo; this.override = override; this.audit = audit; this.clock = clock; this.dayClose = dayClose; }
 
   private void log(UUID t, UUID u, String action, UUID id, Map<String, Object> data) { audit.record(AuditEvent.tenantUser(t, u, action, "order", id, data)); }
   private static ApiException unprocessable(String code, String msg) { return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, code, msg); }
@@ -88,6 +88,7 @@ class DefaultOrderService implements OrderService {
     if (!item.available()) throw ApiException.conflict("ITEM_UNAVAILABLE", item.name() + " is not available right now");
     // Menu times (breakfast, lunch, dinner) apply to the restaurant's own orders; partner orders carry what the platform's customer already ordered.
     if (!"PARTNER".equals(o.orderSource())) { var why = menuTimes.refusal(t, o.outletId(), item.categoryId()); if (why.isPresent()) throw ApiException.conflict("ITEM_NOT_SERVED_NOW", why.get()); }
+    if ("COMBO".equals(item.itemKind())) return addCombo(t, user, o, item, in);
     var variants = repo.variants(t, item.id());
     VariantRow variant = null;
     if (in.variantId() != null) variant = variants.stream().filter(v -> v.id().equals(in.variantId())).findFirst().orElseThrow(() -> ApiException.notFound("Variant"));
@@ -117,11 +118,79 @@ class DefaultOrderService implements OrderService {
     var name = variant != null ? item.name() + " (" + variant.name() + ")" : item.name();
     var qty = quantity(in.quantity());
     var id = repo.insertItem(t, order, new NewItem(item.id(), variant == null ? null : variant.id(), name, Money.round(unit), qty, item.taxProfileId(), item.stationId(),
-        in.notes() == null || in.notes().isBlank() ? null : in.notes().trim(), source, Money.round(listUnit), ruleId, ruleName), chosen);
+        in.notes() == null || in.notes().isBlank() ? null : in.notes().trim(), source, Money.round(listUnit), ruleId, ruleName, false, "NONE", null, null), chosen);
     if ("BILLED".equals(o.status())) repo.setStatus(t, order, "OPEN", null);   // new unbilled item: the order is running again (plan 5.1)
     log(t, user, "ORDER_ITEM_ADDED", order, ruleName == null ? Map.of("item", name, "quantity", qty.toPlainString(), "itemLineId", id.toString())
         : Map.of("item", name, "quantity", qty.toPlainString(), "itemLineId", id.toString(), "priceRule", ruleName));
     return detail(t, order);
+  }
+
+  /** A combo is one HEADER line (what the guest asked for) plus one COMPONENT line per part. The combo price is split over the parts so the sum is exact (plan 25.3). */
+  private OrderDetail addCombo(UUID t, UUID user, OrderRow o, MenuRow combo, ItemIn in) {
+    if (in.variantId() != null || (in.modifierIds() != null && !in.modifierIds().isEmpty())) throw unprocessable("COMBO_NO_OPTIONS", "A combo has no size or add-ons. Choose it as it is.");
+    var parts = repo.comboParts(t, combo.id());
+    if (parts.isEmpty()) throw unprocessable("COMBO_EMPTY", combo.name() + " has no items in it yet. Add them in the menu first.");
+    for (var p : parts) if (!p.active() || !p.available()) throw ApiException.conflict("COMBO_COMPONENT_UNAVAILABLE", p.name() + " is not available right now, so " + combo.name() + " cannot be sold");
+    var n = quantity(in.quantity());
+    var clk = "PARTNER".equals(o.orderSource()) ? null : repo.outletClock(t, o.outletId()).orElseThrow(() -> ApiException.notFound("Outlet"));
+    var unit = new BigDecimal[parts.size()]; var weights = new long[parts.size()];
+    boolean allZero = true;
+    for (int i = 0; i < parts.size(); i++) {
+      var p = parts.get(i);
+      var list = p.variantId() != null ? p.variantPrice() : p.basePrice();
+      var price = list;
+      if (clk != null) {      // a part that has a running price rule is weighed at that price (the weight only decides the split, never the total)
+        var hit = app.galla.pricing.PriceResolver.resolve(priceRules.activeRules(t, o.outletId()), java.time.ZoneId.of(clk.timezone()), clock.instant(), o.orderType(), o.tableId(), o.tableAreaId(), p.itemId(), p.variantId(), p.categoryId(), list);
+        if (hit.isPresent()) price = hit.get().price();
+      }
+      unit[i] = Money.round(price);
+      weights[i] = Money.toCents(Money.round(p.qty().multiply(n).multiply(unit[i])));
+      if (weights[i] != 0) allZero = false;
+    }
+    if (allZero) for (int i = 0; i < parts.size(); i++) weights[i] = parts.get(i).qty().multiply(n).movePointRight(3).longValue();
+    var shares = Money.allocate(Money.toCents(Money.round(combo.basePrice().multiply(n))), weights);
+    var note = in.notes() == null || in.notes().isBlank() ? null : in.notes().trim();
+    var header = repo.insertItem(t, o.id(), new NewItem(combo.id(), null, combo.name(), Money.ZERO, n, null, combo.stationId(), note, "COMBO", Money.round(combo.basePrice()), null, null, false, "HEADER", null, null), List.of());
+    for (int i = 0; i < parts.size(); i++) {
+      var p = parts.get(i); var q = p.qty().multiply(n).stripTrailingZeros();
+      if (q.scale() < 0) q = q.setScale(0);
+      var fixed = Money.fromCents(shares[i]);
+      var each = fixed.divide(q, 2, java.math.RoundingMode.HALF_UP);
+      var name = (p.variantName() == null ? p.name() : p.name() + " (" + p.variantName() + ")") + " · " + combo.name();
+      repo.insertItem(t, o.id(), new NewItem(p.itemId(), p.variantId(), name, each, q, p.taxProfileId(), p.stationId(), null, "COMBO", unit[i], null, null, false, "COMPONENT", header, fixed), List.of());
+    }
+    if ("BILLED".equals(o.status())) repo.setStatus(t, o.id(), "OPEN", null);
+    log(t, user, "ORDER_COMBO_ADDED", o.id(), Map.of("combo", combo.name(), "quantity", n.toPlainString(), "itemLineId", header.toString()));
+    return detail(t, o.id());
+  }
+
+  @Override @Transactional public OrderDetail addOpenItem(UUID t, UUID user, String role, UUID order, OpenItemIn in) {
+    var o = lock(t, order); requireOpenForEdit(o);
+    var rules = repo.openItemRules(t, o.outletId());
+    if (!rules.enabled()) throw ApiException.conflict("OPEN_ITEMS_OFF", "Open items are switched off for this outlet. The owner can switch them on in Billing settings.");
+    if (!policy.allowed(t, o.outletId(), role, "OPEN_ITEM")) throw new ApiException(HttpStatus.FORBIDDEN, "OPEN_ITEM_NOT_ALLOWED", "You are not allowed to add open items. Ask a manager.");
+    var name = in.name().trim();
+    if (name.isEmpty()) throw unprocessable("VALIDATION_FAILED", "Type a name for the item");
+    var price = Money.round(new BigDecimal(in.price()));
+    if (price.signum() <= 0) throw unprocessable("VALIDATION_FAILED", "The price must be more than zero");
+    if (price.compareTo(rules.maxPrice()) > 0) throw unprocessable("OPEN_ITEM_PRICE_TOO_HIGH", "An open item can cost at most " + Money.round(rules.maxPrice()).toPlainString() + " here");
+    if (in.taxProfileId() != null && !repo.taxProfileExists(t, in.taxProfileId())) throw ApiException.notFound("Tax profile");
+    if (in.stationId() != null && !repo.stationInOutlet(t, o.outletId(), in.stationId())) throw ApiException.notFound("Kitchen station");
+    var qty = quantity(in.quantity() == null ? "1" : in.quantity());
+    var id = repo.insertItem(t, order, new NewItem(null, null, name, price, qty, in.taxProfileId(), in.stationId(), in.notes() == null || in.notes().isBlank() ? null : in.notes().trim(), "OPEN_ITEM", price, null, null, true, "NONE", null, null), List.of());
+    if ("BILLED".equals(o.status())) repo.setStatus(t, order, "OPEN", null);
+    log(t, user, "OPEN_ITEM_ADDED", order, Map.of("item", name, "price", price.toPlainString(), "quantity", qty.toPlainString(), "itemLineId", id.toString()));
+    return detail(t, order);
+  }
+
+  @Override @Transactional public SavedMenuItem saveAsMenuItem(UUID t, UUID user, UUID order, UUID item, UUID category) {
+    var o = lock(t, order);
+    var line = repo.openLine(t, order, item).orElseThrow(() -> ApiException.notFound("Order item"));
+    if (!line.openItem()) throw unprocessable("NOT_AN_OPEN_ITEM", "Only an open item can be saved to the menu");
+    if (!repo.categoryInOutlet(t, o.outletId(), category)) throw ApiException.notFound("Category");
+    var id = repo.insertMenuItem(t, o.outletId(), category, line.name(), line.unitPrice(), line.taxProfileId(), line.stationId());    // the open line itself stays an open line
+    log(t, user, "OPEN_ITEM_SAVED_TO_MENU", order, Map.of("item", line.name(), "menuItemId", id.toString()));
+    return new SavedMenuItem(id, line.name(), Money.round(line.unitPrice()).toPlainString());
   }
 
   @Override @Transactional public OrderDetail updateItem(UUID t, UUID user, UUID order, UUID item, ItemPatch p) {
@@ -129,6 +198,8 @@ class DefaultOrderService implements OrderService {
     var row = repo.item(t, order, item).orElseThrow(() -> ApiException.notFound("Order item"));
     if (row.kotId() != null || !"ACTIVE".equals(row.status())) throw ApiException.conflict("ITEM_LOCKED", "This line was already sent to the kitchen. Add a new line or cancel it with approval.");
     if (repo.itemOnActiveBill(t, item)) throw ApiException.conflict("ITEM_BILLED", "This line is on a bill. Void the bill first.");
+    if ("COMPONENT".equals(row.comboRole())) throw ApiException.conflict("COMBO_PART_LOCKED", "This is part of a combo. Change the combo line instead.");
+    if ("HEADER".equals(row.comboRole()) && p.quantity() != null) throw ApiException.conflict("COMBO_QTY_FIXED", "To change how many combos, remove it and add it again.");
     repo.updateDraft(t, order, item, p.quantity() == null ? null : quantity(p.quantity()), p.notes());
     log(t, user, "ORDER_ITEM_CHANGED", order, Map.of("itemLineId", item.toString()));
     return detail(t, order);
@@ -137,7 +208,9 @@ class DefaultOrderService implements OrderService {
     var o = lock(t, order); requireOpenForEdit(o);
     var row = repo.item(t, order, item).orElseThrow(() -> ApiException.notFound("Order item"));
     if (row.kotId() != null) throw ApiException.conflict("ITEM_LOCKED", "This line was already sent to the kitchen. Cancel it with approval instead.");
-    if (repo.itemOnActiveBill(t, item)) throw ApiException.conflict("ITEM_BILLED", "This line is on a bill. Void the bill first.");
+    if (repo.itemOnActiveBill(t, item) || repo.comboBilled(t, item)) throw ApiException.conflict("ITEM_BILLED", "This line is on a bill. Void the bill first.");
+    if ("COMPONENT".equals(row.comboRole())) throw ApiException.conflict("COMBO_PART_LOCKED", "This is part of a combo. Remove the combo line instead.");
+    if ("HEADER".equals(row.comboRole())) repo.deleteComboParts(t, item);
     repo.deleteDraft(t, order, item);
     log(t, user, "ORDER_ITEM_REMOVED", order, Map.of("itemLineId", item.toString()));
     return detail(t, order);
@@ -158,6 +231,7 @@ class DefaultOrderService implements OrderService {
       repo.assignKot(t, e.getValue(), kot);
       kotIds.add(kot); numbers.add(no);
     }
+    repo.linkComboHeaders(t, order);
     events.publishEvent(new KotsSent(t, user, List.copyOf(kotIds)));
     log(t, user, "KOT_SENT", order, Map.of("kots", numbers.toString(), "lines", drafts.size()));
     return detail(t, order);
@@ -167,10 +241,12 @@ class DefaultOrderService implements OrderService {
     var o = lock(t, order); requireOpenForEdit(o);
     var row = repo.item(t, order, item).orElseThrow(() -> ApiException.notFound("Order item"));
     if (!"ACTIVE".equals(row.status())) throw ApiException.conflict("ITEM_ALREADY_CANCELLED", "This line is already cancelled");
-    if (repo.itemOnActiveBill(t, item)) throw ApiException.conflict("ITEM_BILLED", "This line is on a bill. Void the bill first.");
+    if (repo.itemOnActiveBill(t, item) || repo.comboBilled(t, item)) throw ApiException.conflict("ITEM_BILLED", "This line is on a bill. Void the bill first.");
+    if ("COMPONENT".equals(row.comboRole())) throw ApiException.conflict("COMBO_PART_LOCKED", "This is part of a combo. Cancel the combo line instead.");
     // a line already sent to the kitchen needs a manager's approval; a draft line is simply dropped
     UUID approver = row.kotId() == null ? null : override.approve(t, user, role, o.outletId(), token);
     repo.cancelItem(t, item, reason.trim());
+    if ("HEADER".equals(row.comboRole())) repo.cancelComboParts(t, item, reason.trim());
     log(t, user, "ORDER_ITEM_CANCELLED", order, Map.of("itemLineId", item.toString(), "reason", reason.trim(), "approvedBy", Objects.toString(approver, "")));
     return detail(t, order);
   }

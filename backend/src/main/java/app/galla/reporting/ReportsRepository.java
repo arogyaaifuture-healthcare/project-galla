@@ -17,6 +17,7 @@ public interface ReportsRepository {
   List<MethodAmount> byMethod(UUID tenant, UUID outlet, LocalDate from, LocalDate to);
   List<TypeAmount> byType(UUID tenant, UUID outlet, LocalDate from, LocalDate to);
   List<ItemSale> items(UUID tenant, UUID outlet, LocalDate from, LocalDate to, int limit);
+  Extras extras(UUID tenant, UUID outlet, LocalDate from, LocalDate to);
   List<DiscountRow> discounts(UUID tenant, UUID outlet, LocalDate from, LocalDate to);
   List<VoidRow> voids(UUID tenant, UUID outlet, LocalDate from, LocalDate to);
   List<HourRow> hourly(UUID tenant, UUID outlet, LocalDate date, String timezone);

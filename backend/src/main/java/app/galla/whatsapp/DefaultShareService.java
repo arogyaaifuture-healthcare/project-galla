@@ -95,7 +95,7 @@ class DefaultShareService implements ShareService {
     var taxes = b.taxSummary().stream().map(t -> new PublicTax(t.name(), t.ratePercent(), t.amount())).toList();
     var paidWith = b.payments().stream().filter(p -> "SUCCESS".equals(p.status())).map(p -> p.method()).distinct().toList();
     return new PublicBill(outlet, b.billNumber(), b.status(), b.generatedAt(), b.pricesIncludeTax(), b.subtotal(), b.discountTotal(), b.serviceChargeTotal(), taxes, b.roundOff(), b.grandTotal(), b.amountPaid(),
-        "PAID".equals(b.status()), lines, paidWith);
+        "PAID".equals(b.status()), lines, paidWith, b.couponCode(), b.complimentary(), b.tipTotal());
   }
   private static String joinNonBlank(String sep, String... parts) {
     var sb = new StringBuilder(); for (var p : parts) if (p != null && !p.isBlank()) { if (sb.length() > 0) sb.append(sep); sb.append(p.trim()); } return sb.toString();

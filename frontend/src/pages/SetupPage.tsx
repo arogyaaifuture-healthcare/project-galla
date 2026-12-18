@@ -1,3 +1,5 @@
+import WhatsappAutoCard from './WhatsappAutoCard'
+import TableQrCard from './TableQrCard'
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { api, ApiError } from '../lib/api'
 import EverydayBillingCard from './EverydayBillingCard'
@@ -29,8 +31,15 @@ export default function SetupPage({ isOwner = false }: { isOwner?: boolean }) {
 
   const load = useCallback(async (o: string) => {
     try {
-      const [t, s, a, tb, bs] = await Promise.all([api<TaxProfile[]>('/tax-profiles'), api<Station[]>('/stations?outletId=' + o), api<Area[]>('/floor/areas?outletId=' + o), api<Table[]>('/floor/tables?outletId=' + o), api<Billing>('/billing-settings?outletId=' + o)])
-      setBilling(bs); setTax(t); setStations(s); setAreas(a); setTables(tb)
+      // Each part loads on its own: one failing request must not blank the other tabs.
+      const [t, s, a, tb, bs] = await Promise.allSettled([api<TaxProfile[]>('/tax-profiles'), api<Station[]>('/stations?outletId=' + o), api<Area[]>('/floor/areas?outletId=' + o), api<Table[]>('/floor/tables?outletId=' + o), api<Billing>('/billing-settings?outletId=' + o)])
+      if (bs.status === 'fulfilled') setBilling(bs.value)
+      if (t.status === 'fulfilled') setTax(t.value)
+      if (s.status === 'fulfilled') setStations(s.value)
+      if (a.status === 'fulfilled') setAreas(a.value)
+      if (tb.status === 'fulfilled') setTables(tb.value)
+      const failed = [['billing', bs], ['tax', t], ['kitchen stations', s], ['areas', a], ['tables', tb]].filter(([, r]) => (r as PromiseSettledResult<unknown>).status === 'rejected') as [string, PromiseRejectedResult][]
+      setError(failed.length ? 'Could not load: ' + failed.map(([n]) => n).join(', ') + '. ' + msg(failed[0][1].reason) : null)
     } catch (e) { setError(msg(e)) } finally { setLoaded(true) }
   }, [])
   useEffect(() => { api<{ id: string }[]>('/outlets').then((l) => { if (l[0]) { setOutletId(l[0].id); return load(l[0].id) } setLoaded(true) }).catch((e) => { setError(msg(e)); setLoaded(true) }) }, [load])
@@ -117,6 +126,8 @@ export default function SetupPage({ isOwner = false }: { isOwner?: boolean }) {
           ) : <p className="setup-loading" role="status">{loaded ? 'Billing settings could not be loaded.' : 'Loading billing settings…'}</p>}
         </section>
         {outletId && <EverydayBillingCard key={billingVersion} outletId={outletId} isOwner={isOwner} taxProfiles={tax} part="switches" />}
+        {outletId && <TableQrCard outletId={outletId} />}
+        {outletId && isOwner && <WhatsappAutoCard outletId={outletId} />}
       </div>
 
       <div id="setup-panel-reasons" role="tabpanel" aria-labelledby="setup-tab-reasons" className={'setup-panel' + (isOwner ? ' setup-panel-access' : ' setup-panel-single')} hidden={tab !== 'reasons'}>

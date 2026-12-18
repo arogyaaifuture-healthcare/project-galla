@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { rupees } from '../../lib/format'
 import { playActionSound } from '../../lib/actionSounds'
 import Qr from '../../ui/Qr'
 
 type Account = { id: string; label: string; isDefault: boolean; active: boolean }
-type UpiQr = { paymentId: string; qrPayload: string; amount: string; expiresAt: string; accountLabel: string; payeeName?: string | null; upiId?: string | null }
+type UpiQr = { paymentId: string; qrPayload: string; amount: string; expiresAt: string; tipAmount?: string; qrAmount?: string; accountLabel: string; payeeName?: string | null; upiId?: string | null }
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
 
 /** Plan 9.2: show a QR for the balance, the guest pays, the cashier presses "Payment received" after seeing the credit. */
-export default function UpiPanel({ billId, outletId, remaining, onDone }: { billId: string; outletId: string; remaining: string; onDone: () => Promise<void> }) {
+export default function UpiPanel({ billId, outletId, remaining, onDone, tip = '', tipStaff = '', tipSlot = null }: { billId: string; outletId: string; remaining: string; onDone: () => Promise<void>; tip?: string; tipStaff?: string; tipSlot?: ReactNode }) {
   const [accounts, setAccounts] = useState<Account[] | null>(null)
   const [accountAttempt, setAccountAttempt] = useState(0)
   const [accountId, setAccountId] = useState('')
@@ -34,7 +34,7 @@ export default function UpiPanel({ billId, outletId, remaining, onDone }: { bill
 
   async function create() {
     setBusy(true); setError(null)
-    try { setQr(await api<UpiQr>(`/bills/${billId}/upi-qr`, { method: 'POST', body: JSON.stringify(accountId ? { paymentAccountId: accountId } : {}) })); setNow(Date.now()); setRef('') }
+    try { setQr(await api<UpiQr>(`/bills/${billId}/upi-qr`, { method: 'POST', body: JSON.stringify({ ...(accountId ? { paymentAccountId: accountId } : {}), ...(Number(tip) > 0 ? { tipAmount: tip, ...(tipStaff ? { tipStaffId: tipStaff } : {}) } : {}) }) })); setNow(Date.now()); setRef('') }
     catch (e) { setError(msg(e)) } finally { setBusy(false) }
   }
   async function confirm() {
@@ -59,10 +59,12 @@ export default function UpiPanel({ billId, outletId, remaining, onDone }: { bill
         ? <p className="muted">No UPI account is set up. Ask the owner to add a UPI ID in Settings → Payment accounts.</p>
         : <>
           {accounts.length > 1 && <label>Pay to<select value={accountId} onChange={(e) => setAccountId(e.target.value)}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.label}{a.isDefault ? ' (default)' : ''}</option>)}</select></label>}
-          <button className="btn primary" disabled={busy} onClick={() => void create()}>{busy ? 'Creating…' : `Show QR for ${rupees(remaining)}`}</button>
+          {tipSlot}   {/* the tip is fixed into the QR, so it can only be chosen before the QR is shown */}
+          <button className="btn primary" disabled={busy} onClick={() => void create()}>{busy ? 'Creating…' : `Show QR for ${rupees(Number(tip) > 0 ? (Number(remaining) + Number(tip)).toFixed(2) : remaining)}`}</button>
         </>)}
       {qr && <div className="stack">
-        <p className="amount-big" style={{ fontSize: '1.6rem' }}>Amount to collect: <strong>{rupees(qr.amount)}</strong></p>
+        <p className="amount-big" style={{ fontSize: '1.6rem' }}>Amount to collect: <strong>{rupees(qr.qrAmount ?? qr.amount)}</strong></p>
+        {qr.tipAmount && Number(qr.tipAmount) > 0 && <p className="muted">Bill {rupees(qr.amount)} + tip {rupees(qr.tipAmount)}</p>}
         {expired ? <p role="alert" className="alert">This QR has expired. Create a new one.</p> : <Qr value={qr.qrPayload} />}
         <p className="muted">{qr.payeeName ? `${qr.payeeName} · ` : ''}{qr.upiId ?? qr.accountLabel}{expired ? '' : ` · valid for ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}</p>
         <label>UPI reference (optional)<input value={ref} onChange={(e) => setRef(e.target.value)} maxLength={60} /></label>

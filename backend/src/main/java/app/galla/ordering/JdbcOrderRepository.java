@@ -56,7 +56,7 @@ class JdbcOrderRepository implements OrderRepository {
   private static final String SUMMARY = """
       SELECT o.id, o.outlet_id, o.order_no, o.business_date, o.order_type, o.table_id, d.name AS table_name, o.status, o.guest_count, o.created_at, o.needs_attention, o.attention_reason,
         CASE WHEN o.device_order_no IS NULL THEN NULL ELSE (SELECT dv.series_code FROM devices dv WHERE dv.id=o.origin_device_id) || '-' || o.device_order_no END AS device_order_no,
-        COALESCE((SELECT sum(round(i.unit_price*i.quantity, 2)) FROM order_items i WHERE i.order_id=o.id AND i.status='ACTIVE'), 0) AS subtotal,
+        COALESCE((SELECT sum(CASE WHEN i.combo_role='COMPONENT' THEN i.fixed_line_amount ELSE round(i.unit_price*i.quantity, 2) END) FROM order_items i WHERE i.order_id=o.id AND i.status='ACTIVE'), 0) AS subtotal,
         (SELECT count(*) FROM order_items i WHERE i.order_id=o.id AND i.status='ACTIVE') AS item_count
       FROM orders o LEFT JOIN dining_tables d ON d.id=o.table_id """;
   private static OrderSummary summary(ResultSet r, int i) throws SQLException {
@@ -80,14 +80,15 @@ class JdbcOrderRepository implements OrderRepository {
         .param("o", order).param("t", t).query((r, i) -> {
           mods.computeIfAbsent(r.getObject("order_item_id", UUID.class), k -> new ArrayList<>()).add(new ModifierView(r.getString("name_snapshot"), Money.round(r.getBigDecimal("price")).toPlainString())); return 0; }).list();
     return db.sql("""
-        SELECT i.id, i.menu_item_id, i.variant_id, i.name_snapshot, i.quantity, i.unit_price, i.notes, i.status, i.kot_id, k.kot_no, i.station_id, i.kitchen_status, i.price_rule_name, i.list_unit_price
+        SELECT i.id, i.menu_item_id, i.variant_id, i.name_snapshot, i.quantity, i.unit_price, i.notes, i.status, i.kot_id, k.kot_no, i.station_id, i.kitchen_status, i.price_rule_name, i.list_unit_price, i.is_open_item, i.combo_role, i.combo_parent_id, i.fixed_line_amount
         FROM order_items i LEFT JOIN kots k ON k.id=i.kot_id WHERE i.order_id=:o AND i.tenant_id=:t ORDER BY i.created_at, i.id""").param("o", order).param("t", t)
         .query((r, i) -> {
           var id = r.getObject("id", UUID.class); var q = r.getBigDecimal("quantity"); var p = r.getBigDecimal("unit_price");
           return new ItemView(id, r.getObject("menu_item_id", UUID.class), r.getObject("variant_id", UUID.class), r.getString("name_snapshot"), plain(q), Money.round(p).toPlainString(),
-              Money.round(p.multiply(q)).toPlainString(), r.getString("notes"), r.getString("status"), r.getObject("kot_id", UUID.class), (Integer) r.getObject("kot_no"),
+              Money.round("COMPONENT".equals(r.getString("combo_role")) ? r.getBigDecimal("fixed_line_amount") : p.multiply(q)).toPlainString(), r.getString("notes"), r.getString("status"), r.getObject("kot_id", UUID.class), (Integer) r.getObject("kot_no"),
               r.getObject("station_id", UUID.class), mods.getOrDefault(id, List.of()), r.getString("kitchen_status"), r.getString("price_rule_name"),
-              r.getBigDecimal("list_unit_price") == null ? null : Money.round(r.getBigDecimal("list_unit_price")).toPlainString());
+              r.getBigDecimal("list_unit_price") == null ? null : Money.round(r.getBigDecimal("list_unit_price")).toPlainString(),
+              r.getBoolean("is_open_item"), r.getString("combo_role"), r.getObject("combo_parent_id", UUID.class));
         }).list();
   }
   @Override public List<KotView> kots(UUID t, UUID order) {
@@ -102,9 +103,9 @@ class JdbcOrderRepository implements OrderRepository {
   }
 
   @Override public Optional<MenuRow> menuItem(UUID t, UUID outlet, UUID id) {
-    return db.sql("SELECT id,category_id,name,base_price,tax_profile_id,station_id,available,active FROM menu_items WHERE id=:id AND tenant_id=:t AND outlet_id=:o").param("id", id).param("t", t).param("o", outlet)
+    return db.sql("SELECT id,category_id,name,base_price,tax_profile_id,station_id,available,active,item_kind FROM menu_items WHERE id=:id AND tenant_id=:t AND outlet_id=:o").param("id", id).param("t", t).param("o", outlet)
         .query((r, i) -> new MenuRow(r.getObject("id", UUID.class), r.getObject("category_id", UUID.class), r.getString("name"), r.getBigDecimal("base_price"), r.getObject("tax_profile_id", UUID.class), r.getObject("station_id", UUID.class),
-            r.getBoolean("available"), r.getBoolean("active"))).optional();
+            r.getBoolean("available"), r.getBoolean("active"), r.getString("item_kind"))).optional();
   }
   @Override public List<VariantRow> variants(UUID t, UUID item) {
     return db.sql("SELECT id,name,price FROM item_variants WHERE menu_item_id=:i AND tenant_id=:t AND active ORDER BY sort_order,name").param("i", item).param("t", t)
@@ -119,16 +120,17 @@ class JdbcOrderRepository implements OrderRepository {
   }
   @Override public UUID insertItem(UUID t, UUID order, NewItem n, List<ModifierRow> chosen) {
     var id = db.sql("""
-        INSERT INTO order_items(id,tenant_id,order_id,menu_item_id,variant_id,name_snapshot,unit_price,quantity,tax_profile_id,station_id,notes,price_source,list_unit_price,price_rule_id,price_rule_name)
-        VALUES (gen_random_uuid(),:t,:o,:mi,:v,:n,:p,:q,:tp,:st,:no,:ps,:lp,:ri,:rn) RETURNING id""")
+        INSERT INTO order_items(id,tenant_id,order_id,menu_item_id,variant_id,name_snapshot,unit_price,quantity,tax_profile_id,station_id,notes,price_source,list_unit_price,price_rule_id,price_rule_name,is_open_item,combo_role,combo_parent_id,fixed_line_amount)
+        VALUES (gen_random_uuid(),:t,:o,:mi,:v,:n,:p,:q,:tp,:st,:no,:ps,:lp,:ri,:rn,:oi,:cr,:cp,:fa) RETURNING id""")
         .param("t", t).param("o", order).param("mi", n.menuItemId()).param("v", n.variantId()).param("n", n.name()).param("p", n.unitPrice()).param("q", n.quantity())
-        .param("tp", n.taxProfileId()).param("st", n.stationId()).param("no", n.notes()).param("ps", n.priceSource()).param("lp", n.listUnitPrice()).param("ri", n.priceRuleId()).param("rn", n.priceRuleName()).query(UUID.class).single();
+        .param("tp", n.taxProfileId()).param("st", n.stationId()).param("no", n.notes()).param("ps", n.priceSource()).param("lp", n.listUnitPrice()).param("ri", n.priceRuleId()).param("rn", n.priceRuleName())
+        .param("oi", n.openItem()).param("cr", n.comboRole()).param("cp", n.comboParent()).param("fa", n.fixedAmount()).query(UUID.class).single();
     for (var m : chosen) db.sql("INSERT INTO order_item_modifiers(order_item_id,modifier_id,name_snapshot,price) VALUES (:i,:m,:n,:p)").param("i", id).param("m", m.id()).param("n", m.name()).param("p", m.price()).update();
     return id;
   }
   @Override public Optional<ItemRow> item(UUID t, UUID order, UUID item) {
-    return db.sql("SELECT id,kot_id,status FROM order_items WHERE id=:i AND order_id=:o AND tenant_id=:t").param("i", item).param("o", order).param("t", t)
-        .query((r, i) -> new ItemRow(r.getObject("id", UUID.class), r.getObject("kot_id", UUID.class), r.getString("status"))).optional();
+    return db.sql("SELECT id,kot_id,status,combo_role FROM order_items WHERE id=:i AND order_id=:o AND tenant_id=:t").param("i", item).param("o", order).param("t", t)
+        .query((r, i) -> new ItemRow(r.getObject("id", UUID.class), r.getObject("kot_id", UUID.class), r.getString("status"), r.getString("combo_role"))).optional();
   }
   @Override public boolean updateDraft(UUID t, UUID order, UUID item, BigDecimal qty, String notes) {
     return db.sql("UPDATE order_items SET quantity=coalesce(:q,quantity), notes=coalesce(:n,notes) WHERE id=:i AND order_id=:o AND tenant_id=:t AND kot_id IS NULL AND status='ACTIVE'")
@@ -152,7 +154,7 @@ class JdbcOrderRepository implements OrderRepository {
   }
 
   @Override public List<DraftRow> drafts(UUID t, UUID order) {
-    return db.sql("SELECT id, station_id FROM order_items WHERE order_id=:o AND tenant_id=:t AND kot_id IS NULL AND status='ACTIVE' ORDER BY created_at, id").param("o", order).param("t", t)
+    return db.sql("SELECT id, station_id FROM order_items WHERE order_id=:o AND tenant_id=:t AND kot_id IS NULL AND status='ACTIVE' AND combo_role<>'HEADER' ORDER BY created_at, id").param("o", order).param("t", t)
         .query((r, i) -> new DraftRow(r.getObject("id", UUID.class), r.getObject("station_id", UUID.class))).list();
   }
   @Override public UUID insertKot(UUID t, UUID o, UUID order, int no, LocalDate d, UUID station, UUID by) {
@@ -180,4 +182,36 @@ class JdbcOrderRepository implements OrderRepository {
     db.sql("UPDATE order_items SET order_id=:to WHERE order_id=:f AND tenant_id=:t AND status='ACTIVE'").param("to", to).param("f", from).param("t", t).update();
   }
   @Override public Optional<Integer> orderNo(UUID t, UUID order) { return db.sql("SELECT order_no FROM orders WHERE id=:o AND tenant_id=:t").param("o", order).param("t", t).query(Integer.class).optional(); }
+
+  @Override public List<ComboPart> comboParts(UUID t, UUID combo) {
+    return db.sql("""
+        SELECT c.component_item_id, c.component_variant_id, c.quantity, m.name, v.name AS variant_name, m.base_price, v.price AS variant_price, m.category_id, m.tax_profile_id, m.station_id, m.available, m.active
+        FROM combo_components c JOIN menu_items m ON m.id=c.component_item_id LEFT JOIN item_variants v ON v.id=c.component_variant_id
+        WHERE c.combo_item_id=:c AND c.tenant_id=:t ORDER BY c.sort_order, m.name, c.id""").param("c", combo).param("t", t)
+        .query((r, i) -> new ComboPart(r.getObject("component_item_id", UUID.class), r.getObject("component_variant_id", UUID.class), r.getBigDecimal("quantity"), r.getString("name"), r.getString("variant_name"),
+            r.getBigDecimal("base_price"), r.getBigDecimal("variant_price"), r.getObject("category_id", UUID.class), r.getObject("tax_profile_id", UUID.class), r.getObject("station_id", UUID.class), r.getBoolean("available"), r.getBoolean("active"))).list();
+  }
+  @Override public void linkComboHeaders(UUID t, UUID order) {
+    db.sql("UPDATE order_items h SET kot_id=(SELECT c.kot_id FROM order_items c WHERE c.combo_parent_id=h.id AND c.kot_id IS NOT NULL ORDER BY c.created_at, c.id LIMIT 1) WHERE h.order_id=:o AND h.tenant_id=:t AND h.combo_role='HEADER' AND h.kot_id IS NULL AND h.status='ACTIVE'")
+        .param("o", order).param("t", t).update();
+  }
+  @Override public boolean comboBilled(UUID t, UUID header) {
+    return db.sql("SELECT count(*) FROM bill_lines l JOIN bills b ON b.id=l.bill_id JOIN order_items c ON c.id=l.order_item_id WHERE c.combo_parent_id=:h AND l.tenant_id=:t AND b.status<>'VOID'").param("h", header).param("t", t).query(Integer.class).single() > 0;
+  }
+  @Override public void deleteComboParts(UUID t, UUID header) { db.sql("DELETE FROM order_items WHERE combo_parent_id=:h AND tenant_id=:t AND kot_id IS NULL").param("h", header).param("t", t).update(); }
+  @Override public void cancelComboParts(UUID t, UUID header, String reason) { db.sql("UPDATE order_items SET status='CANCELLED', cancel_reason=:r WHERE combo_parent_id=:h AND tenant_id=:t").param("r", reason).param("h", header).param("t", t).update(); }
+  @Override public OpenItemRules openItemRules(UUID t, UUID outlet) {
+    return db.sql("SELECT open_items_enabled, open_item_max_price FROM outlets WHERE id=:o AND tenant_id=:t").param("o", outlet).param("t", t).query((r, i) -> new OpenItemRules(r.getBoolean(1), r.getBigDecimal(2))).optional().orElse(new OpenItemRules(false, BigDecimal.ZERO));
+  }
+  @Override public boolean taxProfileExists(UUID t, UUID p) { return db.sql("SELECT count(*) FROM tax_profiles WHERE id=:p AND tenant_id=:t").param("p", p).param("t", t).query(Integer.class).single() > 0; }
+  @Override public boolean stationInOutlet(UUID t, UUID o, UUID s) { return db.sql("SELECT count(*) FROM kitchen_stations WHERE id=:s AND outlet_id=:o AND tenant_id=:t").param("s", s).param("o", o).param("t", t).query(Integer.class).single() > 0; }
+  @Override public boolean categoryInOutlet(UUID t, UUID o, UUID c) { return db.sql("SELECT count(*) FROM menu_categories WHERE id=:c AND outlet_id=:o AND tenant_id=:t").param("c", c).param("o", o).param("t", t).query(Integer.class).single() > 0; }
+  @Override public Optional<OpenLine> openLine(UUID t, UUID order, UUID item) {
+    return db.sql("SELECT id, name_snapshot, unit_price, tax_profile_id, station_id, is_open_item, status FROM order_items WHERE id=:i AND order_id=:o AND tenant_id=:t").param("i", item).param("o", order).param("t", t)
+        .query((r, i) -> new OpenLine(r.getObject("id", UUID.class), r.getString("name_snapshot"), r.getBigDecimal("unit_price"), r.getObject("tax_profile_id", UUID.class), r.getObject("station_id", UUID.class), r.getBoolean("is_open_item"), r.getString("status"))).optional();
+  }
+  @Override public UUID insertMenuItem(UUID t, UUID o, UUID c, String name, BigDecimal price, UUID tax, UUID station) {
+    return db.sql("INSERT INTO menu_items(tenant_id,outlet_id,category_id,name,base_price,tax_profile_id,station_id) VALUES (:t,:o,:c,:n,:p,:tp,:st) RETURNING id")
+        .param("t", t).param("o", o).param("c", c).param("n", name).param("p", price).param("tp", tax).param("st", station).query(UUID.class).single();
+  }
 }

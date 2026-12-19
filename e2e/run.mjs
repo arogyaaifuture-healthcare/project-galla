@@ -48,6 +48,12 @@ const shellNavButton = (page, nav, name) => {
   const item = page.getByRole('menu', { name: menu }).getByRole('menuitem', { name, exact: true })
   return { click: async () => { await opener.click(); await item.click() }, waitFor: (o) => opener.waitFor(o) }
 }
+/** The sign-in form lives in a pop-up on the landing page: open it unless it is already open. */
+const openSignIn = async (page) => {
+  const form = page.getByLabel('Email')
+  if (await form.first().isVisible().catch(() => false)) return
+  await page.getByRole('button', { name: 'Sign in →' }).first().click()
+}
 const restaurantSignOut = async (page) => {
   await page.getByRole('button', { name: 'Profile and account information' }).click()
   await page.getByRole('button', { name: 'Sign out' }).click()
@@ -58,23 +64,23 @@ const admin = await (await browser.newContext({ viewport: { width: 1100, height:
 
 // 1. register -> waits for the super admin -> approved -> trial
 await owner.goto(BASE)
-await owner.getByRole('button', { name: /Create an account/ }).click()
+await owner.getByRole('button', { name: 'Get Started Free →' }).first().click()
 await owner.getByLabel('Restaurant name').fill('Spice Hub'); await owner.getByLabel('Your name').fill('Asha')
-await owner.getByLabel('Email').fill(email); await owner.getByLabel('Password', { exact: true }).fill(PW)
+await openSignIn(owner); await owner.getByLabel('Email').fill(email); await owner.getByLabel('Password', { exact: true }).fill(PW)
 await owner.getByRole('button', { name: 'Create account' }).click()
 await expectText(owner, 'Request received'); await expectText(owner, 'as soon as your account is approved')
 step('a new restaurant waits for approval and is not signed in')
 await owner.getByRole('button', { name: 'Back to sign in' }).click()
-await owner.getByLabel('Email').fill(email); await owner.getByLabel('Password', { exact: true }).fill(PW); await owner.getByRole('button', { name: 'Sign in', exact: true }).click()
+await openSignIn(owner); await owner.getByLabel('Email').fill(email); await owner.getByLabel('Password', { exact: true }).fill(PW); await owner.getByRole('button', { name: 'Sign in', exact: true }).click()
 await expectText(owner, 'waiting for approval'); step('a pending restaurant cannot sign in')
 if (Number(sql(`select count(*) from notification_outbox where template_code='REGISTRATION_ADMIN_ALERT' and payload->>'email'='${email}'`)) !== 1) errors.push('the super admin was not told about the new request')
-await admin.goto(BASE); await platformCodeLogin(admin)
+await admin.goto(BASE); await openSignIn(admin); await platformCodeLogin(admin)
 await admin.getByRole('button', { name: 'Overview' }).click(); await expectText(admin, 'waiting for your approval')
 await admin.getByRole('button', { name: 'Restaurants' }).click()
 await admin.getByRole('button', { name: 'Approve Spice Hub' }).click(); await admin.getByRole('button', { name: 'Approve and email them' }).click()
 await admin.getByRole('button', { name: 'Approve Spice Hub' }).waitFor({ state: 'detached' })
 if (Number(sql(`select count(*) from notification_outbox where template_code='REGISTRATION_APPROVED' and recipient='${email}'`)) !== 1) errors.push('the approval email was not queued')
-await owner.getByLabel('Email').fill(email); await owner.getByLabel('Password', { exact: true }).fill(PW); await owner.getByRole('button', { name: 'Sign in', exact: true }).click()
+await openSignIn(owner); await owner.getByLabel('Email').fill(email); await owner.getByLabel('Password', { exact: true }).fill(PW); await owner.getByRole('button', { name: 'Sign in', exact: true }).click()
 await expectText(owner, 'Free trial: 30 days left'); step('after approval the restaurant signs in with a 30-day trial')
 
 // 2. menu
@@ -100,7 +106,7 @@ step('super admin sets UPI id and prices')
 // 5. trial ends -> restaurant is locked until it pays
 sql(`update subscriptions set trial_ends_at = now() - interval '10 days' where tenant_id = (select tenant_id from users where email='${email}')`)
 await restaurantSignOut(owner)
-await owner.getByLabel('Email').fill(email); await owner.getByLabel('Password', { exact: true }).fill(PW); await owner.getByRole('button', { name: 'Sign in', exact: true }).click()
+await openSignIn(owner); await owner.getByLabel('Email').fill(email); await owner.getByLabel('Password', { exact: true }).fill(PW); await owner.getByRole('button', { name: 'Sign in', exact: true }).click()
 await expectText(owner, 'Subscription ended'); step('after the trial the restaurant is locked')
 
 // 6. restaurant pays by UPI QR
@@ -142,7 +148,7 @@ await admin.getByRole('button', { name: 'Confirm' }).click(); await expectText(a
 
 // 8. access is back
 await restaurantSignOut(owner)
-await owner.getByLabel('Email').fill(email); await owner.getByLabel('Password', { exact: true }).fill(PW); await owner.getByRole('button', { name: 'Sign in', exact: true }).click()
+await openSignIn(owner); await owner.getByLabel('Email').fill(email); await owner.getByLabel('Password', { exact: true }).fill(PW); await owner.getByRole('button', { name: 'Sign in', exact: true }).click()
 await shellNavButton(owner, 'Main', 'Menu').click()
 await expectText(owner, 'Paneer Tikka'); step('access restored after payment')
 
@@ -335,14 +341,14 @@ await owner.getByLabel('Name', { exact: true }).fill('Ravi'); await owner.getByL
 await owner.getByLabel('Role').selectOption('CASHIER'); await owner.getByLabel('Temporary password').fill('cashier-pass-12')
 await owner.getByRole('button', { name: 'Add staff member' }).click(); await owner.getByText(cashierMail, { exact: true }).waitFor({ timeout: 15000 }); step('owner adds a cashier')
 const cashier = await (await browser.newContext({ viewport: { width: 1100, height: 800 } })).newPage(); watch(cashier, 'cashier')
-await cashier.goto(BASE); await cashier.getByLabel('Sign in as').selectOption('CASHIER')
+await cashier.goto(BASE); await openSignIn(cashier); await cashier.getByLabel('Sign in as').selectOption('CASHIER')
 await cashier.getByLabel('Email').fill(cashierMail); await cashier.getByLabel('Password', { exact: true }).fill('cashier-pass-12'); await cashier.getByRole('button', { name: 'Sign in', exact: true }).click()
 await shellNavButton(cashier, 'Main', 'Menu').waitFor({ timeout: 15000 }).catch(async (e) => { console.log('cashier screen:', (await cashier.locator('body').innerText()).slice(0, 600)); throw e })
 await shellNavButton(cashier, 'Main', 'Menu').click(); await expectText(cashier, 'Paneer Tikka')
 if (await cashier.getByRole('button', { name: 'Staff' }).count()) errors.push('cashier: can see the Staff tab'); step('cashier signs in and has no staff controls')
 await owner.getByRole('row').filter({ has: owner.getByText(cashierMail, { exact: true }) }).getByRole('button', { name: 'Disable' }).click(); await expectText(owner, 'Disabled')
 await shellNavButton(cashier, 'Main', 'Settings').click()
-await cashier.getByRole('button', { name: 'Sign in', exact: true }).waitFor({ timeout: 15000 }); step('disabled cashier is thrown out on the next click')
+await cashier.getByRole('button', { name: 'Sign in →' }).first().waitFor({ timeout: 15000 }); step('disabled cashier is thrown out on the next click')
 
 // 8c. restaurant details validate GSTIN and save
 await shellNavButton(owner, 'Main', 'Settings').click()
@@ -379,7 +385,7 @@ await admin.getByLabel('Search').fill('Spice'); await admin.getByRole('row', { n
 const manage = admin.getByRole('region', { name: 'Manage Spice Hub' }); await manage.waitFor()
 const apply = async (action, reason) => { await manage.getByRole('combobox').first().selectOption(action); await manage.getByLabel(/^Reason/).fill(reason); await manage.getByRole('button', { name: 'Apply' }).click() }
 await apply('suspend', 'testing the suspend flow'); await expectText(admin, 'Suspended')
-await owner.reload(); await owner.getByRole('button', { name: 'Sign in', exact: true }).waitFor({ timeout: 15000 }); step('suspended restaurant is signed out and cannot restore')
+await owner.reload(); await owner.getByRole('button', { name: 'Sign in →' }).first().waitFor({ timeout: 15000 }); step('suspended restaurant is signed out and cannot restore')
 await apply('reactivate', 'testing the reactivate flow'); await manage.getByText(/Suspended/).waitFor({ state: 'detached' }); step('reactivation works')
 await manage.getByRole('button', { name: /All restaurants/ }).click()
 
@@ -390,7 +396,7 @@ await admin.getByRole('button', { name: 'Create restaurant' }).click()
 const temp = (await admin.getByLabel('Temporary password').innerText()).trim()
 if (temp.length < 10) errors.push('platform: temporary password missing'); await admin.getByRole('button', { name: 'Done' }).click(); step('super admin onboards a restaurant and sees the temporary password once')
 const neha = await (await browser.newContext({ viewport: { width: 1100, height: 800 } })).newPage(); watch(neha, 'onboarded')
-await neha.goto(BASE); await neha.getByLabel('Email').fill(`onboard${stamp}@e2e.test`); await neha.getByLabel('Password', { exact: true }).fill(temp); await neha.getByRole('button', { name: 'Sign in', exact: true }).click()
+await neha.goto(BASE); await openSignIn(neha); await neha.getByLabel('Email').fill(`onboard${stamp}@e2e.test`); await neha.getByLabel('Password', { exact: true }).fill(temp); await neha.getByRole('button', { name: 'Sign in', exact: true }).click()
 await neha.getByRole('heading', { name: 'Choose a new password' }).waitFor({ timeout: 15000 })
 if (await neha.getByRole('button', { name: 'Menu' }).count()) errors.push('onboarded: app reachable before the password was changed')
 await neha.getByLabel('Temporary password').fill(temp); await neha.getByLabel(/^New password/).fill('brand-new-password-1'); await neha.getByLabel('Repeat new password').fill('brand-new-password-1')
@@ -415,7 +421,7 @@ const secret = (await admin.locator('code').first().innerText()).trim()
 await admin.getByLabel('6-digit code').fill(totp(secret, nowStep())); await admin.getByRole('button', { name: 'Confirm and turn on' }).click()
 await expectText(admin, 'Save these recovery codes now'); step('two-factor turned on with recovery codes')
 await admin.getByRole('button', { name: 'Sign out' }).click()
-await platformCodeLogin(admin)
+await openSignIn(admin); await platformCodeLogin(admin)
 await admin.getByLabel(/Code from your authenticator app/).fill('000000'); await admin.getByRole('button', { name: 'Verify' }).click(); await expectText(admin, 'That code is not correct')
 await admin.getByLabel(/Code from your authenticator app/).fill(totp(secret, nowStep() + 1)); await admin.getByRole('button', { name: 'Verify' }).click()
 await admin.getByRole('button', { name: 'Overview' }).waitFor(); step('sign-in now asks for the emailed code and then the app code')

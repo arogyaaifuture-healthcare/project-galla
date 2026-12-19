@@ -205,3 +205,14 @@ Not covered: pages whose real server answers differ from the mock (a "Shifts & c
 - Needs from you for WhatsApp: the Meta setup in `docs/WHATSAPP_META_SETUP.md`, then two approved templates and their names in `GALLA_WHATSAPP_DIGEST_TEMPLATE` and `GALLA_WHATSAPP_ALERT_TEMPLATE`. Digest template takes 3 variables (restaurant and date, one-line summary, link); alert template takes 4 (restaurant, kind, summary, link). SMTP is needed for email.
 - Not built yet: repeated-void-by-one-person, day-not-closed and online-order-waiting alerts.
 - Field test: switch it on at a pilot counter, void a bill above the limit, close a shift with a cash difference, and check the phone and inbox.
+
+## S2 · Accounting export (Accounting menu, top bar)
+
+Built: sales register, GST summary (by rate, B2B, HSN, credit notes), payments by method, credit-note list; CSV downloads for each; one Tally XML file (a sales voucher per day, a credit-note voucher per day). Owner and Accountant download and rename the Tally ledgers; Manager can look only. The Accountant role now opens on Accounting and has no billing screens or menu editor. Every download and every change to the names is written to the activity log.
+
+Honest limits:
+- These are working papers from your bills, **not a GST return**. Your accountant should check them before filing.
+- Tally: create the ledgers in Tally with the names shown on the page (or rename them on the page to match yours) before the first import, and have the accountant check the first file. Not tested against a live Tally here.
+- Not built yet: purchases and stock-value export, automatic email of the pack to the accountant, a discount register, e-invoicing.
+- Migration V034 adds one table (`accounting_settings`); the table count test is now 145.
+- After merge: the OpenAPI file and `api-types.ts` need refreshing from the CI log (the drift test will say so).

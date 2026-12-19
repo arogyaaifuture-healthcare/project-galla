@@ -8,6 +8,8 @@ abstract class IntegrationBase {
   static { PG.start(); }
   @DynamicPropertySource static void props(DynamicPropertyRegistry r) {
     r.add("spring.datasource.url", PG::getJdbcUrl); r.add("spring.datasource.username", PG::getUsername); r.add("spring.datasource.password", PG::getPassword);
+    // every distinct Spring test context stays cached for the whole run and holds its own pool; a small pool keeps many contexts under PostgreSQL's 100-connection limit
+    r.add("spring.datasource.hikari.maximum-pool-size", () -> "5"); r.add("spring.datasource.hikari.minimum-idle", () -> "1");
     r.add("galla.jwt.secret", () -> "test-secret-test-secret-test-secret-123456");
     r.add("galla.jwt.platform-secret", () -> "platform-secret-platform-secret-654321");
     r.add("springdoc.api-docs.enabled", () -> "true");

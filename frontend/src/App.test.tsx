@@ -35,7 +35,7 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     const primary = await screen.findByRole('navigation', { name: 'Primary' })
     expect(screen.queryByRole('navigation', { name: 'Workspace' })).toBeNull()
-    expect(within(primary).getAllByRole('button').map((b) => b.textContent)).toEqual(['Tables', 'Online orders', 'Guests', 'Delivery', 'Orders', 'Menu', 'Settings'])
+    expect(within(primary).getAllByRole('button').map((b) => b.textContent)).toEqual(['Tables', 'Online orders', 'Guests', 'Delivery', 'Orders', 'Menu', 'Owner alerts', 'Settings'])
     expect(within(primary).queryByRole('button', { name: 'Order history' })).toBeNull()
     await userEvent.click(within(primary).getByRole('button', { name: 'Orders' }))
     const menu = screen.getByRole('menu', { name: 'Orders' })

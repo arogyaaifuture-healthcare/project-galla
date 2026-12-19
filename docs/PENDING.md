@@ -14,7 +14,7 @@ Every acceptance item in `TECHNICAL_PLAN.md` for Phase 0 and Phase 1 has a passi
 
 ## Decisions taken
 - Yearly plan price ₹4,999 is a placeholder; edit under Plans in the console.
-- Landing page marks not-yet-built features (offline, WhatsApp, inventory) as "Soon"; daily reports are available.
+- Landing page rebuilt to the supplied reference: feature, how-it-works, pricing, reviews and contact open in a 3D pop-up. Reviews, plans, demo video and per-feature videos are empty until real ones are added in `landingContent.ts`; no address or social links are shown. The offline card says it is switched on per counter until the field test (`OFFLINE_GO_LIVE.md`) is done; daily reports are available.
 - Phase 2 is delivered in slices, one PR each, never touching workflow/deploy files.
 
 ## Phase 2 — done in code and tests

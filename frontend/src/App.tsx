@@ -178,9 +178,9 @@ function Workspace() {
       {platform === 'in' ? <PlatformConsole onLogout={logout} />
         : session?.user.mustChangePassword ? <ChangePassword onDone={onSession} onLogout={logout} />
         : session ? <RestaurantApp session={session} onLogout={logout} onSession={(s) => { if (sessionRef.current === session) onSession(s) }} />
-        : (<Landing>
-            {platform === 'login' ? <PlatformLogin onToken={(t) => { setToken(t); setPlatform('in') }} onBack={() => setPlatform(null)} />
-              : <Login onSession={onSession} onPlatform={() => setPlatform('login')} />}
+        : (<Landing onAccountClose={() => setPlatform(null)}>
+            {(mode) => platform === 'login' ? <PlatformLogin onToken={(t) => { setToken(t); setPlatform('in') }} onBack={() => setPlatform(null)} />
+              : <Login initialMode={mode} onSession={onSession} onPlatform={() => setPlatform('login')} />}
           </Landing>)}
     </ErrorBoundary>)
 }

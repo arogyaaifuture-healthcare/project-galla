@@ -13,25 +13,18 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-/** S1: owner alerts and the daily owner summary, with a stand-in for Meta. */
-@Import(OwnerAlertsApiTest.Fake.class)
+/** S1: owner alerts and the daily owner summary. Shares the WhatsApp stand-in and settings of WhatsappAutoSendApiTest so the whole suite keeps one application context for it (each extra context holds database connections). */
+@Import(WhatsappAutoSendApiTest.Fake.class)
 @TestPropertySource(properties = { "galla.whatsapp.enabled=true", "galla.whatsapp.phone-number-id=123", "galla.whatsapp.token=tok", "galla.whatsapp.template=bill_invoice",
-    "galla.whatsapp.digest-template=owner_digest", "galla.whatsapp.alert-template=owner_alert", "galla.jobs.enabled=false" })
+    "galla.whatsapp.app-secret=s3cret", "galla.whatsapp.verify-token=vt", "galla.whatsapp.digest-template=owner_digest", "galla.whatsapp.alert-template=owner_alert", "galla.jobs.enabled=false" })
 class OwnerAlertsApiTest extends TenantApiBase {
-  record Call(String to, String template, List<String> params) {}
-  static final List<Call> calls = new LinkedList<>();
-  static final LinkedList<WhatsappSender.Result> script = new LinkedList<>();
-  @TestConfiguration static class Fake {
-    @Bean @Primary WhatsappSender fakeSender() { return (to, t, l, p) -> { calls.add(new Call(to, t, p)); return script.isEmpty() ? WhatsappSender.Result.sent("wamid." + UUID.randomUUID()) : script.removeFirst(); }; }
-  }
+  static final List<WhatsappAutoSendApiTest.Call> calls = WhatsappAutoSendApiTest.calls;
+  static final LinkedList<WhatsappSender.Result> script = WhatsappAutoSendApiTest.script;
   @Autowired OwnerAlertsService svc; @Autowired OverrideService override;
   @BeforeEach void reset() { calls.clear(); script.clear(); jdbc.update("update owner_alert_sends set status='FAILED' where status in ('QUEUED','SENDING')"); }
 

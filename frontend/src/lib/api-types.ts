@@ -1052,7 +1052,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["mappings"];
-        put: operations["save_3"];
+        put: operations["save_4"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1499,8 +1499,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_4"];
-        put: operations["save_2"];
+        get: operations["settings_5"];
+        put: operations["save_3"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1628,7 +1628,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["view"];
-        put: operations["save_1"];
+        put: operations["save_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2571,8 +2571,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_3"];
-        put: operations["save"];
+        get: operations["settings_4"];
+        put: operations["save_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2603,7 +2603,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_2"];
+        get: operations["settings_3"];
         put: operations["updateSettings"];
         post?: never;
         delete?: never;
@@ -2619,7 +2619,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["settings_1"];
+        get: operations["settings_2"];
         put: operations["saveSettings"];
         post?: never;
         delete?: never;
@@ -2686,6 +2686,70 @@ export interface paths {
         get?: never;
         put: operations["setAuto"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/owner-alerts/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["log"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/owner-alerts/recipients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["recipients"];
+        put: operations["saveRecipients"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/owner-alerts/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings_1"];
+        put: operations["save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/owner-alerts/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["test_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6439,6 +6503,11 @@ export interface components {
             changed?: boolean;
             hash?: string;
         };
+        LogRow: {
+            at?: string;
+            kind?: string;
+            summary?: string;
+        };
         Login: {
             accessToken?: string;
             challenge?: string;
@@ -7015,6 +7084,18 @@ export interface components {
         PermissionsIn: {
             permissions: components["schemas"]["PermissionIn"][];
         };
+        PersonView: {
+            consent?: boolean;
+            email?: string;
+            emailOn?: boolean;
+            hasPhone?: boolean;
+            name?: string;
+            phoneMasked?: string;
+            role?: string;
+            /** Format: uuid */
+            userId?: string;
+            whatsappOn?: boolean;
+        };
         PinIn: {
             pin: string;
         };
@@ -7562,6 +7643,22 @@ export interface components {
             /** Format: int32 */
             version?: number;
         };
+        RecipientIn: {
+            consent?: boolean;
+            emailOn?: boolean;
+            /** Format: uuid */
+            userId: string;
+            whatsappOn?: boolean;
+        };
+        RecipientsIn: {
+            people: components["schemas"]["RecipientIn"][];
+        };
+        RecipientsView: {
+            configured?: boolean;
+            people?: components["schemas"]["PersonView"][];
+            whatsappConnected?: boolean;
+            whatsappTemplates?: boolean;
+        };
         Refundable: {
             /** Format: uuid */
             billId?: string;
@@ -7864,13 +7961,38 @@ export interface components {
             challenge: string;
             code: string;
         };
+        Settings: {
+            alertsEnabled?: boolean;
+            cashDifference?: number;
+            cashEnabled?: boolean;
+            digestEnabled?: boolean;
+            /** Format: int32 */
+            digestHour?: number;
+            discountEnabled?: boolean;
+            discountPercent?: number;
+            refundAmount?: number;
+            refundEnabled?: boolean;
+            voidAmount?: number;
+            voidEnabled?: boolean;
+        };
         SettingsIn: {
-            negativeStockPolicy: string;
-            wastageApprovalThreshold: number;
+            alertsEnabled?: boolean;
+            cashDifference: number;
+            cashEnabled?: boolean;
+            digestEnabled?: boolean;
+            /** Format: int32 */
+            digestHour?: number;
+            discountEnabled?: boolean;
+            discountPercent: number;
+            refundAmount: number;
+            refundEnabled?: boolean;
+            voidAmount: number;
+            voidEnabled?: boolean;
         };
         SettingsView: {
-            negativeStockPolicy?: string;
-            wastageApprovalThreshold?: number;
+            settings?: components["schemas"]["Settings"];
+            whatsappConnected?: boolean;
+            whatsappTemplates?: boolean;
         };
         SettleIn: {
             amount: number;
@@ -8173,6 +8295,13 @@ export interface components {
             restaurant?: string;
             /** Format: uuid */
             tenantId?: string;
+        };
+        TestOut: {
+            /** Format: int32 */
+            emails?: number;
+            note?: string;
+            /** Format: int32 */
+            whatsapp?: number;
         };
         Ticket: {
             /** Format: uuid */
@@ -10378,7 +10507,7 @@ export interface operations {
             };
         };
     };
-    save_3: {
+    save_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -11156,7 +11285,7 @@ export interface operations {
             };
         };
     };
-    settings_4: {
+    settings_5: {
         parameters: {
             query: {
                 outletId: string;
@@ -11178,7 +11307,7 @@ export interface operations {
             };
         };
     };
-    save_2: {
+    save_3: {
         parameters: {
             query: {
                 outletId: string;
@@ -11413,7 +11542,7 @@ export interface operations {
             };
         };
     };
-    save_1: {
+    save_2: {
         parameters: {
             query: {
                 outletId: string;
@@ -13242,7 +13371,7 @@ export interface operations {
             };
         };
     };
-    settings_3: {
+    settings_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -13264,7 +13393,7 @@ export interface operations {
             };
         };
     };
-    save: {
+    save_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -13338,7 +13467,7 @@ export interface operations {
             };
         };
     };
-    settings_2: {
+    settings_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -13386,7 +13515,7 @@ export interface operations {
             };
         };
     };
-    settings_1: {
+    settings_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -13574,6 +13703,140 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Availability"];
+                };
+            };
+        };
+    };
+    log: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LogRow"][];
+                };
+            };
+        };
+    };
+    recipients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecipientsView"];
+                };
+            };
+        };
+    };
+    saveRecipients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipientsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecipientsView"];
+                };
+            };
+        };
+    };
+    settings_1: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SettingsView"];
+                };
+            };
+        };
+    };
+    save: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SettingsView"];
+                };
+            };
+        };
+    };
+    test_1: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TestOut"];
                 };
             };
         };

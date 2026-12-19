@@ -27,7 +27,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 /** H7: automatic WhatsApp bill, with a stand-in for Meta. */
 @Import(WhatsappAutoSendApiTest.Fake.class)
 @TestPropertySource(properties = { "galla.whatsapp.enabled=true", "galla.whatsapp.phone-number-id=123", "galla.whatsapp.token=tok", "galla.whatsapp.template=bill_invoice",
-    "galla.whatsapp.app-secret=s3cret", "galla.whatsapp.verify-token=vt", "galla.jobs.enabled=false" })
+    "galla.whatsapp.app-secret=s3cret", "galla.whatsapp.verify-token=vt", "galla.whatsapp.digest-template=owner_digest", "galla.whatsapp.alert-template=owner_alert", "galla.jobs.enabled=false" })
 class WhatsappAutoSendApiTest extends TenantApiBase {
   static final String SENTENCE = "Customer agrees to receive this bill on WhatsApp from Spice.";
   record Call(String to, String template, String lang, List<String> params) {}

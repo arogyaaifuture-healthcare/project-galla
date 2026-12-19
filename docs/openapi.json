@@ -4298,6 +4298,20 @@
         },
         "type" : "object"
       },
+      "LogRow" : {
+        "properties" : {
+          "at" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "summary" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Login" : {
         "properties" : {
           "accessToken" : {
@@ -5973,6 +5987,39 @@
         "required" : [ "permissions" ],
         "type" : "object"
       },
+      "PersonView" : {
+        "properties" : {
+          "consent" : {
+            "type" : "boolean"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "emailOn" : {
+            "type" : "boolean"
+          },
+          "hasPhone" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phoneMasked" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "whatsappOn" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "PinIn" : {
         "properties" : {
           "pin" : {
@@ -7541,6 +7588,59 @@
         },
         "type" : "object"
       },
+      "RecipientIn" : {
+        "properties" : {
+          "consent" : {
+            "type" : "boolean"
+          },
+          "emailOn" : {
+            "type" : "boolean"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "whatsappOn" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "userId" ],
+        "type" : "object"
+      },
+      "RecipientsIn" : {
+        "properties" : {
+          "people" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RecipientIn"
+            },
+            "maxItems" : 30,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "people" ],
+        "type" : "object"
+      },
+      "RecipientsView" : {
+        "properties" : {
+          "configured" : {
+            "type" : "boolean"
+          },
+          "people" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PersonView"
+            },
+            "type" : "array"
+          },
+          "whatsappConnected" : {
+            "type" : "boolean"
+          },
+          "whatsappTemplates" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "Refundable" : {
         "properties" : {
           "billId" : {
@@ -8453,27 +8553,105 @@
         "required" : [ "challenge", "code" ],
         "type" : "object"
       },
-      "SettingsIn" : {
+      "Settings" : {
         "properties" : {
-          "negativeStockPolicy" : {
-            "pattern" : "ALLOW|BLOCK_MANUAL",
-            "type" : "string"
+          "alertsEnabled" : {
+            "type" : "boolean"
           },
-          "wastageApprovalThreshold" : {
-            "minimum" : 0,
+          "cashDifference" : {
             "type" : "number"
+          },
+          "cashEnabled" : {
+            "type" : "boolean"
+          },
+          "digestEnabled" : {
+            "type" : "boolean"
+          },
+          "digestHour" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "discountEnabled" : {
+            "type" : "boolean"
+          },
+          "discountPercent" : {
+            "type" : "number"
+          },
+          "refundAmount" : {
+            "type" : "number"
+          },
+          "refundEnabled" : {
+            "type" : "boolean"
+          },
+          "voidAmount" : {
+            "type" : "number"
+          },
+          "voidEnabled" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "negativeStockPolicy", "wastageApprovalThreshold" ],
+        "type" : "object"
+      },
+      "SettingsIn" : {
+        "properties" : {
+          "alertsEnabled" : {
+            "type" : "boolean"
+          },
+          "cashDifference" : {
+            "maximum" : 10000000,
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "cashEnabled" : {
+            "type" : "boolean"
+          },
+          "digestEnabled" : {
+            "type" : "boolean"
+          },
+          "digestHour" : {
+            "format" : "int32",
+            "maximum" : 23,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "discountEnabled" : {
+            "type" : "boolean"
+          },
+          "discountPercent" : {
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "number"
+          },
+          "refundAmount" : {
+            "maximum" : 10000000,
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "refundEnabled" : {
+            "type" : "boolean"
+          },
+          "voidAmount" : {
+            "maximum" : 10000000,
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "voidEnabled" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "cashDifference", "discountPercent", "refundAmount", "voidAmount" ],
         "type" : "object"
       },
       "SettingsView" : {
         "properties" : {
-          "negativeStockPolicy" : {
-            "type" : "string"
+          "settings" : {
+            "$ref" : "#/components/schemas/Settings"
           },
-          "wastageApprovalThreshold" : {
-            "type" : "number"
+          "whatsappConnected" : {
+            "type" : "boolean"
+          },
+          "whatsappTemplates" : {
+            "type" : "boolean"
           }
         },
         "type" : "object"
@@ -9321,6 +9499,22 @@
           "tenantId" : {
             "format" : "uuid",
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "TestOut" : {
+        "properties" : {
+          "emails" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "whatsapp" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -12699,7 +12893,7 @@
         "tags" : [ "mapping-controller" ]
       },
       "put" : {
-        "operationId" : "save_3",
+        "operationId" : "save_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -13746,7 +13940,7 @@
     },
     "/api/v1/inventory/low-stock-alert" : {
       "get" : {
-        "operationId" : "settings_4",
+        "operationId" : "settings_5",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -13771,7 +13965,7 @@
         "tags" : [ "stock-insights-controller" ]
       },
       "put" : {
-        "operationId" : "save_2",
+        "operationId" : "save_3",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -14090,7 +14284,7 @@
         "tags" : [ "recipe-controller" ]
       },
       "put" : {
-        "operationId" : "save_1",
+        "operationId" : "save_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "type",
@@ -16583,7 +16777,7 @@
     },
     "/api/v1/outlets/{id}/delivery-settings" : {
       "get" : {
-        "operationId" : "settings_3",
+        "operationId" : "settings_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -16608,7 +16802,7 @@
         "tags" : [ "delivery-controller" ]
       },
       "put" : {
-        "operationId" : "save",
+        "operationId" : "save_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -16713,7 +16907,7 @@
     },
     "/api/v1/outlets/{id}/offline-settings" : {
       "get" : {
-        "operationId" : "settings_2",
+        "operationId" : "settings_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -16775,7 +16969,7 @@
     },
     "/api/v1/outlets/{outletId}/inventory-settings" : {
       "get" : {
-        "operationId" : "settings_1",
+        "operationId" : "settings_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "outletId",
@@ -17030,6 +17224,160 @@
           }
         },
         "tags" : [ "whatsapp-send-controller" ]
+      }
+    },
+    "/api/v1/owner-alerts/log" : {
+      "get" : {
+        "operationId" : "log",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LogRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "owner-alerts-controller" ]
+      }
+    },
+    "/api/v1/owner-alerts/recipients" : {
+      "get" : {
+        "operationId" : "recipients",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecipientsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "owner-alerts-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveRecipients",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecipientsIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecipientsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "owner-alerts-controller" ]
+      }
+    },
+    "/api/v1/owner-alerts/settings" : {
+      "get" : {
+        "operationId" : "settings_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SettingsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "owner-alerts-controller" ]
+      },
+      "put" : {
+        "operationId" : "save",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SettingsIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SettingsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "owner-alerts-controller" ]
+      }
+    },
+    "/api/v1/owner-alerts/test" : {
+      "post" : {
+        "operationId" : "test_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TestOut"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "owner-alerts-controller" ]
       }
     },
     "/api/v1/payment-accounts" : {

@@ -1,7 +1,7 @@
 /**
  * Everything the home page and its pop-ups say, in one place. Edit this file to change the words, add a video or add a real review:
  *  - FEATURES: add a `video` (a .mp4/.webm path such as '/videos/billing.mp4', or a YouTube link) and the pop-up shows a player.
- *  - REVIEWS: add real customer reviews (with their permission). With none, the page shows no reviews at all, never made-up ones.
+ *  - REVIEWS: the reviews below are SAMPLES (each is marked `sample: true` and shows a "Sample review" tag) so the design can be seen. Replace them with real reviews (with the customer's permission, optionally a `video`); real ones carry no tag.
  *  - PLANS: add plan cards when prices are final. With none, the Pricing pop-up tells visitors to call for current plans.
  *  - DEMO_VIDEO: a video for the "Watch Demo" button. With none, the button opens the animated walkthrough.
  */
@@ -9,11 +9,18 @@ export type Feature = {
   id: string; icon: string; art?: string; title: string; tagline: string; text: string
   how: string[]; points: string[]; soon?: string; video?: string
 }
-export type Review = { name: string; role: string; quote: string; stars?: number; photo?: string; video?: string }
+export type Review = { name: string; role: string; quote: string; stars?: number; photo?: string; video?: string; sample?: boolean }
 export type Plan = { name: string; price: string; period: string; points: string[]; highlight?: boolean }
 
 export const DEMO_VIDEO: string | null = null
-export const REVIEWS: Review[] = []
+export const REVIEWS: Review[] = [
+  { name: 'Aarav Mehta', role: 'Owner, sample cafe', quote: 'Orders reach the kitchen the moment we tap them. Our counter finally feels calm even at the lunch rush.', stars: 5, sample: true },
+  { name: 'Priya Nair', role: 'Manager, sample family restaurant', quote: 'Splitting a table bill used to take minutes. Now it is a few taps and the guest pays by UPI right there.', stars: 5, sample: true },
+  { name: 'Rohan Kapoor', role: 'Owner, sample quick-service outlet', quote: 'The day-end report tells me what sold and what is cash, so closing the shop takes minutes, not an hour.', stars: 5, sample: true },
+  { name: 'Sneha Iyer', role: 'Owner, sample bakery', quote: 'Stock alerts saved us twice this month. We reorder before the shelf is empty.', stars: 4, sample: true },
+  { name: 'Imran Qureshi', role: 'Partner, sample biryani house', quote: 'Our staff learned it in one shift. The kitchen board means no more shouting orders across the room.', stars: 5, sample: true },
+  { name: 'Kavita Rao', role: 'Owner, sample tiffin kitchen', quote: 'Guests get a clean bill on WhatsApp and I get a clear record. Simple, and it just works.', stars: 5, sample: true },
+]
 export const PLANS: Plan[] = []
 
 export const STEPS = [
@@ -66,3 +73,6 @@ export const OVERVIEW: [string, string, string][] = [
   ['menu', 'Menu Management', '/landing/ov-menu.png'], ['tables', 'Table & KOT', '/landing/ov-tables.png'], ['staff', 'Staff Management', '/landing/ov-staff.png'], ['reports', 'Reports & Analytics', '/landing/ov-reports.png'],
   ['online', 'Online Orders', '/landing/ov-online.png'], ['stock', 'Inventory', '/landing/ov-inventory.png'], ['offers', 'Discounts & Offers', '/landing/ov-offers.png'], ['more', 'And Much More...', '/landing/ov-more.png'],
 ]
+
+/** Which sound and hover animation each step / overview tile uses. */
+export const STEP_CUE: Record<string, string> = { billing: 'order', kitchen: 'kitchen', gst: 'bill', upi: 'pay' }

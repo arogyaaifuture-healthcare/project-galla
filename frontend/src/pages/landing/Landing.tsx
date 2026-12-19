@@ -1,14 +1,20 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type PointerEvent as PtrEvent, type ReactNode } from 'react'
 import { api } from '../../lib/api'
 import { Modal } from '../../components/ui/Modal'
 import { CONTACT } from '../../lib/contact'
 import Ico from './Ico'
 import InfoDialog, { type Open, type Tab } from './InfoDialog'
 import ReviewCarousel from './ReviewCarousel'
-import { OVERVIEW, REVIEWS, STEPS } from './landingContent'
+import { OVERVIEW, REVIEWS, STEPS, STEP_CUE } from './landingContent'
+import { armSound, cue, setSoundOn, soundOn, type Cue } from './sound'
 import './landing.css'
 
 const NAV: [string, string, Tab | 'home'][] = [['Home', 'home', 'home'], ['Features', 'star', 'features'], ['How it Works', 'play', 'how'], ['Pricing', 'tag', 'pricing'], ['Testimonials', 'users', 'reviews'], ['Contact Us', 'mail', 'contact']]
+
+/** Hover (mouse or pen only) plays the matching sound cue; touch just opens things. */
+const hear = (k: Cue) => ({ onPointerEnter: (e: PtrEvent) => { if (e.pointerType !== 'touch') cue(k) } })
+const SAY = ['Table 4 · 2 Butter Naan!', 'Order’s up! 🍽️', 'Bill ready ✓', 'Paid by UPI ✓', 'Kitchen: one more minute!']
+const FLY = ['🧾', '🍛', '₹', '⭐', '🥘', '✨']
 
 /** Public landing page. Features, how it works, pricing, reviews and contact open in a 3D pop-up instead of a long scroll. The account form is passed in so the page does not care whether it is the restaurant or platform sign-in. */
 export default function Landing({ children, onAccountClose }: { children: (mode: 'login' | 'register') => ReactNode; onAccountClose?: () => void }) {
@@ -18,13 +24,29 @@ export default function Landing({ children, onAccountClose }: { children: (mode:
   const closeAccount = () => { setAccount(null); onAccountClose?.() }
   const show = (tab: Tab, feature?: string) => setInfo({ tab, feature })
   const toAccount = (m: 'login' | 'register') => { setInfo(null); setAccount(m) }
+  const [sound, setSound] = useState(soundOn())
+  const [say, setSay] = useState(0)
+  const flip = () => { const v = !sound; setSoundOn(v); setSound(v); if (v) cue('order') }
+  useEffect(() => armSound(), [])
+  useEffect(() => { const t = window.setInterval(() => setSay((n) => (n + 1) % SAY.length), 3600); return () => window.clearInterval(t) }, [])
+  // sections fade and rise as they scroll into view; with no IntersectionObserver (or reduced motion) everything just shows
+  useEffect(() => {
+    const els = Array.from(document.querySelectorAll<HTMLElement>('.land-journey, .land-overview, .land-foot'))
+    if (typeof IntersectionObserver === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }), { threshold: 0.12 })
+    els.forEach((el) => { el.classList.add('reveal'); io.observe(el) })
+    return () => { io.disconnect(); els.forEach((el) => el.classList.remove('reveal', 'in')) }
+  }, [])
   useEffect(() => { api<{ env: string }>('/public/config').then((c) => setEnv(c?.env ?? null)).catch(() => undefined) }, [])
   return (
     <main className="stage landing" id="home">
       <div className="land-scene">
         <div className="land-scene-in">
-          <div className="land-art" aria-hidden="true">
-            <img src="/landing/hero.jpg" alt="" width="900" height="378" />
+          <div className="land-art" aria-hidden="true" {...hear('chef')}>
+            <img className="chef-img" src="/landing/hero.jpg" alt="" width="900" height="378" />
+            <i className="steam s1" /><i className="steam s2" /><i className="steam s3" />
+            <span className="chef-say" key={say}>{SAY[say]}</span>
+            {FLY.map((f, n) => <b key={f} className="fly" style={{ ['--n' as string]: n }}>{f}</b>)}
             <div className="land-badge"><Ico name="wifi" size={34} /><span>Works<br />Offline Too!</span></div>
           </div>
           <header className="land-top">
@@ -36,7 +58,7 @@ export default function Landing({ children, onAccountClose }: { children: (mode:
             </nav>
             <div className="land-top-actions">
               <a className="land-call" href={CONTACT.phoneHref} aria-label={`Call us on ${CONTACT.phoneDisplay}`}><Ico name="phone" size={17} />{CONTACT.phoneDisplay}</a>
-              <button type="button" className="land-button" onClick={() => setAccount('login')}><Ico name="user" size={17} />Sign in →</button>
+              <button type="button" className="land-sound" aria-pressed={sound} aria-label={sound ? 'Sound effects on' : 'Sound effects off'} title={sound ? 'Sound on' : 'Sound off'} onClick={flip}>{sound ? '🔊' : '🔇'}</button><button type="button" className="land-button" onClick={() => setAccount('login')}><Ico name="user" size={17} />Sign in →</button>
             </div>
           </header>
           <section className="land-hero" aria-label="Galla restaurant billing">
@@ -53,7 +75,7 @@ export default function Landing({ children, onAccountClose }: { children: (mode:
       <section className="land-journey" id="journey" aria-label="How a table goes with Galla">
         <h2><i aria-hidden="true">—</i> From Order to All Done <i aria-hidden="true">—</i></h2>
         <div className="land-steps">{STEPS.map((s, i) => (
-          <article key={s.title} className="step" style={{ ['--i' as string]: i }}>
+          <article key={s.title} className="step" data-cue={STEP_CUE[s.id]} style={{ ['--i' as string]: i }} {...hear(STEP_CUE[s.id] as Cue)}>
             <span className="step-picture" aria-hidden="true"><img src={s.image} alt="" /></span>
             <span className="step-n" aria-hidden="true">{i + 1}</span>
             <h3><button type="button" aria-haspopup="dialog" onClick={() => show('features', s.id)}>{s.title}</button></h3><p>{s.text}</p>
@@ -62,7 +84,7 @@ export default function Landing({ children, onAccountClose }: { children: (mode:
       <section className="land-overview" aria-label="What Galla covers">
         <div className="ov-intro"><img className="ov-plate" src="/landing/plate.jpg" alt="" aria-hidden="true" /><h2>Everything a restaurant counter <span>needs</span></h2><p>A complete restaurant management system for today’s fast-paced business.</p><button type="button" className="land-button" aria-haspopup="dialog" onClick={() => show('features')}>Explore All Features →</button></div>
         <div className="overview-grid" role="list" aria-label="Galla highlights">
-          {OVERVIEW.map(([id, text, icon]) => <button key={id} type="button" role="listitem" aria-haspopup="dialog" onClick={() => show('features', id === 'more' ? undefined : id)}><img src={icon} alt="" aria-hidden="true" />{text}</button>)}
+          {OVERVIEW.map(([id, text, icon]) => <button key={id} type="button" role="listitem" data-cue={id} aria-haspopup="dialog" {...hear(id as Cue)} onClick={() => show('features', id === 'more' ? undefined : id)}><img src={icon} alt="" aria-hidden="true" />{text}</button>)}
         </div>
         <div className="overview-note" id="testimonials">
           {REVIEWS.length > 0

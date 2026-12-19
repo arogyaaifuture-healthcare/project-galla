@@ -64,7 +64,7 @@ class OwnerAlertsApiTest extends TenantApiBase {
     get(manager, url).andExpect(status().isOk());
     put(manager, url, settings(false, false, 20)).andExpect(status().isForbidden());
     get(cashier, url).andExpect(status().isForbidden());
-    put(a, url, Map.of("alertsEnabled", true, "digestEnabled", false, "digestHour", 30, "voidAmount", "1", "discountPercent", "25", "refundAmount", "1", "cashDifference", "1")).andExpect(status().isBadRequest());
+    put(a, url, Map.of("alertsEnabled", true, "digestEnabled", false, "digestHour", 30, "voidAmount", "1", "discountPercent", "25", "refundAmount", "1", "cashDifference", "1")).andExpect(status().isUnprocessableEntity());
     get(register(), url).andExpect(status().isNotFound());                                               // someone else's restaurant is invisible
     assertEquals(1, jdbc.queryForObject("select count(*) from audit_logs where tenant_id=? and action='OWNER_ALERTS_CHANGED'", Integer.class, a.tenant()));
   }
@@ -88,7 +88,7 @@ class OwnerAlertsApiTest extends TenantApiBase {
     var a = shop("600"); var small = shop("100");
     voidBill(small, bill(small, Map.of())); put(small, "/api/v1/owner-alerts/settings?outletId=" + small.outlet(), settings(true, false, 23)).andExpect(status().isOk());
     voidBill(a, bill(a, Map.of()));
-    assertEquals(0, svc.runAlerts(), "alerts are off, so nothing is raised for the big void yet");
+    svc.runAlerts(); assertEquals(0, logged(a, "VOID"), "alerts are off, so nothing is raised for the big void yet");
     put(a, "/api/v1/owner-alerts/settings?outletId=" + a.outlet(), settings(true, false, 23)).andExpect(status().isOk());
     assertTrue(svc.runAlerts() >= 1);
     assertEquals(1, logged(a, "VOID")); assertEquals(0, logged(small, "VOID"), "below the amount");
@@ -110,7 +110,7 @@ class OwnerAlertsApiTest extends TenantApiBase {
   @Test void aFloodIsCappedAndHeldBackWithOneNotice() throws Exception {
     var a = shop("600"); put(a, "/api/v1/owner-alerts/settings?outletId=" + a.outlet(), settings(true, false, 23)).andExpect(status().isOk());
     for (int i = 0; i < 13; i++) closedShift(a, "-" + (200 + i) + ".00");
-    assertEquals(10, svc.runAlerts());
+    assertTrue(svc.runAlerts() >= 10);
     assertEquals(13, logged(a, "CASH"), "every event is logged, so none repeats later");
     assertEquals(1, logged(a, "CAP"));
     assertEquals(11, outbox(a, "OWNER_ALERT"), "ten alerts and one notice that more were held back");
@@ -121,12 +121,12 @@ class OwnerAlertsApiTest extends TenantApiBase {
     var a = shop("600"); var hour = jdbc.queryForObject("select extract(hour from now() at time zone (select timezone from outlets where id=?))::int", Integer.class, a.outlet());
     var b = bill(a, Map.of()); post(a, "/api/v1/bills/" + b + "/payments", Map.of("method", "CASH", "amount", "600.00", "tenderedAmount", "600.00")).andExpect(status().isCreated());
     put(a, "/api/v1/owner-alerts/settings?outletId=" + a.outlet(), settings(true, true, hour)).andExpect(status().isOk());
-    assertEquals(1, svc.runDigests()); assertEquals(0, svc.runDigests());
+    assertTrue(svc.runDigests() >= 1, "other restaurants in the shared test database may be due at this hour too"); assertEquals(0, svc.runDigests());
     assertEquals(1, outbox(a, "OWNER_DIGEST"));
     var payload = jdbc.queryForObject("select payload::text from notification_outbox where tenant_id=? and template_code='OWNER_DIGEST'", String.class, a.tenant());
     assertTrue(payload.contains("600.00"), "uses the same figures as the day report: " + payload);
     var other = shop("600"); put(other, "/api/v1/owner-alerts/settings?outletId=" + other.outlet(), settings(true, true, (hour + 5) % 24)).andExpect(status().isOk());
-    assertEquals(0, svc.runDigests(), "not yet time for that restaurant");
+    svc.runDigests(); assertEquals(0, outbox(other, "OWNER_DIGEST"), "not yet time for that restaurant");
   }
 
   @Test void whatsappAlertsQueueOnlyForConsentingPeopleAndRetryThenSend() throws Exception {

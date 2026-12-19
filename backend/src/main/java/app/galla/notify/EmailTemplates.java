@@ -55,6 +55,20 @@ public final class EmailTemplates {
     sb.append("\nOpen Stock → Low stock to see them, and Stock → Buying to order more.").append(foot);
     return sb.toString();
   }
+  private static String ownerDigest(Map<String, String> vars, String hi, String foot) {
+    var sb = new StringBuilder(hi);
+    sb.append("Here is how ").append(v(vars, "outlet")).append(" did on ").append(v(vars, "date")).append(".\n\n");
+    sb.append("Sales: ").append(v(vars, "sales")).append(" from ").append(v(vars, "bills")).append(" bills (").append(v(vars, "paid")).append(" paid, ").append(v(vars, "unpaid")).append(" unpaid)\n");
+    sb.append("Collected: ").append(v(vars, "collected")).append("   Still to collect: ").append(v(vars, "outstanding")).append('\n');
+    sb.append("Discounts: ").append(v(vars, "discounts")).append("   Voids: ").append(v(vars, "voids")).append("   Refunds: ").append(v(vars, "creditNotes")).append('\n');
+    sb.append("Cash difference at shift close: ").append(v(vars, "cashDifference")).append("\n");
+    var methods = table(vars, "methods");
+    if (!methods.isEmpty() && !(methods.size() == 1 && methods.get(0)[0].isEmpty())) { sb.append("\nPaid by:\n"); for (var r : methods) sb.append("• ").append(r[0]).append(" — ").append(r.length > 1 ? r[1] : "").append('\n'); }
+    var top = table(vars, "topItems");
+    if (!top.isEmpty() && !(top.size() == 1 && top.get(0)[0].isEmpty())) { sb.append("\nTop sellers:\n"); for (var r : top) sb.append("• ").append(r[0]).append(" — ").append(r.length > 1 ? r[1] : "").append(" sold, ").append(r.length > 2 ? r[2] : "").append('\n'); }
+    sb.append("\nYou choose what you get under Insights → Owner alerts.").append(foot);
+    return sb.toString();
+  }
   private static String eod(Map<String, String> vars, String hi, String foot) {
     var sb = new StringBuilder(hi);
     boolean prov = v(vars, "provisional").equals("true");
@@ -122,6 +136,9 @@ public final class EmailTemplates {
               + "\nIf you think this is a mistake, or you can fix what is missing, reply to this email or contact Galla support and we will look at it again." + foot);
       case "EOD_SUMMARY" -> new Text((v(vars, "provisional").equals("true") ? "Provisional day summary — " : "Day summary — ") + v(vars, "outlet") + " — " + v(vars, "date"), eod(vars, hi, foot));
       case "LOW_STOCK" -> new Text("Stock running low — " + v(vars, "outlet") + " — " + v(vars, "date"), lowStock(vars, hi, foot));
+      case "OWNER_ALERT" -> new Text(v(vars, "kind") + " — " + v(vars, "outlet"),
+          hi + v(vars, "summary") + "\n\n" + line("Restaurant", v(vars, "outlet")) + "\nOpen Galla and go to Orders → Reports or Activity to look closer. You choose which alerts you get under Insights → Owner alerts." + foot);
+      case "OWNER_DIGEST" -> new Text("Today at " + v(vars, "outlet") + " — " + v(vars, "date"), ownerDigest(vars, hi, foot));
       case "PAYMENT_ACCOUNT_CHANGED" -> new Text("A UPI account on your Galla changed",
           hi + v(vars, "change") + ".\n\n" + line("Account", v(vars, "label")) + line("UPI ID", v(vars, "upiId")) + line("Payee name", v(vars, "payee")) + line("When", v(vars, "decidedAt"))
               + "\nGuests pay this UPI ID, so make sure the change was made by you or someone you trust. If it was not, open Settings → Payment accounts and fix it now, and change your password." + foot);

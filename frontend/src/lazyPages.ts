@@ -28,6 +28,7 @@ const loaders = {
   DeliveryPage: () => import('./pages/delivery/DeliveryPage'),
   RiderPage: () => import('./pages/delivery/RiderPage'),
   CentralMenuPage: () => import('./pages/centralmenu/CentralMenuPage'),
+  OwnerAlertsPage: () => import('./pages/insights/OwnerAlertsPage'),
 } as const
 
 export const ShiftsPage = lazy(loaders.ShiftsPage)
@@ -53,6 +54,7 @@ export const TerminalsPage = lazy(loaders.TerminalsPage)
 export const DeliveryPage = lazy(loaders.DeliveryPage)
 export const RiderPage = lazy(loaders.RiderPage)
 export const CentralMenuPage = lazy(loaders.CentralMenuPage)
+export const OwnerAlertsPage = lazy(loaders.OwnerAlertsPage)
 
 /** Fetches every page's code one by one while the device is idle, so offline use finds them in the saved files. Failures are ignored. */
 export function prefetchPages(): () => void {

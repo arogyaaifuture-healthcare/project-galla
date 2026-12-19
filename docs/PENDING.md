@@ -199,3 +199,9 @@ Checked in a real browser at 1440/1920 px and 390 px with realistic mock data:
 - **Dashboard drag:** a tall card swapped straight back under the pointer (flicker, so nothing moved). Fixed; a card now swaps after the pointer is at most 90 px / 140 px into the one it crosses. Verified drag + reload keeps the order on desktop, narrow and phone-emulated sizes. Real finger drag on a phone is not tested.
 - Settings tabs checked at 1440 and 1920 px: all five open with content.
 Not covered: pages whose real server answers differ from the mock (a "Shifts & cash" screen shows the error card with the mock's empty answer; it recovers with "Try again").
+
+## S1 owner alerts and daily summary (docs/GROWTH_PLAN.md)
+- Built: Insights → Owner alerts (top bar). Void, big discount, refund and cash-difference alerts, plus a nightly summary, by email now and WhatsApp when connected. Everything is off until an owner switches it on.
+- Needs from you for WhatsApp: the Meta setup in `docs/WHATSAPP_META_SETUP.md`, then two approved templates and their names in `GALLA_WHATSAPP_DIGEST_TEMPLATE` and `GALLA_WHATSAPP_ALERT_TEMPLATE`. Digest template takes 3 variables (restaurant and date, one-line summary, link); alert template takes 4 (restaurant, kind, summary, link). SMTP is needed for email.
+- Not built yet: repeated-void-by-one-person, day-not-closed and online-order-waiting alerts.
+- Field test: switch it on at a pilot counter, void a bill above the limit, close a shift with a cash difference, and check the phone and inbox.

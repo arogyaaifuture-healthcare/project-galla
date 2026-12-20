@@ -245,3 +245,9 @@ Each outlet can switch on a public page at `/order/<name>` where customers order
   - If the subscription has ended, the page shows "not found" and staff cannot accept.
 - **Abuse protection:** per-IP and per-phone limits, a hidden spam field, retry-safe submissions, and a cap of 25 waiting orders (customers then see "busy").
 - **Merge order:** V036 follows V035, so merge #115 (Ask Galla) first, then #116 (API docs), then this PR. No server settings are needed.
+
+## API page and load test
+- **API page:** `/api-docs/` on the app address (Swagger UI files in `frontend/public/api-docs/`, sign-in bar included). Every operation now has a group, a summary, its roles and its subscription rule, written from the code. Delete the folder to remove the page. It shows the API as of the last build (the live server keeps its own description off). See `docs/API.md`.
+- **Load test:** `tools/loadtest/burst.mjs` (10,000 requests, no install) and its README. Verified here only against its built-in fake server; no real server has been measured.
+- Decision for you: the API page is public on your app address (anyone can read which endpoints exist; they still need a token to call them). If you prefer it hidden, delete `frontend/public/api-docs/` and use it locally with `npx serve` instead.
+- `sw.js` now leaves `/api-docs/` alone; before this, opening any non-app page would have replaced the saved offline app shell.

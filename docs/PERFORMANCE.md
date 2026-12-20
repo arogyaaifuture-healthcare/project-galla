@@ -17,6 +17,9 @@ A counter screen polls about 4 requests every 15 s (open orders, bills waiting, 
 4. **Cloudflare:** static pages are cached there; `/api` calls are not.
 
 ## How to measure (do this on a staging copy)
+Quickest: `node tools/loadtest/burst.mjs` sends 10,000 requests with no install; see `tools/loadtest/README.md`. The k6 route below is for a longer, counter-like test.
+
+
 `k6 run -e BASE=... -e EMAIL=... -e PASSWORD=... -e OUTLET=... -e VUS=100 tools/loadtest/k6-counter.js`, then 1000, then 5000. Watch error rate, p95 latency, DB connections in use (`/actuator/prometheus` shows Hikari), CPU. Send me the numbers and I will fix the first bottleneck found.
 
 ## Not done

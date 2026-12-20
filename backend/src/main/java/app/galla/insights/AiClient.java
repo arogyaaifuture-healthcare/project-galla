@@ -1,0 +1,27 @@
+package app.galla.insights;
+
+import java.util.List;
+import java.util.Map;
+
+/** The only thing Ask Galla needs from an AI provider: one chat step with tools. Providers are swapped behind this. */
+public interface AiClient {
+  /** False when AI is switched off or not set up; the quick questions still work. */
+  boolean configured();
+  Reply chat(String system, List<Turn> turns, List<ToolSpec> tools);
+
+  record ToolSpec(String name, String description, Map<String, Object> schema) {}
+  record ToolCall(String id, String name, Map<String, Object> args) {}
+  record ToolResult(String callId, String content) {}
+  /** role is user, assistant or tool. */
+  record Turn(String role, String text, List<ToolCall> calls, List<ToolResult> results) {
+    public static Turn user(String text) { return new Turn("user", text, List.of(), List.of()); }
+    public static Turn assistant(String text, List<ToolCall> calls) { return new Turn("assistant", text, calls, List.of()); }
+    public static Turn tool(List<ToolResult> results) { return new Turn("tool", "", List.of(), results); }
+  }
+  record Reply(String text, List<ToolCall> calls, int inputTokens, int outputTokens) {}
+
+  /** The provider could not answer (down, slow, refused). The message is safe to log and never holds the key. */
+  class Unavailable extends RuntimeException {
+    public Unavailable(String message) { super(message); }
+  }
+}

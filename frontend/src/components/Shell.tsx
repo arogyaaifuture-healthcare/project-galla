@@ -56,6 +56,7 @@ function NavGlyph({ id, area }: { id: string; area: 'main' | 'primary' | 'second
   if (id === 'menutimes') return svg(<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>)
   if (id === 'shifts') return svg(<><rect x="3" y="7" width="18" height="12" rx="2" /><circle cx="12" cy="13" r="2.5" /><path d="M6 10v.01M18 16v.01" /></>)
   if (id === 'stock') return svg(<><path d="M3 8l9-5 9 5v8l-9 5-9-5z" /><path d="M3 8l9 5 9-5M12 13v8" /></>)
+  if (id === 'askgalla') return svg(<><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" /></>)
   if (id === 'owneralerts' || id === 'insights') return svg(<><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4" /></>)
   if (id === 'accounting') return svg(<><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01" /></>)
   if (id === 'centralmenu') return svg(<><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 7h8M8 11h8M8 15h4" /></>)

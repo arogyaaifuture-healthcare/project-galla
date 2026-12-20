@@ -314,6 +314,26 @@
         "required" : [ "amount", "grnId" ],
         "type" : "object"
       },
+      "Answer" : {
+        "properties" : {
+          "ai" : {
+            "type" : "boolean"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "steps" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Step"
+            },
+            "type" : "array"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ApplyResult" : {
         "properties" : {
           "categoriesCreated" : {
@@ -404,6 +424,21 @@
             "type" : "integer"
           }
         },
+        "type" : "object"
+      },
+      "AskIn" : {
+        "properties" : {
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "question" : {
+            "maxLength" : 400,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "outletId", "question" ],
         "type" : "object"
       },
       "AssignBody" : {
@@ -9263,6 +9298,24 @@
         "required" : [ "status" ],
         "type" : "object"
       },
+      "Step" : {
+        "properties" : {
+          "rows" : {
+            "items" : {
+              "additionalProperties" : { },
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "tool" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "StockImportError" : {
         "properties" : {
           "message" : {
@@ -13349,6 +13402,95 @@
           }
         },
         "tags" : [ "guest-order-controller" ]
+      }
+    },
+    "/api/v1/insights/ask" : {
+      "post" : {
+        "operationId" : "ask",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AskIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Answer"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "insights-controller" ]
+      }
+    },
+    "/api/v1/insights/quick/{id}" : {
+      "get" : {
+        "operationId" : "quick",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Answer"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "insights-controller" ]
+      }
+    },
+    "/api/v1/insights/status" : {
+      "get" : {
+        "operationId" : "status_7",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Status"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "insights-controller" ]
       }
     },
     "/api/v1/integrations/accounts" : {

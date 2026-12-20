@@ -63,10 +63,10 @@ class DefaultOwnSiteService implements OwnSiteService {
     return null;
   }
 
-  @Override public PublicPage page(String slug, String caller) {
+  @Override public OwnPublicPage page(String slug, String caller) {
     limit.check("ownpage:" + caller, 60, Duration.ofMinutes(1));
     var c = ctx(slug); var m = menus.build(c.tenantId(), c.outletId()); var p = c.page(); var closed = closedReason(c);
-    return new PublicPage(c.restaurant(), c.outletName(), closed == null, closed, p.acceptsTakeaway(), p.acceptsDelivery(), p.minOrder(), p.prepMinutes(), p.message(), m.categories(), m.items(), m.groups());
+    return new OwnPublicPage(c.restaurant(), c.outletName(), closed == null, closed, p.acceptsTakeaway(), p.acceptsDelivery(), p.minOrder(), p.prepMinutes(), p.message(), m.categories(), m.items(), m.groups());
   }
 
   /** Indian mobile number: 10 digits starting 6 to 9, with an optional +91 or 0 in front. */
@@ -78,17 +78,17 @@ class DefaultOwnSiteService implements OwnSiteService {
   }
   private static String clean(String s) { return s == null || s.isBlank() ? null : s.trim().replaceAll("\\s+", " "); }
 
-  @Override public OrderView submit(String slug, OrderIn in, String caller) {
+  @Override public OwnOrderView submit(String slug, OwnOrderIn in, String caller) {
     limit.check("ownsubmit:" + caller, 10, Duration.ofMinutes(10));
     var c = ctx(slug);
-    if (in.website() != null && !in.website().isBlank()) return new OrderView(UUID.randomUUID(), "PENDING", "Your order was sent.", c.page().prepMinutes());     // a bot filled the hidden field: pretend, store nothing
+    if (in.website() != null && !in.website().isBlank()) return new OwnOrderView(UUID.randomUUID(), "PENDING", "Your order was sent.", c.page().prepMinutes());     // a bot filled the hidden field: pretend, store nothing
     var closed = closedReason(c);
     if (closed != null) throw ApiException.conflict("CLOSED", closed);
     boolean delivery = "DELIVERY".equals(in.type());
     if (delivery ? !c.page().acceptsDelivery() : !c.page().acceptsTakeaway()) throw ApiException.conflict("TYPE_NOT_OFFERED", delivery ? "Home delivery is not offered." : "Pickup orders are not offered.");
     var phone = phone(in.phone()); var name = clean(in.name());
     if (name == null) throw unprocessable("NAME_REQUIRED", "Please enter your name");
-    limit.check("ownphone:" + phone, 5, Duration.ofHours(1));
+    limit.check("ownphone:" + c.outletId() + ":" + phone, 5, Duration.ofHours(1));
     var address = clean(in.address());
     if (delivery && (address == null || address.length() < 10)) throw unprocessable("ADDRESS_REQUIRED", "Please enter your full delivery address");
     if (in.key() != null && !in.key().isBlank()) {
@@ -102,33 +102,33 @@ class DefaultOwnSiteService implements OwnSiteService {
     if (estimate.compareTo(min) < 0) throw unprocessable("MIN_ORDER", "The minimum order is ₹" + min.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString() + ". Please add something more.");
     var key = in.key() == null || in.key().isBlank() ? null : in.key().trim();
     var id = repo.insert(c.tenantId(), c.outletId(), in.type(), name, phone, delivery ? address : null, clean(in.note()), lines, estimate, key);
-    return new OrderView(id, "PENDING", "Your order was sent. The restaurant will confirm it shortly.", c.page().prepMinutes());
+    return new OwnOrderView(id, "PENDING", "Your order was sent. The restaurant will confirm it shortly.", c.page().prepMinutes());
   }
 
-  private static OrderView view(OwnSiteRepository.Row r, int prep) {
+  private static OwnOrderView view(OwnSiteRepository.Row r, int prep) {
     return switch (r.status()) {
-      case "ACCEPTED" -> new OrderView(r.id(), "ACCEPTED", "Accepted. It should be ready in about " + prep + " minutes.", prep);
-      case "REJECTED" -> new OrderView(r.id(), "REJECTED", "Sorry, the restaurant could not take this order. Please call them.", prep);
-      default -> new OrderView(r.id(), "PENDING", "Waiting for the restaurant to confirm your order.", prep);
+      case "ACCEPTED" -> new OwnOrderView(r.id(), "ACCEPTED", "Accepted. It should be ready in about " + prep + " minutes.", prep);
+      case "REJECTED" -> new OwnOrderView(r.id(), "REJECTED", "Sorry, the restaurant could not take this order. Please call them.", prep);
+      default -> new OwnOrderView(r.id(), "PENDING", "Waiting for the restaurant to confirm your order.", prep);
     };
   }
-  @Override public OrderView status(String slug, UUID id, String caller) {
+  @Override public OwnOrderView status(String slug, UUID id, String caller) {
     limit.check("ownstatus:" + caller, 120, Duration.ofMinutes(1));
     var c = ctx(slug);
     var r = repo.get(id).filter(x -> x.outletId().equals(c.outletId())).orElseThrow(() -> ApiException.notFound("Order"));
     return view(r, c.page().prepMinutes());
   }
 
-  @Override public List<Pending> pending(UUID t, UUID outlet) {
+  @Override public List<OwnPending> pending(UUID t, UUID outlet) {
     var rows = repo.pending(t, outlet);
     var itemIds = new HashSet<UUID>(); var varIds = new HashSet<UUID>();
     for (var g : rows) for (var l : g.lines()) { itemIds.add(l.menuItemId()); if (l.variantId() != null) varIds.add(l.variantId()); }
     var itemNames = names.itemNames(t, itemIds); var variantNames = names.variantNames(t, varIds);
-    return rows.stream().map(r -> new Pending(r.id(), r.type(), r.name(), r.phone(), r.address(), r.note(), r.estimate().setScale(2).toPlainString(), r.createdAt(),
+    return rows.stream().map(r -> new OwnPending(r.id(), r.type(), r.name(), r.phone(), r.address(), r.note(), r.estimate().setScale(2).toPlainString(), r.createdAt(),
         r.lines().stream().map(l -> new GuestLine(itemNames.getOrDefault(l.menuItemId(), "?"), l.variantId() == null ? null : variantNames.get(l.variantId()), l.quantity(), l.notes())).toList())).toList();
   }
 
-  @Override @Transactional public OrderView accept(UUID t, UUID user, UUID id) {
+  @Override @Transactional public OwnOrderView accept(UUID t, UUID user, UUID id) {
     var r = repo.lock(t, id).orElseThrow(() -> ApiException.notFound("Order"));
     if (!"PENDING".equals(r.status())) throw ApiException.conflict("ALREADY_DECIDED", "This order was already " + ("REJECTED".equals(r.status()) ? "turned down" : "accepted"));
     var notes = ("Own link: " + r.name() + " " + r.phone() + (r.note() == null ? "" : " | " + r.note())); if (notes.length() > 300) notes = notes.substring(0, 300);
@@ -140,7 +140,7 @@ class DefaultOwnSiteService implements OwnSiteService {
     repo.stampSource(t, order);
     if (!repo.decide(id, "ACCEPTED", order, user, null)) throw ApiException.conflict("ALREADY_DECIDED", "This order was just decided by someone else");
     audit.record(AuditEvent.tenantUser(t, user, "OWN_SITE_ORDER_ACCEPTED", "own_site_order", id, Map.of("orderId", order.toString(), "type", r.type(), "lines", r.lines().size())));
-    return new OrderView(id, "ACCEPTED", "Accepted", 0);
+    return new OwnOrderView(id, "ACCEPTED", "Accepted", 0);
   }
 
   @Override @Transactional public void reject(UUID t, UUID user, UUID id, String reason) {
@@ -150,9 +150,9 @@ class DefaultOwnSiteService implements OwnSiteService {
     audit.record(AuditEvent.tenantUser(t, user, "OWN_SITE_ORDER_REJECTED", "own_site_order", id, Map.of("reason", reason.trim())));
   }
 
-  @Override public PageView settings(UUID t, UUID outlet) {
+  @Override public OwnPageView settings(UUID t, UUID outlet) {
     if (repo.restaurantName(t, outlet) == null) throw ApiException.notFound("Outlet");
-    return repo.page(t, outlet).orElse(new PageView("", false, true, false, "0.00", 30, null, null, false, null));
+    return repo.page(t, outlet).orElse(new OwnPageView("", false, true, false, "0.00", 30, null, null, false, null));
   }
 
   static String slugify(String name) {
@@ -160,10 +160,10 @@ class DefaultOwnSiteService implements OwnSiteService {
     if (s.length() > 30) s = s.substring(0, 30).replaceAll("-+$", "");
     return s.length() < 3 ? "restaurant" : s;
   }
-  @Override @Transactional public PageView saveSettings(UUID t, UUID user, UUID outlet, PageIn in) {
+  @Override @Transactional public OwnPageView saveSettings(UUID t, UUID user, UUID outlet, OwnPageIn in) {
     var restaurant = repo.restaurantName(t, outlet); if (restaurant == null) throw ApiException.notFound("Outlet");
     var current = repo.page(t, outlet);
-    String slug = in.slug() != null ? in.slug() : current.map(PageView::slug).orElse(null);
+    String slug = in.slug() != null ? in.slug() : current.map(OwnPageView::slug).orElse(null);
     if (slug == null) {                                    // first time: suggest one from the restaurant's name and make it unique
       var base = slugify(restaurant); slug = base;
       for (int i = 0; i < 20 && repo.slugTaken(slug, outlet); i++) slug = base + "-" + Integer.toString(RANDOM.nextInt(36 * 36 * 36 * 36), 36);
@@ -174,7 +174,7 @@ class DefaultOwnSiteService implements OwnSiteService {
     if (in.openFrom() != null && in.openFrom().equals(in.openTo())) throw unprocessable("HOURS_INVALID", "Opening and closing time cannot be the same");
     if (in.enabled() && !in.acceptsTakeaway() && !in.acceptsDelivery()) throw unprocessable("NO_TYPE", "Turn on pickup, delivery or both");
     var min = new BigDecimal(in.minOrder()).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString();
-    var view = new PageView(slug, in.enabled(), in.acceptsTakeaway(), in.acceptsDelivery(), min, in.prepMinutes(), in.openFrom(), in.openTo(), in.paused(), in.message() == null || in.message().isBlank() ? null : in.message().trim());
+    var view = new OwnPageView(slug, in.enabled(), in.acceptsTakeaway(), in.acceptsDelivery(), min, in.prepMinutes(), in.openFrom(), in.openTo(), in.paused(), in.message() == null || in.message().isBlank() ? null : in.message().trim());
     repo.savePage(t, outlet, user, view);
     audit.record(AuditEvent.tenantUser(t, user, "OWN_ORDERING_PAGE_CHANGED", "outlet", outlet, Map.of("slug", slug, "enabled", in.enabled(), "paused", in.paused())));
     return view;

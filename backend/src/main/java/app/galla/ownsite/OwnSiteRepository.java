@@ -1,7 +1,7 @@
 package app.galla.ownsite;
 
 import app.galla.guestorder.GuestOrderDtos.LineIn;
-import app.galla.ownsite.OwnSiteDtos.PageView;
+import app.galla.ownsite.OwnSiteDtos.OwnPageView;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -10,14 +10,14 @@ import java.util.UUID;
 
 /** Storage port for the own ordering link. */
 interface OwnSiteRepository {
-  record Ctx(UUID tenantId, UUID outletId, String outletName, String restaurant, String timezone, PageView page) {}
+  record Ctx(UUID tenantId, UUID outletId, String outletName, String restaurant, String timezone, OwnPageView page) {}
   record Row(UUID id, UUID tenantId, UUID outletId, String status, String type, String name, String phone, String address, String note, List<LineIn> lines, BigDecimal estimate, Instant createdAt, UUID orderId) {}
 
   Optional<Ctx> bySlug(String slug);
-  Optional<PageView> page(UUID tenant, UUID outlet);
+  Optional<OwnPageView> page(UUID tenant, UUID outlet);
   String restaurantName(UUID tenant, UUID outlet);
   boolean slugTaken(String slug, UUID exceptOutlet);
-  void savePage(UUID tenant, UUID outlet, UUID user, PageView page);
+  void savePage(UUID tenant, UUID outlet, UUID user, OwnPageView page);
   int pendingCount(UUID outlet);
   Optional<UUID> byKey(UUID outlet, String key);
   UUID insert(UUID tenant, UUID outlet, String type, String name, String phone, String address, String note, List<LineIn> lines, BigDecimal estimate, String key);

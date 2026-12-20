@@ -120,7 +120,7 @@ class OwnSiteApiTest extends TenantApiBase {
 
   @Test void badOrdersAreRefusedWithAMessageTheCustomerCanRead() throws Exception {
     var s = shop("minOrder", "400", "acceptsDelivery", false); var url = "/api/v1/public/order/" + s.slug() + "/orders";
-    pubPost(url, order(s)).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("MIN_ORDER")).andExpect(jsonPath("$.message").value("The minimum order is ₹400.00. Please add something more."));
+    pubPost(url, order(s)).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("MIN_ORDER")).andExpect(jsonPath("$.detail").value("The minimum order is ₹400.00. Please add something more."));
     pubPost(url, order(s, "lines", List.of(Map.of("menuItemId", s.item(), "quantity", "3")), "phone", "12345")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("BAD_PHONE"));
     pubPost(url, order(s, "lines", List.of(Map.of("menuItemId", s.item(), "quantity", "3")), "type", "DELIVERY", "address", "12 MG Road, Indiranagar")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TYPE_NOT_OFFERED"));
     pubPost(url, order(s, "lines", List.of(Map.of("menuItemId", UUID.randomUUID(), "quantity", "3")))).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("ITEM_UNAVAILABLE"));

@@ -1,7 +1,7 @@
 package app.galla.ownsite;
 
 import app.galla.guestorder.GuestOrderDtos.LineIn;
-import app.galla.ownsite.OwnSiteDtos.PageView;
+import app.galla.ownsite.OwnSiteDtos.OwnPageView;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -19,7 +19,7 @@ class JdbcOwnSiteRepository implements OwnSiteRepository {
   JdbcOwnSiteRepository(JdbcClient db, ObjectMapper om) { this.db = db; this.om = om; }
 
   private static final String PAGE_COLS = "p.slug, p.enabled, p.accepts_takeaway, p.accepts_delivery, p.min_order, p.prep_minutes, to_char(p.open_from,'HH24:MI') AS open_from, to_char(p.open_to,'HH24:MI') AS open_to, p.paused, p.message";
-  private static final RowMapper<PageView> PAGE = (r, i) -> new PageView(r.getString("slug"), r.getBoolean("enabled"), r.getBoolean("accepts_takeaway"), r.getBoolean("accepts_delivery"),
+  private static final RowMapper<OwnPageView> PAGE = (r, i) -> new OwnPageView(r.getString("slug"), r.getBoolean("enabled"), r.getBoolean("accepts_takeaway"), r.getBoolean("accepts_delivery"),
       r.getBigDecimal("min_order").setScale(2).toPlainString(), r.getInt("prep_minutes"), r.getString("open_from"), r.getString("open_to"), r.getBoolean("paused"), r.getString("message"));
 
   @Override public Optional<Ctx> bySlug(String slug) {
@@ -27,10 +27,10 @@ class JdbcOwnSiteRepository implements OwnSiteRepository {
         + " FROM ordering_pages p JOIN outlets o ON o.id = p.outlet_id JOIN tenants t ON t.id = p.tenant_id WHERE p.slug = :s").param("s", slug)
         .query((r, i) -> new Ctx(r.getObject("tenant_id", UUID.class), r.getObject("outlet_id", UUID.class), r.getString("outlet_name"), r.getString("restaurant"), r.getString("timezone"), PAGE.mapRow(r, i))).optional();
   }
-  @Override public Optional<PageView> page(UUID t, UUID o) { return db.sql("SELECT " + PAGE_COLS + " FROM ordering_pages p WHERE p.tenant_id=:t AND p.outlet_id=:o").param("t", t).param("o", o).query(PAGE).optional(); }
+  @Override public Optional<OwnPageView> page(UUID t, UUID o) { return db.sql("SELECT " + PAGE_COLS + " FROM ordering_pages p WHERE p.tenant_id=:t AND p.outlet_id=:o").param("t", t).param("o", o).query(PAGE).optional(); }
   @Override public String restaurantName(UUID t, UUID o) { return db.sql("SELECT t.name FROM outlets o JOIN tenants t ON t.id=o.tenant_id WHERE o.id=:o AND o.tenant_id=:t").param("o", o).param("t", t).query(String.class).optional().orElse(null); }
   @Override public boolean slugTaken(String slug, UUID except) { return db.sql("SELECT count(*) FROM ordering_pages WHERE slug=:s AND outlet_id <> :o").param("s", slug).param("o", except).query(Integer.class).single() > 0; }
-  @Override public void savePage(UUID t, UUID o, UUID user, PageView p) {
+  @Override public void savePage(UUID t, UUID o, UUID user, OwnPageView p) {
     db.sql("""
         INSERT INTO ordering_pages(outlet_id,tenant_id,slug,enabled,accepts_takeaway,accepts_delivery,min_order,prep_minutes,open_from,open_to,paused,message,updated_by,updated_at)
         VALUES (:o,:t,:slug,:en,:tk,:dl,CAST(:min AS numeric),:prep,CAST(:f AS time),CAST(:to AS time),:pa,:msg,:u,now())

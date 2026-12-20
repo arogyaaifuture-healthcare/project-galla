@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError, newIdempotencyKey } from '../../lib/api'
 import { rupees, when } from '../../lib/format'
+import { Table } from '../../components/ui/Table'
 import type { Customer, CustomerDetail, CustomerRow } from './types'
 
 const msg = (e: unknown) => (e instanceof ApiError ? (e.details.length ? e.details.map((d) => d.message).join(' ') : e.message) : 'Something went wrong. Please try again.')
@@ -35,7 +36,7 @@ export default function CustomersTab({ outletId, canManage }: { outletId: string
       {error && <div role="alert" className="alert">{error}</div>}
       <div className="row wrap"><label>Search<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or phone" /></label>
         <label className="row"><input type="checkbox" checked={owing} onChange={(e) => setOwing(e.target.checked)} />Only those who owe money</label><span className="grow" />
-        <button className="btn primary" type="button" onClick={() => { setOpen(null); setEditing({ creditLimit: '0' }) }}>Add customer</button></div>
+        <button className="btn primary" type="button" onClick={() => { setOpen(null); setEditing({ creditLimit: '0' }) }}>+ Add customer</button></div>
       {editing && (
         <form className="panel stack" onSubmit={save} aria-label="Customer form">
           <div className="row wrap"><label>Name<input value={editing.name ?? ''} onChange={(e) => setEditing({ ...editing, name: e.target.value })} required maxLength={120} /></label><label>Phone<input value={editing.phone ?? ''} onChange={(e) => setEditing({ ...editing, phone: e.target.value })} required inputMode="tel" /></label><label>Email<input value={editing.email ?? ''} onChange={(e) => setEditing({ ...editing, email: e.target.value })} type="email" /></label></div>
@@ -44,9 +45,15 @@ export default function CustomersTab({ outletId, canManage }: { outletId: string
           <label>Notes<input value={editing.notes ?? ''} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} maxLength={300} /></label>
           <div className="row"><button className="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button><button type="button" className="btn" onClick={() => setEditing(null)}>Cancel</button></div>
         </form>)}
-      {!open && !editing && (rows.length === 0 ? <p className="muted">No customers yet. They are added here or from a bill.</p> : (
-        <table className="table"><thead><tr><th>Name</th><th>Phone</th><th>Owes</th><th>Points</th><th /></tr></thead>
-          <tbody>{rows.map((r) => <tr key={r.id}><td>{r.name}</td><td>{r.phone}</td><td>{Number(r.balance) > 0 ? rupees(r.balance) : '—'}</td><td>{r.points}</td><td><button className="btn" type="button" onClick={() => void show(r.id)}>Open</button></td></tr>)}</tbody></table>))}
+      {!open && !editing && (
+        <Table<CustomerRow> rows={rows} rowKey={(r) => r.id} pageSize={10} emptyMessage="No customers yet. They are added here or from a bill."
+          columns={[
+            { key: 'name', header: 'Name', render: (r) => <strong>{r.name}</strong>, sortValue: (r) => r.name.toLowerCase() },
+            { key: 'phone', header: 'Phone', render: (r) => r.phone },
+            { key: 'owes', header: 'Owes', numeric: true, render: (r) => Number(r.balance) > 0 ? <span className="tag bad">{rupees(r.balance)}</span> : <span className="muted">—</span>, sortValue: (r) => Number(r.balance) },
+            { key: 'points', header: 'Points', numeric: true, render: (r) => <span className="tag info">{r.points}</span>, sortValue: (r) => r.points },
+            { key: 'open', header: '', render: (r) => <button className="btn small" type="button" onClick={() => void show(r.id)}>Open</button> },
+          ]} />)}
       {open && !editing && (
         <div className="panel stack" aria-label="Customer details">
           <div className="row between"><h3>{open.customer.name} · {open.customer.phone}</h3><div className="row"><button className="btn" type="button" onClick={() => setEditing(open.customer)} disabled={!canManage}>Edit</button><button className="btn" type="button" onClick={() => setOpen(null)}>Close</button></div></div>

@@ -11,6 +11,10 @@ type Recognition = { lang: string; interimResults: boolean; onresult: ((e: { res
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
 const MONEY = new Set(['amount', 'sales', 'discounts', 'collected'])
 const head = (k: string) => k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase())
+const LOOK: Record<string, [string, string]> = {
+  today: ['📊', 'Aaj ki sale batao'], yesterday: ['🕘', 'Kal ki sale kitni thi?'], week: ['📅', 'Pichhle 7 din ka hisaab'], month: ['🗓️', 'Is mahine ab tak kitna hua?'],
+  top_items: ['🏆', 'Sabse zyada kya bika?'], payments: ['💳', 'Cash, UPI ya card?'], discounts: ['🏷️', 'Kitna discount diya?'], voids: ['🚫', 'Kaunse bill cancel hue?'], hours: ['⏰', 'Kaunsa time sabse busy?'],
+}
 const EXAMPLES = ['Which item sold the most this week?', 'Kal ki sale kitni thi?', 'Who gave the most discounts this month?', 'Which hour is busiest today?']
 
 function speech(): (new () => Recognition) | null {
@@ -23,9 +27,9 @@ function Table({ step }: { step: Step }) {
   const cols = Object.keys(step.rows[0])
   return (
     <div style={{ overflowX: 'auto' }}>
-      <table className="table"><caption className="muted">{step.title}</caption>
+      <div className="table-wrap"><table className="table"><caption className="muted">{step.title}</caption>
         <thead><tr>{cols.map((c) => <th key={c}>{head(c)}</th>)}</tr></thead>
-        <tbody>{step.rows.map((r, i) => <tr key={i}>{cols.map((c) => <td key={c}>{MONEY.has(c) && String(r[c]).match(/^\d/) ? '₹' + String(r[c]) : String(r[c] ?? '')}</td>)}</tr>)}</tbody></table>
+        <tbody>{step.rows.map((r, i) => <tr key={i}>{cols.map((c) => <td key={c}>{MONEY.has(c) && String(r[c]).match(/^\d/) ? '₹' + String(r[c]) : String(r[c] ?? '')}</td>)}</tr>)}</tbody></table></div>
     </div>
   )
 }
@@ -74,20 +78,22 @@ export default function AskGallaPage() {
       <section className="panel stack">
         <h2>Ask Galla</h2>
         <p className="muted">Ask about your own sales. Answers come only from your bills and reports, and only totals are shared with the assistant, never customer names, phones or emails.</p>
-        <div className="row" style={{ flexWrap: 'wrap', gap: 8 }} role="group" aria-label="Quick questions">
-          {status.quick.map((k) => <button key={k.id} type="button" className="ghost" disabled={busy} onClick={() => void run(`/insights/quick/${k.id}?outletId=${outlet}`)}>{k.label}</button>)}
+        <div className="qchips" role="group" aria-label="Quick questions">
+          {status.quick.map((k) => { const [e, h] = LOOK[k.id] ?? ['❓', '']; return (
+            <button key={k.id} type="button" className="qchip" aria-label={k.label} disabled={busy} onClick={() => void run(`/insights/quick/${k.id}?outletId=${outlet}`)}>
+              <span className="qe" aria-hidden="true">{e}</span><span className="qt"><b>{k.label}</b>{h && <small>{h}</small>}</span></button>) })}
         </div>
         {status.aiReady ? (
           <div className="stack">
             <label>Your question<textarea rows={2} maxLength={400} value={q} placeholder={EXAMPLES[0]} onChange={(e) => setQ(e.target.value)} /></label>
             <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              <button type="button" disabled={busy || !q.trim()} onClick={ask}>{busy ? 'Working…' : 'Ask'}</button>
+              <button type="button" className="btn primary" disabled={busy || !q.trim()} onClick={ask}>{busy ? 'Working…' : 'Ask'}</button>
               {Voice && <>
                 <label>Speak in <select value={lang} onChange={(e) => setLang(e.target.value as 'en-IN' | 'hi-IN')}><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option></select></label>
-                <button type="button" className="ghost" onClick={listen} aria-pressed={listening}>{listening ? 'Stop listening' : '🎤 Speak'}</button></>}
+                <button type="button" className="btn" onClick={listen} aria-pressed={listening}>{listening ? 'Stop listening' : '🎤 Speak'}</button></>}
               <span className="muted">{status.askedToday} of {status.dailyLimit} questions used in the last 24 hours</span>
             </div>
-            <p className="muted">Try: {EXAMPLES.join(' · ')}</p>
+            <div className="inline" role="group" aria-label="Example questions">{EXAMPLES.map((x) => <button key={x} type="button" className="btn small ghost" onClick={() => setQ(x)}>{x}</button>)}</div>
           </div>
         ) : (
           <p className="muted" role="note">Typing your own question needs the assistant to be switched on for your Galla. The quick questions above work now and use no AI.</p>
@@ -104,7 +110,7 @@ export default function AskGallaPage() {
               <p className="muted">{answer.ai ? 'The assistant picked these reports from your bills. The figures below are exact.' : 'These figures are straight from your bills.'}</p>
               {answer.steps.map((s, i) => <Table key={i} step={s} />)}
             </details>)}
-          <div className="row" style={{ gap: 8 }}><button type="button" className="ghost" onClick={() => void copy()}>{copied ? 'Copied' : 'Copy'}</button></div>
+          <div className="row" style={{ gap: 8 }}><button type="button" className="btn small" onClick={() => void copy()}>{copied ? 'Copied' : 'Copy'}</button></div>
         </section>)}
     </div>
   )

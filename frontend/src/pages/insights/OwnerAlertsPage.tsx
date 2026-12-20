@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { when } from '../../lib/format'
+import { Table } from '../../components/ui/Table'
 
 type Settings = { alertsEnabled: boolean; digestEnabled: boolean; digestHour: number; voidEnabled: boolean; voidAmount: string | number; discountEnabled: boolean; discountPercent: string | number; refundEnabled: boolean; refundAmount: string | number; cashEnabled: boolean; cashDifference: string | number }
 type SettingsView = { settings: Settings; whatsappConnected: boolean; whatsappTemplates: boolean }
@@ -62,6 +63,12 @@ export default function OwnerAlertsPage({ isOwner }: { isOwner: boolean }) {
     <div className="workspace-page">
       <header className="workspace-heading"><span className="workspace-mark" aria-hidden="true">🔔</span><div><p className="workspace-eyebrow">INSIGHTS</p><h2>Owner alerts</h2>
         <p>Know what happened at your counter without opening Galla: a short summary every night, and a message the moment something looks wrong.</p></div></header>
+      <dl className="stat-row" aria-label="Alert status">
+        <div className="stat"><dt>Alerts</dt><dd>{s.alertsEnabled ? <span className="tag ok">On</span> : <span className="tag bad">Off</span>}</dd></div>
+        <div className="stat"><dt>Daily summary</dt><dd>{s.alertsEnabled && s.digestEnabled ? hourLabel(s.digestHour) : <span className="tag">Off</span>}</dd></div>
+        <div className="stat"><dt>Email</dt><dd>{people.filter((p) => choice[p.userId]?.emailOn).length || 'All owners'}</dd></div>
+        <div className="stat"><dt>WhatsApp</dt><dd>{!view.whatsappConnected ? <span className="tag warn">Not connected</span> : !view.whatsappTemplates ? <span className="tag warn">Waiting for approval</span> : <span className="tag ok">Ready</span>}</dd></div>
+      </dl>
       {!view.whatsappConnected
         ? <p role="status" className="banner info">Email works now. WhatsApp messages start once Galla is connected to your WhatsApp Business account.</p>
         : !view.whatsappTemplates && <p role="status" className="banner info">WhatsApp is connected, but the message templates are not approved yet, so alerts go by email for now.</p>}
@@ -79,7 +86,7 @@ export default function OwnerAlertsPage({ isOwner }: { isOwner: boolean }) {
         </fieldset>
         <h3>Who gets them</h3>
         <p className="muted">If nobody is chosen, every owner gets the email. WhatsApp needs the person's mobile number in Staff and their agreement.</p>
-        <table className="table" aria-label="Who gets alerts"><thead><tr><th>Person</th><th>Email</th><th>WhatsApp</th></tr></thead><tbody>
+        <div className="table-wrap"><table className="table" aria-label="Who gets alerts"><thead><tr><th>Person</th><th>Email</th><th>WhatsApp</th></tr></thead><tbody>
           {rec.people.map((p) => {
             const c = choice[p.userId] ?? { emailOn: false, whatsappOn: false, consent: false }
             return <tr key={p.userId}><td>{p.name}<br /><small className="muted">{p.role === 'OWNER' ? 'Owner' : 'Manager'} · {p.email}</small></td>
@@ -89,14 +96,18 @@ export default function OwnerAlertsPage({ isOwner }: { isOwner: boolean }) {
                   {c.whatsappOn && <label className="row"><input type="checkbox" disabled={!isOwner} aria-label={`${p.name} agrees to WhatsApp messages`} checked={c.consent} onChange={(e) => pick(p.userId, { consent: e.target.checked })} /> {p.name} agrees to receive WhatsApp messages from Galla</label>}</>
                 : <small className="muted">Add a mobile number in Staff first</small>}</td></tr>
           })}
-        </tbody></table>
+        </tbody></table></div>
         {err && <div role="alert" className="alert">{err}</div>}{ok && <p role="status" className="ok">{ok}</p>}
         {isOwner ? <div className="row"><button className="btn primary" type="submit" disabled={busy}>Save</button><button className="btn" type="button" disabled={busy} onClick={() => void test()}>Send me a test</button></div>
           : <p className="muted">Only the owner can change these settings.</p>}
       </form>
       <section className="panel stack" aria-label="Recent alerts"><h3>Recent alerts</h3>
-        {log.length === 0 ? <p className="muted">Nothing yet. Alerts you receive will be listed here.</p>
-          : <ul className="plain">{log.map((r, i) => <li key={i}><strong>{KIND[r.kind] ?? r.kind}</strong> · <small className="muted">{when(r.at)}</small><br /><span>{r.summary}</span></li>)}</ul>}
+        <Table<LogRow> rows={log} rowKey={(r) => r.at + r.kind + r.summary} pageSize={8} emptyMessage="Nothing yet. Alerts you receive will be listed here. Use “Send me a test” to check that they reach you."
+          columns={[
+            { key: 'at', header: 'When', render: (r) => when(r.at), sortValue: (r) => r.at },
+            { key: 'kind', header: 'Type', render: (r) => <span className={`tag ${r.kind === 'DIGEST' ? 'info' : r.kind === 'CAP' ? 'warn' : 'bad'}`}>{KIND[r.kind] ?? r.kind}</span> },
+            { key: 'what', header: 'What happened', render: (r) => r.summary },
+          ]} />
       </section>
     </div>)
 }

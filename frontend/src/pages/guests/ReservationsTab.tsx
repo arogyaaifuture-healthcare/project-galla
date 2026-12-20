@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../../lib/api'
+import { Table as DataTable } from '../../components/ui/Table'
 import type { Reservation } from './types'
 
 const msg = (e: unknown) => (e instanceof ApiError ? (e.details.length ? e.details.map((d) => d.message).join(' ') : e.message) : 'Something went wrong. Please try again.')
@@ -32,7 +33,7 @@ export default function ReservationsTab({ outletId }: { outletId: string }) {
   return (
     <section className="stack" aria-label="Reservations">
       {error && <div role="alert" className="alert">{error}</div>}
-      <div className="row wrap"><label>Day<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label><span className="grow" /><button className="btn primary" type="button" onClick={() => setAdding(true)}>New reservation</button></div>
+      <div className="row wrap"><label>Day<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label><span className="grow" /><button className="btn primary" type="button" onClick={() => setAdding(true)}>+ New reservation</button></div>
       {adding && (
         <form className="panel stack" onSubmit={book} aria-label="New reservation">
           <div className="row wrap"><label>Guest name<input value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} /></label><label>Phone<input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" /></label><label>People<input type="number" min={1} max={100} value={size} onChange={(e) => setSize(e.target.value)} required /></label></div>
@@ -41,16 +42,20 @@ export default function ReservationsTab({ outletId }: { outletId: string }) {
           <label>Notes<input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} /></label>
           <div className="row"><button className="btn primary" disabled={busy || !name.trim() || !at}>{busy ? 'Saving…' : 'Book'}</button><button type="button" className="btn" onClick={() => setAdding(false)}>Cancel</button></div>
         </form>)}
-      {rows.length === 0 ? <p className="muted">No reservations on this day.</p> : (
-        <ul className="plain stack">{rows.map((r) => (
-          <li key={r.id} className="panel row wrap between">
-            <span><strong>{time(r.reservedFor)}</strong> · {r.guestName} · {r.partySize} people{r.tableName ? ` · ${r.tableName}` : ''}{r.guestPhone ? ` · ${r.guestPhone}` : ''} · <em>{LABEL[r.status] ?? r.status}</em>{r.cancelReason ? ` (${r.cancelReason})` : ''}{r.notes ? ` · ${r.notes}` : ''}</span>
-            <span className="row">
-              {r.status === 'BOOKED' && <button className="btn" disabled={busy} onClick={() => void act(r, 'confirm')}>Confirm</button>}
-              {(r.status === 'BOOKED' || r.status === 'CONFIRMED') && <><button className="btn primary" disabled={busy} onClick={() => void act(r, 'seat')}>Seat</button><button className="btn" disabled={busy} onClick={() => void act(r, 'no-show')}>No-show</button><button className="btn" disabled={busy} onClick={() => void act(r, 'cancel')}>Cancel</button></>}
-              {r.status === 'SEATED' && <button className="btn" disabled={busy} onClick={() => void act(r, 'complete')}>Done</button>}
-            </span>
-          </li>))}</ul>)}
+      <DataTable<Reservation> rows={rows} rowKey={(r) => r.id} pageSize={10} emptyMessage="No reservations on this day."
+        columns={[
+          { key: 'time', header: 'Time', render: (r) => <strong>{time(r.reservedFor)}</strong>, sortValue: (r) => r.reservedFor },
+          { key: 'guest', header: 'Guest', render: (r) => <>{r.guestName}{r.guestPhone ? <div className="muted">{r.guestPhone}</div> : null}</>, sortValue: (r) => r.guestName.toLowerCase() },
+          { key: 'size', header: 'People', numeric: true, render: (r) => r.partySize, sortValue: (r) => r.partySize },
+          { key: 'table', header: 'Table', render: (r) => r.tableName ?? <span className="muted">Not set</span> },
+          { key: 'status', header: 'Status', render: (r) => <><span className={`tag ${r.status === 'SEATED' || r.status === 'COMPLETED' ? 'ok' : r.status === 'CANCELLED' || r.status === 'NO_SHOW' ? 'bad' : r.status === 'CONFIRMED' ? 'info' : 'warn'}`}>{LABEL[r.status] ?? r.status}</span>{r.cancelReason ? <div className="muted">{r.cancelReason}</div> : null}</> },
+          { key: 'act', header: '', render: (r) => (
+            <span className="inline">
+              {r.status === 'BOOKED' && <button className="btn small" disabled={busy} onClick={() => void act(r, 'confirm')}>Confirm</button>}
+              {(r.status === 'BOOKED' || r.status === 'CONFIRMED') && <><button className="btn small primary" disabled={busy} onClick={() => void act(r, 'seat')}>Seat</button><button className="btn small" disabled={busy} onClick={() => void act(r, 'no-show')}>No-show</button><button className="btn small danger" disabled={busy} onClick={() => void act(r, 'cancel')}>Cancel</button></>}
+              {r.status === 'SEATED' && <button className="btn small" disabled={busy} onClick={() => void act(r, 'complete')}>Done</button>}
+            </span>) },
+        ]} />
     </section>
   )
 }

@@ -1,0 +1,59 @@
+/* Shared look for tables, buttons, tags and quick-pick chips. Loaded once; works in light and dark. */
+
+/* ---- tables: every <table class="table"> in the app becomes a proper grid ---- */
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+table.table{width:100%;border-collapse:separate;border-spacing:0;font-size:.95rem;color:var(--text)}
+table.table th{position:sticky;top:0;z-index:1;background:var(--surface-2,var(--surface));text-align:left;padding:11px 14px;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted);border-bottom:1px solid var(--border);white-space:nowrap}
+table.table td{padding:12px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+table.table tbody tr:last-child td{border-bottom:0}
+table.table tbody tr:nth-child(even){background:color-mix(in srgb,var(--surface-2,var(--surface)) 45%,transparent)}
+table.table tbody tr:hover{background:color-mix(in srgb,var(--primary) 8%,transparent)}
+table.table .num,table.table td.num,table.table th.num{text-align:right;font-variant-numeric:tabular-nums}
+table.table tfoot td{font-weight:700;background:var(--surface-2,var(--surface));border-top:2px solid var(--border)}
+.ui-table-wrap{border-radius:14px;background:var(--surface)}
+.ui-table th{text-transform:uppercase;letter-spacing:.04em;font-size:.76rem;color:var(--text-muted)}
+.ui-table tbody tr:nth-child(even){background:color-mix(in srgb,var(--surface-2) 45%,transparent)}
+.ui-table td{padding:12px 14px}
+
+/* ---- buttons ---- */
+.btn{transition:transform .08s ease,box-shadow .15s ease,background .15s ease,border-color .15s ease;font-weight:600}
+.btn:hover:not(:disabled){border-color:var(--primary);box-shadow:0 2px 10px color-mix(in srgb,var(--primary) 18%,transparent)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.primary{background:linear-gradient(135deg,var(--primary),color-mix(in srgb,var(--primary) 70%,#000));box-shadow:0 2px 8px color-mix(in srgb,var(--primary) 35%,transparent)}
+.btn.primary:hover:not(:disabled){filter:brightness(1.08);box-shadow:0 4px 14px color-mix(in srgb,var(--primary) 45%,transparent)}
+.btn.small{min-height:34px;padding:4px 12px;font-size:.88rem;border-radius:10px}
+.btn.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 55%,var(--border))}
+.btn.danger:hover:not(:disabled){background:color-mix(in srgb,var(--danger) 10%,transparent);border-color:var(--danger)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn .ico{margin-right:6px}
+
+/* ---- tags (status pills) ---- */
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:700;background:var(--surface-2,var(--surface));border:1px solid var(--border);color:var(--text-muted);white-space:nowrap}
+.tag.ok{background:color-mix(in srgb,var(--success) 14%,transparent);border-color:color-mix(in srgb,var(--success) 45%,transparent);color:var(--success)}
+.tag.warn{background:color-mix(in srgb,var(--warning) 16%,transparent);border-color:color-mix(in srgb,var(--warning) 50%,transparent);color:var(--warning)}
+.tag.bad{background:color-mix(in srgb,var(--danger) 13%,transparent);border-color:color-mix(in srgb,var(--danger) 45%,transparent);color:var(--danger)}
+.tag.info{background:color-mix(in srgb,var(--info) 14%,transparent);border-color:color-mix(in srgb,var(--info) 45%,transparent);color:var(--info)}
+
+/* ---- page toolbar and cards ---- */
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.toolbar label{display:grid;gap:4px;font-size:.85rem;color:var(--text-muted)}
+.toolbar .grow{flex:1}
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.stat{padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.stat dt,.stat .k{font-size:.78rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em}
+.stat dd,.stat .v{margin:2px 0 0;font-size:1.4rem;font-weight:800;font-variant-numeric:tabular-nums}
+
+/* ---- quick-question chips (Ask Galla) ---- */
+.qchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.qchip{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:16px;padding:12px 14px;font:inherit;cursor:pointer;min-height:56px;transition:transform .1s ease,box-shadow .15s ease,border-color .15s ease}
+.qchip:hover:not(:disabled){transform:translateY(-2px);border-color:var(--primary);box-shadow:0 6px 18px color-mix(in srgb,var(--primary) 20%,transparent)}
+.qchip:disabled{opacity:.55;cursor:wait}
+.qchip .qe{font-size:1.5rem;line-height:1}
+.qchip .qt{display:grid;gap:2px}.qchip .qt b{font-weight:700}.qchip .qt small{color:var(--text-muted)}
+.qchip.on{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 10%,var(--surface))}
+
+/* ---- form controls ---- */
+input[type=checkbox],input[type=radio]{accent-color:var(--primary);width:18px;height:18px}
+fieldset{border:1px solid var(--border);border-radius:14px;padding:12px 16px}
+fieldset legend{font-weight:700;padding:0 6px}

@@ -1,12 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../../lib/api'
-import type { Loyalty } from './types'
+import { Table } from '../../components/ui/Table'
+import type { CustomerRow, Loyalty } from './types'
 
 const msg = (e: unknown) => (e instanceof ApiError ? (e.details.length ? e.details.map((d) => d.message).join(' ') : e.message) : 'Something went wrong. Please try again.')
 
 export default function LoyaltyTab({ canEdit }: { canEdit: boolean }) {
-  const [p, setP] = useState<Loyalty | null>(null); const [error, setError] = useState<string | null>(null); const [saved, setSaved] = useState(false); const [busy, setBusy] = useState(false)
+  const [p, setP] = useState<Loyalty | null>(null); const [error, setError] = useState<string | null>(null); const [saved, setSaved] = useState(false); const [busy, setBusy] = useState(false); const [members, setMembers] = useState<CustomerRow[]>([])
   useEffect(() => { api<Loyalty>('/loyalty').then(setP).catch((e) => setError(msg(e))) }, [])
+  useEffect(() => { api<CustomerRow[]>('/customers?owing=false').then((l) => setMembers(l.filter((m) => m.points > 0))).catch(() => setMembers([])) }, [])
   async function save(e: FormEvent) {
     e.preventDefault(); if (!p) return
     setBusy(true); setError(null); setSaved(false)
@@ -14,6 +16,7 @@ export default function LoyaltyTab({ canEdit }: { canEdit: boolean }) {
   }
   if (!p) return error ? <div role="alert" className="alert">{error}</div> : <p>Loading…</p>
   return (
+    <div className="stack">
     <form className="stack" onSubmit={save} aria-label="Loyalty points">
       {error && <div role="alert" className="alert">{error}</div>}{saved && <p role="status" className="ok">Saved.</p>}
       <label className="row"><input type="checkbox" checked={p.enabled} disabled={!canEdit} onChange={(e) => setP({ ...p, enabled: e.target.checked })} />Give loyalty points to customers on their bills</label>
@@ -30,5 +33,14 @@ export default function LoyaltyTab({ canEdit }: { canEdit: boolean }) {
       <p className="muted">Points are earned when a bill is fully paid and taken back if the bill is voided or refunded. Change these numbers any time; points already earned keep their value.</p>
       {canEdit && <div><button className="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></div>}
     </form>
+      <h3>Customers with points</h3>
+      <Table<CustomerRow> rows={members} rowKey={(r) => r.id} pageSize={10} emptyMessage="Nobody has points yet. Points appear after a customer's bill is paid."
+        columns={[
+          { key: 'name', header: 'Customer', render: (r) => <strong>{r.name}</strong>, sortValue: (r) => r.name.toLowerCase() },
+          { key: 'phone', header: 'Phone', render: (r) => r.phone },
+          { key: 'points', header: 'Points', numeric: true, render: (r) => <span className="tag info">{r.points}</span>, sortValue: (r) => r.points },
+          { key: 'worth', header: 'Worth', numeric: true, render: (r) => `₹${(r.points * Number(p.rupeesPerPoint || 0)).toFixed(2)}`, sortValue: (r) => r.points },
+        ]} />
+    </div>
   )
 }

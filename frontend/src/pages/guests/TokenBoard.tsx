@@ -18,15 +18,20 @@ export default function TokenBoard() {
     return () => { live = false; clearTimeout(timer) }
   }, [])
   const col = (state: TokenRow['state']) => (rows ?? []).filter((r) => r.state === state)
+  const full = () => { try { void document.documentElement.requestFullscreen?.() } catch { /* not allowed here */ } }
   return (
-    <div className="workspace-page" aria-label="Token display">
-      <h2>Takeaway tokens</h2>
+    <div className="workspace-page tokens" aria-label="Token display">
+      <div className="row between"><h2>Takeaway tokens</h2><button type="button" className="btn small" onClick={full}>⛶ Full screen</button></div>
       {error && <div role="alert" className="alert">{error}</div>}
       {rows === null && !error && <p>Loading…</p>}
       {rows && (
-        <div className="row wrap" style={{ alignItems: 'flex-start', gap: 32 }}>
-          <section className="grow" aria-label="Preparing"><h3>Preparing</h3><div className="row wrap">{col('PREPARING').map((r) => <span key={r.orderId} className="panel" style={{ fontSize: '2rem', padding: '12px 20px' }}>{r.label}</span>)}{col('PREPARING').length === 0 && <p className="muted">Nothing being prepared.</p>}</div></section>
-          <section className="grow" aria-label="Ready to collect"><h3>Ready to collect</h3><div className="row wrap">{col('READY').map((r) => <span key={r.orderId} className="panel ok" style={{ fontSize: '2.4rem', padding: '12px 24px', fontWeight: 700 }}>{r.label}</span>)}{col('READY').length === 0 && <p className="muted">Nothing ready yet.</p>}</div></section>
+        <div className="tok-cols">
+          <section className="tok-col prep" aria-label="Preparing"><h3><span aria-hidden="true">🍳</span> Preparing</h3>
+            <div className="tok-grid">{col('PREPARING').map((r) => <span key={r.orderId} className="tok">{r.label}</span>)}</div>
+            {col('PREPARING').length === 0 && <p className="muted">Nothing being prepared.</p>}</section>
+          <section className="tok-col ready" aria-label="Ready to collect"><h3><span aria-hidden="true">✅</span> Ready to collect</h3>
+            <div className="tok-grid">{col('READY').map((r) => <span key={r.orderId} className="tok ok">{r.label}</span>)}</div>
+            {col('READY').length === 0 && <p className="muted">Nothing ready yet.</p>}</section>
         </div>)}
     </div>
   )

@@ -5700,6 +5700,253 @@
         "required" : [ "outletId", "pin" ],
         "type" : "object"
       },
+      "OwnOrderIn" : {
+        "properties" : {
+          "address" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "key" : {
+            "maxLength" : 64,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LineIn"
+            },
+            "maxItems" : 20,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "name" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "note" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "phone" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "type" : {
+            "pattern" : "TAKEAWAY|DELIVERY",
+            "type" : "string"
+          },
+          "website" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "lines", "name", "phone", "type" ],
+        "type" : "object"
+      },
+      "OwnOrderView" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "prepMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "OwnPageIn" : {
+        "properties" : {
+          "acceptsDelivery" : {
+            "type" : "boolean"
+          },
+          "acceptsTakeaway" : {
+            "type" : "boolean"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "message" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "minOrder" : {
+            "pattern" : "^\\d{1,8}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "openFrom" : {
+            "pattern" : "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "type" : "string"
+          },
+          "openTo" : {
+            "pattern" : "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "type" : "string"
+          },
+          "paused" : {
+            "type" : "boolean"
+          },
+          "prepMinutes" : {
+            "format" : "int32",
+            "maximum" : 240,
+            "minimum" : 5,
+            "type" : "integer"
+          },
+          "slug" : {
+            "pattern" : "^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "acceptsDelivery", "acceptsTakeaway", "enabled", "minOrder", "paused", "prepMinutes" ],
+        "type" : "object"
+      },
+      "OwnPageView" : {
+        "properties" : {
+          "acceptsDelivery" : {
+            "type" : "boolean"
+          },
+          "acceptsTakeaway" : {
+            "type" : "boolean"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "minOrder" : {
+            "type" : "string"
+          },
+          "openFrom" : {
+            "type" : "string"
+          },
+          "openTo" : {
+            "type" : "string"
+          },
+          "paused" : {
+            "type" : "boolean"
+          },
+          "prepMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "OwnPending" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "estimate" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/GuestLine"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "OwnPublicPage" : {
+        "properties" : {
+          "categories" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PubCategory"
+            },
+            "type" : "array"
+          },
+          "closedReason" : {
+            "type" : "string"
+          },
+          "delivery" : {
+            "type" : "boolean"
+          },
+          "groups" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PubGroup"
+            },
+            "type" : "array"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PubItem"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "minOrder" : {
+            "type" : "string"
+          },
+          "open" : {
+            "type" : "boolean"
+          },
+          "outlet" : {
+            "type" : "string"
+          },
+          "prepMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "restaurant" : {
+            "type" : "string"
+          },
+          "takeaway" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "OwnRejectIn" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 200,
+            "minLength" : 3,
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
+      },
       "PackAccount" : {
         "properties" : {
           "id" : {
@@ -11135,7 +11382,7 @@
     "/api/v1/accounting/settings" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER, ACCOUNTANT.",
-        "operationId" : "settings_6",
+        "operationId" : "settings_7",
         "responses" : {
           "200" : {
             "content" : {
@@ -11153,7 +11400,7 @@
       },
       "put" : {
         "description" : "**Roles:** OWNER, ACCOUNTANT.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
-        "operationId" : "save_5",
+        "operationId" : "save_6",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -13496,7 +13743,7 @@
     "/api/v1/guest-orders" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.",
-        "operationId" : "pending",
+        "operationId" : "pending_1",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -13528,7 +13775,7 @@
     "/api/v1/guest-orders/{id}/accept" : {
       "post" : {
         "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
-        "operationId" : "accept_1",
+        "operationId" : "accept_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -13557,7 +13804,7 @@
     "/api/v1/guest-orders/{id}/reject" : {
       "post" : {
         "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
-        "operationId" : "reject_3",
+        "operationId" : "reject_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -13655,7 +13902,7 @@
     "/api/v1/insights/status" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER.",
-        "operationId" : "status_7",
+        "operationId" : "status_8",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -13813,7 +14060,7 @@
       },
       "put" : {
         "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
-        "operationId" : "save_4",
+        "operationId" : "save_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -13965,7 +14212,7 @@
     "/api/v1/integrations/orders/{id}/accept" : {
       "post" : {
         "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
-        "operationId" : "accept",
+        "operationId" : "accept_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -13994,7 +14241,7 @@
     "/api/v1/integrations/orders/{id}/reject" : {
       "post" : {
         "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
-        "operationId" : "reject_2",
+        "operationId" : "reject_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -14627,7 +14874,7 @@
     "/api/v1/inventory/counts/{id}/submit" : {
       "post" : {
         "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
-        "operationId" : "submit_1",
+        "operationId" : "submit_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -14926,7 +15173,7 @@
     "/api/v1/inventory/low-stock-alert" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
-        "operationId" : "settings_5",
+        "operationId" : "settings_6",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -14953,7 +15200,7 @@
       },
       "put" : {
         "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
-        "operationId" : "save_3",
+        "operationId" : "save_4",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -15292,7 +15539,7 @@
       },
       "put" : {
         "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
-        "operationId" : "save_2",
+        "operationId" : "save_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "type",
@@ -17937,7 +18184,7 @@
     "/api/v1/outlets/{id}/delivery-settings" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER.",
-        "operationId" : "settings_4",
+        "operationId" : "settings_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -17964,7 +18211,7 @@
       },
       "put" : {
         "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
-        "operationId" : "save_1",
+        "operationId" : "save_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -18075,7 +18322,7 @@
     "/api/v1/outlets/{id}/offline-settings" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER.",
-        "operationId" : "settings_3",
+        "operationId" : "settings_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -18141,7 +18388,7 @@
     "/api/v1/outlets/{outletId}/inventory-settings" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
-        "operationId" : "settings_2",
+        "operationId" : "settings_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "outletId",
@@ -18202,6 +18449,72 @@
         },
         "summary" : "Save settings",
         "tags" : [ "Stock" ]
+      }
+    },
+    "/api/v1/outlets/{outletId}/ordering-page" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
+        "operationId" : "settings_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OwnPageView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Settings",
+        "tags" : [ "Own ordering link" ]
+      },
+      "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
+        "operationId" : "save_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OwnPageIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OwnPageView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Save",
+        "tags" : [ "Own ordering link" ]
       }
     },
     "/api/v1/outlets/{outletId}/qr-ordering" : {
@@ -18411,6 +18724,99 @@
         },
         "summary" : "Set auto",
         "tags" : [ "WhatsApp" ]
+      }
+    },
+    "/api/v1/own-orders" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.",
+        "operationId" : "pending",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/OwnPending"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Pending",
+        "tags" : [ "Own ordering link" ]
+      }
+    },
+    "/api/v1/own-orders/{id}/accept" : {
+      "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
+        "operationId" : "accept",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OwnOrderView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Accept",
+        "tags" : [ "Own ordering link" ]
+      }
+    },
+    "/api/v1/own-orders/{id}/reject" : {
+      "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
+        "operationId" : "reject_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OwnRejectIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Reject",
+        "tags" : [ "Own ordering link" ]
       }
     },
     "/api/v1/owner-alerts/log" : {
@@ -20868,6 +21274,111 @@
         "security" : [ ],
         "summary" : "Config",
         "tags" : [ "Common" ]
+      }
+    },
+    "/api/v1/public/order/{slug}" : {
+      "get" : {
+        "description" : "**Public:** no sign-in needed.\n\n**Subscription:** works even when the subscription has ended.",
+        "operationId" : "page",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OwnPublicPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Page",
+        "tags" : [ "Own ordering link" ]
+      }
+    },
+    "/api/v1/public/order/{slug}/orders" : {
+      "post" : {
+        "description" : "**Public:** no sign-in needed.\n\n**Subscription:** works even when the subscription has ended.",
+        "operationId" : "submit_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OwnOrderIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OwnOrderView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Submit",
+        "tags" : [ "Own ordering link" ]
+      }
+    },
+    "/api/v1/public/order/{slug}/orders/{id}" : {
+      "get" : {
+        "description" : "**Public:** no sign-in needed.\n\n**Subscription:** works even when the subscription has ended.",
+        "operationId" : "status_7",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OwnOrderView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Status",
+        "tags" : [ "Own ordering link" ]
       }
     },
     "/api/v1/public/table/{token}" : {

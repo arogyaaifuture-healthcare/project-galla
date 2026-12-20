@@ -135,14 +135,14 @@ export interface paths {
          * Settings
          * @description **Roles:** OWNER, MANAGER, ACCOUNTANT.
          */
-        get: operations["settings_6"];
+        get: operations["settings_7"];
         /**
          * Save
          * @description **Roles:** OWNER, ACCOUNTANT.
          *
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
-        put: operations["save_5"];
+        put: operations["save_6"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1499,7 +1499,7 @@ export interface paths {
          * Pending
          * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
          */
-        get: operations["pending"];
+        get: operations["pending_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1523,7 +1523,7 @@ export interface paths {
          *
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
-        post: operations["accept_1"];
+        post: operations["accept_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1545,7 +1545,7 @@ export interface paths {
          *
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
-        post: operations["reject_3"];
+        post: operations["reject_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1605,7 +1605,7 @@ export interface paths {
          * Status
          * @description **Roles:** OWNER, MANAGER.
          */
-        get: operations["status_7"];
+        get: operations["status_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1680,7 +1680,7 @@ export interface paths {
          *
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
-        put: operations["save_4"];
+        put: operations["save_5"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1785,7 +1785,7 @@ export interface paths {
          *
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
-        post: operations["accept"];
+        post: operations["accept_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1807,7 +1807,7 @@ export interface paths {
          *
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
-        post: operations["reject_2"];
+        post: operations["reject_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2147,7 +2147,7 @@ export interface paths {
          *
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
-        post: operations["submit_1"];
+        post: operations["submit_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2299,14 +2299,14 @@ export interface paths {
          * Settings
          * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
          */
-        get: operations["settings_5"];
+        get: operations["settings_6"];
         /**
          * Save
          * @description **Roles:** OWNER, MANAGER.
          *
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
-        put: operations["save_3"];
+        put: operations["save_4"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2484,7 +2484,7 @@ export interface paths {
          *
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
-        put: operations["save_2"];
+        put: operations["save_3"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3825,14 +3825,14 @@ export interface paths {
          * Settings
          * @description **Roles:** OWNER, MANAGER.
          */
-        get: operations["settings_4"];
+        get: operations["settings_5"];
         /**
          * Save
          * @description **Roles:** OWNER.
          *
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
-        put: operations["save_1"];
+        put: operations["save_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3877,7 +3877,7 @@ export interface paths {
          * Settings
          * @description **Roles:** OWNER, MANAGER.
          */
-        get: operations["settings_3"];
+        get: operations["settings_4"];
         /**
          * Update settings
          * @description **Roles:** OWNER.
@@ -3903,7 +3903,7 @@ export interface paths {
          * Settings
          * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
          */
-        get: operations["settings_2"];
+        get: operations["settings_3"];
         /**
          * Save settings
          * @description **Roles:** OWNER, MANAGER.
@@ -3911,6 +3911,32 @@ export interface paths {
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
         put: operations["saveSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outlets/{outletId}/ordering-page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Settings
+         * @description **Roles:** OWNER, MANAGER.
+         */
+        get: operations["settings_2"];
+        /**
+         * Save
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
+        put: operations["save_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4006,6 +4032,70 @@ export interface paths {
          */
         put: operations["setAuto"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/own-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pending
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         */
+        get: operations["pending"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/own-orders/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
+        post: operations["accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/own-orders/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
+        post: operations["reject_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5410,6 +5500,72 @@ export interface paths {
          * @description **Public:** no sign-in needed.
          */
         get: operations["config"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/order/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page
+         * @description **Public:** no sign-in needed.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
+        get: operations["page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/order/{slug}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit
+         * @description **Public:** no sign-in needed.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
+        post: operations["submit_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/order/{slug}/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Status
+         * @description **Public:** no sign-in needed.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
+        get: operations["status_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9154,6 +9310,81 @@ export interface components {
             outletId: string;
             pin: string;
         };
+        OwnOrderIn: {
+            address?: string;
+            key?: string;
+            lines: components["schemas"]["LineIn"][];
+            name: string;
+            note?: string;
+            phone: string;
+            type: string;
+            website?: string;
+        };
+        OwnOrderView: {
+            /** Format: uuid */
+            id?: string;
+            message?: string;
+            /** Format: int32 */
+            prepMinutes?: number;
+            status?: string;
+        };
+        OwnPageIn: {
+            acceptsDelivery: boolean;
+            acceptsTakeaway: boolean;
+            enabled: boolean;
+            message?: string;
+            minOrder: string;
+            openFrom?: string;
+            openTo?: string;
+            paused: boolean;
+            /** Format: int32 */
+            prepMinutes: number;
+            slug?: string;
+        };
+        OwnPageView: {
+            acceptsDelivery?: boolean;
+            acceptsTakeaway?: boolean;
+            enabled?: boolean;
+            message?: string;
+            minOrder?: string;
+            openFrom?: string;
+            openTo?: string;
+            paused?: boolean;
+            /** Format: int32 */
+            prepMinutes?: number;
+            slug?: string;
+        };
+        OwnPending: {
+            address?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            estimate?: string;
+            /** Format: uuid */
+            id?: string;
+            lines?: components["schemas"]["GuestLine"][];
+            name?: string;
+            note?: string;
+            phone?: string;
+            type?: string;
+        };
+        OwnPublicPage: {
+            categories?: components["schemas"]["PubCategory"][];
+            closedReason?: string;
+            delivery?: boolean;
+            groups?: components["schemas"]["PubGroup"][];
+            items?: components["schemas"]["PubItem"][];
+            message?: string;
+            minOrder?: string;
+            open?: boolean;
+            outlet?: string;
+            /** Format: int32 */
+            prepMinutes?: number;
+            restaurant?: string;
+            takeaway?: boolean;
+        };
+        OwnRejectIn: {
+            reason: string;
+        };
         PackAccount: {
             /** Format: uuid */
             id?: string;
@@ -11078,7 +11309,7 @@ export interface operations {
             };
         };
     };
-    settings_6: {
+    settings_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -11098,7 +11329,7 @@ export interface operations {
             };
         };
     };
-    save_5: {
+    save_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -12810,7 +13041,7 @@ export interface operations {
             };
         };
     };
-    pending: {
+    pending_1: {
         parameters: {
             query: {
                 outletId: string;
@@ -12832,7 +13063,7 @@ export interface operations {
             };
         };
     };
-    accept_1: {
+    accept_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -12854,7 +13085,7 @@ export interface operations {
             };
         };
     };
-    reject_3: {
+    reject_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -12926,7 +13157,7 @@ export interface operations {
             };
         };
     };
-    status_7: {
+    status_8: {
         parameters: {
             query: {
                 outletId: string;
@@ -13042,7 +13273,7 @@ export interface operations {
             };
         };
     };
-    save_4: {
+    save_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -13153,7 +13384,7 @@ export interface operations {
             };
         };
     };
-    accept: {
+    accept_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -13175,7 +13406,7 @@ export interface operations {
             };
         };
     };
-    reject_2: {
+    reject_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -13623,7 +13854,7 @@ export interface operations {
             };
         };
     };
-    submit_1: {
+    submit_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -13820,7 +14051,7 @@ export interface operations {
             };
         };
     };
-    settings_5: {
+    settings_6: {
         parameters: {
             query: {
                 outletId: string;
@@ -13842,7 +14073,7 @@ export interface operations {
             };
         };
     };
-    save_3: {
+    save_4: {
         parameters: {
             query: {
                 outletId: string;
@@ -14077,7 +14308,7 @@ export interface operations {
             };
         };
     };
-    save_2: {
+    save_3: {
         parameters: {
             query: {
                 outletId: string;
@@ -15906,7 +16137,7 @@ export interface operations {
             };
         };
     };
-    settings_4: {
+    settings_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -15928,7 +16159,7 @@ export interface operations {
             };
         };
     };
-    save_1: {
+    save_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -16002,7 +16233,7 @@ export interface operations {
             };
         };
     };
-    settings_3: {
+    settings_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -16050,7 +16281,7 @@ export interface operations {
             };
         };
     };
-    settings_2: {
+    settings_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -16094,6 +16325,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SettingsView"];
+                };
+            };
+        };
+    };
+    settings_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OwnPageView"];
+                };
+            };
+        };
+    };
+    save_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outletId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnPageIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OwnPageView"];
                 };
             };
         };
@@ -16239,6 +16518,74 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["Availability"];
                 };
+            };
+        };
+    };
+    pending: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OwnPending"][];
+                };
+            };
+        };
+    };
+    accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OwnOrderView"];
+                };
+            };
+        };
+    };
+    reject_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnRejectIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -18075,6 +18422,77 @@ export interface operations {
                     "*/*": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    page: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OwnPublicPage"];
+                };
+            };
+        };
+    };
+    submit_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnOrderIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OwnOrderView"];
+                };
+            };
+        };
+    };
+    status_7: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OwnOrderView"];
                 };
             };
         };

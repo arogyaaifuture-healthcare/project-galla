@@ -2,7 +2,6 @@ package app.galla.guestorder;
 
 import app.galla.audit.AuditEvent;
 import app.galla.audit.AuditLog;
-import app.galla.catalog.CatalogService;
 import app.galla.common.ApiException;
 import app.galla.guestorder.GuestOrderDtos.*;
 import app.galla.guestorder.GuestOrderRepository.TableCtx;
@@ -15,9 +14,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,9 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 class DefaultGuestOrderService implements GuestOrderService {
   private static final SecureRandom RANDOM = new SecureRandom();
   private static final String OFF = "Ordering from the table is not available right now. Please ask the staff.";
-  private final GuestOrderRepository repo; private final CatalogService catalog; private final SubscriptionService subs; private final GuestOrderAcceptor acceptor; private final GuestOrderRateLimit limit; private final AuditLog audit;
-  DefaultGuestOrderService(GuestOrderRepository repo, CatalogService catalog, SubscriptionService subs, GuestOrderAcceptor acceptor, GuestOrderRateLimit limit, AuditLog audit) {
-    this.repo = repo; this.catalog = catalog; this.subs = subs; this.acceptor = acceptor; this.limit = limit; this.audit = audit;
+  private final GuestOrderRepository repo; private final PublicMenus menus; private final SubscriptionService subs; private final GuestOrderAcceptor acceptor; private final GuestOrderRateLimit limit; private final AuditLog audit;
+  DefaultGuestOrderService(GuestOrderRepository repo, PublicMenus menus, SubscriptionService subs, GuestOrderAcceptor acceptor, GuestOrderRateLimit limit, AuditLog audit) {
+    this.repo = repo; this.menus = menus; this.subs = subs; this.acceptor = acceptor; this.limit = limit; this.audit = audit;
   }
 
   private TableCtx ctx(String token) {
@@ -40,18 +37,8 @@ class DefaultGuestOrderService implements GuestOrderService {
   @Override public PublicMenu menu(String token, String caller) {
     limit.check("menu:" + caller, 60, Duration.ofMinutes(1));
     var c = ctx(token);
-    var pos = catalog.pos(c.tenantId(), c.outletId());
-    var served = new HashSet<UUID>(); var cats = new ArrayList<PubCategory>();
-    for (var k : pos.categories()) if (k.servedNow()) { served.add(k.id()); cats.add(new PubCategory(k.id(), k.name())); }
-    var items = new ArrayList<PubItem>(); var groupIds = new HashSet<UUID>();
-    for (var i : pos.items()) {
-      if (!i.available() || !served.contains(i.categoryId())) continue;
-      var vs = i.variants().stream().filter(v -> v.active()).map(v -> new PubVariant(v.id(), v.name(), v.price())).toList();
-      items.add(new PubItem(i.id(), i.categoryId(), i.name(), i.basePrice(), i.foodType(), vs, i.groupIds())); groupIds.addAll(i.groupIds());
-    }
-    var groups = pos.groups().stream().filter(g -> g.active() && groupIds.contains(g.id()))
-        .map(g -> new PubGroup(g.id(), g.name(), g.minSelect(), g.maxSelect(), g.modifiers().stream().filter(m -> m.active()).map(m -> new PubModifier(m.id(), m.name(), m.price())).toList())).toList();
-    return new PublicMenu(c.restaurant(), c.outletName(), c.tableName(), c.mode(), cats, items, groups);
+    var m = menus.build(c.tenantId(), c.outletId());
+    return new PublicMenu(c.restaurant(), c.outletName(), c.tableName(), c.mode(), m.categories(), m.items(), m.groups());
   }
 
   @Override public GuestOrderView submit(String token, GuestIn in, String caller) {
@@ -59,21 +46,7 @@ class DefaultGuestOrderService implements GuestOrderService {
     var c = ctx(token);
     limit.check("table:" + c.tableId(), 8, Duration.ofMinutes(10));
     if (repo.pendingFor(c.tableId()) >= 3) throw ApiException.conflict("TOO_MANY_PENDING", "Your earlier orders are still waiting for the staff. Please wait a moment.");
-    var menu = menu(token, caller + "#inner");
-    var items = new HashMap<UUID, PubItem>(); for (var i : menu.items()) items.put(i.id(), i);
-    var groupMods = new HashMap<UUID, Set<UUID>>(); for (var g : menu.groups()) groupMods.put(g.id(), new HashSet<>(g.modifiers().stream().map(PubModifier::id).toList()));
-    var lines = new ArrayList<LineIn>();
-    for (var l : in.lines()) {
-      var item = items.get(l.menuItemId());
-      if (item == null) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "ITEM_UNAVAILABLE", "One of the items is not available now. Please open the menu again.");
-      if (Integer.parseInt(l.quantity()) < 1) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "QUANTITY_INVALID", "Quantity must be at least 1");
-      if (!item.variants().isEmpty() && l.variantId() == null) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "VARIANT_REQUIRED", "Choose a size for " + item.name());
-      if (l.variantId() != null && item.variants().stream().noneMatch(v -> v.id().equals(l.variantId()))) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "ITEM_UNAVAILABLE", "That size is not available now. Please open the menu again.");
-      var mods = l.modifierIds() == null ? List.<UUID>of() : l.modifierIds();
-      Set<UUID> allowed = new HashSet<>(); for (var gid : item.groupIds()) allowed.addAll(groupMods.getOrDefault(gid, Set.of()));
-      if (!allowed.containsAll(mods)) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "ITEM_UNAVAILABLE", "An add-on is not available now. Please open the menu again.");
-      lines.add(new LineIn(l.menuItemId(), l.variantId(), mods.isEmpty() ? null : mods, l.quantity(), l.notes() == null || l.notes().isBlank() ? null : l.notes().trim()));
-    }
+    var lines = menus.check(menus.build(c.tenantId(), c.outletId()), in.lines());
     var name = in.guestName() == null || in.guestName().isBlank() ? null : in.guestName().trim();
     var note = in.note() == null || in.note().isBlank() ? null : in.note().trim();
     var id = repo.insert(c.tenantId(), c.outletId(), c.tableId(), name, note, lines);

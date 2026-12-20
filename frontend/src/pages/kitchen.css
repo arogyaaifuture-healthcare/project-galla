@@ -65,3 +65,26 @@
 @keyframes kot-ready{50%{box-shadow:0 1px 0 #fff inset,0 3px 0 #bfe5c6,0 14px 30px #2f9e4455}}
 @media (max-width:640px){.kb-sound{margin-left:0}.kb-tabs button,.kb-chips button,.kb-sound{min-height:44px}.kot-foot{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.expo-card,.expo-card.ready{animation:none}}
+
+/* Completed tickets are tucked away; open the section to look. */
+.kitchen-completed{margin-top:10px;border:1px dashed var(--border);border-radius:14px;padding:6px 10px;background:color-mix(in srgb,var(--surface-2) 50%,transparent)}
+.kitchen-completed>summary{cursor:pointer;font-weight:700;padding:8px 2px;list-style:none;display:flex;gap:8px;align-items:center}
+.kitchen-completed>summary::before{content:'✓';display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--success);color:#fff;font-size:.8rem}
+.kitchen-completed[open]>summary{margin-bottom:6px}
+.kitchen-completed .kot-card{opacity:.8;margin-top:8px}
+.kitchen-empty{text-align:center;padding:22px 8px;border:1px dashed var(--border);border-radius:14px}
+.kot-card{border-radius:16px;box-shadow:0 2px 10px #0000001a;transition:transform .12s ease,box-shadow .15s ease}
+.kot-card:hover{transform:translateY(-2px);box-shadow:0 8px 22px #00000026}
+.kitchen-station-head{border-radius:14px;padding:10px 14px;background:linear-gradient(135deg,color-mix(in srgb,var(--primary) 16%,var(--surface)),var(--surface))}
+
+/* Takeaway token screen: big numbers, readable from across the room. */
+.tokens .tok-cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:700px){.tokens .tok-cols{grid-template-columns:1fr}}
+.tok-col{border:1px solid var(--border);border-radius:20px;padding:18px;background:var(--surface);min-height:50vh}
+.tok-col h3{margin:0 0 14px;font-size:1.3rem}
+.tok-col.ready{border-color:var(--success);background:color-mix(in srgb,var(--success) 7%,var(--surface))}
+.tok-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+.tok{display:grid;place-items:center;min-height:84px;border-radius:18px;font-size:2.2rem;font-weight:800;background:var(--surface-2);border:2px solid var(--border);font-variant-numeric:tabular-nums}
+.tok.ok{background:var(--success);color:#fff;border-color:transparent;font-size:2.6rem;animation:tokpop .5s ease}
+@keyframes tokpop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.tok.ok{animation:none}}

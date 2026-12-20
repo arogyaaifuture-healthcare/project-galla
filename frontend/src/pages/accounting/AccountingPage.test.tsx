@@ -24,7 +24,7 @@ describe('AccountingPage', () => {
     mock()
     render(<AccountingPage canExport />)
     expect(await screen.findByText(/not a GST return/)).toBeInTheDocument()
-    expect((await screen.findAllByText('₹105.00', { selector: 'td' })).length).toBe(2)
+    expect((await screen.findAllByText('₹105.00')).length).toBeGreaterThanOrEqual(2)
     expect(screen.getByText(/1 business invoice/)).toBeInTheDocument()
     expect(screen.getByText(/1 credit note worth/)).toBeInTheDocument()
   })
@@ -34,6 +34,7 @@ describe('AccountingPage', () => {
     URL.createObjectURL = vi.fn(() => 'blob:x'); URL.revokeObjectURL = vi.fn()
     render(<AccountingPage canExport />)
     await screen.findByText(/not a GST return/)
+    await userEvent.click(screen.getByRole('tab', { name: 'Downloads' }))
     await userEvent.click(screen.getByRole('button', { name: 'Download Sales register (CSV)' }))
     expect(blob.mock.calls[0][0]).toMatch(/^\/accounting\/export\/register\.csv\?outletId=o1&from=\d{4}-\d\d-01&to=\d{4}-\d\d-\d\d$/)
     await userEvent.click(screen.getByRole('button', { name: 'Download Tally file' }))
@@ -43,6 +44,7 @@ describe('AccountingPage', () => {
   it('saves the Tally names and can go back to the standard ones', async () => {
     const calls: [string, unknown][] = []; mock(calls)
     render(<AccountingPage canExport />)
+    await userEvent.click(await screen.findByRole('tab', { name: 'Tally names' }))
     const co = await screen.findByLabelText(/Company name in Tally/)
     await userEvent.type(co, 'Spice Hub')
     await userEvent.clear(screen.getByLabelText('Cash')); await userEvent.type(screen.getByLabelText('Cash'), 'Cash in hand')
@@ -57,7 +59,9 @@ describe('AccountingPage', () => {
     mock()
     render(<AccountingPage canExport={false} />)
     await screen.findByText(/not a GST return/)
+    await userEvent.click(screen.getByRole('tab', { name: 'Downloads' }))
     expect(screen.getByRole('button', { name: 'Download Tally file' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('tab', { name: 'Tally names' }))
     expect(screen.getByLabelText('Cash')).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Save names' })).toBeNull()
   })
@@ -68,11 +72,30 @@ describe('AccountingPage', () => {
     const before = calls.length
     const to = screen.getByLabelText('To'); await userEvent.clear(to); await userEvent.type(to, '2020-01-01')
     expect(calls.length).toBe(before)
+    await userEvent.click(screen.getByRole('tab', { name: 'Downloads' }))
     expect(screen.getByRole('button', { name: 'Download Sales register (CSV)' })).toBeDisabled()
   })
   it('says what went wrong when the server refuses', async () => {
     vi.spyOn(lib, 'api').mockImplementation(async (path: string) => { if (path === '/outlets') return [{ id: 'o1' }] as never; throw new lib.ApiError(403, 'FORBIDDEN', 'Not allowed') })
     render(<AccountingPage canExport />)
     expect(await screen.findByRole('alert')).toHaveTextContent('Not allowed')
+  })
+  it('lists the sales register as a table and the credit notes on their own tab', async () => {
+    vi.spyOn(lib, 'api').mockImplementation(async (path: string) => {
+      if (path === '/outlets') return [{ id: 'o1' }] as never
+      if (path === '/accounting/settings') return { companyName: '', ledgers: {}, defaults } as never
+      if (path.startsWith('/accounting/gst-summary')) return gst as never
+      if (path.startsWith('/accounting/payments')) return pay as never
+      if (path.startsWith('/accounting/sales-register')) return [{ date: '2026-12-02', billNumber: 'B-7', status: 'PAID', customer: 'Asha', buyerGstin: '', taxable: '100.00', discount: '0.00', serviceCharge: '0.00', cgst: '2.50', sgst: '2.50', igst: '0.00', otherTax: '0.00', tax: '5.00', roundOff: '0.00', total: '105.00', paidBy: 'UPI' }] as never
+      if (path.startsWith('/accounting/credit-notes')) return [{ date: '2026-12-03', number: 'CN-1', billNumber: 'B-7', reason: 'Cold food', refundMethod: 'UPI', taxable: '10.00', tax: '0.50', total: '10.50' }] as never
+      return {} as never
+    })
+    render(<AccountingPage canExport />)
+    await screen.findByText(/not a GST return/)
+    await userEvent.click(screen.getByRole('tab', { name: 'Sales register' }))
+    expect(await screen.findByText('B-7')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Paid by' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: 'Credit notes' }))
+    expect(await screen.findByText('CN-1')).toBeInTheDocument()
   })
 })

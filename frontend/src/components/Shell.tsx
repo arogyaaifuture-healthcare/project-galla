@@ -142,6 +142,7 @@ export default function Shell({ main, topNav, page, onPage, userName, role, rest
         <nav aria-label="Main" className="sh-nav">
           {main.map((n) => <button key={n.id} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} onClick={() => onPage(n.id)}><span aria-hidden="true" className="ic"><NavGlyph id={n.id} area="main" /></span>{n.label}{!!n.badge && <span className="sh-badge" aria-label={`${n.badge} waiting`}>{n.badge}</span>}</button>)}
         </nav>
+        <div className="sh-chef" aria-hidden="true"><img src="/chef-mascot.jpg" alt="" /></div>
       </aside>
       <div className="sh-main">
         <header className="sh-top">

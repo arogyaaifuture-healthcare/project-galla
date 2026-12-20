@@ -11,6 +11,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Credit notes
+         * @description **Roles:** OWNER, MANAGER, ACCOUNTANT.
+         */
         get: operations["creditNotes"];
         put?: never;
         post?: never;
@@ -27,6 +31,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Tally
+         * @description **Roles:** OWNER, ACCOUNTANT.
+         */
         get: operations["tally"];
         put?: never;
         post?: never;
@@ -43,6 +51,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Csv
+         * @description **Roles:** OWNER, ACCOUNTANT.
+         */
         get: operations["csv_1"];
         put?: never;
         post?: never;
@@ -59,6 +71,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Gst
+         * @description **Roles:** OWNER, MANAGER, ACCOUNTANT.
+         */
         get: operations["gst"];
         put?: never;
         post?: never;
@@ -75,6 +91,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Payments
+         * @description **Roles:** OWNER, MANAGER, ACCOUNTANT.
+         */
         get: operations["payments_1"];
         put?: never;
         post?: never;
@@ -91,6 +111,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Register
+         * @description **Roles:** OWNER, MANAGER, ACCOUNTANT.
+         */
         get: operations["register_1"];
         put?: never;
         post?: never;
@@ -107,7 +131,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Settings
+         * @description **Roles:** OWNER, MANAGER, ACCOUNTANT.
+         */
         get: operations["settings_6"];
+        /**
+         * Save
+         * @description **Roles:** OWNER, ACCOUNTANT.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["save_5"];
         post?: never;
         delete?: never;
@@ -125,6 +159,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Result
+         * @description **Roles:** any signed-in user of the restaurant.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["result"];
         delete?: never;
         options?: never;
@@ -141,6 +181,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Poll
+         * @description **Roles:** any signed-in user of the restaurant.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["poll"];
         delete?: never;
         options?: never;
@@ -155,6 +201,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Recent
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["recent_1"];
         put?: never;
         post?: never;
@@ -173,6 +223,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Change password
+         * @description **Roles:** any signed-in user of the restaurant.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["changePassword"];
         delete?: never;
         options?: never;
@@ -189,6 +245,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Login
+         * @description **Roles:** any signed-in user of the restaurant.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["login_1"];
         delete?: never;
         options?: never;
@@ -205,6 +267,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Logout
+         * @description **Roles:** any signed-in user of the restaurant.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["logout"];
         delete?: never;
         options?: never;
@@ -221,6 +289,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Override
+         * @description **Roles:** any signed-in user of the restaurant.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["override_1"];
         delete?: never;
         options?: never;
@@ -237,6 +311,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Confirm reset
+         * @description **Roles:** any signed-in user of the restaurant.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["confirmReset"];
         delete?: never;
         options?: never;
@@ -253,6 +333,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Request reset
+         * @description **Roles:** any signed-in user of the restaurant.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["requestReset"];
         delete?: never;
         options?: never;
@@ -269,6 +355,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Refresh
+         * @description **Roles:** any signed-in user of the restaurant.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["refresh"];
         delete?: never;
         options?: never;
@@ -285,6 +377,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Register
+         * @description **Roles:** any signed-in user of the restaurant.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["register"];
         delete?: never;
         options?: never;
@@ -299,7 +397,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Billing settings
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["billingSettings"];
+        /**
+         * Save billing settings
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["saveBillingSettings"];
         post?: never;
         delete?: never;
@@ -315,6 +423,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Get
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         */
         get: operations["get_8"];
         put?: never;
         post?: never;
@@ -331,8 +443,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * For bill
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         */
         get: operations["forBill"];
         put?: never;
+        /**
+         * Create
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["create_13"];
         delete?: never;
         options?: never;
@@ -349,6 +471,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Pay
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["pay_2"];
         delete?: never;
         options?: never;
@@ -365,6 +493,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Bill
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["bill"];
         delete?: never;
         options?: never;
@@ -379,6 +513,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Refundable
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         */
         get: operations["refundable"];
         put?: never;
         post?: never;
@@ -397,6 +535,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Create
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["create_12"];
         delete?: never;
         options?: never;
@@ -414,6 +558,12 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
+        /**
+         * Revoke
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         delete: operations["revoke_2"];
         options?: never;
         head?: never;
@@ -429,6 +579,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Upi qr
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["upiQr"];
         delete?: never;
         options?: never;
@@ -445,6 +601,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Void bill
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["voidBill"];
         delete?: never;
         options?: never;
@@ -459,8 +621,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Sent
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         */
         get: operations["sent"];
         put?: never;
+        /**
+         * Send
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["send_2"];
         delete?: never;
         options?: never;
@@ -475,6 +647,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Pos
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["pos"];
         put?: never;
         post?: never;
@@ -493,6 +669,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Reset
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["reset_1"];
         delete?: never;
         options?: never;
@@ -507,6 +689,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Overrides
+         * @description **Roles:** OWNER.
+         */
         get: operations["overrides"];
         put?: never;
         post?: never;
@@ -525,6 +711,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Preview
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["preview_1"];
         delete?: never;
         options?: never;
@@ -541,6 +733,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Publish
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["publish"];
         delete?: never;
         options?: never;
@@ -555,6 +753,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Runs
+         * @description **Roles:** OWNER.
+         */
         get: operations["runs_1"];
         put?: never;
         post?: never;
@@ -571,8 +773,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Consent
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         */
         get: operations["consent"];
         put?: never;
+        /**
+         * Record
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["record"];
         delete?: never;
         options?: never;
@@ -587,8 +799,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * List
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["list_11"];
         put?: never;
+        /**
+         * Create
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["create_11"];
         delete?: never;
         options?: never;
@@ -603,7 +825,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Get
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["get"];
+        /**
+         * Update
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["update_3"];
         post?: never;
         delete?: never;
@@ -621,6 +853,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Active
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["active"];
         delete?: never;
         options?: never;
@@ -635,6 +873,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Get
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         */
         get: operations["get_7"];
         put?: never;
         post?: never;
@@ -651,8 +893,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * List
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         */
         get: operations["list_10"];
         put?: never;
+        /**
+         * Create
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["create_10"];
         delete?: never;
         options?: never;
@@ -667,7 +919,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Detail
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         */
         get: operations["detail"];
+        /**
+         * Update
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["update_2"];
         post?: never;
         delete?: never;
@@ -685,6 +947,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Adjust
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["adjust_1"];
         delete?: never;
         options?: never;
@@ -701,6 +969,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Points
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["points"];
         delete?: never;
         options?: never;
@@ -717,6 +991,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Settle
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["settle"];
         delete?: never;
         options?: never;
@@ -733,6 +1013,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Close
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["close_2"];
         delete?: never;
         options?: never;
@@ -747,6 +1033,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Current
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         */
         get: operations["current_1"];
         put?: never;
         post?: never;
@@ -763,6 +1053,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Recent
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["recent"];
         put?: never;
         post?: never;
@@ -779,6 +1073,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Get
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["get_6"];
         put?: never;
         post?: never;
@@ -797,6 +1095,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Reopen
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["reopen"];
         delete?: never;
         options?: never;
@@ -813,6 +1117,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Resend
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["resend"];
         delete?: never;
         options?: never;
@@ -827,6 +1137,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * List
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         */
         get: operations["list_13"];
         put?: never;
         post?: never;
@@ -843,6 +1157,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Get
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         */
         get: operations["get_5"];
         put?: never;
         post?: never;
@@ -861,6 +1179,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Assign
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["assign_2"];
         delete?: never;
         options?: never;
@@ -877,6 +1201,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Override
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["override"];
         delete?: never;
         options?: never;
@@ -893,6 +1223,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Status
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["status_4"];
         delete?: never;
         options?: never;
@@ -909,6 +1245,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Quote
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["quote"];
         delete?: never;
         options?: never;
@@ -923,8 +1265,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * List
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["list_9"];
         put?: never;
+        /**
+         * Create
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["create_9"];
         delete?: never;
         options?: never;
@@ -941,6 +1293,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Pair
+         * @description **Roles:** any signed-in user of the restaurant.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["pair"];
         delete?: never;
         options?: never;
@@ -957,6 +1315,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Pairing code
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["pairingCode"];
         delete?: never;
         options?: never;
@@ -973,6 +1337,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Revoke
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["revoke"];
         delete?: never;
         options?: never;
@@ -989,6 +1359,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Feedback
+         * @description **Roles:** any signed-in user of the restaurant.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["feedback"];
         delete?: never;
         options?: never;
@@ -1003,6 +1379,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Prompt
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["prompt"];
         put?: never;
         post?: never;
@@ -1019,8 +1399,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Areas
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["areas"];
         put?: never;
+        /**
+         * Create area
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["createArea"];
         delete?: never;
         options?: never;
@@ -1041,6 +1431,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Patch area
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         patch: operations["patchArea"];
         trace?: never;
     };
@@ -1051,8 +1447,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Tables
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["tables"];
         put?: never;
+        /**
+         * Create table
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["createTable"];
         delete?: never;
         options?: never;
@@ -1073,6 +1479,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Patch table
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         patch: operations["patchTable"];
         trace?: never;
     };
@@ -1083,6 +1495,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Pending
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         */
         get: operations["pending"];
         put?: never;
         post?: never;
@@ -1101,6 +1517,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Accept
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["accept_1"];
         delete?: never;
         options?: never;
@@ -1117,6 +1539,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Reject
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["reject_3"];
         delete?: never;
         options?: never;
@@ -1133,6 +1561,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Ask
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["ask"];
         delete?: never;
         options?: never;
@@ -1147,6 +1581,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Quick
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["quick"];
         put?: never;
         post?: never;
@@ -1163,6 +1601,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Status
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["status_7"];
         put?: never;
         post?: never;
@@ -1179,8 +1621,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Accounts
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["accounts"];
         put?: never;
+        /**
+         * Create
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["create_8"];
         delete?: never;
         options?: never;
@@ -1201,6 +1653,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Update
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         patch: operations["update_5"];
         trace?: never;
     };
@@ -1211,7 +1669,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Mappings
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["mappings"];
+        /**
+         * Save
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["save_4"];
         post?: never;
         delete?: never;
@@ -1227,6 +1695,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Needed
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["needed"];
         put?: never;
         post?: never;
@@ -1246,6 +1718,12 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
+        /**
+         * Delete
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         delete: operations["delete_2"];
         options?: never;
         head?: never;
@@ -1259,6 +1737,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Orders
+         * @description **Roles:** OWNER, MANAGER, CASHIER, KITCHEN.
+         */
         get: operations["orders_2"];
         put?: never;
         post?: never;
@@ -1275,6 +1757,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Detail
+         * @description **Roles:** OWNER, MANAGER, CASHIER, KITCHEN.
+         */
         get: operations["detail_4"];
         put?: never;
         post?: never;
@@ -1293,6 +1779,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Accept
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["accept"];
         delete?: never;
         options?: never;
@@ -1309,6 +1801,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Reject
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["reject_2"];
         delete?: never;
         options?: never;
@@ -1329,6 +1827,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Settle
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         patch: operations["settle_1"];
         trace?: never;
     };
@@ -1341,6 +1845,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Status
+         * @description **Roles:** OWNER, MANAGER, CASHIER, KITCHEN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["status_3"];
         delete?: never;
         options?: never;
@@ -1355,8 +1865,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Payouts
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["payouts"];
         put?: never;
+        /**
+         * Add payout
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["addPayout"];
         delete?: never;
         options?: never;
@@ -1371,6 +1891,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Report
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["report"];
         put?: never;
         post?: never;
@@ -1387,6 +1911,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Csv
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["csv"];
         put?: never;
         post?: never;
@@ -1403,8 +1931,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Adjustments
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["adjustments"];
         put?: never;
+        /**
+         * Adjust
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["adjust"];
         delete?: never;
         options?: never;
@@ -1419,8 +1957,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Categories
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["categories_1"];
         put?: never;
+        /**
+         * Add category
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["addCategory"];
         delete?: never;
         options?: never;
@@ -1441,6 +1989,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Change category
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         patch: operations["changeCategory"];
         trace?: never;
     };
@@ -1453,6 +2007,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Retry
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["retry_2"];
         delete?: never;
         options?: never;
@@ -1467,8 +2027,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Counts
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["counts"];
         put?: never;
+        /**
+         * Start
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["start"];
         delete?: never;
         options?: never;
@@ -1483,6 +2053,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Count
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["count"];
         put?: never;
         post?: never;
@@ -1501,6 +2075,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Approve
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["approve_1"];
         delete?: never;
         options?: never;
@@ -1517,6 +2097,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Cancel
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["cancel_4"];
         delete?: never;
         options?: never;
@@ -1532,6 +2118,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /**
+         * Lines
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["lines"];
         post?: never;
         delete?: never;
@@ -1549,6 +2141,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Submit
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["submit_1"];
         delete?: never;
         options?: never;
@@ -1565,6 +2163,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Items
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["items_2"];
         delete?: never;
         options?: never;
@@ -1581,6 +2185,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Opening
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["opening_1"];
         delete?: never;
         options?: never;
@@ -1597,6 +2207,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Recipes
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["recipes"];
         delete?: never;
         options?: never;
@@ -1611,8 +2227,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Items
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["items_1"];
         put?: never;
+        /**
+         * Add item
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["addItem_1"];
         delete?: never;
         options?: never;
@@ -1633,6 +2259,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Change item
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         patch: operations["changeItem"];
         trace?: never;
     };
@@ -1643,6 +2275,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Movements
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["movements"];
         put?: never;
         post?: never;
@@ -1659,7 +2295,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Settings
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["settings_5"];
+        /**
+         * Save
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["save_3"];
         post?: never;
         delete?: never;
@@ -1677,6 +2323,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Send
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["send_1"];
         delete?: never;
         options?: never;
@@ -1693,6 +2345,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Opening
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["opening"];
         delete?: never;
         options?: never;
@@ -1707,6 +2365,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Prep items
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["prepItems"];
         put?: never;
         post?: never;
@@ -1724,6 +2386,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /**
+         * Save recipe
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["saveRecipe"];
         post?: never;
         delete?: never;
@@ -1739,8 +2407,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Runs
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["runs"];
         put?: never;
+        /**
+         * Produce
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["produce"];
         delete?: never;
         options?: never;
@@ -1755,6 +2433,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Targets
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["targets"];
         put?: never;
         post?: never;
@@ -1771,6 +2453,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * No recipe
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["noRecipe"];
         put?: never;
         post?: never;
@@ -1787,7 +2473,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * View
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["view"];
+        /**
+         * Save
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["save_2"];
         post?: never;
         delete?: never;
@@ -1803,6 +2499,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Consumption
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["consumption"];
         put?: never;
         post?: never;
@@ -1819,6 +2519,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Dead stock
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["deadStock"];
         put?: never;
         post?: never;
@@ -1835,6 +2539,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Food cost
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["foodCost"];
         put?: never;
         post?: never;
@@ -1851,6 +2559,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Purchases
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["purchases"];
         put?: never;
         post?: never;
@@ -1867,6 +2579,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Wastage
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["wastage_1"];
         put?: never;
         post?: never;
@@ -1883,6 +2599,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Summary
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["summary"];
         put?: never;
         post?: never;
@@ -1899,8 +2619,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * List
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["list_8"];
         put?: never;
+        /**
+         * Create
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["create_7"];
         delete?: never;
         options?: never;
@@ -1915,6 +2645,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Get
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["get_4"];
         put?: never;
         post?: never;
@@ -1933,6 +2667,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Cancel
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["cancel_3"];
         delete?: never;
         options?: never;
@@ -1949,6 +2689,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Receive
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["receive_1"];
         delete?: never;
         options?: never;
@@ -1965,6 +2711,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Send
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["send"];
         delete?: never;
         options?: never;
@@ -1979,6 +2731,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Units
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["units"];
         put?: never;
         post?: never;
@@ -1995,8 +2751,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Vendors
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["vendors"];
         put?: never;
+        /**
+         * Add vendor
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["addVendor"];
         delete?: never;
         options?: never;
@@ -2017,6 +2783,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Change vendor
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         patch: operations["changeVendor"];
         trace?: never;
     };
@@ -2029,6 +2801,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Wastage
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["wastage"];
         delete?: never;
         options?: never;
@@ -2043,6 +2821,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Board
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN, KITCHEN.
+         */
         get: operations["board"];
         put?: never;
         post?: never;
@@ -2059,6 +2841,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Live
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN, KITCHEN.
+         */
         get: operations["live"];
         put?: never;
         post?: never;
@@ -2075,6 +2861,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Tokens
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN, KITCHEN.
+         */
         get: operations["tokens"];
         put?: never;
         post?: never;
@@ -2093,6 +2883,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Bump
+         * @description **Roles:** OWNER, MANAGER, KITCHEN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["bump"];
         delete?: never;
         options?: never;
@@ -2109,6 +2905,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Kot
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN, KITCHEN.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["kot"];
         delete?: never;
         options?: never;
@@ -2123,7 +2925,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Program
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         */
         get: operations["program"];
+        /**
+         * Save program
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["saveProgram"];
         post?: never;
         delete?: never;
@@ -2139,6 +2951,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Me
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["me_1"];
         put?: never;
         post?: never;
@@ -2155,8 +2971,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * List
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["list_7"];
         put?: never;
+        /**
+         * Create
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["create_6"];
         delete?: never;
         options?: never;
@@ -2172,8 +2998,20 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /**
+         * Replace
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["replace_1"];
         post?: never;
+        /**
+         * Delete
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         delete: operations["delete_1"];
         options?: never;
         head?: never;
@@ -2187,8 +3025,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Categories
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["categories"];
         put?: never;
+        /**
+         * Create category
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["createCategory"];
         delete?: never;
         options?: never;
@@ -2209,6 +3057,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Patch category
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         patch: operations["patchCategory"];
         trace?: never;
     };
@@ -2221,6 +3075,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Import csv
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["importCsv"];
         delete?: never;
         options?: never;
@@ -2235,8 +3095,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Items
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["items"];
         put?: never;
+        /**
+         * Create item
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["createItem"];
         delete?: never;
         options?: never;
@@ -2257,6 +3127,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Patch item
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         patch: operations["patchItem_1"];
         trace?: never;
     };
@@ -2268,6 +3144,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /**
+         * Assign
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["assign"];
         post?: never;
         delete?: never;
@@ -2284,6 +3166,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /**
+         * Barcode
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["barcode"];
         post?: never;
         delete?: never;
@@ -2299,9 +3187,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Combo
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["combo"];
+        /**
+         * Save combo
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["saveCombo"];
         post?: never;
+        /**
+         * Clear combo
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         delete: operations["clearCombo"];
         options?: never;
         head?: never;
@@ -2316,6 +3220,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /**
+         * Set groups
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["setGroups"];
         post?: never;
         delete?: never;
@@ -2332,6 +3242,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /**
+         * Packaging
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["packaging"];
         post?: never;
         delete?: never;
@@ -2347,8 +3263,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Variants
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["variants"];
         put?: never;
+        /**
+         * Add variant
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["addVariant"];
         delete?: never;
         options?: never;
@@ -2369,6 +3295,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Patch variant
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         patch: operations["patchVariant"];
         trace?: never;
     };
@@ -2379,8 +3311,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Groups
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["groups"];
         put?: never;
+        /**
+         * Create group
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["createGroup"];
         delete?: never;
         options?: never;
@@ -2401,6 +3343,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Patch group
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         patch: operations["patchGroup"];
         trace?: never;
     };
@@ -2413,6 +3361,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Add modifier
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["addModifier"];
         delete?: never;
         options?: never;
@@ -2433,6 +3387,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Patch modifier
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         patch: operations["patchModifier"];
         trace?: never;
     };
@@ -2445,6 +3405,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Status
+         * @description **Roles:** OWNER, MANAGER, KITCHEN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["status_2"];
         delete?: never;
         options?: never;
@@ -2459,8 +3425,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * List
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         */
         get: operations["list_6"];
         put?: never;
+        /**
+         * Create
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["create_5"];
         delete?: never;
         options?: never;
@@ -2475,6 +3451,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Get
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         */
         get: operations["get_3"];
         put?: never;
         post?: never;
@@ -2493,6 +3473,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Cancel
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["cancel_2"];
         delete?: never;
         options?: never;
@@ -2507,7 +3493,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Order customer
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         */
         get: operations["orderCustomer"];
+        /**
+         * Attach
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["attach"];
         post?: never;
         delete?: never;
@@ -2523,7 +3519,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * For order
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         */
         get: operations["forOrder"];
+        /**
+         * Save for order
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["saveForOrder"];
         post?: never;
         delete?: never;
@@ -2541,6 +3547,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Add item
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["addItem"];
         delete?: never;
         options?: never;
@@ -2558,9 +3570,21 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
+        /**
+         * Remove draft
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         delete: operations["removeDraft"];
         options?: never;
         head?: never;
+        /**
+         * Patch item
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         patch: operations["patchItem"];
         trace?: never;
     };
@@ -2573,6 +3597,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Cancel item
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["cancelItem"];
         delete?: never;
         options?: never;
@@ -2589,6 +3619,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Save as menu
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["saveAsMenu"];
         delete?: never;
         options?: never;
@@ -2605,6 +3641,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Kots
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["kots"];
         delete?: never;
         options?: never;
@@ -2621,6 +3663,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Merge
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["merge"];
         delete?: never;
         options?: never;
@@ -2637,6 +3685,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Add open item
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["addOpenItem"];
         delete?: never;
         options?: never;
@@ -2653,6 +3707,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Transfer
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["transfer"];
         delete?: never;
         options?: never;
@@ -2667,8 +3727,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * For order
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         */
         get: operations["forOrder_1"];
         put?: never;
+        /**
+         * Generate
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["generate"];
         delete?: never;
         options?: never;
@@ -2685,6 +3755,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Preview
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["preview"];
         delete?: never;
         options?: never;
@@ -2699,6 +3775,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Outlets
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["outlets"];
         put?: never;
         post?: never;
@@ -2715,12 +3795,22 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Get
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["get_1"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Patch
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         patch: operations["patch_2"];
         trace?: never;
     };
@@ -2731,7 +3821,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Settings
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["settings_4"];
+        /**
+         * Save
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["save_1"];
         post?: never;
         delete?: never;
@@ -2747,7 +3847,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Slabs
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         */
         get: operations["slabs"];
+        /**
+         * Save slabs
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["saveSlabs"];
         post?: never;
         delete?: never;
@@ -2763,7 +3873,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Settings
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["settings_3"];
+        /**
+         * Update settings
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["updateSettings"];
         post?: never;
         delete?: never;
@@ -2779,7 +3899,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Settings
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["settings_2"];
+        /**
+         * Save settings
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["saveSettings"];
         post?: never;
         delete?: never;
@@ -2795,7 +3925,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Mode
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["mode"];
+        /**
+         * Set mode
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["setMode"];
         post?: never;
         delete?: never;
@@ -2811,7 +3951,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Permissions
+         * @description **Roles:** OWNER.
+         */
         get: operations["permissions"];
+        /**
+         * Save permissions
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["savePermissions"];
         post?: never;
         delete?: never;
@@ -2827,6 +3977,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Tables
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["tables_1"];
         put?: never;
         post?: never;
@@ -2844,6 +3998,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /**
+         * Set auto
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["setAuto"];
         post?: never;
         delete?: never;
@@ -2859,6 +4019,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Log
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["log"];
         put?: never;
         post?: never;
@@ -2875,7 +4039,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Recipients
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["recipients"];
+        /**
+         * Save recipients
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["saveRecipients"];
         post?: never;
         delete?: never;
@@ -2891,7 +4065,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Settings
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["settings_1"];
+        /**
+         * Save
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["save"];
         post?: never;
         delete?: never;
@@ -2909,6 +4093,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Test
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["test_1"];
         delete?: never;
         options?: never;
@@ -2923,8 +4113,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * List
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         */
         get: operations["list_5"];
         put?: never;
+        /**
+         * Add
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["add"];
         delete?: never;
         options?: never;
@@ -2940,8 +4140,20 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /**
+         * Update
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["update_1"];
         post?: never;
+        /**
+         * Deactivate
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         delete: operations["deactivate"];
         options?: never;
         head?: never;
@@ -2957,6 +4169,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Make default
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["makeDefault"];
         delete?: never;
         options?: never;
@@ -2973,6 +4191,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Cancel payment
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["cancelPayment"];
         delete?: never;
         options?: never;
@@ -2989,6 +4213,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Confirm
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["confirm_1"];
         delete?: never;
         options?: never;
@@ -3003,6 +4233,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Two factor status
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["twoFactorStatus"];
         put?: never;
         post?: never;
@@ -3021,6 +4255,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Two factor disable
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         post: operations["twoFactorDisable"];
         delete?: never;
         options?: never;
@@ -3037,6 +4275,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Two factor enable
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         post: operations["twoFactorEnable"];
         delete?: never;
         options?: never;
@@ -3053,6 +4295,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Two factor setup
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         post: operations["twoFactorSetup"];
         delete?: never;
         options?: never;
@@ -3069,6 +4315,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Second factor
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         post: operations["secondFactor"];
         delete?: never;
         options?: never;
@@ -3085,6 +4335,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Login
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         post: operations["login"];
         delete?: never;
         options?: never;
@@ -3101,6 +4355,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Otp request
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         post: operations["otpRequest"];
         delete?: never;
         options?: never;
@@ -3117,6 +4375,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Otp verify
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         post: operations["otpVerify"];
         delete?: never;
         options?: never;
@@ -3131,6 +4393,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Claims
+         * @description **Roles:** SUPER_ADMIN.
+         */
         get: operations["claims"];
         put?: never;
         post?: never;
@@ -3149,6 +4415,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Confirm
+         * @description **Roles:** SUPER_ADMIN.
+         */
         post: operations["confirm"];
         delete?: never;
         options?: never;
@@ -3165,6 +4435,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Reject
+         * @description **Roles:** SUPER_ADMIN.
+         */
         post: operations["reject_1"];
         delete?: never;
         options?: never;
@@ -3179,6 +4453,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Dashboard
+         * @description **Roles:** SUPER_ADMIN.
+         */
         get: operations["dashboard"];
         put?: never;
         post?: never;
@@ -3195,6 +4473,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Feedback
+         * @description **Roles:** SUPER_ADMIN, SUPPORT.
+         */
         get: operations["feedback_1"];
         put?: never;
         post?: never;
@@ -3211,6 +4493,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Invoices
+         * @description **Roles:** SUPER_ADMIN.
+         */
         get: operations["invoices_1"];
         put?: never;
         post?: never;
@@ -3229,6 +4515,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Pay
+         * @description **Roles:** SUPER_ADMIN.
+         */
         post: operations["pay_1"];
         delete?: never;
         options?: never;
@@ -3245,6 +4535,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Void invoice
+         * @description **Roles:** SUPER_ADMIN.
+         */
         post: operations["voidInvoice"];
         delete?: never;
         options?: never;
@@ -3259,6 +4553,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Me
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["me"];
         put?: never;
         post?: never;
@@ -3275,8 +4573,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Plans
+         * @description **Roles:** SUPER_ADMIN.
+         */
         get: operations["plans"];
         put?: never;
+        /**
+         * Create plan
+         * @description **Roles:** SUPER_ADMIN.
+         */
         post: operations["createPlan"];
         delete?: never;
         options?: never;
@@ -3297,6 +4603,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Patch plan
+         * @description **Roles:** SUPER_ADMIN.
+         */
         patch: operations["patchPlan"];
         trace?: never;
     };
@@ -3307,7 +4617,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Settings
+         * @description **Roles:** SUPER_ADMIN.
+         */
         get: operations["settings"];
+        /**
+         * Put settings
+         * @description **Roles:** SUPER_ADMIN.
+         */
         put: operations["putSettings"];
         post?: never;
         delete?: never;
@@ -3323,6 +4641,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Allowing
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["allowing"];
         put?: never;
         post?: never;
@@ -3339,6 +4661,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * View
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["view_2"];
         put?: never;
         post?: never;
@@ -3355,8 +4681,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Tenants
+         * @description **Roles:** SUPER_ADMIN.
+         */
         get: operations["tenants"];
         put?: never;
+        /**
+         * Onboard
+         * @description **Roles:** SUPER_ADMIN.
+         */
         post: operations["onboard"];
         delete?: never;
         options?: never;
@@ -3371,6 +4705,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Detail
+         * @description **Roles:** SUPER_ADMIN.
+         */
         get: operations["detail_3"];
         put?: never;
         post?: never;
@@ -3389,6 +4727,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Approve
+         * @description **Roles:** SUPER_ADMIN.
+         */
         post: operations["approve"];
         delete?: never;
         options?: never;
@@ -3405,6 +4747,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Extend
+         * @description **Roles:** SUPER_ADMIN.
+         */
         post: operations["extend"];
         delete?: never;
         options?: never;
@@ -3421,6 +4767,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Issue
+         * @description **Roles:** SUPER_ADMIN.
+         */
         post: operations["issue"];
         delete?: never;
         options?: never;
@@ -3437,6 +4787,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Reactivate
+         * @description **Roles:** SUPER_ADMIN.
+         */
         post: operations["reactivate"];
         delete?: never;
         options?: never;
@@ -3453,6 +4807,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Reject
+         * @description **Roles:** SUPER_ADMIN.
+         */
         post: operations["reject"];
         delete?: never;
         options?: never;
@@ -3469,6 +4827,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Cancel
+         * @description **Roles:** SUPER_ADMIN.
+         */
         post: operations["cancel_1"];
         delete?: never;
         options?: never;
@@ -3485,6 +4847,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Change plan
+         * @description **Roles:** SUPER_ADMIN.
+         */
         post: operations["changePlan_1"];
         delete?: never;
         options?: never;
@@ -3501,6 +4867,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Grace
+         * @description **Roles:** SUPER_ADMIN.
+         */
         post: operations["grace"];
         delete?: never;
         options?: never;
@@ -3517,6 +4887,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Restart
+         * @description **Roles:** SUPER_ADMIN.
+         */
         post: operations["restart"];
         delete?: never;
         options?: never;
@@ -3533,6 +4907,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Suspend
+         * @description **Roles:** SUPER_ADMIN.
+         */
         post: operations["suspend"];
         delete?: never;
         options?: never;
@@ -3547,6 +4925,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Users
+         * @description **Roles:** SUPER_ADMIN.
+         */
         get: operations["users"];
         put?: never;
         post?: never;
@@ -3565,6 +4947,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Disable
+         * @description **Roles:** SUPER_ADMIN.
+         */
         post: operations["disable"];
         delete?: never;
         options?: never;
@@ -3581,6 +4967,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Enable
+         * @description **Roles:** SUPER_ADMIN.
+         */
         post: operations["enable"];
         delete?: never;
         options?: never;
@@ -3597,6 +4987,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Reset password
+         * @description **Roles:** SUPER_ADMIN.
+         */
         post: operations["resetPassword"];
         delete?: never;
         options?: never;
@@ -3611,6 +5005,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Inbox
+         * @description **Roles:** SUPER_ADMIN, SUPPORT.
+         */
         get: operations["inbox"];
         put?: never;
         post?: never;
@@ -3627,6 +5025,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Detail
+         * @description **Roles:** SUPER_ADMIN, SUPPORT.
+         */
         get: operations["detail_2"];
         put?: never;
         post?: never;
@@ -3645,6 +5047,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Assign
+         * @description **Roles:** SUPER_ADMIN, SUPPORT.
+         */
         post: operations["assign_1"];
         delete?: never;
         options?: never;
@@ -3661,6 +5067,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Reply
+         * @description **Roles:** SUPER_ADMIN, SUPPORT.
+         */
         post: operations["reply_1"];
         delete?: never;
         options?: never;
@@ -3677,6 +5087,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Status
+         * @description **Roles:** SUPER_ADMIN, SUPPORT.
+         */
         post: operations["status_1"];
         delete?: never;
         options?: never;
@@ -3691,8 +5105,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Staff
+         * @description **Roles:** SUPER_ADMIN.
+         */
         get: operations["staff"];
         put?: never;
+        /**
+         * Create staff
+         * @description **Roles:** SUPER_ADMIN.
+         */
         post: operations["createStaff"];
         delete?: never;
         options?: never;
@@ -3713,6 +5135,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Set staff active
+         * @description **Roles:** SUPER_ADMIN.
+         */
         patch: operations["setStaffActive"];
         trace?: never;
     };
@@ -3723,8 +5149,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * List
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["list_4"];
         put?: never;
+        /**
+         * Create
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["create_4"];
         delete?: never;
         options?: never;
@@ -3739,6 +5175,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Check
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["check"];
         put?: never;
         post?: never;
@@ -3756,8 +5196,20 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /**
+         * Replace
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["replace"];
         post?: never;
+        /**
+         * Delete
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         delete: operations["delete"];
         options?: never;
         head?: never;
@@ -3771,8 +5223,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * List
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["list_3"];
         put?: never;
+        /**
+         * Create
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["create_3"];
         delete?: never;
         options?: never;
@@ -3793,6 +5255,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Patch
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         patch: operations["patch_1"];
         trace?: never;
     };
@@ -3803,6 +5271,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Jobs
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["jobs_1"];
         put?: never;
         post?: never;
@@ -3821,6 +5293,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Retry
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["retry_1"];
         delete?: never;
         options?: never;
@@ -3835,8 +5313,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Printers
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["printers"];
         put?: never;
+        /**
+         * Create
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["create_2"];
         delete?: never;
         options?: never;
@@ -3857,6 +5345,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Patch
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         patch: operations["patch"];
         trace?: never;
     };
@@ -3869,6 +5363,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Test
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["test"];
         delete?: never;
         options?: never;
@@ -3883,6 +5383,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Bill
+         * @description **Public:** no sign-in needed.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         get: operations["bill_1"];
         put?: never;
         post?: never;
@@ -3899,6 +5405,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Config
+         * @description **Public:** no sign-in needed.
+         */
         get: operations["config"];
         put?: never;
         post?: never;
@@ -3915,6 +5425,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Menu
+         * @description **Public:** no sign-in needed.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         get: operations["menu"];
         put?: never;
         post?: never;
@@ -3933,6 +5449,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Submit
+         * @description **Public:** no sign-in needed.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["submit"];
         delete?: never;
         options?: never;
@@ -3947,6 +5469,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Status
+         * @description **Public:** no sign-in needed.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         get: operations["status_6"];
         put?: never;
         post?: never;
@@ -3963,6 +5491,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Track
+         * @description **Public:** no sign-in needed.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         get: operations["track"];
         put?: never;
         post?: never;
@@ -3979,8 +5513,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Verify
+         * @description **Public:** no sign-in needed.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         get: operations["verify"];
         put?: never;
+        /**
+         * Webhook
+         * @description **Public:** no sign-in needed.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["webhook"];
         delete?: never;
         options?: never;
@@ -3995,8 +5541,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Orders
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["orders"];
         put?: never;
+        /**
+         * Add order
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["addOrder"];
         delete?: never;
         options?: never;
@@ -4011,7 +5567,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Order
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["order"];
+        /**
+         * Change order
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["changeOrder"];
         post?: never;
         delete?: never;
@@ -4029,6 +5595,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Cancel order
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["cancelOrder"];
         delete?: never;
         options?: never;
@@ -4045,6 +5617,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Send order
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["sendOrder"];
         delete?: never;
         options?: never;
@@ -4059,6 +5637,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Payables
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["payables"];
         put?: never;
         post?: never;
@@ -4075,8 +5657,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Payments
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["payments"];
         put?: never;
+        /**
+         * Pay
+         * @description **Roles:** OWNER, MANAGER, ACCOUNTANT.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["pay"];
         delete?: never;
         options?: never;
@@ -4093,6 +5685,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Void payment
+         * @description **Roles:** OWNER, MANAGER, ACCOUNTANT.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["voidPayment"];
         delete?: never;
         options?: never;
@@ -4107,8 +5705,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Receipts
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["receipts"];
         put?: never;
+        /**
+         * Add receipt
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["addReceipt"];
         delete?: never;
         options?: never;
@@ -4123,9 +5731,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Receipt
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["receipt"];
+        /**
+         * Change receipt
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["changeReceipt"];
         post?: never;
+        /**
+         * Delete receipt
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         delete: operations["deleteReceipt"];
         options?: never;
         head?: never;
@@ -4141,6 +5765,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Post receipt
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["postReceipt"];
         delete?: never;
         options?: never;
@@ -4157,6 +5787,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Void receipt
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["voidReceipt"];
         delete?: never;
         options?: never;
@@ -4171,8 +5807,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Returns
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
         get: operations["returns"];
         put?: never;
+        /**
+         * Add return
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["addReturn"];
         delete?: never;
         options?: never;
@@ -4187,8 +5833,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Reason codes
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["reasonCodes"];
         put?: never;
+        /**
+         * Create
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["create_1"];
         delete?: never;
         options?: never;
@@ -4204,6 +5860,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /**
+         * Update
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["update"];
         post?: never;
         delete?: never;
@@ -4219,6 +5881,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Cashier payments
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["cashierPayments"];
         put?: never;
         post?: never;
@@ -4235,6 +5901,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Daily
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["daily"];
         put?: never;
         post?: never;
@@ -4251,6 +5921,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Discounts
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["discounts"];
         put?: never;
         post?: never;
@@ -4267,6 +5941,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Hourly
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["hourly"];
         put?: never;
         post?: never;
@@ -4283,6 +5961,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Items
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["items_3"];
         put?: never;
         post?: never;
@@ -4299,6 +5981,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Orders
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["orders_1"];
         put?: never;
         post?: never;
@@ -4315,6 +6001,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Modes
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["modes"];
         put?: never;
         post?: never;
@@ -4331,6 +6021,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Voids
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["voids"];
         put?: never;
         post?: never;
@@ -4347,6 +6041,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Export
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["export"];
         put?: never;
         post?: never;
@@ -4363,8 +6061,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Day
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         */
         get: operations["day"];
         put?: never;
+        /**
+         * Book
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["book"];
         delete?: never;
         options?: never;
@@ -4380,6 +6088,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /**
+         * Change
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["change"];
         post?: never;
         delete?: never;
@@ -4397,6 +6111,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Act
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["act"];
         delete?: never;
         options?: never;
@@ -4411,6 +6131,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Jobs
+         * @description **Roles:** RIDER.
+         */
         get: operations["jobs"];
         put?: never;
         post?: never;
@@ -4429,6 +6153,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Status
+         * @description **Roles:** RIDER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["status"];
         delete?: never;
         options?: never;
@@ -4445,6 +6175,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Location
+         * @description **Roles:** RIDER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["location"];
         delete?: never;
         options?: never;
@@ -4459,8 +6195,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Riders
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         */
         get: operations["riders"];
         put?: never;
+        /**
+         * Create rider
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["createRider"];
         delete?: never;
         options?: never;
@@ -4476,6 +6222,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /**
+         * Update rider
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["updateRider"];
         post?: never;
         delete?: never;
@@ -4491,8 +6243,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * List
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         */
         get: operations["list_2"];
         put?: never;
+        /**
+         * Open
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["open"];
         delete?: never;
         options?: never;
@@ -4507,6 +6269,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Current
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         */
         get: operations["current"];
         put?: never;
         post?: never;
@@ -4523,6 +6289,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Get
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         */
         get: operations["get_2"];
         put?: never;
         post?: never;
@@ -4541,6 +6311,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Close
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["close_1"];
         delete?: never;
         options?: never;
@@ -4557,6 +6333,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Movement
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["movement"];
         delete?: never;
         options?: never;
@@ -4571,6 +6353,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * List
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["list_12"];
         put?: never;
         post?: never;
@@ -4589,6 +6375,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Apply
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["apply"];
         delete?: never;
         options?: never;
@@ -4603,8 +6395,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Stations
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["stations"];
         put?: never;
+        /**
+         * Create station
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["createStation"];
         delete?: never;
         options?: never;
@@ -4625,6 +6427,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Patch station
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         patch: operations["patchStation"];
         trace?: never;
     };
@@ -4635,6 +6443,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * View
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["view_1"];
         put?: never;
         post?: never;
@@ -4653,6 +6465,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Cancel
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["cancel"];
         delete?: never;
         options?: never;
@@ -4667,8 +6485,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Invoices
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["invoices"];
         put?: never;
+        /**
+         * Invoice
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["invoice"];
         delete?: never;
         options?: never;
@@ -4685,6 +6513,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Claim
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["claim"];
         delete?: never;
         options?: never;
@@ -4701,6 +6535,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Change plan
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["changePlan"];
         delete?: never;
         options?: never;
@@ -4715,6 +6555,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Plans
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["plans_1"];
         put?: never;
         post?: never;
@@ -4733,6 +6577,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Resume
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["resume"];
         delete?: never;
         options?: never;
@@ -4747,8 +6597,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * List
+         * @description **Roles:** OWNER.
+         */
         get: operations["list_1"];
         put?: never;
+        /**
+         * Grant
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["grant"];
         delete?: never;
         options?: never;
@@ -4766,6 +6626,12 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
+        /**
+         * Revoke
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         delete: operations["revoke_1"];
         options?: never;
         head?: never;
@@ -4779,6 +6645,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Pack
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         */
         get: operations["pack"];
         put?: never;
         post?: never;
@@ -4795,6 +6665,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Commands
+         * @description **Roles:** OWNER.
+         */
         get: operations["commands"];
         put?: never;
         post?: never;
@@ -4813,6 +6687,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Retry
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["retry"];
         delete?: never;
         options?: never;
@@ -4827,6 +6707,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Conflicts
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["conflicts"];
         put?: never;
         post?: never;
@@ -4845,6 +6729,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Resolve
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["resolve"];
         delete?: never;
         options?: never;
@@ -4861,6 +6751,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Final sync
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["finalSync"];
         delete?: never;
         options?: never;
@@ -4875,6 +6771,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Gaps
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["gaps"];
         put?: never;
         post?: never;
@@ -4893,6 +6793,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Explain
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["explain"];
         delete?: never;
         options?: never;
@@ -4909,6 +6815,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Heartbeat
+         * @description **Roles:** any signed-in user of the restaurant.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["heartbeat"];
         delete?: never;
         options?: never;
@@ -4925,6 +6837,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Push
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["push"];
         delete?: never;
         options?: never;
@@ -4941,6 +6859,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * New code
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["newCode"];
         delete?: never;
         options?: never;
@@ -4955,8 +6879,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Tax profiles
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["taxProfiles"];
         put?: never;
+        /**
+         * Create tax
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["createTax"];
         delete?: never;
         options?: never;
@@ -4977,6 +6911,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Patch tax
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         patch: operations["patchTax"];
         trace?: never;
     };
@@ -4987,8 +6927,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Mine
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["mine"];
         put?: never;
+        /**
+         * Raise
+         * @description **Roles:** any signed-in user of the restaurant.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["raise"];
         delete?: never;
         options?: never;
@@ -5003,6 +6953,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Detail
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
         get: operations["detail_1"];
         put?: never;
         post?: never;
@@ -5021,6 +6975,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Close
+         * @description **Roles:** any signed-in user of the restaurant.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["close"];
         delete?: never;
         options?: never;
@@ -5037,6 +6997,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Reply
+         * @description **Roles:** any signed-in user of the restaurant.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["reply"];
         delete?: never;
         options?: never;
@@ -5051,6 +7017,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Tip staff
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         */
         get: operations["tipStaff"];
         put?: never;
         post?: never;
@@ -5067,8 +7037,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * List
+         * @description **Roles:** OWNER, MANAGER.
+         */
         get: operations["list"];
         put?: never;
+        /**
+         * Create
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["create"];
         delete?: never;
         options?: never;
@@ -5084,6 +7064,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /**
+         * Set pin
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         put: operations["setPin"];
         post?: never;
         delete?: never;
@@ -5105,6 +7091,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Update
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         patch: operations["update_4"];
         trace?: never;
     };
@@ -5117,6 +7109,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Reset
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
         post: operations["reset"];
         delete?: never;
         options?: never;
@@ -5133,6 +7131,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Receive
+         * @description **Roles:** any signed-in user of the restaurant.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
         post: operations["receive"];
         delete?: never;
         options?: never;
@@ -5147,6 +7151,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Status
+         * @description **Roles:** OWNER, MANAGER, CASHIER.
+         */
         get: operations["status_5"];
         put?: never;
         post?: never;

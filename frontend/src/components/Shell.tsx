@@ -245,7 +245,12 @@ export function useWaitingOnlineCount(enabled: boolean): number {
     const tick = async () => {
       try {
         const list = await api<{ status: string }[]>('/integrations/orders')
-        if (alive) setN(list.filter((o) => o.status === 'RECEIVED' || o.status === 'NEEDS_MAPPING' || o.status === 'MAPPED').length)
+        let own = 0
+        try {      // orders waiting from the restaurant's own link; never lets a failure hide the platform count
+          const outlets = await api<{ id: string }[]>('/outlets')
+          if (Array.isArray(outlets) && outlets[0]) { const mine = await api<unknown[]>(`/own-orders?outletId=${outlets[0].id}`); own = Array.isArray(mine) ? mine.length : 0 }
+        } catch { /* ignore */ }
+        if (alive) setN(list.filter((o) => o.status === 'RECEIVED' || o.status === 'NEEDS_MAPPING' || o.status === 'MAPPED').length + own)
       } catch { /* keep the last count */ }
     }
     void tick(); const stop = pollEvery(() => void tick(), 20000)

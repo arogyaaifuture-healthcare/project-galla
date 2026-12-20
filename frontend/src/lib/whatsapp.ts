@@ -49,3 +49,9 @@ export function tableTokenFromPath(pathname: string): string | null {
   const m = /^\/t\/([A-Za-z0-9_-]{16,64})\/?$/.exec(pathname)
   return m ? m[1] : null
 }
+
+/** A customer opening the restaurant's own ordering link: /order/<name>. */
+export function ownOrderSlugFromPath(pathname: string): string | null {
+  const m = /^\/order\/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])\/?$/.exec(pathname)
+  return m ? m[1] : null
+}

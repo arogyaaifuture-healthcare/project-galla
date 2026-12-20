@@ -3,7 +3,8 @@ import { trackTokenFromPath } from './pages/delivery/types'
 import PublicBill from './pages/PublicBill'
 import DisplayPage from './pages/DisplayPage'
 import { displayPath } from './lib/display/channel'
-import { billTokenFromPath, tableTokenFromPath } from './lib/whatsapp'
+import { billTokenFromPath, ownOrderSlugFromPath, tableTokenFromPath } from './lib/whatsapp'
+import OwnOrder from './pages/OwnOrder'
 import GuestMenu from './pages/GuestMenu'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { ShiftsPage, StockPage, GuestsPage, TokenBoard, CouponsPage, MenuPage, MenuTools, SetupPage, SubscriptionPage, ActivityPage, StaffPage, KitchenPage, DayClosePage, ReportsPage, OrdersPage, HelpPage, OnlineOrdersPage, PriceRulesPage, MenuTimesPage, TerminalsPage, DeliveryPage, RiderPage, CentralMenuPage, OwnerAlertsPage, AccountingPage, AskGallaPage, prefetchPages } from './lazyPages'
@@ -165,6 +166,8 @@ export default function App() {
   if (trackToken) return <TrackPage token={trackToken} />
   const tableToken = tableTokenFromPath(window.location.pathname)   // a guest scanning the QR on a table: the menu and nothing else
   if (tableToken) return <GuestMenu token={tableToken} />
+  const ownSlug = ownOrderSlugFromPath(window.location.pathname)   // a customer on the restaurant's own ordering link
+  if (ownSlug) return <OwnOrder slug={ownSlug} />
   return <Workspace />
 }
 

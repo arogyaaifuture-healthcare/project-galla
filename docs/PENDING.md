@@ -232,3 +232,16 @@ Honest limits:
 - A discount reason or item name is free text typed by staff and is sent to the assistant (cut to 60 characters) inside the table rows, labelled as data.
 - Tested against a local stand-in server only; the real providers need one live try after the key is set (see `docs/FIELD_TEST.md`).
 - Migration V035 adds `ai_usage`; the table count test is now 146. OpenAPI refresh needed from the CI log after the first run.
+
+## S4 · Your own ordering link (Online orders → "Your own link", top bar)
+Each outlet can switch on a public page at `/order/<name>` where customers order pickup or delivery directly, with no aggregator commission.
+- **How it works:** the owner turns it on, picks pickup and/or delivery, a minimum order, a prep time, optional opening hours, and can pause it. The link and a QR code are shown to share. Orders arrive as "waiting" on the Your own link tab and in the top-bar online-orders count. Staff (owner, manager, cashier) accept or turn down with a reason. Accepting creates a normal order, sends it to the kitchen and, for delivery, creates the delivery.
+- **Honest limits:**
+  - Every order waits for a person to accept. There is no auto-accept.
+  - No online payment. The customer pays at pickup or on delivery.
+  - No customer tracking link. The customer page shows status (waiting / accepted / turned down) while it is open.
+  - The total shown is an estimate at menu prices; the final bill is made at the counter.
+  - Opening hours use the outlet's own time zone and day start.
+  - If the subscription has ended, the page shows "not found" and staff cannot accept.
+- **Abuse protection:** per-IP and per-phone limits, a hidden spam field, retry-safe submissions, and a cap of 25 waiting orders (customers then see "busy").
+- **Merge order:** V036 follows V035, so merge #115 (Ask Galla) first, then #116 (API docs), then this PR. No server settings are needed.

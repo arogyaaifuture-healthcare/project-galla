@@ -464,6 +464,35 @@
         },
         "type" : "object"
       },
+      "B2bRow" : {
+        "properties" : {
+          "billNumber" : {
+            "type" : "string"
+          },
+          "buyerGstin" : {
+            "type" : "string"
+          },
+          "buyerName" : {
+            "type" : "string"
+          },
+          "date" : {
+            "type" : "string"
+          },
+          "placeOfSupply" : {
+            "type" : "string"
+          },
+          "tax" : {
+            "type" : "string"
+          },
+          "taxable" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "BarcodeIn" : {
         "properties" : {
           "barcode" : {
@@ -2117,6 +2146,53 @@
         "required" : [ "lines", "reason", "reasonCode", "refundMethod" ],
         "type" : "object"
       },
+      "CreditNoteRow" : {
+        "properties" : {
+          "billNumber" : {
+            "type" : "string"
+          },
+          "date" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "refundMethod" : {
+            "type" : "string"
+          },
+          "tax" : {
+            "type" : "string"
+          },
+          "taxable" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CreditNoteTotals" : {
+        "properties" : {
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tax" : {
+            "type" : "string"
+          },
+          "taxable" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "CreditNoteView" : {
         "properties" : {
           "approvedBy" : {
@@ -3568,6 +3644,47 @@
         },
         "type" : "object"
       },
+      "GstSummary" : {
+        "properties" : {
+          "b2b" : {
+            "items" : {
+              "$ref" : "#/components/schemas/B2bRow"
+            },
+            "type" : "array"
+          },
+          "b2cByRate" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RateRow"
+            },
+            "type" : "array"
+          },
+          "creditNotes" : {
+            "$ref" : "#/components/schemas/CreditNoteTotals"
+          },
+          "from" : {
+            "type" : "string"
+          },
+          "gstin" : {
+            "type" : "string"
+          },
+          "hsn" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HsnRow"
+            },
+            "type" : "array"
+          },
+          "to" : {
+            "type" : "string"
+          },
+          "totalTax" : {
+            "type" : "string"
+          },
+          "totalTaxable" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "GuestIn" : {
         "properties" : {
           "guestName" : {
@@ -3690,6 +3807,26 @@
           "hour" : {
             "format" : "int32",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "HsnRow" : {
+        "properties" : {
+          "hsn" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "string"
+          },
+          "ratePercent" : {
+            "type" : "string"
+          },
+          "tax" : {
+            "type" : "string"
+          },
+          "taxable" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -4723,6 +4860,30 @@
             "type" : "string"
           },
           "method" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MethodRow" : {
+        "properties" : {
+          "collected" : {
+            "type" : "string"
+          },
+          "method" : {
+            "type" : "string"
+          },
+          "net" : {
+            "type" : "string"
+          },
+          "payments" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "refunded" : {
+            "type" : "string"
+          },
+          "tips" : {
             "type" : "string"
           }
         },
@@ -7288,6 +7449,32 @@
         },
         "type" : "object"
       },
+      "RateRow" : {
+        "properties" : {
+          "cgst" : {
+            "type" : "string"
+          },
+          "igst" : {
+            "type" : "string"
+          },
+          "otherTax" : {
+            "type" : "string"
+          },
+          "ratePercent" : {
+            "type" : "string"
+          },
+          "sgst" : {
+            "type" : "string"
+          },
+          "tax" : {
+            "type" : "string"
+          },
+          "taxable" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Readiness" : {
         "properties" : {
           "criticalDifferences" : {
@@ -7738,6 +7925,59 @@
           }
         },
         "required" : [ "email", "ownerName", "password", "restaurantName" ],
+        "type" : "object"
+      },
+      "RegisterRow" : {
+        "properties" : {
+          "billNumber" : {
+            "type" : "string"
+          },
+          "buyerGstin" : {
+            "type" : "string"
+          },
+          "cgst" : {
+            "type" : "string"
+          },
+          "customer" : {
+            "type" : "string"
+          },
+          "date" : {
+            "type" : "string"
+          },
+          "discount" : {
+            "type" : "string"
+          },
+          "igst" : {
+            "type" : "string"
+          },
+          "otherTax" : {
+            "type" : "string"
+          },
+          "paidBy" : {
+            "type" : "string"
+          },
+          "roundOff" : {
+            "type" : "string"
+          },
+          "serviceCharge" : {
+            "type" : "string"
+          },
+          "sgst" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "tax" : {
+            "type" : "string"
+          },
+          "taxable" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "RejectIn" : {
@@ -8677,6 +8917,32 @@
           }
         },
         "required" : [ "amount", "method", "outletId" ],
+        "type" : "object"
+      },
+      "Settlement" : {
+        "properties" : {
+          "from" : {
+            "type" : "string"
+          },
+          "methods" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MethodRow"
+            },
+            "type" : "array"
+          },
+          "to" : {
+            "type" : "string"
+          },
+          "totalCollected" : {
+            "type" : "string"
+          },
+          "totalRefunded" : {
+            "type" : "string"
+          },
+          "totalTips" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "SettlementIn" : {
@@ -10516,6 +10782,321 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/v1/accounting/credit-notes" : {
+      "get" : {
+        "operationId" : "creditNotes",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CreditNoteRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "accounting-controller" ]
+      }
+    },
+    "/api/v1/accounting/export/tally.xml" : {
+      "get" : {
+        "operationId" : "tally",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "accounting-controller" ]
+      }
+    },
+    "/api/v1/accounting/export/{kind}.csv" : {
+      "get" : {
+        "operationId" : "csv_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "kind",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "accounting-controller" ]
+      }
+    },
+    "/api/v1/accounting/gst-summary" : {
+      "get" : {
+        "operationId" : "gst",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GstSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "accounting-controller" ]
+      }
+    },
+    "/api/v1/accounting/payments" : {
+      "get" : {
+        "operationId" : "payments_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Settlement"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "accounting-controller" ]
+      }
+    },
+    "/api/v1/accounting/sales-register" : {
+      "get" : {
+        "operationId" : "register_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RegisterRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "accounting-controller" ]
+      }
+    },
+    "/api/v1/accounting/settings" : {
+      "get" : {
+        "operationId" : "settings_6",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Settings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "accounting-controller" ]
+      },
+      "put" : {
+        "operationId" : "save_5",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SettingsIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Settings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "accounting-controller" ]
+      }
+    },
     "/api/v1/agent/jobs/{id}/result" : {
       "post" : {
         "operationId" : "result",

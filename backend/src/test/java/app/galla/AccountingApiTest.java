@@ -127,7 +127,7 @@ class AccountingApiTest extends TenantApiBase {
     get(a, url).andExpect(status().isOk()).andExpect(jsonPath("$.ledgers.cash").value("Cash")).andExpect(jsonPath("$.defaults.salesTemplate").value("Sales {rate}%"));
     put(a, url, Map.of("ledgers", Map.of("nonsense", "X"))).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("UNKNOWN_LEDGER"));
     put(a, url, Map.of("ledgers", Map.of("salesTemplate", "Sales"))).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("BAD_SALES_LEDGER"));
-    put(a, url, Map.of("ledgers", Map.of("cash", " "))).andExpect(status().isBadRequest());
+    put(a, url, Map.of("ledgers", Map.of("cash", " "))).andExpect(status().isUnprocessableEntity());
     put(a, url, Map.of("companyName", "Spice", "ledgers", Map.of("cash", "Till"))).andExpect(status().isOk()).andExpect(jsonPath("$.companyName").value("Spice")).andExpect(jsonPath("$.ledgers.cash").value("Till")).andExpect(jsonPath("$.ledgers.upi").value("UPI receipts"));
   }
 }

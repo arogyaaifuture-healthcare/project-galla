@@ -10827,16 +10827,30 @@
         },
         "type" : "object"
       }
+    },
+    "securitySchemes" : {
+      "bearerAuth" : {
+        "bearerFormat" : "JWT",
+        "description" : "The accessToken from POST /api/v1/auth/login",
+        "scheme" : "bearer",
+        "type" : "http"
+      }
     }
   },
   "info" : {
-    "title" : "OpenAPI definition",
-    "version" : "v0"
+    "contact" : {
+      "email" : "support@galla.org.in",
+      "name" : "Galla support"
+    },
+    "description" : "The Galla restaurant billing API. Every screen of the app uses these endpoints.\n\n**Signing in.** Call `POST /api/v1/auth/login` with an email, a password and a role (OWNER, MANAGER, CASHIER, CAPTAIN, KITCHEN, RIDER, INVENTORY or ACCOUNTANT). Copy `accessToken` from the answer and press **Authorize**. The token lasts about 15 minutes; `POST /api/v1/auth/refresh` renews it.\n\n**Who may call.** Each operation says which roles can use it. Calling with the wrong role gives 403. A restaurant is only ever allowed to see its own data: ids that belong to another restaurant answer 404.\n\n**Subscription.** Operations that change data stop working when the restaurant's subscription has ended (403, code `SUBSCRIPTION_INACTIVE`). Reading and a few account actions keep working.\n\n**Errors.** Every error is JSON: `{ \"code\": \"...\", \"message\": \"...\" }`. 401 means not signed in, 403 not allowed, 404 not found, 409 the state does not allow it, 422 the input is wrong (the message says which field), 429 too many requests.\n\n**Numbers.** Money and quantities are sent and returned as strings (`\"125.50\"`) so no rounding happens in transit. Dates are `YYYY-MM-DD`, times are ISO-8601 in UTC unless a field says otherwise.\n\n**Public endpoints** (under `/api/v1/public`) need no sign-in and are rate limited per caller.\n",
+    "title" : "Galla API",
+    "version" : "1"
   },
   "openapi" : "3.1.0",
   "paths" : {
     "/api/v1/accounting/credit-notes" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, ACCOUNTANT.",
         "operationId" : "creditNotes",
         "parameters" : [ {
           "in" : "query",
@@ -10878,11 +10892,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "accounting-controller" ]
+        "summary" : "Credit notes",
+        "tags" : [ "Accounting" ]
       }
     },
     "/api/v1/accounting/export/tally.xml" : {
       "get" : {
+        "description" : "**Roles:** OWNER, ACCOUNTANT.",
         "operationId" : "tally",
         "parameters" : [ {
           "in" : "query",
@@ -10921,11 +10937,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "accounting-controller" ]
+        "summary" : "Tally",
+        "tags" : [ "Accounting" ]
       }
     },
     "/api/v1/accounting/export/{kind}.csv" : {
       "get" : {
+        "description" : "**Roles:** OWNER, ACCOUNTANT.",
         "operationId" : "csv_1",
         "parameters" : [ {
           "in" : "path",
@@ -10971,11 +10989,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "accounting-controller" ]
+        "summary" : "Csv",
+        "tags" : [ "Accounting" ]
       }
     },
     "/api/v1/accounting/gst-summary" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, ACCOUNTANT.",
         "operationId" : "gst",
         "parameters" : [ {
           "in" : "query",
@@ -11014,11 +11034,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "accounting-controller" ]
+        "summary" : "Gst",
+        "tags" : [ "Accounting" ]
       }
     },
     "/api/v1/accounting/payments" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, ACCOUNTANT.",
         "operationId" : "payments_1",
         "parameters" : [ {
           "in" : "query",
@@ -11057,11 +11079,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "accounting-controller" ]
+        "summary" : "Payments",
+        "tags" : [ "Accounting" ]
       }
     },
     "/api/v1/accounting/sales-register" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, ACCOUNTANT.",
         "operationId" : "register_1",
         "parameters" : [ {
           "in" : "query",
@@ -11103,11 +11127,14 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "accounting-controller" ]
+        "security" : [ ],
+        "summary" : "Register",
+        "tags" : [ "Accounting" ]
       }
     },
     "/api/v1/accounting/settings" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, ACCOUNTANT.",
         "operationId" : "settings_6",
         "responses" : {
           "200" : {
@@ -11121,9 +11148,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "accounting-controller" ]
+        "summary" : "Settings",
+        "tags" : [ "Accounting" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER, ACCOUNTANT.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "save_5",
         "requestBody" : {
           "content" : {
@@ -11147,11 +11176,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "accounting-controller" ]
+        "summary" : "Save",
+        "tags" : [ "Accounting" ]
       }
     },
     "/api/v1/agent/jobs/{id}/result" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "result",
         "parameters" : [ {
           "in" : "header",
@@ -11184,11 +11215,13 @@
             "description" : "No Content"
           }
         },
-        "tags" : [ "agent-api-controller" ]
+        "summary" : "Result",
+        "tags" : [ "Printing" ]
       }
     },
     "/api/v1/agent/poll" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "poll",
         "parameters" : [ {
           "in" : "header",
@@ -11213,11 +11246,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "agent-api-controller" ]
+        "summary" : "Poll",
+        "tags" : [ "Printing" ]
       }
     },
     "/api/v1/audit" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "recent_1",
         "parameters" : [ {
           "in" : "query",
@@ -11252,11 +11287,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "audit-controller" ]
+        "summary" : "Recent",
+        "tags" : [ "Audit" ]
       }
     },
     "/api/v1/auth/change-password" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "changePassword",
         "requestBody" : {
           "content" : {
@@ -11280,11 +11317,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "auth-controller" ]
+        "summary" : "Change password",
+        "tags" : [ "Sign in and account" ]
       }
     },
     "/api/v1/auth/login" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "login_1",
         "requestBody" : {
           "content" : {
@@ -11308,22 +11347,28 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "auth-controller" ]
+        "security" : [ ],
+        "summary" : "Login",
+        "tags" : [ "Sign in and account" ]
       }
     },
     "/api/v1/auth/logout" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "logout",
         "responses" : {
           "200" : {
             "description" : "OK"
           }
         },
-        "tags" : [ "auth-controller" ]
+        "security" : [ ],
+        "summary" : "Logout",
+        "tags" : [ "Sign in and account" ]
       }
     },
     "/api/v1/auth/override" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "override_1",
         "requestBody" : {
           "content" : {
@@ -11347,11 +11392,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "override-controller" ]
+        "summary" : "Override",
+        "tags" : [ "Override" ]
       }
     },
     "/api/v1/auth/password-reset/confirm" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "confirmReset",
         "requestBody" : {
           "content" : {
@@ -11368,11 +11415,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "auth-controller" ]
+        "summary" : "Confirm reset",
+        "tags" : [ "Sign in and account" ]
       }
     },
     "/api/v1/auth/password-reset/request" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "requestReset",
         "requestBody" : {
           "content" : {
@@ -11389,11 +11438,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "auth-controller" ]
+        "summary" : "Request reset",
+        "tags" : [ "Sign in and account" ]
       }
     },
     "/api/v1/auth/refresh" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "refresh",
         "responses" : {
           "200" : {
@@ -11407,11 +11458,14 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "auth-controller" ]
+        "security" : [ ],
+        "summary" : "Refresh",
+        "tags" : [ "Sign in and account" ]
       }
     },
     "/api/v1/auth/register" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "register",
         "requestBody" : {
           "content" : {
@@ -11445,11 +11499,14 @@
             "description" : "Waiting for the super admin's approval"
           }
         },
-        "tags" : [ "auth-controller" ]
+        "security" : [ ],
+        "summary" : "Register",
+        "tags" : [ "Sign in and account" ]
       }
     },
     "/api/v1/billing-settings" : {
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "billingSettings",
         "parameters" : [ {
           "in" : "query",
@@ -11472,9 +11529,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "setup-controller" ]
+        "summary" : "Billing settings",
+        "tags" : [ "Setup" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "saveBillingSettings",
         "parameters" : [ {
           "in" : "query",
@@ -11507,11 +11566,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "setup-controller" ]
+        "summary" : "Save billing settings",
+        "tags" : [ "Setup" ]
       }
     },
     "/api/v1/bills/{id}" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.",
         "operationId" : "get_8",
         "parameters" : [ {
           "in" : "path",
@@ -11534,11 +11595,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "billing-controller" ]
+        "summary" : "Get",
+        "tags" : [ "Bills and payments" ]
       }
     },
     "/api/v1/bills/{id}/credit-notes" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.",
         "operationId" : "forBill",
         "parameters" : [ {
           "in" : "path",
@@ -11564,9 +11627,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "credit-note-controller" ]
+        "summary" : "For bill",
+        "tags" : [ "Creditnotes" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "create_13",
         "parameters" : [ {
           "in" : "path",
@@ -11606,11 +11671,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "credit-note-controller" ]
+        "summary" : "Create",
+        "tags" : [ "Creditnotes" ]
       }
     },
     "/api/v1/bills/{id}/payments" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "pay_2",
         "parameters" : [ {
           "in" : "path",
@@ -11643,11 +11710,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "billing-controller" ]
+        "summary" : "Pay",
+        "tags" : [ "Bills and payments" ]
       }
     },
     "/api/v1/bills/{id}/print" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "bill",
         "parameters" : [ {
           "in" : "path",
@@ -11679,11 +11748,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "print-controller" ]
+        "summary" : "Bill",
+        "tags" : [ "Printing" ]
       }
     },
     "/api/v1/bills/{id}/refundable" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.",
         "operationId" : "refundable",
         "parameters" : [ {
           "in" : "path",
@@ -11706,11 +11777,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "credit-note-controller" ]
+        "summary" : "Refundable",
+        "tags" : [ "Creditnotes" ]
       }
     },
     "/api/v1/bills/{id}/share-link" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "create_12",
         "parameters" : [ {
           "in" : "path",
@@ -11743,11 +11816,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "share-controller" ]
+        "summary" : "Create",
+        "tags" : [ "WhatsApp" ]
       }
     },
     "/api/v1/bills/{id}/share-links" : {
       "delete" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "revoke_2",
         "parameters" : [ {
           "in" : "path",
@@ -11763,11 +11838,13 @@
             "description" : "No Content"
           }
         },
-        "tags" : [ "share-controller" ]
+        "summary" : "Revoke",
+        "tags" : [ "WhatsApp" ]
       }
     },
     "/api/v1/bills/{id}/upi-qr" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "upiQr",
         "parameters" : [ {
           "in" : "path",
@@ -11799,11 +11876,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "billing-controller" ]
+        "summary" : "Upi qr",
+        "tags" : [ "Bills and payments" ]
       }
     },
     "/api/v1/bills/{id}/void" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "voidBill",
         "parameters" : [ {
           "in" : "path",
@@ -11836,11 +11915,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "billing-controller" ]
+        "summary" : "Void bill",
+        "tags" : [ "Bills and payments" ]
       }
     },
     "/api/v1/bills/{id}/whatsapp" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.",
         "operationId" : "sent",
         "parameters" : [ {
           "in" : "path",
@@ -11866,9 +11947,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "whatsapp-send-controller" ]
+        "summary" : "Sent",
+        "tags" : [ "WhatsApp" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "send_2",
         "parameters" : [ {
           "in" : "path",
@@ -11901,11 +11984,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "whatsapp-send-controller" ]
+        "summary" : "Send",
+        "tags" : [ "WhatsApp" ]
       }
     },
     "/api/v1/catalog/pos" : {
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "pos",
         "parameters" : [ {
           "in" : "query",
@@ -11935,11 +12020,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "catalog-controller" ]
+        "summary" : "Pos",
+        "tags" : [ "Menu" ]
       }
     },
     "/api/v1/central-menu/items/{id}/reset" : {
       "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "reset_1",
         "parameters" : [ {
           "in" : "path",
@@ -11962,11 +12049,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "central-menu-controller" ]
+        "summary" : "Reset",
+        "tags" : [ "Centralmenu" ]
       }
     },
     "/api/v1/central-menu/overrides" : {
       "get" : {
+        "description" : "**Roles:** OWNER.",
         "operationId" : "overrides",
         "parameters" : [ {
           "in" : "query",
@@ -11992,11 +12081,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "central-menu-controller" ]
+        "summary" : "Overrides",
+        "tags" : [ "Centralmenu" ]
       }
     },
     "/api/v1/central-menu/preview" : {
       "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "preview_1",
         "requestBody" : {
           "content" : {
@@ -12020,11 +12111,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "central-menu-controller" ]
+        "summary" : "Preview",
+        "tags" : [ "Centralmenu" ]
       }
     },
     "/api/v1/central-menu/publish" : {
       "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "publish",
         "requestBody" : {
           "content" : {
@@ -12048,11 +12141,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "central-menu-controller" ]
+        "summary" : "Publish",
+        "tags" : [ "Centralmenu" ]
       }
     },
     "/api/v1/central-menu/runs" : {
       "get" : {
+        "description" : "**Roles:** OWNER.",
         "operationId" : "runs_1",
         "responses" : {
           "200" : {
@@ -12069,11 +12164,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "central-menu-controller" ]
+        "summary" : "Runs",
+        "tags" : [ "Centralmenu" ]
       }
     },
     "/api/v1/consents" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.",
         "operationId" : "consent",
         "parameters" : [ {
           "in" : "query",
@@ -12103,9 +12200,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "share-controller" ]
+        "summary" : "Consent",
+        "tags" : [ "WhatsApp" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "record",
         "parameters" : [ {
           "in" : "query",
@@ -12138,11 +12237,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "share-controller" ]
+        "summary" : "Record",
+        "tags" : [ "WhatsApp" ]
       }
     },
     "/api/v1/coupons" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "list_11",
         "parameters" : [ {
           "in" : "query",
@@ -12168,9 +12269,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "coupon-controller" ]
+        "summary" : "List",
+        "tags" : [ "Coupons" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "create_11",
         "requestBody" : {
           "content" : {
@@ -12194,11 +12297,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "coupon-controller" ]
+        "summary" : "Create",
+        "tags" : [ "Coupons" ]
       }
     },
     "/api/v1/coupons/{id}" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "get",
         "parameters" : [ {
           "in" : "path",
@@ -12221,9 +12326,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "coupon-controller" ]
+        "summary" : "Get",
+        "tags" : [ "Coupons" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "update_3",
         "parameters" : [ {
           "in" : "path",
@@ -12256,11 +12363,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "coupon-controller" ]
+        "summary" : "Update",
+        "tags" : [ "Coupons" ]
       }
     },
     "/api/v1/coupons/{id}/active" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "active",
         "parameters" : [ {
           "in" : "path",
@@ -12293,11 +12402,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "coupon-controller" ]
+        "summary" : "Active",
+        "tags" : [ "Coupons" ]
       }
     },
     "/api/v1/credit-notes/{id}" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.",
         "operationId" : "get_7",
         "parameters" : [ {
           "in" : "path",
@@ -12320,11 +12431,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "credit-note-controller" ]
+        "summary" : "Get",
+        "tags" : [ "Creditnotes" ]
       }
     },
     "/api/v1/customers" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.",
         "operationId" : "list_10",
         "parameters" : [ {
           "in" : "query",
@@ -12357,9 +12470,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "customer-controller" ]
+        "summary" : "List",
+        "tags" : [ "Customers" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "create_10",
         "requestBody" : {
           "content" : {
@@ -12383,11 +12498,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "customer-controller" ]
+        "summary" : "Create",
+        "tags" : [ "Customers" ]
       }
     },
     "/api/v1/customers/{id}" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.",
         "operationId" : "detail",
         "parameters" : [ {
           "in" : "path",
@@ -12410,9 +12527,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "customer-controller" ]
+        "summary" : "Detail",
+        "tags" : [ "Customers" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "update_2",
         "parameters" : [ {
           "in" : "path",
@@ -12445,11 +12564,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "customer-controller" ]
+        "summary" : "Update",
+        "tags" : [ "Customers" ]
       }
     },
     "/api/v1/customers/{id}/adjust" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "adjust_1",
         "parameters" : [ {
           "in" : "path",
@@ -12482,11 +12603,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "customer-controller" ]
+        "summary" : "Adjust",
+        "tags" : [ "Customers" ]
       }
     },
     "/api/v1/customers/{id}/points" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "points",
         "parameters" : [ {
           "in" : "path",
@@ -12519,11 +12642,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "customer-controller" ]
+        "summary" : "Points",
+        "tags" : [ "Customers" ]
       }
     },
     "/api/v1/customers/{id}/settle" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "settle",
         "parameters" : [ {
           "in" : "path",
@@ -12556,11 +12681,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "customer-controller" ]
+        "summary" : "Settle",
+        "tags" : [ "Customers" ]
       }
     },
     "/api/v1/day-closing/close" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "close_2",
         "requestBody" : {
           "content" : {
@@ -12584,11 +12711,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "day-close-controller" ]
+        "summary" : "Close",
+        "tags" : [ "Reports" ]
       }
     },
     "/api/v1/day-closing/current" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.",
         "operationId" : "current_1",
         "parameters" : [ {
           "in" : "query",
@@ -12618,11 +12747,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "day-close-controller" ]
+        "summary" : "Current",
+        "tags" : [ "Reports" ]
       }
     },
     "/api/v1/day-closing/recent" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "recent",
         "parameters" : [ {
           "in" : "query",
@@ -12648,11 +12779,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "day-close-controller" ]
+        "summary" : "Recent",
+        "tags" : [ "Reports" ]
       }
     },
     "/api/v1/day-closing/{id}" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "get_6",
         "parameters" : [ {
           "in" : "path",
@@ -12675,11 +12808,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "day-close-controller" ]
+        "summary" : "Get",
+        "tags" : [ "Reports" ]
       }
     },
     "/api/v1/day-closing/{id}/reopen" : {
       "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "reopen",
         "parameters" : [ {
           "in" : "path",
@@ -12712,11 +12847,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "day-close-controller" ]
+        "summary" : "Reopen",
+        "tags" : [ "Reports" ]
       }
     },
     "/api/v1/day-closing/{id}/resend-email" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "resend",
         "parameters" : [ {
           "in" : "path",
@@ -12739,11 +12876,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "day-close-controller" ]
+        "summary" : "Resend",
+        "tags" : [ "Reports" ]
       }
     },
     "/api/v1/deliveries" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.",
         "operationId" : "list_13",
         "parameters" : [ {
           "in" : "query",
@@ -12777,11 +12916,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "delivery-controller" ]
+        "summary" : "List",
+        "tags" : [ "Delivery and riders" ]
       }
     },
     "/api/v1/deliveries/{id}" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.",
         "operationId" : "get_5",
         "parameters" : [ {
           "in" : "path",
@@ -12804,11 +12945,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "delivery-controller" ]
+        "summary" : "Get",
+        "tags" : [ "Delivery and riders" ]
       }
     },
     "/api/v1/deliveries/{id}/assign" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "assign_2",
         "parameters" : [ {
           "in" : "path",
@@ -12841,11 +12984,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "delivery-controller" ]
+        "summary" : "Assign",
+        "tags" : [ "Delivery and riders" ]
       }
     },
     "/api/v1/deliveries/{id}/charge-override" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "override",
         "parameters" : [ {
           "in" : "path",
@@ -12878,11 +13023,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "delivery-controller" ]
+        "summary" : "Override",
+        "tags" : [ "Delivery and riders" ]
       }
     },
     "/api/v1/deliveries/{id}/status" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "status_4",
         "parameters" : [ {
           "in" : "path",
@@ -12915,11 +13062,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "delivery-controller" ]
+        "summary" : "Status",
+        "tags" : [ "Delivery and riders" ]
       }
     },
     "/api/v1/delivery-charge/quote" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "quote",
         "requestBody" : {
           "content" : {
@@ -12943,11 +13092,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "delivery-controller" ]
+        "summary" : "Quote",
+        "tags" : [ "Delivery and riders" ]
       }
     },
     "/api/v1/devices" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "list_9",
         "parameters" : [ {
           "in" : "query",
@@ -12973,9 +13124,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "device-controller" ]
+        "summary" : "List",
+        "tags" : [ "Offline" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "create_9",
         "requestBody" : {
           "content" : {
@@ -12999,11 +13152,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "device-controller" ]
+        "summary" : "Create",
+        "tags" : [ "Offline" ]
       }
     },
     "/api/v1/devices/pair" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "pair",
         "parameters" : [ {
           "in" : "header",
@@ -13035,11 +13190,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "device-controller" ]
+        "summary" : "Pair",
+        "tags" : [ "Offline" ]
       }
     },
     "/api/v1/devices/{id}/pairing-code" : {
       "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "pairingCode",
         "parameters" : [ {
           "in" : "path",
@@ -13062,11 +13219,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "device-controller" ]
+        "summary" : "Pairing code",
+        "tags" : [ "Offline" ]
       }
     },
     "/api/v1/devices/{id}/revoke" : {
       "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "revoke",
         "parameters" : [ {
           "in" : "path",
@@ -13089,11 +13248,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "device-controller" ]
+        "summary" : "Revoke",
+        "tags" : [ "Offline" ]
       }
     },
     "/api/v1/feedback" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "feedback",
         "requestBody" : {
           "content" : {
@@ -13110,11 +13271,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "help-controller" ]
+        "summary" : "Feedback",
+        "tags" : [ "Help" ]
       }
     },
     "/api/v1/feedback/prompt" : {
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "prompt",
         "responses" : {
           "200" : {
@@ -13128,11 +13291,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "help-controller" ]
+        "summary" : "Prompt",
+        "tags" : [ "Help" ]
       }
     },
     "/api/v1/floor/areas" : {
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "areas",
         "parameters" : [ {
           "in" : "query",
@@ -13158,9 +13323,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "setup-controller" ]
+        "summary" : "Areas",
+        "tags" : [ "Setup" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "createArea",
         "requestBody" : {
           "content" : {
@@ -13184,11 +13351,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "setup-controller" ]
+        "summary" : "Create area",
+        "tags" : [ "Setup" ]
       }
     },
     "/api/v1/floor/areas/{id}" : {
       "patch" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "patchArea",
         "parameters" : [ {
           "in" : "path",
@@ -13221,11 +13390,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "setup-controller" ]
+        "summary" : "Patch area",
+        "tags" : [ "Setup" ]
       }
     },
     "/api/v1/floor/tables" : {
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "tables",
         "parameters" : [ {
           "in" : "query",
@@ -13251,9 +13422,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "setup-controller" ]
+        "summary" : "Tables",
+        "tags" : [ "Setup" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "createTable",
         "requestBody" : {
           "content" : {
@@ -13277,11 +13450,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "setup-controller" ]
+        "summary" : "Create table",
+        "tags" : [ "Setup" ]
       }
     },
     "/api/v1/floor/tables/{id}" : {
       "patch" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "patchTable",
         "parameters" : [ {
           "in" : "path",
@@ -13314,11 +13489,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "setup-controller" ]
+        "summary" : "Patch table",
+        "tags" : [ "Setup" ]
       }
     },
     "/api/v1/guest-orders" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.",
         "operationId" : "pending",
         "parameters" : [ {
           "in" : "query",
@@ -13344,11 +13521,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "guest-order-controller" ]
+        "summary" : "Pending",
+        "tags" : [ "Table QR ordering" ]
       }
     },
     "/api/v1/guest-orders/{id}/accept" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "accept_1",
         "parameters" : [ {
           "in" : "path",
@@ -13371,11 +13550,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "guest-order-controller" ]
+        "summary" : "Accept",
+        "tags" : [ "Table QR ordering" ]
       }
     },
     "/api/v1/guest-orders/{id}/reject" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "reject_3",
         "parameters" : [ {
           "in" : "path",
@@ -13401,11 +13582,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "guest-order-controller" ]
+        "summary" : "Reject",
+        "tags" : [ "Table QR ordering" ]
       }
     },
     "/api/v1/insights/ask" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "ask",
         "requestBody" : {
           "content" : {
@@ -13429,11 +13612,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "insights-controller" ]
+        "summary" : "Ask",
+        "tags" : [ "Ask Galla" ]
       }
     },
     "/api/v1/insights/quick/{id}" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "quick",
         "parameters" : [ {
           "in" : "path",
@@ -13463,11 +13648,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "insights-controller" ]
+        "summary" : "Quick",
+        "tags" : [ "Ask Galla" ]
       }
     },
     "/api/v1/insights/status" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "status_7",
         "parameters" : [ {
           "in" : "query",
@@ -13490,11 +13677,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "insights-controller" ]
+        "summary" : "Status",
+        "tags" : [ "Ask Galla" ]
       }
     },
     "/api/v1/integrations/accounts" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "accounts",
         "parameters" : [ {
           "in" : "query",
@@ -13520,9 +13709,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "integration-controller" ]
+        "summary" : "Accounts",
+        "tags" : [ "Online platforms" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "create_8",
         "requestBody" : {
           "content" : {
@@ -13546,11 +13737,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "integration-controller" ]
+        "summary" : "Create",
+        "tags" : [ "Online platforms" ]
       }
     },
     "/api/v1/integrations/accounts/{id}" : {
       "patch" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "update_5",
         "parameters" : [ {
           "in" : "path",
@@ -13583,11 +13776,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "integration-controller" ]
+        "summary" : "Update",
+        "tags" : [ "Online platforms" ]
       }
     },
     "/api/v1/integrations/mappings" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "mappings",
         "parameters" : [ {
           "in" : "query",
@@ -13613,9 +13808,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "mapping-controller" ]
+        "summary" : "Mappings",
+        "tags" : [ "Online platforms" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "save_4",
         "requestBody" : {
           "content" : {
@@ -13639,11 +13836,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "mapping-controller" ]
+        "summary" : "Save",
+        "tags" : [ "Online platforms" ]
       }
     },
     "/api/v1/integrations/mappings/needed" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "needed",
         "parameters" : [ {
           "in" : "query",
@@ -13669,11 +13868,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "mapping-controller" ]
+        "summary" : "Needed",
+        "tags" : [ "Online platforms" ]
       }
     },
     "/api/v1/integrations/mappings/{id}" : {
       "delete" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "delete_2",
         "parameters" : [ {
           "in" : "path",
@@ -13689,11 +13890,13 @@
             "description" : "No Content"
           }
         },
-        "tags" : [ "mapping-controller" ]
+        "summary" : "Delete",
+        "tags" : [ "Online platforms" ]
       }
     },
     "/api/v1/integrations/orders" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, KITCHEN.",
         "operationId" : "orders_2",
         "parameters" : [ {
           "in" : "query",
@@ -13726,11 +13929,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "order-inbox-controller" ]
+        "summary" : "Orders",
+        "tags" : [ "Online platforms" ]
       }
     },
     "/api/v1/integrations/orders/{id}" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, KITCHEN.",
         "operationId" : "detail_4",
         "parameters" : [ {
           "in" : "path",
@@ -13753,11 +13958,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "order-inbox-controller" ]
+        "summary" : "Detail",
+        "tags" : [ "Online platforms" ]
       }
     },
     "/api/v1/integrations/orders/{id}/accept" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "accept",
         "parameters" : [ {
           "in" : "path",
@@ -13780,11 +13987,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "order-inbox-controller" ]
+        "summary" : "Accept",
+        "tags" : [ "Online platforms" ]
       }
     },
     "/api/v1/integrations/orders/{id}/reject" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "reject_2",
         "parameters" : [ {
           "in" : "path",
@@ -13817,11 +14026,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "order-inbox-controller" ]
+        "summary" : "Reject",
+        "tags" : [ "Online platforms" ]
       }
     },
     "/api/v1/integrations/orders/{id}/settlement" : {
       "patch" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "settle_1",
         "parameters" : [ {
           "in" : "path",
@@ -13854,11 +14065,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "reconciliation-controller" ]
+        "summary" : "Settle",
+        "tags" : [ "Online platforms" ]
       }
     },
     "/api/v1/integrations/orders/{id}/status" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, KITCHEN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "status_3",
         "parameters" : [ {
           "in" : "path",
@@ -13891,11 +14104,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "order-inbox-controller" ]
+        "summary" : "Status",
+        "tags" : [ "Online platforms" ]
       }
     },
     "/api/v1/integrations/payouts" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "payouts",
         "parameters" : [ {
           "in" : "query",
@@ -13921,9 +14136,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "reconciliation-controller" ]
+        "summary" : "Payouts",
+        "tags" : [ "Online platforms" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "addPayout",
         "requestBody" : {
           "content" : {
@@ -13947,11 +14164,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "reconciliation-controller" ]
+        "summary" : "Add payout",
+        "tags" : [ "Online platforms" ]
       }
     },
     "/api/v1/integrations/reconciliation" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "report",
         "parameters" : [ {
           "in" : "query",
@@ -13990,11 +14209,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "reconciliation-controller" ]
+        "summary" : "Report",
+        "tags" : [ "Online platforms" ]
       }
     },
     "/api/v1/integrations/reconciliation/csv" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "csv",
         "parameters" : [ {
           "in" : "query",
@@ -14034,11 +14255,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "reconciliation-controller" ]
+        "summary" : "Csv",
+        "tags" : [ "Online platforms" ]
       }
     },
     "/api/v1/inventory/adjustments" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "adjustments",
         "parameters" : [ {
           "in" : "query",
@@ -14064,9 +14287,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "inventory-controller" ]
+        "summary" : "Adjustments",
+        "tags" : [ "Stock" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "adjust",
         "requestBody" : {
           "content" : {
@@ -14090,11 +14315,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "inventory-controller" ]
+        "summary" : "Adjust",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/categories" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "categories_1",
         "responses" : {
           "200" : {
@@ -14111,9 +14338,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "inventory-controller" ]
+        "summary" : "Categories",
+        "tags" : [ "Stock" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "addCategory",
         "requestBody" : {
           "content" : {
@@ -14137,11 +14366,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "inventory-controller" ]
+        "summary" : "Add category",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/categories/{id}" : {
       "patch" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "changeCategory",
         "parameters" : [ {
           "in" : "path",
@@ -14174,11 +14405,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "inventory-controller" ]
+        "summary" : "Change category",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/consumption/retry" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "retry_2",
         "parameters" : [ {
           "in" : "query",
@@ -14201,11 +14434,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "recipe-controller" ]
+        "summary" : "Retry",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/counts" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "counts",
         "parameters" : [ {
           "in" : "query",
@@ -14231,9 +14466,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "count-controller" ]
+        "summary" : "Counts",
+        "tags" : [ "Stock" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "start",
         "requestBody" : {
           "content" : {
@@ -14257,11 +14494,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "count-controller" ]
+        "summary" : "Start",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/counts/{id}" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "count",
         "parameters" : [ {
           "in" : "path",
@@ -14284,11 +14523,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "count-controller" ]
+        "summary" : "Count",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/counts/{id}/approve" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "approve_1",
         "parameters" : [ {
           "in" : "path",
@@ -14311,11 +14552,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "count-controller" ]
+        "summary" : "Approve",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/counts/{id}/cancel" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "cancel_4",
         "parameters" : [ {
           "in" : "path",
@@ -14338,11 +14581,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "count-controller" ]
+        "summary" : "Cancel",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/counts/{id}/lines" : {
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "lines",
         "parameters" : [ {
           "in" : "path",
@@ -14375,11 +14620,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "count-controller" ]
+        "summary" : "Lines",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/counts/{id}/submit" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "submit_1",
         "parameters" : [ {
           "in" : "path",
@@ -14402,11 +14649,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "count-controller" ]
+        "summary" : "Submit",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/import/items" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "items_2",
         "requestBody" : {
           "content" : {
@@ -14430,11 +14679,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "stock-import-controller" ]
+        "summary" : "Items",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/import/opening" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "opening_1",
         "parameters" : [ {
           "in" : "query",
@@ -14467,11 +14718,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "stock-import-controller" ]
+        "summary" : "Opening",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/import/recipes" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "recipes",
         "parameters" : [ {
           "in" : "query",
@@ -14504,11 +14757,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "stock-import-controller" ]
+        "summary" : "Recipes",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/items" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "items_1",
         "parameters" : [ {
           "in" : "query",
@@ -14557,9 +14812,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "inventory-controller" ]
+        "summary" : "Items",
+        "tags" : [ "Stock" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "addItem_1",
         "requestBody" : {
           "content" : {
@@ -14583,11 +14840,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "inventory-controller" ]
+        "summary" : "Add item",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/items/{id}" : {
       "patch" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "changeItem",
         "parameters" : [ {
           "in" : "path",
@@ -14620,11 +14879,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "inventory-controller" ]
+        "summary" : "Change item",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/items/{id}/movements" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "movements",
         "parameters" : [ {
           "in" : "path",
@@ -14658,11 +14919,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "inventory-controller" ]
+        "summary" : "Movements",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/low-stock-alert" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "settings_5",
         "parameters" : [ {
           "in" : "query",
@@ -14685,9 +14948,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "stock-insights-controller" ]
+        "summary" : "Settings",
+        "tags" : [ "Stock" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "save_3",
         "parameters" : [ {
           "in" : "query",
@@ -14720,11 +14985,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "stock-insights-controller" ]
+        "summary" : "Save",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/low-stock-alert/send" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "send_1",
         "parameters" : [ {
           "in" : "query",
@@ -14747,11 +15014,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "stock-insights-controller" ]
+        "summary" : "Send",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/opening" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "opening",
         "requestBody" : {
           "content" : {
@@ -14775,11 +15044,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "inventory-controller" ]
+        "summary" : "Opening",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/prep-items" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "prepItems",
         "responses" : {
           "200" : {
@@ -14796,11 +15067,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "production-controller" ]
+        "summary" : "Prep items",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/prep-items/{id}/recipe" : {
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "saveRecipe",
         "parameters" : [ {
           "in" : "path",
@@ -14833,11 +15106,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "production-controller" ]
+        "summary" : "Save recipe",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/production" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "runs",
         "parameters" : [ {
           "in" : "query",
@@ -14863,9 +15138,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "production-controller" ]
+        "summary" : "Runs",
+        "tags" : [ "Stock" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "produce",
         "requestBody" : {
           "content" : {
@@ -14889,11 +15166,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "production-controller" ]
+        "summary" : "Produce",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/recipes" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "targets",
         "parameters" : [ {
           "in" : "query",
@@ -14919,11 +15198,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "recipe-controller" ]
+        "summary" : "Targets",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/recipes/no-recipe" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "noRecipe",
         "parameters" : [ {
           "in" : "query",
@@ -14962,11 +15243,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "recipe-controller" ]
+        "summary" : "No recipe",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/recipes/{type}/{id}" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "view",
         "parameters" : [ {
           "in" : "path",
@@ -15004,9 +15287,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "recipe-controller" ]
+        "summary" : "View",
+        "tags" : [ "Stock" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "save_2",
         "parameters" : [ {
           "in" : "path",
@@ -15054,11 +15339,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "recipe-controller" ]
+        "summary" : "Save",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/reports/consumption" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "consumption",
         "parameters" : [ {
           "in" : "query",
@@ -15100,11 +15387,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "count-controller" ]
+        "summary" : "Consumption",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/reports/dead-stock" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "deadStock",
         "parameters" : [ {
           "in" : "query",
@@ -15139,11 +15428,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "count-controller" ]
+        "summary" : "Dead stock",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/reports/food-cost" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "foodCost",
         "parameters" : [ {
           "in" : "query",
@@ -15169,11 +15460,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "stock-insights-controller" ]
+        "summary" : "Food cost",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/reports/purchases" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "purchases",
         "parameters" : [ {
           "in" : "query",
@@ -15215,11 +15508,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "count-controller" ]
+        "summary" : "Purchases",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/reports/wastage" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "wastage_1",
         "parameters" : [ {
           "in" : "query",
@@ -15261,11 +15556,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "count-controller" ]
+        "summary" : "Wastage",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/summary" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "summary",
         "parameters" : [ {
           "in" : "query",
@@ -15288,11 +15585,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "inventory-controller" ]
+        "summary" : "Summary",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/transfers" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "list_8",
         "parameters" : [ {
           "in" : "query",
@@ -15318,9 +15617,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "transfer-controller" ]
+        "summary" : "List",
+        "tags" : [ "Stock" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "create_7",
         "requestBody" : {
           "content" : {
@@ -15344,11 +15645,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "transfer-controller" ]
+        "summary" : "Create",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/transfers/{id}" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "get_4",
         "parameters" : [ {
           "in" : "path",
@@ -15371,11 +15674,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "transfer-controller" ]
+        "summary" : "Get",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/transfers/{id}/cancel" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "cancel_3",
         "parameters" : [ {
           "in" : "path",
@@ -15398,11 +15703,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "transfer-controller" ]
+        "summary" : "Cancel",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/transfers/{id}/receive" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "receive_1",
         "parameters" : [ {
           "in" : "path",
@@ -15434,11 +15741,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "transfer-controller" ]
+        "summary" : "Receive",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/transfers/{id}/send" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "send",
         "parameters" : [ {
           "in" : "path",
@@ -15461,11 +15770,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "transfer-controller" ]
+        "summary" : "Send",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/units" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "units",
         "responses" : {
           "200" : {
@@ -15482,11 +15793,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "inventory-controller" ]
+        "summary" : "Units",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/vendors" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "vendors",
         "responses" : {
           "200" : {
@@ -15503,9 +15816,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "inventory-controller" ]
+        "summary" : "Vendors",
+        "tags" : [ "Stock" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "addVendor",
         "requestBody" : {
           "content" : {
@@ -15529,11 +15844,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "inventory-controller" ]
+        "summary" : "Add vendor",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/vendors/{id}" : {
       "patch" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "changeVendor",
         "parameters" : [ {
           "in" : "path",
@@ -15566,11 +15883,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "inventory-controller" ]
+        "summary" : "Change vendor",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/inventory/wastage" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "wastage",
         "requestBody" : {
           "content" : {
@@ -15594,11 +15913,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "inventory-controller" ]
+        "summary" : "Wastage",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/kitchen/board" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN, KITCHEN.",
         "operationId" : "board",
         "parameters" : [ {
           "in" : "query",
@@ -15621,11 +15942,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "kitchen-controller" ]
+        "summary" : "Board",
+        "tags" : [ "Kitchen" ]
       }
     },
     "/api/v1/kitchen/board/live" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN, KITCHEN.",
         "operationId" : "live",
         "parameters" : [ {
           "in" : "query",
@@ -15655,11 +15978,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "kitchen-controller" ]
+        "summary" : "Live",
+        "tags" : [ "Kitchen" ]
       }
     },
     "/api/v1/kitchen/tokens" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN, KITCHEN.",
         "operationId" : "tokens",
         "parameters" : [ {
           "in" : "query",
@@ -15685,11 +16010,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "customer-controller" ]
+        "summary" : "Tokens",
+        "tags" : [ "Customers" ]
       }
     },
     "/api/v1/kots/{id}/bump" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, KITCHEN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "bump",
         "parameters" : [ {
           "in" : "path",
@@ -15712,11 +16039,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "kitchen-action-controller" ]
+        "summary" : "Bump",
+        "tags" : [ "Kitchen" ]
       }
     },
     "/api/v1/kots/{id}/print" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN, KITCHEN.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "kot",
         "parameters" : [ {
           "in" : "path",
@@ -15748,11 +16077,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "print-controller" ]
+        "summary" : "Kot",
+        "tags" : [ "Printing" ]
       }
     },
     "/api/v1/loyalty" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.",
         "operationId" : "program",
         "responses" : {
           "200" : {
@@ -15766,9 +16097,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "customer-controller" ]
+        "summary" : "Program",
+        "tags" : [ "Customers" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "saveProgram",
         "requestBody" : {
           "content" : {
@@ -15792,11 +16125,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "customer-controller" ]
+        "summary" : "Save program",
+        "tags" : [ "Customers" ]
       }
     },
     "/api/v1/me" : {
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "me_1",
         "responses" : {
           "200" : {
@@ -15810,11 +16145,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "auth-controller" ]
+        "summary" : "Me",
+        "tags" : [ "Sign in and account" ]
       }
     },
     "/api/v1/menu-times" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "list_7",
         "parameters" : [ {
           "in" : "query",
@@ -15840,9 +16177,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "menu-time-controller" ]
+        "summary" : "List",
+        "tags" : [ "Menutimes" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "create_6",
         "parameters" : [ {
           "in" : "query",
@@ -15875,11 +16214,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "menu-time-controller" ]
+        "summary" : "Create",
+        "tags" : [ "Menutimes" ]
       }
     },
     "/api/v1/menu-times/{id}" : {
       "delete" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "delete_1",
         "parameters" : [ {
           "in" : "path",
@@ -15895,9 +16236,11 @@
             "description" : "No Content"
           }
         },
-        "tags" : [ "menu-time-controller" ]
+        "summary" : "Delete",
+        "tags" : [ "Menutimes" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "replace_1",
         "parameters" : [ {
           "in" : "path",
@@ -15930,11 +16273,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "menu-time-controller" ]
+        "summary" : "Replace",
+        "tags" : [ "Menutimes" ]
       }
     },
     "/api/v1/menu/categories" : {
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "categories",
         "parameters" : [ {
           "in" : "query",
@@ -15960,9 +16305,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "menu-controller" ]
+        "summary" : "Categories",
+        "tags" : [ "Menu" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "createCategory",
         "requestBody" : {
           "content" : {
@@ -15986,11 +16333,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "menu-controller" ]
+        "summary" : "Create category",
+        "tags" : [ "Menu" ]
       }
     },
     "/api/v1/menu/categories/{id}" : {
       "patch" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "patchCategory",
         "parameters" : [ {
           "in" : "path",
@@ -16023,11 +16372,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "menu-controller" ]
+        "summary" : "Patch category",
+        "tags" : [ "Menu" ]
       }
     },
     "/api/v1/menu/import" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "importCsv",
         "parameters" : [ {
           "in" : "query",
@@ -16060,11 +16411,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "catalog-controller" ]
+        "summary" : "Import csv",
+        "tags" : [ "Menu" ]
       }
     },
     "/api/v1/menu/items" : {
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "items",
         "parameters" : [ {
           "in" : "query",
@@ -16098,9 +16451,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "menu-controller" ]
+        "summary" : "Items",
+        "tags" : [ "Menu" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "createItem",
         "requestBody" : {
           "content" : {
@@ -16124,11 +16479,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "menu-controller" ]
+        "summary" : "Create item",
+        "tags" : [ "Menu" ]
       }
     },
     "/api/v1/menu/items/{id}" : {
       "patch" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "patchItem_1",
         "parameters" : [ {
           "in" : "path",
@@ -16161,11 +16518,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "menu-controller" ]
+        "summary" : "Patch item",
+        "tags" : [ "Menu" ]
       }
     },
     "/api/v1/menu/items/{id}/assignment" : {
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "assign",
         "parameters" : [ {
           "in" : "path",
@@ -16198,11 +16557,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "catalog-controller" ]
+        "summary" : "Assign",
+        "tags" : [ "Menu" ]
       }
     },
     "/api/v1/menu/items/{id}/barcode" : {
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "barcode",
         "parameters" : [ {
           "in" : "path",
@@ -16235,11 +16596,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "catalog-controller" ]
+        "summary" : "Barcode",
+        "tags" : [ "Menu" ]
       }
     },
     "/api/v1/menu/items/{id}/combo" : {
       "delete" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "clearCombo",
         "parameters" : [ {
           "in" : "path",
@@ -16262,9 +16625,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "catalog-controller" ]
+        "summary" : "Clear combo",
+        "tags" : [ "Menu" ]
       },
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "combo",
         "parameters" : [ {
           "in" : "path",
@@ -16287,9 +16652,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "catalog-controller" ]
+        "summary" : "Combo",
+        "tags" : [ "Menu" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "saveCombo",
         "parameters" : [ {
           "in" : "path",
@@ -16322,11 +16689,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "catalog-controller" ]
+        "summary" : "Save combo",
+        "tags" : [ "Menu" ]
       }
     },
     "/api/v1/menu/items/{id}/modifier-groups" : {
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "setGroups",
         "parameters" : [ {
           "in" : "path",
@@ -16352,11 +16721,13 @@
             "description" : "No Content"
           }
         },
-        "tags" : [ "catalog-controller" ]
+        "summary" : "Set groups",
+        "tags" : [ "Menu" ]
       }
     },
     "/api/v1/menu/items/{id}/packaging" : {
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "packaging",
         "parameters" : [ {
           "in" : "path",
@@ -16389,11 +16760,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "catalog-controller" ]
+        "summary" : "Packaging",
+        "tags" : [ "Menu" ]
       }
     },
     "/api/v1/menu/items/{id}/variants" : {
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "variants",
         "parameters" : [ {
           "in" : "path",
@@ -16419,9 +16792,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "catalog-controller" ]
+        "summary" : "Variants",
+        "tags" : [ "Menu" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "addVariant",
         "parameters" : [ {
           "in" : "path",
@@ -16454,11 +16829,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "catalog-controller" ]
+        "summary" : "Add variant",
+        "tags" : [ "Menu" ]
       }
     },
     "/api/v1/menu/variants/{id}" : {
       "patch" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "patchVariant",
         "parameters" : [ {
           "in" : "path",
@@ -16491,11 +16868,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "catalog-controller" ]
+        "summary" : "Patch variant",
+        "tags" : [ "Menu" ]
       }
     },
     "/api/v1/modifier-groups" : {
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "groups",
         "parameters" : [ {
           "in" : "query",
@@ -16521,9 +16900,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "catalog-controller" ]
+        "summary" : "Groups",
+        "tags" : [ "Menu" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "createGroup",
         "requestBody" : {
           "content" : {
@@ -16547,11 +16928,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "catalog-controller" ]
+        "summary" : "Create group",
+        "tags" : [ "Menu" ]
       }
     },
     "/api/v1/modifier-groups/{id}" : {
       "patch" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "patchGroup",
         "parameters" : [ {
           "in" : "path",
@@ -16584,11 +16967,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "catalog-controller" ]
+        "summary" : "Patch group",
+        "tags" : [ "Menu" ]
       }
     },
     "/api/v1/modifier-groups/{id}/modifiers" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "addModifier",
         "parameters" : [ {
           "in" : "path",
@@ -16621,11 +17006,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "catalog-controller" ]
+        "summary" : "Add modifier",
+        "tags" : [ "Menu" ]
       }
     },
     "/api/v1/modifiers/{id}" : {
       "patch" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "patchModifier",
         "parameters" : [ {
           "in" : "path",
@@ -16658,11 +17045,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "catalog-controller" ]
+        "summary" : "Patch modifier",
+        "tags" : [ "Menu" ]
       }
     },
     "/api/v1/order-items/{id}/kitchen-status" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, KITCHEN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "status_2",
         "parameters" : [ {
           "in" : "path",
@@ -16695,11 +17084,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "kitchen-action-controller" ]
+        "summary" : "Status",
+        "tags" : [ "Kitchen" ]
       }
     },
     "/api/v1/orders" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.",
         "operationId" : "list_6",
         "parameters" : [ {
           "in" : "query",
@@ -16732,9 +17123,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "order-controller" ]
+        "summary" : "List",
+        "tags" : [ "Orders" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "create_5",
         "requestBody" : {
           "content" : {
@@ -16758,11 +17151,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "order-controller" ]
+        "summary" : "Create",
+        "tags" : [ "Orders" ]
       }
     },
     "/api/v1/orders/{id}" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.",
         "operationId" : "get_3",
         "parameters" : [ {
           "in" : "path",
@@ -16785,11 +17180,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "order-controller" ]
+        "summary" : "Get",
+        "tags" : [ "Orders" ]
       }
     },
     "/api/v1/orders/{id}/cancel" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "cancel_2",
         "parameters" : [ {
           "in" : "path",
@@ -16829,11 +17226,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "order-controller" ]
+        "summary" : "Cancel",
+        "tags" : [ "Orders" ]
       }
     },
     "/api/v1/orders/{id}/customer" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.",
         "operationId" : "orderCustomer",
         "parameters" : [ {
           "in" : "path",
@@ -16856,9 +17255,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "customer-controller" ]
+        "summary" : "Order customer",
+        "tags" : [ "Customers" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "attach",
         "parameters" : [ {
           "in" : "path",
@@ -16891,11 +17292,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "customer-controller" ]
+        "summary" : "Attach",
+        "tags" : [ "Customers" ]
       }
     },
     "/api/v1/orders/{id}/delivery" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.",
         "operationId" : "forOrder",
         "parameters" : [ {
           "in" : "path",
@@ -16918,9 +17321,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "delivery-controller" ]
+        "summary" : "For order",
+        "tags" : [ "Delivery and riders" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "saveForOrder",
         "parameters" : [ {
           "in" : "path",
@@ -16953,11 +17358,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "delivery-controller" ]
+        "summary" : "Save for order",
+        "tags" : [ "Delivery and riders" ]
       }
     },
     "/api/v1/orders/{id}/items" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "addItem",
         "parameters" : [ {
           "in" : "path",
@@ -16990,11 +17397,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "order-controller" ]
+        "summary" : "Add item",
+        "tags" : [ "Orders" ]
       }
     },
     "/api/v1/orders/{id}/items/{itemId}" : {
       "delete" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "removeDraft",
         "parameters" : [ {
           "in" : "path",
@@ -17025,9 +17434,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "order-controller" ]
+        "summary" : "Remove draft",
+        "tags" : [ "Orders" ]
       },
       "patch" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "patchItem",
         "parameters" : [ {
           "in" : "path",
@@ -17068,11 +17479,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "order-controller" ]
+        "summary" : "Patch item",
+        "tags" : [ "Orders" ]
       }
     },
     "/api/v1/orders/{id}/items/{itemId}/cancel" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "cancelItem",
         "parameters" : [ {
           "in" : "path",
@@ -17120,11 +17533,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "order-controller" ]
+        "summary" : "Cancel item",
+        "tags" : [ "Orders" ]
       }
     },
     "/api/v1/orders/{id}/items/{itemId}/save-as-menu-item" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "saveAsMenu",
         "parameters" : [ {
           "in" : "path",
@@ -17165,11 +17580,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "order-controller" ]
+        "summary" : "Save as menu",
+        "tags" : [ "Orders" ]
       }
     },
     "/api/v1/orders/{id}/kots" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "kots",
         "parameters" : [ {
           "in" : "path",
@@ -17192,11 +17609,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "order-controller" ]
+        "summary" : "Kots",
+        "tags" : [ "Orders" ]
       }
     },
     "/api/v1/orders/{id}/merge" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "merge",
         "parameters" : [ {
           "in" : "path",
@@ -17229,11 +17648,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "order-controller" ]
+        "summary" : "Merge",
+        "tags" : [ "Orders" ]
       }
     },
     "/api/v1/orders/{id}/open-items" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "addOpenItem",
         "parameters" : [ {
           "in" : "path",
@@ -17266,11 +17687,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "order-controller" ]
+        "summary" : "Add open item",
+        "tags" : [ "Orders" ]
       }
     },
     "/api/v1/orders/{id}/transfer" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "transfer",
         "parameters" : [ {
           "in" : "path",
@@ -17303,11 +17726,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "order-controller" ]
+        "summary" : "Transfer",
+        "tags" : [ "Orders" ]
       }
     },
     "/api/v1/orders/{orderId}/bills" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.",
         "operationId" : "forOrder_1",
         "parameters" : [ {
           "in" : "path",
@@ -17333,9 +17758,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "billing-controller" ]
+        "summary" : "For order",
+        "tags" : [ "Bills and payments" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "generate",
         "parameters" : [ {
           "in" : "path",
@@ -17375,11 +17802,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "billing-controller" ]
+        "summary" : "Generate",
+        "tags" : [ "Bills and payments" ]
       }
     },
     "/api/v1/orders/{orderId}/bills/preview" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "preview",
         "parameters" : [ {
           "in" : "path",
@@ -17412,11 +17841,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "billing-controller" ]
+        "summary" : "Preview",
+        "tags" : [ "Bills and payments" ]
       }
     },
     "/api/v1/outlets" : {
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "outlets",
         "responses" : {
           "200" : {
@@ -17433,11 +17864,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "menu-controller" ]
+        "summary" : "Outlets",
+        "tags" : [ "Menu" ]
       }
     },
     "/api/v1/outlets/{id}" : {
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "get_1",
         "parameters" : [ {
           "in" : "path",
@@ -17460,9 +17893,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "outlet-controller" ]
+        "summary" : "Get",
+        "tags" : [ "Outlets" ]
       },
       "patch" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "patch_2",
         "parameters" : [ {
           "in" : "path",
@@ -17495,11 +17930,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "outlet-controller" ]
+        "summary" : "Patch",
+        "tags" : [ "Outlets" ]
       }
     },
     "/api/v1/outlets/{id}/delivery-settings" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "settings_4",
         "parameters" : [ {
           "in" : "path",
@@ -17522,9 +17959,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "delivery-controller" ]
+        "summary" : "Settings",
+        "tags" : [ "Delivery and riders" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "save_1",
         "parameters" : [ {
           "in" : "path",
@@ -17557,11 +17996,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "delivery-controller" ]
+        "summary" : "Save",
+        "tags" : [ "Delivery and riders" ]
       }
     },
     "/api/v1/outlets/{id}/delivery-slabs" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.",
         "operationId" : "slabs",
         "parameters" : [ {
           "in" : "path",
@@ -17587,9 +18028,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "delivery-controller" ]
+        "summary" : "Slabs",
+        "tags" : [ "Delivery and riders" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "saveSlabs",
         "parameters" : [ {
           "in" : "path",
@@ -17625,11 +18068,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "delivery-controller" ]
+        "summary" : "Save slabs",
+        "tags" : [ "Delivery and riders" ]
       }
     },
     "/api/v1/outlets/{id}/offline-settings" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "settings_3",
         "parameters" : [ {
           "in" : "path",
@@ -17652,9 +18097,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "device-controller" ]
+        "summary" : "Settings",
+        "tags" : [ "Offline" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "updateSettings",
         "parameters" : [ {
           "in" : "path",
@@ -17687,11 +18134,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "device-controller" ]
+        "summary" : "Update settings",
+        "tags" : [ "Offline" ]
       }
     },
     "/api/v1/outlets/{outletId}/inventory-settings" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "settings_2",
         "parameters" : [ {
           "in" : "path",
@@ -17714,9 +18163,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "inventory-controller" ]
+        "summary" : "Settings",
+        "tags" : [ "Stock" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "saveSettings",
         "parameters" : [ {
           "in" : "path",
@@ -17749,11 +18200,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "inventory-controller" ]
+        "summary" : "Save settings",
+        "tags" : [ "Stock" ]
       }
     },
     "/api/v1/outlets/{outletId}/qr-ordering" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "mode",
         "parameters" : [ {
           "in" : "path",
@@ -17776,9 +18229,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "guest-order-controller" ]
+        "summary" : "Mode",
+        "tags" : [ "Table QR ordering" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "setMode",
         "parameters" : [ {
           "in" : "path",
@@ -17811,11 +18266,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "guest-order-controller" ]
+        "summary" : "Set mode",
+        "tags" : [ "Table QR ordering" ]
       }
     },
     "/api/v1/outlets/{outletId}/role-permissions" : {
       "get" : {
+        "description" : "**Roles:** OWNER.",
         "operationId" : "permissions",
         "parameters" : [ {
           "in" : "path",
@@ -17841,9 +18298,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "policy-controller" ]
+        "summary" : "Permissions",
+        "tags" : [ "Policy" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "savePermissions",
         "parameters" : [ {
           "in" : "path",
@@ -17879,11 +18338,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "policy-controller" ]
+        "summary" : "Save permissions",
+        "tags" : [ "Policy" ]
       }
     },
     "/api/v1/outlets/{outletId}/table-qr" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "tables_1",
         "parameters" : [ {
           "in" : "path",
@@ -17909,11 +18370,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "guest-order-controller" ]
+        "summary" : "Tables",
+        "tags" : [ "Table QR ordering" ]
       }
     },
     "/api/v1/outlets/{outletId}/whatsapp-auto" : {
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "setAuto",
         "parameters" : [ {
           "in" : "path",
@@ -17946,11 +18409,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "whatsapp-send-controller" ]
+        "summary" : "Set auto",
+        "tags" : [ "WhatsApp" ]
       }
     },
     "/api/v1/owner-alerts/log" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "log",
         "responses" : {
           "200" : {
@@ -17967,11 +18432,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "owner-alerts-controller" ]
+        "summary" : "Log",
+        "tags" : [ "Owner alerts" ]
       }
     },
     "/api/v1/owner-alerts/recipients" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "recipients",
         "responses" : {
           "200" : {
@@ -17985,9 +18452,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "owner-alerts-controller" ]
+        "summary" : "Recipients",
+        "tags" : [ "Owner alerts" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "saveRecipients",
         "requestBody" : {
           "content" : {
@@ -18011,11 +18480,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "owner-alerts-controller" ]
+        "summary" : "Save recipients",
+        "tags" : [ "Owner alerts" ]
       }
     },
     "/api/v1/owner-alerts/settings" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "settings_1",
         "parameters" : [ {
           "in" : "query",
@@ -18038,9 +18509,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "owner-alerts-controller" ]
+        "summary" : "Settings",
+        "tags" : [ "Owner alerts" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "save",
         "parameters" : [ {
           "in" : "query",
@@ -18073,11 +18546,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "owner-alerts-controller" ]
+        "summary" : "Save",
+        "tags" : [ "Owner alerts" ]
       }
     },
     "/api/v1/owner-alerts/test" : {
       "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "test_1",
         "parameters" : [ {
           "in" : "query",
@@ -18100,11 +18575,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "owner-alerts-controller" ]
+        "summary" : "Test",
+        "tags" : [ "Owner alerts" ]
       }
     },
     "/api/v1/payment-accounts" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.",
         "operationId" : "list_5",
         "parameters" : [ {
           "in" : "query",
@@ -18130,9 +18607,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "payment-account-controller" ]
+        "summary" : "List",
+        "tags" : [ "Payment" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "add",
         "requestBody" : {
           "content" : {
@@ -18156,11 +18635,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "payment-account-controller" ]
+        "summary" : "Add",
+        "tags" : [ "Payment" ]
       }
     },
     "/api/v1/payment-accounts/{id}" : {
       "delete" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "deactivate",
         "parameters" : [ {
           "in" : "path",
@@ -18183,9 +18664,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "payment-account-controller" ]
+        "summary" : "Deactivate",
+        "tags" : [ "Payment" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "update_1",
         "parameters" : [ {
           "in" : "path",
@@ -18218,11 +18701,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "payment-account-controller" ]
+        "summary" : "Update",
+        "tags" : [ "Payment" ]
       }
     },
     "/api/v1/payment-accounts/{id}/default" : {
       "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "makeDefault",
         "parameters" : [ {
           "in" : "path",
@@ -18245,11 +18730,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "payment-account-controller" ]
+        "summary" : "Make default",
+        "tags" : [ "Payment" ]
       }
     },
     "/api/v1/payments/{id}/cancel" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "cancelPayment",
         "parameters" : [ {
           "in" : "path",
@@ -18272,11 +18759,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "billing-controller" ]
+        "summary" : "Cancel payment",
+        "tags" : [ "Bills and payments" ]
       }
     },
     "/api/v1/payments/{id}/confirm" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "confirm_1",
         "parameters" : [ {
           "in" : "path",
@@ -18308,11 +18797,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "billing-controller" ]
+        "summary" : "Confirm",
+        "tags" : [ "Bills and payments" ]
       }
     },
     "/api/v1/platform/2fa" : {
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "twoFactorStatus",
         "responses" : {
           "200" : {
@@ -18326,11 +18817,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Two factor status",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/2fa/disable" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "twoFactorDisable",
         "requestBody" : {
           "content" : {
@@ -18347,11 +18840,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Two factor disable",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/2fa/enable" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "twoFactorEnable",
         "requestBody" : {
           "content" : {
@@ -18381,11 +18876,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Two factor enable",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/2fa/setup" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "twoFactorSetup",
         "responses" : {
           "200" : {
@@ -18399,11 +18896,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Two factor setup",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/auth/2fa" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "secondFactor",
         "requestBody" : {
           "content" : {
@@ -18427,11 +18926,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Second factor",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/auth/login" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "login",
         "requestBody" : {
           "content" : {
@@ -18455,11 +18956,14 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "security" : [ ],
+        "summary" : "Login",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/auth/otp/request" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "otpRequest",
         "requestBody" : {
           "content" : {
@@ -18486,11 +18990,13 @@
             "description" : "Accepted"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Otp request",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/auth/otp/verify" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "otpVerify",
         "requestBody" : {
           "content" : {
@@ -18514,11 +19020,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Otp verify",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/claims" : {
       "get" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "claims",
         "parameters" : [ {
           "in" : "query",
@@ -18544,11 +19052,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Claims",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/claims/{id}/confirm" : {
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "confirm",
         "parameters" : [ {
           "in" : "path",
@@ -18564,11 +19074,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Confirm",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/claims/{id}/reject" : {
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "reject_1",
         "parameters" : [ {
           "in" : "path",
@@ -18594,11 +19106,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Reject",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/dashboard" : {
       "get" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "dashboard",
         "responses" : {
           "200" : {
@@ -18613,11 +19127,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Dashboard",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/feedback" : {
       "get" : {
+        "description" : "**Roles:** SUPER_ADMIN, SUPPORT.",
         "operationId" : "feedback_1",
         "parameters" : [ {
           "in" : "query",
@@ -18640,11 +19156,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-help-controller" ]
+        "summary" : "Feedback",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/invoices" : {
       "get" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "invoices_1",
         "parameters" : [ {
           "in" : "query",
@@ -18678,11 +19196,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-tenant-controller" ]
+        "summary" : "Invoices",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/invoices/{id}/payments" : {
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "pay_1",
         "parameters" : [ {
           "in" : "path",
@@ -18708,11 +19228,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "platform-tenant-controller" ]
+        "summary" : "Pay",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/invoices/{id}/void" : {
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "voidInvoice",
         "parameters" : [ {
           "in" : "path",
@@ -18738,11 +19260,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-tenant-controller" ]
+        "summary" : "Void invoice",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/me" : {
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "me",
         "responses" : {
           "200" : {
@@ -18756,11 +19280,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Me",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/plans" : {
       "get" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "plans",
         "responses" : {
           "200" : {
@@ -18777,9 +19303,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Plans",
+        "tags" : [ "Platform admin" ]
       },
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "createPlan",
         "requestBody" : {
           "content" : {
@@ -18803,11 +19331,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Create plan",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/plans/{id}" : {
       "patch" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "patchPlan",
         "parameters" : [ {
           "in" : "path",
@@ -18840,11 +19370,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Patch plan",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/settings" : {
       "get" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "settings",
         "responses" : {
           "200" : {
@@ -18861,9 +19393,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Settings",
+        "tags" : [ "Platform admin" ]
       },
       "put" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "putSettings",
         "requestBody" : {
           "content" : {
@@ -18893,11 +19427,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Put settings",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/support/tenants" : {
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "allowing",
         "responses" : {
           "200" : {
@@ -18914,11 +19450,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "support-access-controller" ]
+        "summary" : "Allowing",
+        "tags" : [ "Support" ]
       }
     },
     "/api/v1/platform/support/tenants/{id}" : {
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "view_2",
         "parameters" : [ {
           "in" : "path",
@@ -18942,11 +19480,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "support-access-controller" ]
+        "summary" : "View",
+        "tags" : [ "Support" ]
       }
     },
     "/api/v1/platform/tenants" : {
       "get" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "tenants",
         "parameters" : [ {
           "in" : "query",
@@ -18979,9 +19519,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Tenants",
+        "tags" : [ "Platform admin" ]
       },
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "onboard",
         "requestBody" : {
           "content" : {
@@ -19005,11 +19547,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "platform-tenant-controller" ]
+        "summary" : "Onboard",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/tenants/{id}" : {
       "get" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "detail_3",
         "parameters" : [ {
           "in" : "path",
@@ -19033,11 +19577,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-tenant-controller" ]
+        "summary" : "Detail",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/tenants/{id}/approve" : {
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "approve",
         "parameters" : [ {
           "in" : "path",
@@ -19063,11 +19609,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-tenant-controller" ]
+        "summary" : "Approve",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/tenants/{id}/extend-trial" : {
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "extend",
         "parameters" : [ {
           "in" : "path",
@@ -19101,11 +19649,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Extend",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/tenants/{id}/invoices" : {
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "issue",
         "parameters" : [ {
           "in" : "path",
@@ -19138,11 +19688,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "platform-tenant-controller" ]
+        "summary" : "Issue",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/tenants/{id}/reactivate" : {
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "reactivate",
         "parameters" : [ {
           "in" : "path",
@@ -19168,11 +19720,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Reactivate",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/tenants/{id}/reject" : {
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "reject",
         "parameters" : [ {
           "in" : "path",
@@ -19198,11 +19752,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-tenant-controller" ]
+        "summary" : "Reject",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/tenants/{id}/subscription/cancel" : {
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "cancel_1",
         "parameters" : [ {
           "in" : "path",
@@ -19228,11 +19784,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-tenant-controller" ]
+        "summary" : "Cancel",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/tenants/{id}/subscription/change-plan" : {
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "changePlan_1",
         "parameters" : [ {
           "in" : "path",
@@ -19258,11 +19816,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-tenant-controller" ]
+        "summary" : "Change plan",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/tenants/{id}/subscription/grace" : {
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "grace",
         "parameters" : [ {
           "in" : "path",
@@ -19288,11 +19848,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-tenant-controller" ]
+        "summary" : "Grace",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/tenants/{id}/subscription/restart" : {
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "restart",
         "parameters" : [ {
           "in" : "path",
@@ -19318,11 +19880,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-tenant-controller" ]
+        "summary" : "Restart",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/tenants/{id}/suspend" : {
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "suspend",
         "parameters" : [ {
           "in" : "path",
@@ -19348,11 +19912,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Suspend",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/tenants/{id}/users" : {
       "get" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "users",
         "parameters" : [ {
           "in" : "path",
@@ -19378,11 +19944,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-tenant-controller" ]
+        "summary" : "Users",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/tenants/{id}/users/{userId}/disable" : {
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "disable",
         "parameters" : [ {
           "in" : "path",
@@ -19416,11 +19984,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-tenant-controller" ]
+        "summary" : "Disable",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/tenants/{id}/users/{userId}/enable" : {
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "enable",
         "parameters" : [ {
           "in" : "path",
@@ -19454,11 +20024,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-tenant-controller" ]
+        "summary" : "Enable",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/tenants/{id}/users/{userId}/reset-password" : {
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "resetPassword",
         "parameters" : [ {
           "in" : "path",
@@ -19502,11 +20074,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-tenant-controller" ]
+        "summary" : "Reset password",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/tickets" : {
       "get" : {
+        "description" : "**Roles:** SUPER_ADMIN, SUPPORT.",
         "operationId" : "inbox",
         "parameters" : [ {
           "in" : "query",
@@ -19554,11 +20128,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-help-controller" ]
+        "summary" : "Inbox",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/tickets/{id}" : {
       "get" : {
+        "description" : "**Roles:** SUPER_ADMIN, SUPPORT.",
         "operationId" : "detail_2",
         "parameters" : [ {
           "in" : "path",
@@ -19581,11 +20157,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-help-controller" ]
+        "summary" : "Detail",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/tickets/{id}/assign" : {
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN, SUPPORT.",
         "operationId" : "assign_1",
         "parameters" : [ {
           "in" : "path",
@@ -19611,11 +20189,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-help-controller" ]
+        "summary" : "Assign",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/tickets/{id}/reply" : {
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN, SUPPORT.",
         "operationId" : "reply_1",
         "parameters" : [ {
           "in" : "path",
@@ -19641,11 +20221,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-help-controller" ]
+        "summary" : "Reply",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/tickets/{id}/status" : {
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN, SUPPORT.",
         "operationId" : "status_1",
         "parameters" : [ {
           "in" : "path",
@@ -19671,11 +20253,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-help-controller" ]
+        "summary" : "Status",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/users" : {
       "get" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "staff",
         "responses" : {
           "200" : {
@@ -19693,9 +20277,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Staff",
+        "tags" : [ "Platform admin" ]
       },
       "post" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "createStaff",
         "requestBody" : {
           "content" : {
@@ -19720,11 +20306,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Create staff",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/platform/users/{id}" : {
       "patch" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "setStaffActive",
         "parameters" : [ {
           "in" : "path",
@@ -19750,11 +20338,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "platform-controller" ]
+        "summary" : "Set staff active",
+        "tags" : [ "Platform admin" ]
       }
     },
     "/api/v1/price-rules" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "list_4",
         "parameters" : [ {
           "in" : "query",
@@ -19780,9 +20370,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "price-rule-controller" ]
+        "summary" : "List",
+        "tags" : [ "Pricing" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "create_4",
         "parameters" : [ {
           "in" : "query",
@@ -19815,11 +20407,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "price-rule-controller" ]
+        "summary" : "Create",
+        "tags" : [ "Pricing" ]
       }
     },
     "/api/v1/price-rules/check" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "check",
         "parameters" : [ {
           "in" : "query",
@@ -19881,11 +20475,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "price-rule-controller" ]
+        "summary" : "Check",
+        "tags" : [ "Pricing" ]
       }
     },
     "/api/v1/price-rules/{id}" : {
       "delete" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "delete",
         "parameters" : [ {
           "in" : "path",
@@ -19901,9 +20497,11 @@
             "description" : "No Content"
           }
         },
-        "tags" : [ "price-rule-controller" ]
+        "summary" : "Delete",
+        "tags" : [ "Pricing" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "replace",
         "parameters" : [ {
           "in" : "path",
@@ -19936,11 +20534,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "price-rule-controller" ]
+        "summary" : "Replace",
+        "tags" : [ "Pricing" ]
       }
     },
     "/api/v1/print-agents" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "list_3",
         "parameters" : [ {
           "in" : "query",
@@ -19966,9 +20566,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "print-agent-controller" ]
+        "summary" : "List",
+        "tags" : [ "Printing" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "create_3",
         "requestBody" : {
           "content" : {
@@ -19992,11 +20594,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "print-agent-controller" ]
+        "summary" : "Create",
+        "tags" : [ "Printing" ]
       }
     },
     "/api/v1/print-agents/{id}" : {
       "patch" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "patch_1",
         "parameters" : [ {
           "in" : "path",
@@ -20029,11 +20633,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "print-agent-controller" ]
+        "summary" : "Patch",
+        "tags" : [ "Printing" ]
       }
     },
     "/api/v1/print-jobs" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "jobs_1",
         "parameters" : [ {
           "in" : "query",
@@ -20059,11 +20665,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "print-agent-controller" ]
+        "summary" : "Jobs",
+        "tags" : [ "Printing" ]
       }
     },
     "/api/v1/print-jobs/{id}/retry" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "retry_1",
         "parameters" : [ {
           "in" : "path",
@@ -20079,11 +20687,13 @@
             "description" : "No Content"
           }
         },
-        "tags" : [ "print-agent-controller" ]
+        "summary" : "Retry",
+        "tags" : [ "Printing" ]
       }
     },
     "/api/v1/printers" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "printers",
         "parameters" : [ {
           "in" : "query",
@@ -20109,9 +20719,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "print-controller" ]
+        "summary" : "Printers",
+        "tags" : [ "Printing" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "create_2",
         "requestBody" : {
           "content" : {
@@ -20135,11 +20747,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "print-controller" ]
+        "summary" : "Create",
+        "tags" : [ "Printing" ]
       }
     },
     "/api/v1/printers/{id}" : {
       "patch" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "patch",
         "parameters" : [ {
           "in" : "path",
@@ -20172,11 +20786,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "print-controller" ]
+        "summary" : "Patch",
+        "tags" : [ "Printing" ]
       }
     },
     "/api/v1/printers/{id}/test" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "test",
         "parameters" : [ {
           "in" : "path",
@@ -20199,11 +20815,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "print-controller" ]
+        "summary" : "Test",
+        "tags" : [ "Printing" ]
       }
     },
     "/api/v1/public/bills/{token}" : {
       "get" : {
+        "description" : "**Public:** no sign-in needed.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "bill_1",
         "parameters" : [ {
           "in" : "path",
@@ -20225,11 +20843,14 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "public-bill-controller" ]
+        "security" : [ ],
+        "summary" : "Bill",
+        "tags" : [ "WhatsApp" ]
       }
     },
     "/api/v1/public/config" : {
       "get" : {
+        "description" : "**Public:** no sign-in needed.",
         "operationId" : "config",
         "responses" : {
           "200" : {
@@ -20244,11 +20865,14 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "public-config-controller" ]
+        "security" : [ ],
+        "summary" : "Config",
+        "tags" : [ "Common" ]
       }
     },
     "/api/v1/public/table/{token}" : {
       "get" : {
+        "description" : "**Public:** no sign-in needed.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "menu",
         "parameters" : [ {
           "in" : "path",
@@ -20270,11 +20894,14 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "guest-order-controller" ]
+        "security" : [ ],
+        "summary" : "Menu",
+        "tags" : [ "Table QR ordering" ]
       }
     },
     "/api/v1/public/table/{token}/orders" : {
       "post" : {
+        "description" : "**Public:** no sign-in needed.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "submit",
         "parameters" : [ {
           "in" : "path",
@@ -20306,11 +20933,14 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "guest-order-controller" ]
+        "security" : [ ],
+        "summary" : "Submit",
+        "tags" : [ "Table QR ordering" ]
       }
     },
     "/api/v1/public/table/{token}/orders/{id}" : {
       "get" : {
+        "description" : "**Public:** no sign-in needed.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "status_6",
         "parameters" : [ {
           "in" : "path",
@@ -20340,11 +20970,14 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "guest-order-controller" ]
+        "security" : [ ],
+        "summary" : "Status",
+        "tags" : [ "Table QR ordering" ]
       }
     },
     "/api/v1/public/track/{token}" : {
       "get" : {
+        "description" : "**Public:** no sign-in needed.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "track",
         "parameters" : [ {
           "in" : "path",
@@ -20366,11 +20999,14 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "public-track-controller" ]
+        "security" : [ ],
+        "summary" : "Track",
+        "tags" : [ "Delivery and riders" ]
       }
     },
     "/api/v1/public/whatsapp/webhook" : {
       "get" : {
+        "description" : "**Public:** no sign-in needed.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "verify",
         "parameters" : [ {
           "in" : "query",
@@ -20406,9 +21042,12 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "whatsapp-send-controller" ]
+        "security" : [ ],
+        "summary" : "Verify",
+        "tags" : [ "WhatsApp" ]
       },
       "post" : {
+        "description" : "**Public:** no sign-in needed.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "webhook",
         "parameters" : [ {
           "in" : "header",
@@ -20433,11 +21072,14 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "whatsapp-send-controller" ]
+        "security" : [ ],
+        "summary" : "Webhook",
+        "tags" : [ "WhatsApp" ]
       }
     },
     "/api/v1/purchasing/orders" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "orders",
         "parameters" : [ {
           "in" : "query",
@@ -20470,9 +21112,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "purchasing-controller" ]
+        "summary" : "Orders",
+        "tags" : [ "Purchasing" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "addOrder",
         "requestBody" : {
           "content" : {
@@ -20496,11 +21140,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "purchasing-controller" ]
+        "summary" : "Add order",
+        "tags" : [ "Purchasing" ]
       }
     },
     "/api/v1/purchasing/orders/{id}" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "order",
         "parameters" : [ {
           "in" : "path",
@@ -20523,9 +21169,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "purchasing-controller" ]
+        "summary" : "Order",
+        "tags" : [ "Purchasing" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "changeOrder",
         "parameters" : [ {
           "in" : "path",
@@ -20558,11 +21206,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "purchasing-controller" ]
+        "summary" : "Change order",
+        "tags" : [ "Purchasing" ]
       }
     },
     "/api/v1/purchasing/orders/{id}/cancel" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "cancelOrder",
         "parameters" : [ {
           "in" : "path",
@@ -20595,11 +21245,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "purchasing-controller" ]
+        "summary" : "Cancel order",
+        "tags" : [ "Purchasing" ]
       }
     },
     "/api/v1/purchasing/orders/{id}/send" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "sendOrder",
         "parameters" : [ {
           "in" : "path",
@@ -20622,11 +21274,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "purchasing-controller" ]
+        "summary" : "Send order",
+        "tags" : [ "Purchasing" ]
       }
     },
     "/api/v1/purchasing/payables" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "payables",
         "parameters" : [ {
           "in" : "query",
@@ -20657,11 +21311,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "purchasing-controller" ]
+        "summary" : "Payables",
+        "tags" : [ "Purchasing" ]
       }
     },
     "/api/v1/purchasing/payments" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "payments",
         "parameters" : [ {
           "in" : "query",
@@ -20687,9 +21343,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "purchasing-controller" ]
+        "summary" : "Payments",
+        "tags" : [ "Purchasing" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, ACCOUNTANT.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "pay",
         "requestBody" : {
           "content" : {
@@ -20713,11 +21371,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "purchasing-controller" ]
+        "summary" : "Pay",
+        "tags" : [ "Purchasing" ]
       }
     },
     "/api/v1/purchasing/payments/{id}/void" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, ACCOUNTANT.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "voidPayment",
         "parameters" : [ {
           "in" : "path",
@@ -20740,11 +21400,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "purchasing-controller" ]
+        "summary" : "Void payment",
+        "tags" : [ "Purchasing" ]
       }
     },
     "/api/v1/purchasing/receipts" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "receipts",
         "parameters" : [ {
           "in" : "query",
@@ -20777,9 +21439,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "purchasing-controller" ]
+        "summary" : "Receipts",
+        "tags" : [ "Purchasing" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "addReceipt",
         "requestBody" : {
           "content" : {
@@ -20803,11 +21467,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "purchasing-controller" ]
+        "summary" : "Add receipt",
+        "tags" : [ "Purchasing" ]
       }
     },
     "/api/v1/purchasing/receipts/{id}" : {
       "delete" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "deleteReceipt",
         "parameters" : [ {
           "in" : "path",
@@ -20823,9 +21489,11 @@
             "description" : "No Content"
           }
         },
-        "tags" : [ "purchasing-controller" ]
+        "summary" : "Delete receipt",
+        "tags" : [ "Purchasing" ]
       },
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "receipt",
         "parameters" : [ {
           "in" : "path",
@@ -20848,9 +21516,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "purchasing-controller" ]
+        "summary" : "Receipt",
+        "tags" : [ "Purchasing" ]
       },
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "changeReceipt",
         "parameters" : [ {
           "in" : "path",
@@ -20883,11 +21553,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "purchasing-controller" ]
+        "summary" : "Change receipt",
+        "tags" : [ "Purchasing" ]
       }
     },
     "/api/v1/purchasing/receipts/{id}/post" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "postReceipt",
         "parameters" : [ {
           "in" : "path",
@@ -20910,11 +21582,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "purchasing-controller" ]
+        "summary" : "Post receipt",
+        "tags" : [ "Purchasing" ]
       }
     },
     "/api/v1/purchasing/receipts/{id}/void" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "voidReceipt",
         "parameters" : [ {
           "in" : "path",
@@ -20947,11 +21621,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "purchasing-controller" ]
+        "summary" : "Void receipt",
+        "tags" : [ "Purchasing" ]
       }
     },
     "/api/v1/purchasing/returns" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
         "operationId" : "returns",
         "parameters" : [ {
           "in" : "query",
@@ -20977,9 +21653,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "purchasing-controller" ]
+        "summary" : "Returns",
+        "tags" : [ "Purchasing" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "addReturn",
         "requestBody" : {
           "content" : {
@@ -21003,11 +21681,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "purchasing-controller" ]
+        "summary" : "Add return",
+        "tags" : [ "Purchasing" ]
       }
     },
     "/api/v1/reason-codes" : {
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "reasonCodes",
         "parameters" : [ {
           "in" : "query",
@@ -21032,9 +21712,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "policy-controller" ]
+        "summary" : "Reason codes",
+        "tags" : [ "Policy" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "create_1",
         "requestBody" : {
           "content" : {
@@ -21058,11 +21740,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "policy-controller" ]
+        "summary" : "Create",
+        "tags" : [ "Policy" ]
       }
     },
     "/api/v1/reason-codes/{id}" : {
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "update",
         "parameters" : [ {
           "in" : "path",
@@ -21095,11 +21779,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "policy-controller" ]
+        "summary" : "Update",
+        "tags" : [ "Policy" ]
       }
     },
     "/api/v1/reports/cashier-payments" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "cashierPayments",
         "parameters" : [ {
           "in" : "query",
@@ -21139,11 +21825,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "reports-controller" ]
+        "summary" : "Cashier payments",
+        "tags" : [ "Reports" ]
       }
     },
     "/api/v1/reports/daily-sales" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "daily",
         "parameters" : [ {
           "in" : "query",
@@ -21173,11 +21861,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "reports-controller" ]
+        "summary" : "Daily",
+        "tags" : [ "Reports" ]
       }
     },
     "/api/v1/reports/discounts" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "discounts",
         "parameters" : [ {
           "in" : "query",
@@ -21217,11 +21907,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "reports-controller" ]
+        "summary" : "Discounts",
+        "tags" : [ "Reports" ]
       }
     },
     "/api/v1/reports/hourly" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "hourly",
         "parameters" : [ {
           "in" : "query",
@@ -21254,11 +21946,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "reports-controller" ]
+        "summary" : "Hourly",
+        "tags" : [ "Reports" ]
       }
     },
     "/api/v1/reports/item-sales" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "items_3",
         "parameters" : [ {
           "in" : "query",
@@ -21298,11 +21992,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "reports-controller" ]
+        "summary" : "Items",
+        "tags" : [ "Reports" ]
       }
     },
     "/api/v1/reports/orders" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "orders_1",
         "parameters" : [ {
           "in" : "query",
@@ -21356,11 +22052,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "reports-controller" ]
+        "summary" : "Orders",
+        "tags" : [ "Reports" ]
       }
     },
     "/api/v1/reports/payment-modes" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "modes",
         "parameters" : [ {
           "in" : "query",
@@ -21400,11 +22098,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "reports-controller" ]
+        "summary" : "Modes",
+        "tags" : [ "Reports" ]
       }
     },
     "/api/v1/reports/voids" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "voids",
         "parameters" : [ {
           "in" : "query",
@@ -21444,11 +22144,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "reports-controller" ]
+        "summary" : "Voids",
+        "tags" : [ "Reports" ]
       }
     },
     "/api/v1/reports/{report}/export" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "export",
         "parameters" : [ {
           "in" : "path",
@@ -21508,11 +22210,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "reports-controller" ]
+        "summary" : "Export",
+        "tags" : [ "Reports" ]
       }
     },
     "/api/v1/reservations" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.",
         "operationId" : "day",
         "parameters" : [ {
           "in" : "query",
@@ -21546,9 +22250,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "customer-controller" ]
+        "summary" : "Day",
+        "tags" : [ "Customers" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "book",
         "requestBody" : {
           "content" : {
@@ -21572,11 +22278,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "customer-controller" ]
+        "summary" : "Book",
+        "tags" : [ "Customers" ]
       }
     },
     "/api/v1/reservations/{id}" : {
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "change",
         "parameters" : [ {
           "in" : "path",
@@ -21609,11 +22317,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "customer-controller" ]
+        "summary" : "Change",
+        "tags" : [ "Customers" ]
       }
     },
     "/api/v1/reservations/{id}/{action}" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "act",
         "parameters" : [ {
           "in" : "path",
@@ -21652,11 +22362,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "customer-controller" ]
+        "summary" : "Act",
+        "tags" : [ "Customers" ]
       }
     },
     "/api/v1/rider/deliveries" : {
       "get" : {
+        "description" : "**Roles:** RIDER.",
         "operationId" : "jobs",
         "responses" : {
           "200" : {
@@ -21673,11 +22385,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "rider-controller" ]
+        "summary" : "Jobs",
+        "tags" : [ "Delivery and riders" ]
       }
     },
     "/api/v1/rider/deliveries/{id}/status" : {
       "post" : {
+        "description" : "**Roles:** RIDER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "status",
         "parameters" : [ {
           "in" : "path",
@@ -21710,11 +22424,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "rider-controller" ]
+        "summary" : "Status",
+        "tags" : [ "Delivery and riders" ]
       }
     },
     "/api/v1/rider/location" : {
       "post" : {
+        "description" : "**Roles:** RIDER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "location",
         "requestBody" : {
           "content" : {
@@ -21738,11 +22454,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "rider-controller" ]
+        "summary" : "Location",
+        "tags" : [ "Delivery and riders" ]
       }
     },
     "/api/v1/riders" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.",
         "operationId" : "riders",
         "parameters" : [ {
           "in" : "query",
@@ -21768,9 +22486,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "delivery-controller" ]
+        "summary" : "Riders",
+        "tags" : [ "Delivery and riders" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "createRider",
         "requestBody" : {
           "content" : {
@@ -21794,11 +22514,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "delivery-controller" ]
+        "summary" : "Create rider",
+        "tags" : [ "Delivery and riders" ]
       }
     },
     "/api/v1/riders/{id}" : {
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "updateRider",
         "parameters" : [ {
           "in" : "path",
@@ -21831,11 +22553,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "delivery-controller" ]
+        "summary" : "Update rider",
+        "tags" : [ "Delivery and riders" ]
       }
     },
     "/api/v1/shifts" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.",
         "operationId" : "list_2",
         "parameters" : [ {
           "in" : "query",
@@ -21868,9 +22592,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "shift-controller" ]
+        "summary" : "List",
+        "tags" : [ "Shifts" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "open",
         "requestBody" : {
           "content" : {
@@ -21894,11 +22620,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "shift-controller" ]
+        "summary" : "Open",
+        "tags" : [ "Shifts" ]
       }
     },
     "/api/v1/shifts/current" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.",
         "operationId" : "current",
         "parameters" : [ {
           "in" : "query",
@@ -21921,11 +22649,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "shift-controller" ]
+        "summary" : "Current",
+        "tags" : [ "Shifts" ]
       }
     },
     "/api/v1/shifts/{id}" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.",
         "operationId" : "get_2",
         "parameters" : [ {
           "in" : "path",
@@ -21948,11 +22678,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "shift-controller" ]
+        "summary" : "Get",
+        "tags" : [ "Shifts" ]
       }
     },
     "/api/v1/shifts/{id}/close" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "close_1",
         "parameters" : [ {
           "in" : "path",
@@ -21985,11 +22717,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "shift-controller" ]
+        "summary" : "Close",
+        "tags" : [ "Shifts" ]
       }
     },
     "/api/v1/shifts/{id}/movements" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "movement",
         "parameters" : [ {
           "in" : "path",
@@ -22022,11 +22756,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "shift-controller" ]
+        "summary" : "Movement",
+        "tags" : [ "Shifts" ]
       }
     },
     "/api/v1/starter-menus" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "list_12",
         "responses" : {
           "200" : {
@@ -22043,11 +22779,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "starter-controller" ]
+        "summary" : "List",
+        "tags" : [ "Starter" ]
       }
     },
     "/api/v1/starter-menus/{key}/apply" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "apply",
         "parameters" : [ {
           "in" : "path",
@@ -22077,11 +22815,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "starter-controller" ]
+        "summary" : "Apply",
+        "tags" : [ "Starter" ]
       }
     },
     "/api/v1/stations" : {
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "stations",
         "parameters" : [ {
           "in" : "query",
@@ -22107,9 +22847,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "setup-controller" ]
+        "summary" : "Stations",
+        "tags" : [ "Setup" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "createStation",
         "requestBody" : {
           "content" : {
@@ -22133,11 +22875,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "setup-controller" ]
+        "summary" : "Create station",
+        "tags" : [ "Setup" ]
       }
     },
     "/api/v1/stations/{id}" : {
       "patch" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "patchStation",
         "parameters" : [ {
           "in" : "path",
@@ -22170,11 +22914,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "setup-controller" ]
+        "summary" : "Patch station",
+        "tags" : [ "Setup" ]
       }
     },
     "/api/v1/subscription" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "view_1",
         "responses" : {
           "200" : {
@@ -22188,22 +22934,26 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "subscription-controller" ]
+        "summary" : "View",
+        "tags" : [ "Subscription" ]
       }
     },
     "/api/v1/subscription/cancel" : {
       "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "cancel",
         "responses" : {
           "200" : {
             "description" : "OK"
           }
         },
-        "tags" : [ "subscription-controller" ]
+        "summary" : "Cancel",
+        "tags" : [ "Subscription" ]
       }
     },
     "/api/v1/subscription/invoices" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "invoices",
         "responses" : {
           "200" : {
@@ -22220,9 +22970,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "subscription-controller" ]
+        "summary" : "Invoices",
+        "tags" : [ "Subscription" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "invoice",
         "requestBody" : {
           "content" : {
@@ -22246,11 +22998,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "subscription-controller" ]
+        "summary" : "Invoice",
+        "tags" : [ "Subscription" ]
       }
     },
     "/api/v1/subscription/invoices/{id}/claim" : {
       "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "claim",
         "parameters" : [ {
           "in" : "path",
@@ -22283,11 +23037,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "subscription-controller" ]
+        "summary" : "Claim",
+        "tags" : [ "Subscription" ]
       }
     },
     "/api/v1/subscription/plan" : {
       "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "changePlan",
         "requestBody" : {
           "content" : {
@@ -22304,11 +23060,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "subscription-controller" ]
+        "summary" : "Change plan",
+        "tags" : [ "Subscription" ]
       }
     },
     "/api/v1/subscription/plans" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "plans_1",
         "responses" : {
           "200" : {
@@ -22325,22 +23083,26 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "subscription-controller" ]
+        "summary" : "Plans",
+        "tags" : [ "Subscription" ]
       }
     },
     "/api/v1/subscription/resume" : {
       "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "resume",
         "responses" : {
           "200" : {
             "description" : "OK"
           }
         },
-        "tags" : [ "subscription-controller" ]
+        "summary" : "Resume",
+        "tags" : [ "Subscription" ]
       }
     },
     "/api/v1/support-access" : {
       "get" : {
+        "description" : "**Roles:** OWNER.",
         "operationId" : "list_1",
         "responses" : {
           "200" : {
@@ -22357,9 +23119,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "support-access-controller" ]
+        "summary" : "List",
+        "tags" : [ "Support" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "grant",
         "requestBody" : {
           "content" : {
@@ -22383,11 +23147,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "support-access-controller" ]
+        "summary" : "Grant",
+        "tags" : [ "Support" ]
       }
     },
     "/api/v1/support-access/{id}" : {
       "delete" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "revoke_1",
         "parameters" : [ {
           "in" : "path",
@@ -22403,11 +23169,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "support-access-controller" ]
+        "summary" : "Revoke",
+        "tags" : [ "Support" ]
       }
     },
     "/api/v1/sync/billing-pack" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.",
         "operationId" : "pack",
         "parameters" : [ {
           "in" : "query",
@@ -22430,11 +23198,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "billing-pack-controller" ]
+        "summary" : "Pack",
+        "tags" : [ "Offline" ]
       }
     },
     "/api/v1/sync/commands" : {
       "get" : {
+        "description" : "**Roles:** OWNER.",
         "operationId" : "commands",
         "parameters" : [ {
           "in" : "query",
@@ -22467,11 +23237,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "sync-controller" ]
+        "summary" : "Commands",
+        "tags" : [ "Offline" ]
       }
     },
     "/api/v1/sync/commands/{id}/retry" : {
       "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "retry",
         "parameters" : [ {
           "in" : "path",
@@ -22494,11 +23266,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "sync-controller" ]
+        "summary" : "Retry",
+        "tags" : [ "Offline" ]
       }
     },
     "/api/v1/sync/conflicts" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "conflicts",
         "parameters" : [ {
           "in" : "query",
@@ -22531,11 +23305,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "sync-controller" ]
+        "summary" : "Conflicts",
+        "tags" : [ "Offline" ]
       }
     },
     "/api/v1/sync/conflicts/{id}/resolve" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "resolve",
         "parameters" : [ {
           "in" : "path",
@@ -22561,11 +23337,13 @@
             "description" : "No Content"
           }
         },
-        "tags" : [ "sync-controller" ]
+        "summary" : "Resolve",
+        "tags" : [ "Offline" ]
       }
     },
     "/api/v1/sync/final/{deviceId}" : {
       "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "finalSync",
         "parameters" : [ {
           "in" : "path",
@@ -22598,11 +23376,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "sync-controller" ]
+        "summary" : "Final sync",
+        "tags" : [ "Offline" ]
       }
     },
     "/api/v1/sync/gaps" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "gaps",
         "parameters" : [ {
           "in" : "query",
@@ -22635,11 +23415,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "sync-controller" ]
+        "summary" : "Gaps",
+        "tags" : [ "Offline" ]
       }
     },
     "/api/v1/sync/gaps/{id}/explain" : {
       "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "explain",
         "parameters" : [ {
           "in" : "path",
@@ -22665,11 +23447,13 @@
             "description" : "No Content"
           }
         },
-        "tags" : [ "sync-controller" ]
+        "summary" : "Explain",
+        "tags" : [ "Offline" ]
       }
     },
     "/api/v1/sync/heartbeat" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "heartbeat",
         "parameters" : [ {
           "in" : "header",
@@ -22701,11 +23485,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "device-controller" ]
+        "summary" : "Heartbeat",
+        "tags" : [ "Offline" ]
       }
     },
     "/api/v1/sync/push" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "push",
         "parameters" : [ {
           "in" : "header",
@@ -22737,11 +23523,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "sync-controller" ]
+        "summary" : "Push",
+        "tags" : [ "Offline" ]
       }
     },
     "/api/v1/tables/{tableId}/qr" : {
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "newCode",
         "parameters" : [ {
           "in" : "path",
@@ -22764,11 +23552,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "guest-order-controller" ]
+        "summary" : "New code",
+        "tags" : [ "Table QR ordering" ]
       }
     },
     "/api/v1/tax-profiles" : {
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "taxProfiles",
         "responses" : {
           "200" : {
@@ -22785,9 +23575,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "setup-controller" ]
+        "summary" : "Tax profiles",
+        "tags" : [ "Setup" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "createTax",
         "requestBody" : {
           "content" : {
@@ -22811,11 +23603,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "setup-controller" ]
+        "summary" : "Create tax",
+        "tags" : [ "Setup" ]
       }
     },
     "/api/v1/tax-profiles/{id}" : {
       "patch" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "patchTax",
         "parameters" : [ {
           "in" : "path",
@@ -22848,11 +23642,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "setup-controller" ]
+        "summary" : "Patch tax",
+        "tags" : [ "Setup" ]
       }
     },
     "/api/v1/tickets" : {
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "mine",
         "responses" : {
           "200" : {
@@ -22869,9 +23665,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "help-controller" ]
+        "summary" : "Mine",
+        "tags" : [ "Help" ]
       },
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "raise",
         "requestBody" : {
           "content" : {
@@ -22895,11 +23693,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "help-controller" ]
+        "summary" : "Raise",
+        "tags" : [ "Help" ]
       }
     },
     "/api/v1/tickets/{id}" : {
       "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
         "operationId" : "detail_1",
         "parameters" : [ {
           "in" : "path",
@@ -22922,11 +23722,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "help-controller" ]
+        "summary" : "Detail",
+        "tags" : [ "Help" ]
       }
     },
     "/api/v1/tickets/{id}/close" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "close",
         "parameters" : [ {
           "in" : "path",
@@ -22942,11 +23744,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "help-controller" ]
+        "summary" : "Close",
+        "tags" : [ "Help" ]
       }
     },
     "/api/v1/tickets/{id}/messages" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "reply",
         "parameters" : [ {
           "in" : "path",
@@ -22972,11 +23776,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "help-controller" ]
+        "summary" : "Reply",
+        "tags" : [ "Help" ]
       }
     },
     "/api/v1/tip-staff" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.",
         "operationId" : "tipStaff",
         "responses" : {
           "200" : {
@@ -22993,11 +23799,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "billing-controller" ]
+        "summary" : "Tip staff",
+        "tags" : [ "Bills and payments" ]
       }
     },
     "/api/v1/users" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
         "operationId" : "list",
         "responses" : {
           "200" : {
@@ -23014,9 +23822,11 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "staff-controller" ]
+        "summary" : "List",
+        "tags" : [ "Staff" ]
       },
       "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "create",
         "requestBody" : {
           "content" : {
@@ -23040,11 +23850,13 @@
             "description" : "Created"
           }
         },
-        "tags" : [ "staff-controller" ]
+        "summary" : "Create",
+        "tags" : [ "Staff" ]
       }
     },
     "/api/v1/users/me/pin" : {
       "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "setPin",
         "requestBody" : {
           "content" : {
@@ -23061,11 +23873,13 @@
             "description" : "No Content"
           }
         },
-        "tags" : [ "override-controller" ]
+        "summary" : "Set pin",
+        "tags" : [ "Override" ]
       }
     },
     "/api/v1/users/{id}" : {
       "patch" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "update_4",
         "parameters" : [ {
           "in" : "path",
@@ -23098,11 +23912,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "staff-controller" ]
+        "summary" : "Update",
+        "tags" : [ "Staff" ]
       }
     },
     "/api/v1/users/{id}/reset-password" : {
       "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
         "operationId" : "reset",
         "parameters" : [ {
           "in" : "path",
@@ -23128,11 +23944,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "staff-controller" ]
+        "summary" : "Reset",
+        "tags" : [ "Staff" ]
       }
     },
     "/api/v1/webhooks/orders/{provider}/{accountId}" : {
       "post" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "receive",
         "parameters" : [ {
           "in" : "path",
@@ -23165,11 +23983,13 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "webhook-controller" ]
+        "summary" : "Receive",
+        "tags" : [ "Online platforms" ]
       }
     },
     "/api/v1/whatsapp/status" : {
       "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER.",
         "operationId" : "status_5",
         "parameters" : [ {
           "in" : "query",
@@ -23192,12 +24012,16 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "whatsapp-send-controller" ]
+        "summary" : "Status",
+        "tags" : [ "WhatsApp" ]
       }
     }
   },
+  "security" : [ {
+    "bearerAuth" : [ ]
+  } ],
   "servers" : [ {
-    "description" : "Generated server url",
-    "url" : "http://localhost"
+    "description" : "This server",
+    "url" : "/"
   } ]
 }

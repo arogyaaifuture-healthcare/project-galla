@@ -232,3 +232,9 @@ Honest limits:
 - A discount reason or item name is free text typed by staff and is sent to the assistant (cut to 60 characters) inside the table rows, labelled as data.
 - Tested against a local stand-in server only; the real providers need one live try after the key is set (see `docs/FIELD_TEST.md`).
 - Migration V035 adds `ai_usage`; the table count test is now 146. OpenAPI refresh needed from the CI log after the first run.
+
+## API page and load test
+- **API page:** `/api-docs/` on the app address (Swagger UI files in `frontend/public/api-docs/`, sign-in bar included). Every operation now has a group, a summary, its roles and its subscription rule, written from the code. Delete the folder to remove the page. It shows the API as of the last build (the live server keeps its own description off). See `docs/API.md`.
+- **Load test:** `tools/loadtest/burst.mjs` (10,000 requests, no install) and its README. Verified here only against its built-in fake server; no real server has been measured.
+- Decision for you: the API page is public on your app address (anyone can read which endpoints exist; they still need a token to call them). If you prefer it hidden, delete `frontend/public/api-docs/` and use it locally with `npx serve` instead.
+- `sw.js` now leaves `/api-docs/` alone; before this, opening any non-app page would have replaced the saved offline app shell.

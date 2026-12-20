@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Galla API</title>
+  <link rel="icon" href="favicon-32x32.png" />
+  <link rel="stylesheet" href="swagger-ui.css" />
+  <style>
+    body { margin: 0; background: #fafafa; }
+    #signin { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; padding: 12px 16px; background: #1b1b1b; color: #fff; font: 14px system-ui, sans-serif; }
+    #signin label { display: grid; gap: 2px; font-size: 12px; }
+    #signin input, #signin select { padding: 6px 8px; border-radius: 4px; border: 1px solid #555; background: #fff; min-width: 150px; }
+    #signin button { padding: 7px 14px; border: 0; border-radius: 4px; background: #49cc90; color: #000; font-weight: 600; cursor: pointer; }
+    #signin button.out { background: #888; }
+    #state { margin-left: auto; font-size: 13px; }
+    .hint { padding: 8px 16px; font: 13px system-ui, sans-serif; background: #fff8e1; border-bottom: 1px solid #f0e0a0; }
+  </style>
+</head>
+<body>
+  <form id="signin" autocomplete="off">
+    <label>Email <input id="email" type="email" required placeholder="owner@yourrestaurant.in" /></label>
+    <label>Password <input id="password" type="password" required /></label>
+    <label>Role <select id="role"><option>OWNER</option><option>MANAGER</option><option>CASHIER</option><option>CAPTAIN</option><option>KITCHEN</option><option>RIDER</option><option>INVENTORY</option><option>ACCOUNTANT</option></select></label>
+    <button type="submit">Sign in</button><button type="button" class="out" id="out" hidden>Sign out</button>
+    <span id="state" role="status">Not signed in</span>
+  </form>
+  <div class="hint">Calls made here are <strong>real</strong> and use the data of the restaurant you sign in with. Use a test restaurant, not a live one. The token is kept only in this tab.</div>
+  <div id="swagger"></div>
+  <script src="swagger-ui-bundle.js"></script>
+  <script src="swagger-ui-standalone-preset.js"></script>
+  <script src="init.js"></script>
+</body>
+</html>

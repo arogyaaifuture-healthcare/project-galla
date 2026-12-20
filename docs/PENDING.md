@@ -216,3 +216,19 @@ Honest limits:
 - Not built yet: purchases and stock-value export, automatic email of the pack to the accountant, a discount register, e-invoicing.
 - Migration V034 adds one table (`accounting_settings`); the table count test is now 145.
 - After merge: the OpenAPI file and `api-types.ts` need refreshing from the CI log (the drift test will say so).
+
+## S3 · Ask Galla (Insights menu, top bar)
+
+Built: nine quick questions that always work with no AI (today, yesterday, 7 days, this month, top items, payment methods, discounts, voids, busy hours), and free-text questions in English, Hindi or Hinglish once an AI provider is set up. Owner and Manager only. The assistant can only run eight fixed reports (no SQL, no writes); the server checks dates and the restaurant on every call. It sees totals only: no customer names, phones, emails, ids or tokens. A written answer that quotes a rupee figure not in the returned rows is replaced by "Here are the figures from your bills" and the exact table. Limit: 60 free-text questions per restaurant per 24 hours (`galla.ai.max-questions-per-day`). Question text is never stored; `ai_usage` keeps only time, tokens and success.
+
+**To switch it on (server environment, never in chat or code):**
+- Claude: `GALLA_AI_ENABLED=true`, `GALLA_AI_API_KEY=<key>` (optional `GALLA_AI_MODEL`, default `claude-haiku-5-5`).
+- Free or self-hosted instead: `GALLA_AI_ENABLED=true`, `GALLA_AI_PROVIDER=openai`, `GALLA_AI_API_BASE=<address of an OpenAI-compatible server>`, `GALLA_AI_MODEL=<model name>`, and `GALLA_AI_API_KEY` if that service wants one (Groq, OpenRouter free models, or Ollama on your own machine need no card).
+- Without these, nothing changes: the page shows the quick questions only.
+
+Honest limits:
+- Small free models are often weak at choosing tools and at Hindi; expect more "held back" answers. Test with real questions before relying on one. The Claude route is the one the wording was written for.
+- Not built yet: food cost, stock, customers and item-profit tools (they need the S5 data); photo-to-menu; an owner switch to turn AI off per restaurant; per-question cost display.
+- A discount reason or item name is free text typed by staff and is sent to the assistant (cut to 60 characters) inside the table rows, labelled as data.
+- Tested against a local stand-in server only; the real providers need one live try after the key is set (see `docs/FIELD_TEST.md`).
+- Migration V035 adds `ai_usage`; the table count test is now 146. OpenAPI refresh needed from the CI log after the first run.

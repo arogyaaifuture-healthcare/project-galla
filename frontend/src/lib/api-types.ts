@@ -4,6 +4,118 @@
  */
 
 export interface paths {
+    "/api/v1/accounting/credit-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["creditNotes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/export/tally.xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tally"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/export/{kind}.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["csv_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/gst-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["gst"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["payments_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/sales-register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["register_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings_6"];
+        put: operations["save_5"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agent/jobs/{id}/result": {
         parameters: {
             query?: never;
@@ -5171,6 +5283,16 @@ export interface components {
             autoSend?: boolean;
             available?: boolean;
         };
+        B2bRow: {
+            billNumber?: string;
+            buyerGstin?: string;
+            buyerName?: string;
+            date?: string;
+            placeOfSupply?: string;
+            tax?: string;
+            taxable?: string;
+            total?: string;
+        };
         BarcodeIn: {
             barcode?: string;
         };
@@ -5743,6 +5865,23 @@ export interface components {
             refundMethod: string;
             refundReference?: string;
         };
+        CreditNoteRow: {
+            billNumber?: string;
+            date?: string;
+            number?: string;
+            reason?: string;
+            refundMethod?: string;
+            tax?: string;
+            taxable?: string;
+            total?: string;
+        };
+        CreditNoteTotals: {
+            /** Format: int32 */
+            count?: number;
+            tax?: string;
+            taxable?: string;
+            total?: string;
+        };
         CreditNoteView: {
             approvedBy?: string;
             /** Format: uuid */
@@ -6249,6 +6388,17 @@ export interface components {
             modifiers?: components["schemas"]["ModifierView"][];
             name?: string;
         };
+        GstSummary: {
+            b2b?: components["schemas"]["B2bRow"][];
+            b2cByRate?: components["schemas"]["RateRow"][];
+            creditNotes?: components["schemas"]["CreditNoteTotals"];
+            from?: string;
+            gstin?: string;
+            hsn?: components["schemas"]["HsnRow"][];
+            to?: string;
+            totalTax?: string;
+            totalTaxable?: string;
+        };
         GuestIn: {
             guestName?: string;
             lines: components["schemas"]["LineIn"][];
@@ -6290,6 +6440,13 @@ export interface components {
             bills?: number;
             /** Format: int32 */
             hour?: number;
+        };
+        HsnRow: {
+            hsn?: string;
+            quantity?: string;
+            ratePercent?: string;
+            tax?: string;
+            taxable?: string;
         };
         IdOut: {
             /** Format: uuid */
@@ -6646,6 +6803,15 @@ export interface components {
         MethodAmount: {
             amount?: string;
             method?: string;
+        };
+        MethodRow: {
+            collected?: string;
+            method?: string;
+            net?: string;
+            /** Format: int32 */
+            payments?: number;
+            refunded?: string;
+            tips?: string;
         };
         MethodTotal: {
             amount?: string;
@@ -7538,6 +7704,15 @@ export interface components {
             phoneMasked?: string;
             status?: string;
         };
+        RateRow: {
+            cgst?: string;
+            igst?: string;
+            otherTax?: string;
+            ratePercent?: string;
+            sgst?: string;
+            tax?: string;
+            taxable?: string;
+        };
         Readiness: {
             /** Format: int32 */
             criticalDifferences?: number;
@@ -7689,6 +7864,24 @@ export interface components {
             ownerName: string;
             password: string;
             restaurantName: string;
+        };
+        RegisterRow: {
+            billNumber?: string;
+            buyerGstin?: string;
+            cgst?: string;
+            customer?: string;
+            date?: string;
+            discount?: string;
+            igst?: string;
+            otherTax?: string;
+            paidBy?: string;
+            roundOff?: string;
+            serviceCharge?: string;
+            sgst?: string;
+            status?: string;
+            tax?: string;
+            taxable?: string;
+            total?: string;
         };
         RejectIn: {
             reason: string;
@@ -8000,6 +8193,14 @@ export interface components {
             /** Format: uuid */
             outletId: string;
             reference?: string;
+        };
+        Settlement: {
+            from?: string;
+            methods?: components["schemas"]["MethodRow"][];
+            to?: string;
+            totalCollected?: string;
+            totalRefunded?: string;
+            totalTips?: string;
         };
         SettlementIn: {
             commissionAmount?: string;
@@ -8657,6 +8858,196 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    creditNotes: {
+        parameters: {
+            query: {
+                outletId: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreditNoteRow"][];
+                };
+            };
+        };
+    };
+    tally: {
+        parameters: {
+            query: {
+                outletId: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    csv_1: {
+        parameters: {
+            query: {
+                outletId: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    gst: {
+        parameters: {
+            query: {
+                outletId: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GstSummary"];
+                };
+            };
+        };
+    };
+    payments_1: {
+        parameters: {
+            query: {
+                outletId: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Settlement"];
+                };
+            };
+        };
+    };
+    register_1: {
+        parameters: {
+            query: {
+                outletId: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RegisterRow"][];
+                };
+            };
+        };
+    };
+    settings_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Settings"];
+                };
+            };
+        };
+    };
+    save_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Settings"];
+                };
+            };
+        };
+    };
     result: {
         parameters: {
             query?: never;

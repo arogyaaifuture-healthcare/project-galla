@@ -35,7 +35,7 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     const primary = await screen.findByRole('navigation', { name: 'Primary' })
     expect(screen.queryByRole('navigation', { name: 'Workspace' })).toBeNull()
-    expect(within(primary).getAllByRole('button').map((b) => b.textContent)).toEqual(['Tables', 'Online orders', 'Guests', 'Delivery', 'Orders', 'Menu', 'Owner alerts', 'Settings'])
+    expect(within(primary).getAllByRole('button').map((b) => b.textContent)).toEqual(['Tables', 'Online orders', 'Guests', 'Delivery', 'Orders', 'Menu', 'Owner alerts', 'Accounting', 'Settings'])
     expect(within(primary).queryByRole('button', { name: 'Order history' })).toBeNull()
     await userEvent.click(within(primary).getByRole('button', { name: 'Orders' }))
     const menu = screen.getByRole('menu', { name: 'Orders' })
@@ -43,6 +43,24 @@ describe('App', () => {
     await userEvent.click(within(menu).getByRole('menuitem', { name: 'Order history' }))
     expect(await screen.findByRole('heading', { name: 'Orders' })).toBeInTheDocument()
     expect(screen.queryByRole('menu')).toBeNull()
+  })
+  it('opens an accountant on Accounting, with no billing screens and no menu editor', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (u) => {
+      const path = String(u)
+      const data = path.endsWith('/auth/login')
+        ? { accessToken: 't', expiresInSeconds: 900, user: { id: '1', tenantId: '2', name: 'Meera', email: 'm@x.io', role: 'ACCOUNTANT', mustChangePassword: false } }
+        : path.endsWith('/outlets') ? [{ id: 'o1', name: 'Cafe' }] : path.endsWith('/accounting/settings') ? { companyName: '', ledgers: {}, defaults: { cash: 'Cash' } } : path.includes('/accounting/') ? { b2cByRate: [], b2b: [], creditNotes: { count: 0, taxable: '0', tax: '0', total: '0' }, totalTaxable: '0', totalTax: '0', gstin: '', methods: [], totalCollected: '0', totalTips: '0', totalRefunded: '0' } : []
+      return new Response(JSON.stringify(data), { status: 200 })
+    })
+    render(<App />)
+    await userEvent.click((await screen.findAllByRole('button', { name: /Sign in →/ }))[0])
+    await userEvent.type(await screen.findByLabelText('Email'), 'm@x.io')
+    await userEvent.type(screen.getByLabelText('Password'), 'password-123')
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(await screen.findByRole('heading', { name: 'Accounting' })).toBeInTheDocument()
+    const primary = await screen.findByRole('navigation', { name: 'Primary' })
+    expect(within(primary).queryByRole('button', { name: 'Tables' })).toBeNull()
+    expect(within(primary).queryByRole('button', { name: 'Menu' })).toBeNull()
   })
   it('shows a kitchen user only the pages they can use, without empty or single-page menus', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (u) => {

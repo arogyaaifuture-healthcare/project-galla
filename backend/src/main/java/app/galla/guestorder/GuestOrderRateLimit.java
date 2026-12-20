@@ -13,11 +13,11 @@ import org.springframework.stereotype.Component;
 
 /** Keeps a guest page from being hammered or used to flood a kitchen: counts per key (caller address or table) in a sliding window, in memory. */
 @Component
-class GuestOrderRateLimit {
+public class GuestOrderRateLimit {
   static final int MAX_KEYS = 20_000;
   private final Clock clock; private final Map<String, Deque<Instant>> seen = new ConcurrentHashMap<>();
   GuestOrderRateLimit(Clock clock) { this.clock = clock; }
-  void check(String key, int max, Duration window) {
+  public void check(String key, int max, Duration window) {
     var now = clock.instant(); var from = now.minus(window);
     if (seen.size() > MAX_KEYS) seen.entrySet().removeIf(e -> e.getValue().isEmpty() || e.getValue().peekLast().isBefore(now.minus(Duration.ofHours(1))));
     var q = seen.computeIfAbsent(key, k -> new ArrayDeque<>());

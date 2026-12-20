@@ -6,7 +6,7 @@ import { displayPath } from './lib/display/channel'
 import { billTokenFromPath, tableTokenFromPath } from './lib/whatsapp'
 import GuestMenu from './pages/GuestMenu'
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { ShiftsPage, StockPage, GuestsPage, TokenBoard, CouponsPage, MenuPage, MenuTools, SetupPage, SubscriptionPage, ActivityPage, StaffPage, KitchenPage, DayClosePage, ReportsPage, OrdersPage, HelpPage, OnlineOrdersPage, PriceRulesPage, MenuTimesPage, TerminalsPage, DeliveryPage, RiderPage, CentralMenuPage, OwnerAlertsPage, AccountingPage, prefetchPages } from './lazyPages'
+import { ShiftsPage, StockPage, GuestsPage, TokenBoard, CouponsPage, MenuPage, MenuTools, SetupPage, SubscriptionPage, ActivityPage, StaffPage, KitchenPage, DayClosePage, ReportsPage, OrdersPage, HelpPage, OnlineOrdersPage, PriceRulesPage, MenuTimesPage, TerminalsPage, DeliveryPage, RiderPage, CentralMenuPage, OwnerAlertsPage, AccountingPage, AskGallaPage, prefetchPages } from './lazyPages'
 import { setSnapshotOwner, clearSnapshot } from './lib/offline/snapshot'
 import { api, setToken, refreshSession, logoutSession, hasSessionHint, setSessionHint, type Session } from './lib/api'
 import { ErrorBoundary } from './ui/ErrorBoundary'
@@ -31,7 +31,7 @@ import { OfflineCard, OfflineLocked, SignOutConfirm, SyncBanner } from './pages/
 import InstallCard from './pages/InstallCard'
 import Landing from './pages/landing/Landing'
 import './pages/workspace.css'
-type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'shifts' | 'kitchen' | 'online' | 'pricing' | 'coupons' | 'centralmenu' | 'owneralerts' | 'accounting' | 'menutimes' | 'terminals' | 'stock' | 'guests' | 'tokens' | 'delivery' | 'rider' | 'help' | 'password'
+type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'shifts' | 'kitchen' | 'online' | 'pricing' | 'coupons' | 'centralmenu' | 'owneralerts' | 'accounting' | 'askgalla' | 'menutimes' | 'terminals' | 'stock' | 'guests' | 'tokens' | 'delivery' | 'rider' | 'help' | 'password'
 
 function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
   if (!sub) return null
@@ -98,7 +98,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
     ...group('g-orders', 'Orders', 'orders', [sees && { id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }, fronts && { id: 'tokens', label: 'Token display', icon: '🔢' }, sells && { id: 'shifts', label: 'Shifts & cash', icon: '💵' }, boss && { id: 'orders', label: 'Order history', icon: '🧾' },
       boss && { id: 'reports', label: 'Reports', icon: '📊' }, boss && { id: 'dayclose', label: 'Day close', icon: '📅' }]),
     ...group('g-menu', 'Menu', 'menu', [!accountant && { id: 'menu', label: 'Menu', icon: '🍴' }, boss && { id: 'pricing', label: 'Price rules', icon: '🏷️' }, boss && { id: 'coupons', label: 'Coupons', icon: '🎟️' }, boss && { id: 'menutimes', label: 'Menu times', icon: '🕒' }, stocks && { id: 'stock', label: 'Stock', icon: '📦' }, boss && { id: 'tools', label: 'Menu tools', icon: '🛠️' }, session.user.role === 'OWNER' && { id: 'centralmenu', label: 'Central menu', icon: '🏢' }]),
-    ...group('g-insights', 'Insights', 'insights', [boss && { id: 'owneralerts', label: 'Owner alerts', icon: '🔔' }]),
+    ...group('g-insights', 'Insights', 'insights', [boss && { id: 'askgalla', label: 'Ask Galla', icon: '✨' }, boss && { id: 'owneralerts', label: 'Owner alerts', icon: '🔔' }]),
     ...group('g-accounting', 'Accounting', 'accounting', [books && { id: 'accounting', label: 'Accounting', icon: '🧮' }]),
     ...group('g-settings', 'Settings', 'settings', [boss && { id: 'setup', label: 'Setup', icon: '🎛️' }, boss && { id: 'staff', label: 'Staff', icon: '👥' }, boss && { id: 'terminals', label: 'Terminals', icon: '🖥️' }, { id: 'settings', label: 'Settings', icon: '⚙️' },
       boss && { id: 'subscription', label: 'Subscription', icon: '👑' }, boss && { id: 'activity', label: 'Activity', icon: '📜' }, { id: 'help', label: 'Help', icon: '❓' }])]
@@ -145,6 +145,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
         </div>}
         {page === 'subscription' && boss && <SubscriptionPage isOwner={session.user.role === 'OWNER'} />}
         {page === 'accounting' && books && <AccountingPage canExport={session.user.role === 'OWNER' || accountant} />}
+        {page === 'askgalla' && boss && <AskGallaPage />}
         {page === 'owneralerts' && boss && <OwnerAlertsPage isOwner={session.user.role === 'OWNER'} />}
         {page === 'activity' && boss && <ActivityPage />}
         {page === 'orders' && boss && <OrdersPage />}

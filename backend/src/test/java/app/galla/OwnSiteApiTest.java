@@ -35,21 +35,21 @@ class OwnSiteApiTest extends TenantApiBase {
     var a = register();
     var cat = id(post(a, "/api/v1/menu/categories", Map.of("outletId", a.outlet(), "name", "Mains")).andExpect(status().isCreated()));
     var item = id(post(a, "/api/v1/menu/items", Map.of("outletId", a.outlet(), "categoryId", cat, "name", "Thali", "basePrice", "150.00")).andExpect(status().isCreated()));
-    var s = body(put(a, "/api/v1/outlets/" + a.outlet() + "/ordering-page", settings(kv)).andExpect(status().isOk()));
-    return new Shop(a, s.path("slug").asText(), UUID.fromString(item));
+    var s = body(put(a, "/api/v1/outlets/" + a.outlet() + "/ordering-page", settings(kv)).andExpect(status().isOk()).andReturn());
+    return new Shop(a, s.path("slug").asText(), item);
   }
   Map<String, Object> order(Shop s, Object... kv) {
     var m = new java.util.LinkedHashMap<String, Object>(Map.of("type", "TAKEAWAY", "name", "Ravi", "phone", "98765 43210", "lines", List.of(Map.of("menuItemId", s.item(), "quantity", "2"))));
     for (int i = 0; i < kv.length; i += 2) m.put((String) kv[i], kv[i + 1]);
     return m;
   }
-  String send(Shop s, Object... kv) throws Exception { return id(pubPost("/api/v1/public/order/" + s.slug() + "/orders", order(s, kv)).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("PENDING"))); }
+  String send(Shop s, Object... kv) throws Exception { return id(pubPost("/api/v1/public/order/" + s.slug() + "/orders", order(s, kv)).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("PENDING"))).toString(); }
   int count(String sql, Object... args) { return jdbc.queryForObject(sql, Integer.class, args); }
 
   @Test void theOwnerSwitchesTheLinkOnAndGetsAReadableName() throws Exception {
     var a = register();
     get(a, "/api/v1/outlets/" + a.outlet() + "/ordering-page").andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(false)).andExpect(jsonPath("$.slug").value("")).andExpect(jsonPath("$.acceptsTakeaway").value(true));
-    var s = body(put(a, "/api/v1/outlets/" + a.outlet() + "/ordering-page", settings("openFrom", "10:00", "openTo", "22:30", "message", " Fresh daily ", "minOrder", "99.5")).andExpect(status().isOk()).andExpect(jsonPath("$.minOrder").value("99.50")).andExpect(jsonPath("$.message").value("Fresh daily")).andExpect(jsonPath("$.openFrom").value("10:00")));
+    var s = body(put(a, "/api/v1/outlets/" + a.outlet() + "/ordering-page", settings("openFrom", "10:00", "openTo", "22:30", "message", " Fresh daily ", "minOrder", "99.5")).andExpect(status().isOk()).andExpect(jsonPath("$.minOrder").value("99.50")).andExpect(jsonPath("$.message").value("Fresh daily")).andExpect(jsonPath("$.openFrom").value("10:00")).andReturn());
     assertTrue(s.path("slug").asText().matches("^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$"), "a usable name was made from the restaurant's name: " + s.path("slug").asText());
     put(a, "/api/v1/outlets/" + a.outlet() + "/ordering-page", settings()).andExpect(jsonPath("$.slug").value(s.path("slug").asText()));      // saving again keeps the name
     assertEquals(2, count("select count(*) from audit_logs where tenant_id=? and action='OWN_ORDERING_PAGE_CHANGED'", a.tenant()));

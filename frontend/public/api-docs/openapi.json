@@ -13101,6 +13101,51 @@
         "tags" : [ "Accounting books" ]
       }
     },
+    "/api/v1/books/tally-expenses.xml" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, ACCOUNTANT.",
+        "operationId" : "tallyExpenses",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Tally expenses",
+        "tags" : [ "Accounting books" ]
+      }
+    },
     "/api/v1/books/{kind}.csv" : {
       "get" : {
         "description" : "**Roles:** OWNER, ACCOUNTANT.",

@@ -34,6 +34,11 @@ class BooksController {
   @PreAuthorize(READ) @GetMapping("/dues") Dues dues(@RequestParam UUID outletId) { return svc.dues(t(), outletId); }
   @PreAuthorize(READ) @GetMapping("/gst-position") GstPosition gstPosition(@RequestParam UUID outletId, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) { return svc.gstPosition(t(), outletId, from, to); }
   @PreAuthorize(READ) @GetMapping("/checks") Checks checks(@RequestParam UUID outletId, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) { return svc.checks(t(), outletId, from, to); }
+  @PreAuthorize(ACCT) @GetMapping("/ca-pack.zip") ResponseEntity<byte[]> caPack(@RequestParam UUID outletId, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+    return ResponseEntity.ok().contentType(MediaType.parseMediaType("application/zip"))
+        .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("galla-ca-pack-" + from + "-to-" + to + ".zip", StandardCharsets.UTF_8).build().toString())
+        .body(svc.caPack(t(), u(), outletId, from, to));
+  }
   @PreAuthorize(ACCT) @GetMapping("/{kind}.csv") ResponseEntity<String> csv(@PathVariable String kind, @RequestParam UUID outletId, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
     return ResponseEntity.ok().contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
         .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("galla-" + kind + "-" + from + "-to-" + to + ".csv", StandardCharsets.UTF_8).build().toString())

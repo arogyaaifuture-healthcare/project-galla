@@ -268,3 +268,9 @@ Tabs added: **Health check, Day book, Profit & loss, Cash & bank, Expenses, Mone
 - **Staff:** the Delivery board shows "Where is the rider?" for assigned and on-the-way orders: last seen time and a map (refreshes every 15 seconds while opened). Partner riders (Zomato/Swiggy) have no live location.
 - **Customer:** the tracking link shows the rider on a map while the order is on the way. The map is OpenStreetMap's embed (no key needed).
 - Honest limits: it is not a native app, so there is no background tracking; locations are kept only a short time (existing retention job).
+
+## S5c. CA filing pack (Accounting → Downloads → CA filing pack)
+- `GET /api/v1/books/ca-pack.zip?outletId&from&to` (OWNER, ACCOUNTANT; up to 366 days). A ZIP of 10 files: read-me, GSTR-1 working sheets by table (4A B2B, 7 B2C by rate, 9B credit notes, 12 HSN, 13 documents issued), a GSTR-3B working (3.1(a), credit notes, input tax typed in, net payable), sales register, expenses and day book. Built with the JDK zip writer, no new library. Download is recorded in the activity log (`CA_PACK_EXPORT`).
+- What I checked on the web (not on the GST portal itself): table numbers 4A, 7, 9B, 12 and 13; the B2C-large limit of ₹1 lakh; HSN table split into B2B and B2C tabs since May 2025; 4 digits for turnover up to ₹5 crore and 6 above. I could not read the portal's current offline-tool column headers, so the column order is NOT verified and the pack says so. It is working papers, not an upload file.
+- Not done: the portal's JSON/offline Excel format; splitting credit notes into registered and unregistered (CDNR/CDNUR); tax-head split of input credit; per-rate detail inside B2B invoices; expense and payment vouchers in the Tally XML.
+- To make it filing-grade, a CA should look at one real month and tell us which layout they enter from (offline tool, JSON, Tally, Busy or their own software). Then we match that exactly.

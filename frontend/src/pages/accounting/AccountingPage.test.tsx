@@ -40,6 +40,9 @@ describe('AccountingPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Download Tally file' }))
     expect(blob.mock.calls[1][0]).toContain('/accounting/export/tally.xml?')
     expect(await screen.findByText(/Downloaded tally-/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Download CA filing pack' }))
+    expect(blob.mock.calls[2][0]).toMatch(/^\/books\/ca-pack\.zip\?outletId=o1&from=/)
+    expect(await screen.findByText(/Downloaded galla-ca-pack-/)).toBeInTheDocument()
   })
   it('saves the Tally names and can go back to the standard ones', async () => {
     const calls: [string, unknown][] = []; mock(calls)

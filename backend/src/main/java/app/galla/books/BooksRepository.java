@@ -11,6 +11,7 @@ import java.util.UUID;
 /** Books storage and the few queries that reach beyond bills and payments (those come from the accounting service). */
 interface BooksRepository {
   boolean outletExists(UUID tenant, UUID outlet);
+  String outletName(UUID tenant, UUID outlet);
 
   record Expense(UUID id, LocalDate date, String category, String vendor, BigDecimal amount, BigDecimal gst, String paidVia, String note, String billRef, boolean voided, String voidReason) {}
   record NewExpense(UUID tenant, UUID outlet, LocalDate date, String category, String vendor, BigDecimal amount, BigDecimal gst, String paidVia, String note, String billRef, UUID by) {}

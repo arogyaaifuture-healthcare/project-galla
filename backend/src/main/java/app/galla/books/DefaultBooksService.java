@@ -234,4 +234,13 @@ class DefaultBooksService implements BooksService {
     audit.record(AuditEvent.tenantUser(t, u, "BOOKS_EXPORT", "outlet", o, Map.of("kind", kind, "from", from.toString(), "to", to.toString())));
     return b.toString();
   }
+
+  @Override @Transactional public byte[] caPack(UUID t, UUID u, UUID o, LocalDate from, LocalDate to) {
+    range(t, o, from, to);
+    var gst = acct.gstSummary(t, o, from, to);
+    var pack = CaPack.build(new CaPack.Input(from, to, repo.outletName(t, o), gst, acct.register(t, o, from, to), acct.creditNotes(t, o, from, to), gstPosition(t, o, from, to),
+        acct.csv(t, u, o, "register", from, to), csv(t, u, o, "expenses", from, to), csv(t, u, o, "day-book", from, to)));
+    audit.record(AuditEvent.tenantUser(t, u, "CA_PACK_EXPORT", "outlet", o, Map.of("from", from.toString(), "to", to.toString())));
+    return pack;
+  }
 }

@@ -17,5 +17,7 @@ public interface BooksService {
   GstPosition gstPosition(UUID tenant, UUID outlet, LocalDate from, LocalDate to);
   /** A books report as CSV for the accountant. {@code kind} is expenses or day-book. Recorded in the activity log. */
   String csv(UUID tenant, UUID user, UUID outlet, String kind, LocalDate from, LocalDate to);
+  /** The ZIP of GST working sheets, the sales register, expenses and day book for an accountant. Recorded in the activity log. */
+  byte[] caPack(UUID tenant, UUID user, UUID outlet, LocalDate from, LocalDate to);
   Checks checks(UUID tenant, UUID outlet, LocalDate from, LocalDate to);
 }

@@ -191,6 +191,10 @@ export default function AccountingPage({ canExport }: { canExport: boolean }) {
                 <button type="button" className="btn small primary" disabled={!canExport || !range || busy} onClick={() => download(`/books/${k}.csv`, `${k}-${from}-to-${to}.csv`)} aria-label={`Download ${label} (CSV)`}>⬇ Download CSV</button>
               </div>))}
             <div className="stat stack">
+              <div><strong>CA filing pack (ZIP)</strong><div className="muted">GSTR-1 working sheets by table, GSTR-3B working, sales register, expenses and day book, with a read-me. Working papers, not a return.</div></div>
+              <button type="button" className="btn small primary" disabled={!canExport || !range || busy} onClick={() => download('/books/ca-pack.zip', `galla-ca-pack-${from}-to-${to}.zip`)} aria-label="Download CA filing pack">⬇ Download ZIP</button>
+            </div>
+            <div className="stat stack">
               <div><strong>Tally file</strong><div className="muted">One sales voucher per day, and one credit note voucher per day with returns</div></div>
               <button type="button" className="btn small primary" disabled={!canExport || !range || busy} onClick={() => download('tally.xml', `tally-${from}-to-${to}.xml`)} aria-label="Download Tally file">⬇ Download Tally XML</button>
             </div>

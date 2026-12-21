@@ -8693,6 +8693,17 @@
         },
         "type" : "object"
       },
+      "RiderPlace" : {
+        "properties" : {
+          "location" : {
+            "$ref" : "#/components/schemas/TrackPoint"
+          },
+          "riderName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "RiderPoint" : {
         "properties" : {
           "accuracyM" : {
@@ -13271,6 +13282,35 @@
           }
         },
         "summary" : "Override",
+        "tags" : [ "Delivery and riders" ]
+      }
+    },
+    "/api/v1/deliveries/{id}/rider-location" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.",
+        "operationId" : "riderPlace",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RiderPlace"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Rider place",
         "tags" : [ "Delivery and riders" ]
       }
     },

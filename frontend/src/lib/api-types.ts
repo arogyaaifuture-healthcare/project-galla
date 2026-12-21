@@ -55,7 +55,7 @@ export interface paths {
          * Csv
          * @description **Roles:** OWNER, ACCOUNTANT.
          */
-        get: operations["csv_1"];
+        get: operations["csv_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -634,6 +634,194 @@ export interface paths {
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
         post: operations["send_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/cash-book": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cash book
+         * @description **Roles:** OWNER, MANAGER, ACCOUNTANT.
+         */
+        get: operations["cashBook"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Checks
+         * @description **Roles:** OWNER, MANAGER, ACCOUNTANT.
+         */
+        get: operations["checks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/day-book": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Day book
+         * @description **Roles:** OWNER, MANAGER, ACCOUNTANT.
+         */
+        get: operations["dayBook"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/dues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dues
+         * @description **Roles:** OWNER, MANAGER, ACCOUNTANT.
+         */
+        get: operations["dues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Expenses
+         * @description **Roles:** OWNER, MANAGER, ACCOUNTANT.
+         */
+        get: operations["expenses"];
+        put?: never;
+        /**
+         * Add
+         * @description **Roles:** OWNER, MANAGER, ACCOUNTANT.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
+        post: operations["add_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/expenses/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel
+         * @description **Roles:** OWNER, ACCOUNTANT.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
+        post: operations["cancel_5"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/gst-position": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gst position
+         * @description **Roles:** OWNER, MANAGER, ACCOUNTANT.
+         */
+        get: operations["gstPosition"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/profit-loss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Profit loss
+         * @description **Roles:** OWNER, MANAGER, ACCOUNTANT.
+         */
+        get: operations["profitLoss"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{kind}.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Csv
+         * @description **Roles:** OWNER, ACCOUNTANT.
+         */
+        get: operations["csv_1"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7697,6 +7885,19 @@ export interface components {
             sentAt?: string;
             tableName?: string;
         };
+        CashBook: {
+            from?: string;
+            net?: string;
+            rows?: components["schemas"]["CashRow"][];
+            to?: string;
+        };
+        CashRow: {
+            collected?: string;
+            expenses?: string;
+            method?: string;
+            net?: string;
+            vendorPaid?: string;
+        };
         CashierPayment: {
             amount?: string;
             cashier?: string;
@@ -7792,6 +7993,11 @@ export interface components {
         ChangePlanRequest: {
             /** Format: uuid */
             planId: string;
+        };
+        Checks: {
+            findings?: components["schemas"]["Finding"][];
+            from?: string;
+            to?: string;
         };
         ClaimRequest: {
             utr: string;
@@ -7906,6 +8112,12 @@ export interface components {
             receivedAt?: string;
             status?: string;
             type?: string;
+        };
+        Compare: {
+            expenses?: string;
+            income?: string;
+            profit?: string;
+            purchases?: string;
         };
         ConfirmIn: {
             reference?: string;
@@ -8145,6 +8357,11 @@ export interface components {
             ledger?: components["schemas"]["LedgerEntry"][];
             points?: components["schemas"]["PointsEntry"][];
         };
+        CustomerDue: {
+            name?: string;
+            owes?: string;
+            phone?: string;
+        };
         CustomerIn: {
             creditLimit?: number;
             email?: string;
@@ -8201,6 +8418,27 @@ export interface components {
             outstanding?: string;
             sales?: components["schemas"]["Sales"];
             topItems?: components["schemas"]["ItemSale"][];
+        };
+        DayBook: {
+            from?: string;
+            rows?: components["schemas"]["DayBookRow"][];
+            to?: string;
+            totals?: components["schemas"]["DayBookTotals"];
+        };
+        DayBookRow: {
+            amount?: string;
+            date?: string;
+            kind?: string;
+            note?: string;
+            party?: string;
+            ref?: string;
+        };
+        DayBookTotals: {
+            expenses?: string;
+            purchases?: string;
+            refunds?: string;
+            sales?: string;
+            vendorPaid?: string;
         };
         DayNumbers: {
             /** Format: date */
@@ -8385,6 +8623,13 @@ export interface components {
             type?: string;
             value?: string;
         };
+        Dues: {
+            customerTotal?: string;
+            customers?: components["schemas"]["CustomerDue"][];
+            vendorOverdue?: string;
+            vendorTotal?: string;
+            vendors?: components["schemas"]["VendorDue"][];
+        };
         EventView: {
             /** Format: uuid */
             actorUserId?: string;
@@ -8394,6 +8639,33 @@ export interface components {
             /** Format: date-time */
             occurredAt?: string;
             status?: string;
+        };
+        ExpenseIn: {
+            amount: string;
+            billRef?: string;
+            category: string;
+            /** Format: date */
+            date: string;
+            gst?: string;
+            note?: string;
+            /** Format: uuid */
+            outletId: string;
+            paidVia: string;
+            vendor?: string;
+        };
+        ExpenseView: {
+            amount?: string;
+            billRef?: string;
+            category?: string;
+            date?: string;
+            gst?: string;
+            /** Format: uuid */
+            id?: string;
+            note?: string;
+            paidVia?: string;
+            vendor?: string;
+            voidReason?: string;
+            voided?: boolean;
         };
         ExplainIn: {
             explanation: string;
@@ -8456,6 +8728,11 @@ export interface components {
         };
         FinalIn: {
             orders: components["schemas"]["JsonNode"][];
+        };
+        Finding: {
+            detail?: string;
+            severity?: string;
+            title?: string;
         };
         FoodCostRow: {
             cost?: number;
@@ -8610,6 +8887,15 @@ export interface components {
             minSelect?: number;
             modifiers?: components["schemas"]["ModifierView"][];
             name?: string;
+        };
+        GstPosition: {
+            creditNoteTax?: string;
+            from?: string;
+            inputOnExpenses?: string;
+            inputOnPurchases?: string;
+            netPayable?: string;
+            outputTax?: string;
+            to?: string;
         };
         GstSummary: {
             b2b?: components["schemas"]["B2bRow"][];
@@ -8860,6 +9146,10 @@ export interface components {
             reason?: string;
             reference?: string;
             type?: string;
+        };
+        Line: {
+            amount?: string;
+            name?: string;
         };
         LineIn: {
             /** Format: uuid */
@@ -9880,6 +10170,23 @@ export interface components {
             prepItemId?: string;
             /** Format: date-time */
             producedAt?: string;
+        };
+        ProfitLoss: {
+            costOfPurchases?: string;
+            creditNotes?: string;
+            expenses?: components["schemas"]["Line"][];
+            expensesTotal?: string;
+            from?: string;
+            income?: string;
+            marginPercent?: string;
+            netProfit?: string;
+            previous?: components["schemas"]["Compare"];
+            previousFrom?: string;
+            previousTo?: string;
+            purchaseReturns?: string;
+            purchases?: string;
+            sales?: string;
+            to?: string;
         };
         Prompt: {
             context?: string;
@@ -11211,7 +11518,7 @@ export interface operations {
             };
         };
     };
-    csv_1: {
+    csv_2: {
         parameters: {
             query: {
                 outletId: string;
@@ -11949,6 +12256,248 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Queued"];
+                };
+            };
+        };
+    };
+    cashBook: {
+        parameters: {
+            query: {
+                outletId: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CashBook"];
+                };
+            };
+        };
+    };
+    checks: {
+        parameters: {
+            query: {
+                outletId: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Checks"];
+                };
+            };
+        };
+    };
+    dayBook: {
+        parameters: {
+            query: {
+                outletId: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DayBook"];
+                };
+            };
+        };
+    };
+    dues: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Dues"];
+                };
+            };
+        };
+    };
+    expenses: {
+        parameters: {
+            query: {
+                outletId: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpenseView"][];
+                };
+            };
+        };
+    };
+    add_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpenseView"];
+                };
+            };
+        };
+    };
+    cancel_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpenseView"];
+                };
+            };
+        };
+    };
+    gstPosition: {
+        parameters: {
+            query: {
+                outletId: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GstPosition"];
+                };
+            };
+        };
+    };
+    profitLoss: {
+        parameters: {
+            query: {
+                outletId: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProfitLoss"];
+                };
+            };
+        };
+    };
+    csv_1: {
+        parameters: {
+            query: {
+                outletId: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };

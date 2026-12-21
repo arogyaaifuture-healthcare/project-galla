@@ -1,11 +1,12 @@
 name: deploy
-# main  -> prod  (automatically, only after the "ci" workflow succeeded on that commit)
+# main  -> prod  (AUTOMATIC DEPLOY ON MERGE IS SWITCHED OFF below; deploy by hand with Actions > deploy > Run workflow, branch main, target prod)
 # v* tag -> prod (only if the tagged commit is on main and "ci" succeeded on it)
 # Manual dispatch can deploy either dev or prod.
 # Deploys the API to EC2 and the production web Worker to Cloudflare.
 # Does nothing until the repository variable DEPLOY_ENABLED is "true" (see docs/DEPLOYMENT.md), so merging never fails for lack of a server.
 on:
-  workflow_run: { workflows: [ci], types: [completed], branches: [main] }
+  # Switched off on purpose (owner's request): merging to main no longer deploys. To turn automatic deploys back on, remove the '#' on the next line.
+  # workflow_run: { workflows: [ci], types: [completed], branches: [main] }
   push: { tags: ['v*'] }
   workflow_dispatch:
     inputs:

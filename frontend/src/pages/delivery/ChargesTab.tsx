@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../../lib/api'
+import PlaceSearch from '../../components/PlaceSearch'
 import { parseMapPoint, type DeliverySettings, type Quote, type Slab } from './types'
 
 const msg = (e: unknown) => (e instanceof ApiError ? (e.details.length ? e.details.map((d) => d.message).join(' ') : e.message) : 'Something went wrong. Please try again.')
 type TaxProfile = { id: string; name: string }
 
 export default function ChargesTab({ outletId, canEdit }: { outletId: string; canEdit: boolean }) {
-  const [s, setS] = useState<DeliverySettings | null>(null); const [slabs, setSlabs] = useState<Slab[]>([]); const [taxes, setTaxes] = useState<TaxProfile[]>([]); const [pin, setPin] = useState('')
+  const [s, setS] = useState<DeliverySettings | null>(null); const [slabs, setSlabs] = useState<Slab[]>([]); const [taxes, setTaxes] = useState<TaxProfile[]>([]); const [pin, setPin] = useState(''); const [picked, setPicked] = useState(''); const [testName, setTestName] = useState('')
   const [test, setTest] = useState(''); const [q, setQ] = useState<Quote | null>(null); const [error, setError] = useState<string | null>(null); const [saved, setSaved] = useState(false); const [busy, setBusy] = useState(false)
   useEffect(() => {
     let live = true
@@ -37,6 +38,8 @@ export default function ChargesTab({ outletId, canEdit }: { outletId: string; ca
       {error && <div role="alert" className="alert">{error}</div>}{saved && <p role="status" className="ok">Saved.</p>}
       <div className="row wrap"><label>Charge delivery by<select value={s.mode} disabled={off} onChange={(e) => set({ mode: e.target.value as DeliverySettings['mode'] })}><option value="NONE">No delivery charge</option><option value="FLAT">One flat charge</option><option value="DISTANCE_SLABS">Distance bands</option></select></label>
         {s.mode === 'FLAT' && <label>Flat charge (₹)<input value={s.flatCharge ?? ''} disabled={off} onChange={(e) => set({ flatCharge: e.target.value })} inputMode="decimal" /></label>}</div>
+      <PlaceSearch label="Find your restaurant" disabled={off} onPick={(p, n) => { setPin(p); setPicked(n) }} />
+      {picked && <p role="status" className="ok">Using: {picked}. If this is not your restaurant, search again.</p>}
       <label>Restaurant location (needed for distance)<input value={pin} disabled={off} onChange={(e) => setPin(e.target.value)} placeholder="Paste a Google Maps link or latitude, longitude" /></label>
       <div className="row wrap">
         <label>Free delivery on bills of (₹, empty = never)<input value={s.freeAbove ?? ''} disabled={off} onChange={(e) => set({ freeAbove: e.target.value })} inputMode="decimal" /></label>
@@ -61,6 +64,8 @@ export default function ChargesTab({ outletId, canEdit }: { outletId: string; ca
       {canEdit && <div><button className="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></div>}
       <div className="panel stack" aria-label="Try a charge">
         <strong>Try it</strong>
+        <PlaceSearch label="Find the customer's area or address" onPick={(p, n) => { setTest(p); setTestName(n) }} />
+        {testName && <p role="status" className="ok">Using: {testName}</p>}
         <div className="row wrap"><label>Customer location<input value={test} onChange={(e) => setTest(e.target.value)} placeholder="Paste a Google Maps link or latitude, longitude" /></label><button type="button" className="btn" onClick={() => void tryIt()}>Check</button></div>
         {q && <p role="status">{q.distanceKm ? `${q.distanceKm} km · ` : ''}charge ₹{q.charge} ({q.reason}). Saved settings are used.</p>}
       </div>

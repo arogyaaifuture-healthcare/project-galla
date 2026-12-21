@@ -21,7 +21,7 @@ describe('CentralMenuPage', () => {
   it('says so when there is only one outlet', async () => {
     mock([{ id: 'a', name: 'Main' }])
     render(<CentralMenuPage />)
-    expect(await screen.findByText(/You have one outlet/)).toBeInTheDocument()
+    expect(await screen.findByText(/has one outlet/)).toBeInTheDocument()
   })
   it('previews before it lets you publish', async () => {
     const calls = mock([{ id: 'a', name: 'Main' }, { id: 'b', name: 'Branch' }])

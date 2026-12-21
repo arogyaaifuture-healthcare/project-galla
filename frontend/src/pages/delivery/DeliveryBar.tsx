@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import PlaceSearch from '../../components/PlaceSearch'
 import { api, ApiError } from '../../lib/api'
 import { rupees } from '../../lib/format'
 import { parseMapPoint, type Delivery, type Quote } from './types'
@@ -46,6 +47,7 @@ export default function DeliveryBar({ orderId, outletId }: { orderId: string; ou
         <form className="stack" onSubmit={save}>
           <div className="row wrap"><label>Customer name<input value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} /></label><label>Phone<input value={phone} onChange={(e) => setPhone(e.target.value)} required inputMode="tel" /></label></div>
           <label>Address<input value={address} onChange={(e) => setAddress(e.target.value)} required maxLength={300} placeholder="House, street, landmark" /></label>
+          <PlaceSearch label="Find the address on the map" onPick={(p, n) => { setPin(p); if (!address.trim()) setAddress(n) }} />
           <label>Map pin (optional)<input value={pin} onChange={(e) => setPin(e.target.value)} placeholder="Paste a Google Maps link or latitude, longitude" /></label>
           <div className="row"><button className="btn primary" disabled={busy || !name.trim() || !phone.trim() || !address.trim()}>{busy ? 'Saving…' : 'Save address'}</button><button type="button" className="btn" onClick={() => setEditing(false)}>Cancel</button></div>
         </form>)}

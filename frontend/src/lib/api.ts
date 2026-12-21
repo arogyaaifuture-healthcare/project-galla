@@ -39,6 +39,8 @@ const HINT = 'galla_has_session'
 export const hasSessionHint = () => { try { return localStorage.getItem(HINT) === '1' } catch { return false } }
 export const setSessionHint = (on: boolean) => { try { on ? localStorage.setItem(HINT, '1') : localStorage.removeItem(HINT) } catch { /* private mode */ } }
 const BASE = import.meta.env.VITE_API_URL ?? ''
+/** A server-relative path such as a picture link, made absolute when the API lives on another address. */
+export const assetUrl = (path: string) => BASE + path
 
 const send = (path: string, init: RequestInit) => fetch(BASE + '/api/v1' + path, {
   credentials: 'same-origin', ...init,

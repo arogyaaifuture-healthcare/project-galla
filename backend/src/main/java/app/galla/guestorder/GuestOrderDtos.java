@@ -20,7 +20,7 @@ public final class GuestOrderDtos {
   public record PubModifier(UUID id, String name, String price) {}
   public record PubGroup(UUID id, String name, int minSelect, int maxSelect, List<PubModifier> modifiers) {}
   public record PubVariant(UUID id, String name, String price) {}
-  public record PubItem(UUID id, UUID categoryId, String name, String price, String foodType, List<PubVariant> variants, List<UUID> groupIds) {}
+  public record PubItem(UUID id, UUID categoryId, String name, String price, String foodType, List<PubVariant> variants, List<UUID> groupIds, String photo) {}
   public record PubCategory(UUID id, String name) {}
   public record PublicMenu(String restaurant, String outlet, String table, String mode, List<PubCategory> categories, List<PubItem> items, List<PubGroup> groups) {}
   /** SENT = in the kitchen already; WAITING = the staff must accept it first. */

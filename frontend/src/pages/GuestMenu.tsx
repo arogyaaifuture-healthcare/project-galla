@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, ApiError } from '../lib/api'
+import FoodImage from '../components/FoodImage'
+import { api, assetUrl, ApiError } from '../lib/api'
 
 type Mod = { id: string; name: string; price: string }
 type Group = { id: string; name: string; minSelect: number; maxSelect: number; modifiers: Mod[] }
 type Variant = { id: string; name: string; price: string }
-type Item = { id: string; categoryId: string; name: string; price: string; foodType?: string; variants: Variant[]; groupIds: string[] }
+type Item = { id: string; categoryId: string; name: string; price: string; foodType?: string; variants: Variant[]; groupIds: string[]; photo?: string | null }
 type Menu = { restaurant: string; outlet: string; table: string; mode: string; categories: { id: string; name: string }[]; items: Item[]; groups: Group[] }
 type Cart = { key: string; item: Item; variant: Variant | null; mods: Mod[]; quantity: number; notes: string }
 type Sent = { id: string; status: string; message: string }
@@ -59,7 +60,10 @@ export default function GuestMenu({ token }: { token: string }) {
       <header><h1>{menu.restaurant}</h1><p className="muted">{menu.outlet} · Table {menu.table}</p></header>
       <nav className="row wrap" aria-label="Categories">{menu.categories.map((c) => <button key={c.id} className={'btn' + (cat === c.id ? ' primary' : '')} aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{c.name}</button>)}</nav>
       <ul className="plain">{menu.items.filter((i) => i.categoryId === cat).map((i) => (
-        <li key={i.id} className="row between"><span>{i.name}<br /><span className="muted">{i.variants.length ? 'from ' + money(Math.min(...i.variants.map((v) => Number(v.price)))) : money(i.price)}</span></span><button className="btn" aria-label={'Add ' + i.name} onClick={() => tap(i)}>Add</button></li>))}
+        <li key={i.id} className="dish-card"><FoodImage name={i.name} foodType={i.foodType} photo={i.photo ? assetUrl(i.photo) : null} className="dish-photo" />
+          <span className="dish-info"><strong>{i.foodType === 'VEG' || i.foodType === 'NON_VEG' || i.foodType === 'EGG' ? <span className={'veg-dot ' + i.foodType.toLowerCase()} role="img" aria-label={i.foodType === 'VEG' ? 'Vegetarian' : i.foodType === 'EGG' ? 'Contains egg' : 'Non-vegetarian'} /> : null}{i.name}</strong>
+            <span className="muted">{i.variants.length ? 'from ' + money(Math.min(...i.variants.map((v) => Number(v.price)))) : money(i.price)}</span></span>
+          <button className="btn" aria-label={'Add ' + i.name} onClick={() => tap(i)}>Add</button></li>))}
       </ul>
       {picking && (
         <div className="modal" role="dialog" aria-modal="true" aria-label={picking.name}><div className="panel stack">

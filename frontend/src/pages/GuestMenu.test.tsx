@@ -55,4 +55,12 @@ describe('staff guest-orders bar', () => {
     await waitFor(() => expect(changed).toHaveBeenCalled())
     expect(sent).toContain('POST /guest-orders/g1/accept')
   })
+  it('shows the dish picture and a veg mark on the card', async () => {
+    const withPic = { ...menu, items: [{ ...menu.items[0], foodType: 'VEG', photo: '/api/v1/public/menu-photos/i1?v=5' }] }
+    vi.spyOn(lib, 'api').mockImplementation(() => Promise.resolve(withPic as never))
+    const { container } = render(<GuestMenu token={TOKEN} />)
+    await screen.findByRole('button', { name: 'Add Thali' })
+    expect(container.querySelector('.dish-card img')?.getAttribute('src')).toContain('/api/v1/public/menu-photos/i1?v=5')
+    expect(screen.getByRole('img', { name: 'Vegetarian' })).toBeInTheDocument()
+  })
 })

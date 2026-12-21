@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { api, ApiError, type Session } from '../lib/api'
+import { shrinkToJpeg } from '../lib/resizeImage'
+import { api, assetUrl, ApiError, type Session } from '../lib/api'
 import StarterMenuCard from './StarterMenuCard'
 import FoodImage from '../components/FoodImage'
 import Pagination from '../components/Pagination'
@@ -17,6 +18,7 @@ export default function MenuPage({ session }: { session: Session }) {
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [page, setPage] = useState(1)
+  const [pics, setPics] = useState<Record<string, string>>({}); const [picBusy, setPicBusy] = useState<string | null>(null)
   const canEdit = session.user.role === 'OWNER' || session.user.role === 'MANAGER'
   const pageSize = 9
   const load = useCallback(async () => {
@@ -26,6 +28,8 @@ export default function MenuPage({ session }: { session: Session }) {
       if (!outlets.length) throw new ApiError(404, 'NO_OUTLET', 'No outlet found for this restaurant.')
       const o = outlets[0]
       const [cats, items] = await Promise.all([api<Category[]>(`/menu/categories?outletId=${o.id}`), api<Item[]>(`/menu/items?outletId=${o.id}`)])
+      const refs = await api<{ itemId: string; version: number }[]>(`/menu/photos?outletId=${o.id}`).catch(() => [])
+      setPics(Object.fromEntries((Array.isArray(refs) ? refs : []).map((r) => [r.itemId, assetUrl(`/api/v1/public/menu-photos/${r.itemId}?v=${r.version}`)])))
       setSt({ kind: 'ready', outlet: o, cats, items })
     } catch (e) { setSt({ kind: 'error', message: e instanceof ApiError ? e.message : 'Something went wrong.' }) }
   }, [])
@@ -51,6 +55,20 @@ export default function MenuPage({ session }: { session: Session }) {
       const u = await api<Item>(`/menu/items/${i.id}`, { method: 'PATCH', body: JSON.stringify({ ...body, version: i.version }) })
       setSt((cur) => (cur.kind === 'ready' ? { ...cur, items: cur.items.map((x) => (x.id === u.id ? u : x)) } : cur)); setMsg(null); return true
     } catch (err) { setMsg(errText(err, 'Could not save the item.')); return false }
+  }
+  async function setPhoto(item: Item, file: File | undefined) {
+    if (!file) return
+    setPicBusy(item.id); setMsg(null)
+    try {
+      const jpg = await shrinkToJpeg(file)
+      await api(`/menu/items/${item.id}/photo`, { method: 'PUT', headers: { 'Content-Type': 'image/jpeg' }, body: jpg })
+      setPics((cur) => ({ ...cur, [item.id]: assetUrl(`/api/v1/public/menu-photos/${item.id}?v=${Date.now()}`) }))
+    } catch (e) { setMsg(e instanceof ApiError ? e.message : 'Could not save that picture. Try another one.') } finally { setPicBusy(null) }
+  }
+  async function removePhoto(item: Item) {
+    setPicBusy(item.id); setMsg(null)
+    try { await api(`/menu/items/${item.id}/photo`, { method: 'DELETE' }); setPics((cur) => { const n = { ...cur }; delete n[item.id]; return n }) }
+    catch (e) { setMsg(e instanceof ApiError ? e.message : 'Could not remove the picture.') } finally { setPicBusy(null) }
   }
   async function saveItem(e: React.FormEvent<HTMLFormElement>, i: Item) {
     e.preventDefault(); const f = new FormData(e.currentTarget)
@@ -126,11 +144,13 @@ export default function MenuPage({ session }: { session: Session }) {
                           <button className="btn primary">Save</button><button type="button" className="btn" onClick={() => setEditing(null)}>Cancel</button>
                         </form>
                       ) : <>
-                        <div className="manager-menu-card-photo"><FoodImage name={item.name} category={category?.name} foodType={item.foodType} className="manager-item-photo" /></div>
+                        <div className="manager-menu-card-photo"><FoodImage name={item.name} category={category?.name} foodType={item.foodType} photo={pics[item.id]} className="manager-item-photo" /></div>
                         <div className="manager-menu-card-info"><strong>{item.name}</strong><span>₹{item.basePrice}</span>{!item.available && <em className="muted"> (unavailable)</em>}</div>
                         <div className="manager-menu-card-actions">
                           {canEdit && <label className="check"><input type="checkbox" aria-label={`Available: ${item.name}`} checked={item.available} onChange={(e) => void patchItem(item, { available: e.target.checked })} /> Available</label>}
                           {canEdit && <button className="btn small" aria-label={`Edit ${item.name}`} onClick={() => setEditing(item.id)}>Edit</button>}
+                          {canEdit && <label className="btn small" aria-label={`${pics[item.id] ? 'Change' : 'Add'} picture of ${item.name}`}>{picBusy === item.id ? 'Saving…' : pics[item.id] ? 'Change picture' : 'Add picture'}<input type="file" accept="image/*" hidden disabled={picBusy === item.id} onChange={(e) => { void setPhoto(item, e.target.files?.[0]); e.target.value = '' }} /></label>}
+                          {canEdit && pics[item.id] && <button className="btn small" aria-label={`Remove picture of ${item.name}`} disabled={picBusy === item.id} onClick={() => void removePhoto(item)}>Remove picture</button>}
                         </div>
                       </>}
                     </article>

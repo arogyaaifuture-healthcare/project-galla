@@ -20,7 +20,7 @@ final class OperationDocs implements OperationCustomizer {
   private static final Pattern ROLE = Pattern.compile("'([A-Z_]+)'");
   private static final Map<String, String> GROUPS = Map.ofEntries(
       Map.entry("auth", "Sign in and account"), Map.entry("guestorder", "Table QR ordering"), Map.entry("ownsite", "Own ordering link"), Map.entry("alerts", "Owner alerts"),
-      Map.entry("insights", "Ask Galla"), Map.entry("accounting", "Accounting"), Map.entry("reporting", "Reports"), Map.entry("ordering", "Orders"), Map.entry("catalog", "Menu"),
+      Map.entry("insights", "Ask Galla"), Map.entry("accounting", "Accounting"), Map.entry("books", "Accounting books"), Map.entry("reporting", "Reports"), Map.entry("ordering", "Orders"), Map.entry("catalog", "Menu"),
       Map.entry("delivery", "Delivery and riders"), Map.entry("integration", "Online platforms"), Map.entry("whatsapp", "WhatsApp"), Map.entry("subscription", "Subscription"),
       Map.entry("billing", "Bills and payments"), Map.entry("inventory", "Stock"), Map.entry("platform", "Platform admin"), Map.entry("outlet", "Outlets"), Map.entry("kitchen", "Kitchen"));
 

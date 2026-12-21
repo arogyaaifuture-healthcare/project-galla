@@ -57,3 +57,8 @@ table.table tfoot td{font-weight:700;background:var(--surface-2,var(--surface));
 input[type=checkbox],input[type=radio]{accent-color:var(--primary);width:18px;height:18px}
 fieldset{border:1px solid var(--border);border-radius:14px;padding:12px 16px}
 fieldset legend{font-weight:700;padding:0 6px}
+
+/* ---- health-check findings and wrapped tab rows ---- */
+.seg{flex-wrap:wrap}
+.finding{border-left:5px solid var(--border)}
+.finding.bad{border-left-color:var(--danger)}.finding.warn{border-left-color:var(--warning)}.finding.info{border-left-color:var(--info)}

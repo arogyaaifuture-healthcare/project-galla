@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, apiBlob, ApiError } from '../../lib/api'
 import { rupees } from '../../lib/format'
 import { Table } from '../../components/ui/Table'
+import { CashBookTab, ChecksTab, DayBookTab, DuesTab, ExpensesTab, GstPositionCard, ProfitLossTab } from './BooksTabs'
 
 type Rate = { ratePercent: string; taxable: string; cgst: string; sgst: string; igst: string; otherTax: string; tax: string }
 type B2b = { date: string; billNumber: string; buyerGstin: string; buyerName: string; placeOfSupply: string; taxable: string; tax: string; total: string }
@@ -11,8 +12,8 @@ type Method = { method: string; payments: number; collected: string; tips: strin
 type Pay = { from: string; to: string; methods: Method[]; totalCollected: string; totalTips: string; totalRefunded: string }
 type Reg = { date: string; billNumber: string; status: string; customer: string; buyerGstin: string; taxable: string; discount: string; serviceCharge: string; cgst: string; sgst: string; igst: string; otherTax: string; tax: string; roundOff: string; total: string; paidBy: string }
 type Cn = { date: string; number: string; billNumber: string; reason: string; refundMethod: string; taxable: string; tax: string; total: string }
-type Tab = 'overview' | 'register' | 'gst' | 'credit' | 'payments' | 'files' | 'names'
-const TABS: [Tab, string][] = [['overview', 'Overview'], ['register', 'Sales register'], ['gst', 'GST'], ['credit', 'Credit notes'], ['payments', 'Payments'], ['files', 'Downloads'], ['names', 'Tally names']]
+type Tab = 'overview' | 'checks' | 'daybook' | 'register' | 'pnl' | 'cash' | 'expenses' | 'dues' | 'gst' | 'credit' | 'payments' | 'files' | 'names'
+const TABS: [Tab, string][] = [['overview', 'Overview'], ['checks', 'Health check'], ['daybook', 'Day book'], ['register', 'Sales register'], ['pnl', 'Profit & loss'], ['cash', 'Cash & bank'], ['expenses', 'Expenses'], ['dues', 'Money owed'], ['gst', 'GST'], ['credit', 'Credit notes'], ['payments', 'Payments'], ['files', 'Downloads'], ['names', 'Tally names']]
 const sum = (l: string[]) => (l.reduce((s, v) => s + Math.round(Number(v) * 100), 0) / 100).toFixed(2)
 type Settings = { companyName: string; ledgers: Record<string, string>; defaults: Record<string, string> }
 
@@ -61,7 +62,7 @@ export default function AccountingPage({ canExport }: { canExport: boolean }) {
   }
   const download = async (path: string, name: string) => {
     setBusy(true); setErr(null); setOk(null)
-    try { save(await apiBlob(`/accounting/export/${path}?${q}`), name); setOk(`Downloaded ${name}.`) } catch (e) { setErr(msg(e)) } finally { setBusy(false) }
+    try { save(await apiBlob(`${path.startsWith('/') ? path : '/accounting/export/' + path}?${q}`), name); setOk(`Downloaded ${name}.`) } catch (e) { setErr(msg(e)) } finally { setBusy(false) }
   }
   const saveSettings = async () => {
     setBusy(true); setErr(null); setOk(null)
@@ -125,6 +126,13 @@ export default function AccountingPage({ canExport }: { canExport: boolean }) {
           {payTable}
         </section>)}
 
+      {range && tab === 'checks' && <ChecksTab scope={{ outlet, from, to }} />}
+      {range && tab === 'daybook' && <DayBookTab scope={{ outlet, from, to }} />}
+      {range && tab === 'pnl' && <ProfitLossTab scope={{ outlet, from, to }} />}
+      {range && tab === 'cash' && <CashBookTab scope={{ outlet, from, to }} />}
+      {range && tab === 'expenses' && <ExpensesTab scope={{ outlet, from, to }} canVoid={canExport} />}
+      {tab === 'dues' && <DuesTab outlet={outlet} />}
+
       {tab === 'register' && (
         <section className="stack" aria-label="Sales register">
           {!reg ? <p role="status" className="muted">Loading…</p> : <>
@@ -144,6 +152,7 @@ export default function AccountingPage({ canExport }: { canExport: boolean }) {
 
       {tab === 'gst' && gst && (
         <section className="stack" aria-label="GST">
+          {range && <GstPositionCard scope={{ outlet, from, to }} />}
           <h3>By tax rate <span className="muted">(bills without a GSTIN)</span></h3>{rateTable}
           <h3>Business invoices (B2B)</h3>
           <Table<B2b> rows={gst.b2b} rowKey={(r) => r.billNumber} pageSize={10} emptyMessage="No invoices with a customer GSTIN in these dates."
@@ -175,6 +184,11 @@ export default function AccountingPage({ canExport }: { canExport: boolean }) {
               <div key={k} className="stat stack">
                 <div><strong>{label}</strong><div className="muted">{hint}</div></div>
                 <button type="button" className="btn small primary" disabled={!canExport || !range || busy} onClick={() => download(`${k}.csv`, `${k}-${from}-to-${to}.csv`)} aria-label={`Download ${label} (CSV)`}>⬇ Download CSV</button>
+              </div>))}
+            {([['expenses', 'Expenses', 'Every expense you entered, with cancelled ones marked'], ['day-book', 'Day book', 'Sales, refunds, purchases, vendor payments and expenses in date order']] as const).map(([k, label, hint]) => (
+              <div key={k} className="stat stack">
+                <div><strong>{label}</strong><div className="muted">{hint}</div></div>
+                <button type="button" className="btn small primary" disabled={!canExport || !range || busy} onClick={() => download(`/books/${k}.csv`, `${k}-${from}-to-${to}.csv`)} aria-label={`Download ${label} (CSV)`}>⬇ Download CSV</button>
               </div>))}
             <div className="stat stack">
               <div><strong>Tally file</strong><div className="muted">One sales voucher per day, and one credit note voucher per day with returns</div></div>

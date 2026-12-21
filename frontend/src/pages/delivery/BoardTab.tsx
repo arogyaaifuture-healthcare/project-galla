@@ -2,6 +2,7 @@ import { pollEvery } from '../../lib/poll'
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { rupees } from '../../lib/format'
+import RiderWhere from './RiderWhere'
 import { STATUS_LABEL, trackLink, type Delivery, type Rider } from './types'
 
 const msg = (e: unknown) => (e instanceof ApiError ? (e.details.length ? e.details.map((d) => d.message).join(' ') : e.message) : 'Something went wrong. Please try again.')
@@ -32,6 +33,7 @@ export default function BoardTab({ outletId, canOverride }: { outletId: string; 
           <li key={d.id} className="panel stack">
             <div className="row wrap between"><span><strong>Order #{d.orderNo}</strong> · {d.customerName} · <a href={`tel:${d.customerPhone}`}>{d.customerPhone}</a>{d.partnerOrder ? ` · ${d.partnerName ?? 'Partner'}${d.externalRef ? ' ' + d.externalRef : ''}` : ''}</span><em>{STATUS_LABEL[d.status] ?? d.status}</em></div>
             <div>{d.addressText}{d.distanceKm ? ` · ${d.distanceKm} km` : ''}{d.chargeOverride ? ` · charge set to ${rupees(d.chargeOverride)}` : ''}{d.riderName ? ` · Rider ${d.riderName}${d.riderType === 'PARTNER' ? ' (partner: no live location)' : ''}` : ''}{d.etaMinutes != null && d.status === 'PICKED_UP' ? ` · about ${d.etaMinutes} min` : ''}</div>
+            {['ASSIGNED', 'PICKED_UP'].includes(d.status) && d.riderType !== 'PARTNER' && <RiderWhere deliveryId={d.id} />}
             <div className="muted">{d.timeline.map((t) => `${STATUS_LABEL[t.status] ?? t.status} ${time(t.at)}${t.note ? ' (' + t.note + ')' : ''}`).join(' → ')}</div>
             <div className="row wrap">
               {d.status === 'PLACED' && <button className="btn primary" disabled={busy} onClick={() => move(d, 'PREPARING')}>Start preparing</button>}

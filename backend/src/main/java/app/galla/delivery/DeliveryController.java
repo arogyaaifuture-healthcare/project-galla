@@ -31,6 +31,7 @@ class DeliveryController {
   @PreAuthorize(TAKERS) @GetMapping("/orders/{id}/delivery") DeliveryView forOrder(@PathVariable UUID id) { return svc.forOrder(t(), id); }
   @RequiresActiveSubscription @PreAuthorize(TAKERS) @PutMapping("/orders/{id}/delivery") DeliveryView saveForOrder(@PathVariable UUID id, @Valid @RequestBody DeliveryIn in) { return svc.saveForOrder(t(), u(), id, in); }
   @PreAuthorize(TAKERS) @GetMapping("/deliveries") List<DeliveryView> list(@RequestParam UUID outletId, @RequestParam(defaultValue = "active") String scope) { return svc.list(t(), outletId, !"recent".equals(scope)); }
+  @PreAuthorize(TAKERS) @GetMapping("/deliveries/{id}/rider-location") RiderPlace riderPlace(@PathVariable UUID id) { return svc.riderPlace(t(), id); }
   @PreAuthorize(TAKERS) @GetMapping("/deliveries/{id}") DeliveryView get(@PathVariable UUID id) { return svc.get(t(), id); }
   @RequiresActiveSubscription @PreAuthorize(DESK) @PostMapping("/deliveries/{id}/assign") DeliveryView assign(@PathVariable UUID id, @Valid @RequestBody DeliveryAssignIn in) { return svc.assign(t(), u(), id, in.riderId()); }
   @RequiresActiveSubscription @PreAuthorize(DESK) @PostMapping("/deliveries/{id}/status") DeliveryView status(@PathVariable UUID id, @Valid @RequestBody DeliveryStatusIn in) { return svc.status(t(), u(), id, in.to(), in.note()); }

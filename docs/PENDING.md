@@ -269,6 +269,10 @@ Tabs added: **Health check, Day book, Profit & loss, Cash & bank, Expenses, Mone
 - **Customer:** the tracking link shows the rider on a map while the order is on the way. The map is OpenStreetMap's embed (no key needed).
 - Honest limits: it is not a native app, so there is no background tracking; locations are kept only a short time (existing retention job).
 
+## S5b. Spoken alerts (top bar "Voice on/off")
+- Uses the browser's own text-to-speech (`speechSynthesis`, English-India voice). Per device, remembered in localStorage, off by default. It speaks when the waiting online-order count (platform orders plus your own link) or the ready-for-pickup count goes UP; it uses the counts the app already polls (every 20 s), so there is no new server call.
+- Honest limit: it only speaks while Galla is open and the screen is awake. A phone that is locked or has the app closed will stay silent. Real background alerts need Web Push (service worker push handler, VAPID keys held on the server, a server-side sender and the owner allowing notifications). That is not built and needs server secrets from the user.
+- Not spoken yet: owner alerts (low sales, voids), delivery events, and "read me today's sale". Ask Galla already takes spoken questions (microphone button).
 ## S5a. Menu profit (Stock → Reports → Menu profit)
 - `GET /api/v1/inventory/reports/menu-profit?outletId&days=30` (OWNER, MANAGER, INVENTORY, ACCOUNTANT; days limited to 1-365). No migration.
 - Per dish (and variant): paid portions and sales for the period, recipe cost from the food-cost report, margin per portion, profit. Dishes are grouped as star, workhorse, puzzle or dog; popular means at least 70% of an even share of portions, profitable means margin at least the portion-weighted average. Workhorses get a suggested price rise (₹5 steps, at most 10% of the price).

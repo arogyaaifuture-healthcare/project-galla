@@ -23,6 +23,7 @@ import PlatformConsole from './pages/PlatformConsole'
 import ChangePassword, { AccountPassword } from './pages/ChangePassword'
 import PrintersCard from './pages/PrintersCard'
 import FeedbackPrompt from './pages/FeedbackPrompt'
+import VoiceAlerts from './components/VoiceAlerts'
 import Shell, { useReadyCount, useWaitingOnlineCount, type NavItem } from './components/Shell'
 import ActionSoundControl from './components/ActionSoundControl'
 import DayClosedBanner from './components/DayClosedBanner'
@@ -110,7 +111,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
   return (
     <Shell main={mainNav} topNav={topNav} page={page} onPage={(id) => setPage(id as Page)} userName={session.user.name} role={session.user.role} restaurant={restaurant}
       trial={boss && sub?.status === 'TRIALING' ? { days: sub.daysLeft, onPlan: () => setPage('subscription') } : null} ready={ready} onLogout={() => { if (offline.terminal && offline.summary.pending + offline.summary.parked > 0) setConfirmOut(true); else onLogout() }}
-      soundControl={sells ? <ActionSoundControl monitorOrders={!locked} /> : null}>
+      soundControl={sells ? <><ActionSoundControl monitorOrders={!locked} /><VoiceAlerts online={waitingOnline} ready={ready} /></> : null}>
       {page === 'password' ? <AccountPassword onDone={onSession} /> : locked ? (
         <section className="panel stack" role="alert"><h2>Subscription ended</h2>
           <p>Your free trial or subscription has ended. {session.user.role === 'OWNER' ? 'Pay to continue.' : 'Please ask the restaurant owner to pay.'}</p>

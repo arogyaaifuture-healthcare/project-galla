@@ -6,6 +6,8 @@ import java.util.UUID;
 
 interface StockInsightsService {
   List<FoodCostRow> foodCost(UUID tenant, UUID outlet);
+  /** Profit per dish over the last {@code days} business days (1 to 365), grouped into stars, workhorses, puzzles and dogs. */
+  MenuProfitReport menuProfit(UUID tenant, UUID outlet, int days);
   LowStockSettingsView lowSettings(UUID tenant, UUID outlet);
   LowStockSettingsView saveLowSettings(UUID tenant, UUID user, UUID outlet, LowStockSettingsIn in);
   LowStockSendOut sendLowNow(UUID tenant, UUID user, UUID outlet);

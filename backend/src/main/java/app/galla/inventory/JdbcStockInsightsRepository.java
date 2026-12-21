@@ -44,6 +44,20 @@ class JdbcStockInsightsRepository implements StockInsightsRepository {
     }).list();
   }
 
+  @Override public List<Sale> salesByDish(UUID t, UUID o, LocalDate from, LocalDate to) {
+    return db.sql("""
+        SELECT m.id, v.id AS vid, CASE WHEN v.id IS NULL THEN m.name ELSE m.name || ' (' || v.name || ')' END AS name,
+               coalesce(v.price, m.base_price) AS price, coalesce(sum(i.quantity),0) AS qty, coalesce(sum(round(i.unit_price*i.quantity,2)),0) AS rev
+        FROM menu_items m
+        LEFT JOIN item_variants v ON v.menu_item_id = m.id AND v.active
+        LEFT JOIN order_items i ON i.menu_item_id = m.id AND i.variant_id IS NOT DISTINCT FROM v.id AND i.status='ACTIVE' AND i.combo_role='NONE' AND NOT i.is_open_item
+             AND EXISTS (SELECT 1 FROM orders od WHERE od.id = i.order_id AND od.tenant_id=:t AND od.status='PAID' AND od.business_date BETWEEN :f AND :to)
+        WHERE m.tenant_id=:t AND m.outlet_id=:o AND m.active
+        GROUP BY m.id, m.name, m.base_price, v.id, v.name, v.price
+        ORDER BY 3 LIMIT 2000""").param("t", t).param("o", o).param("f", from).param("to", to)
+        .query((r, n) -> new Sale(r.getObject(1, UUID.class), r.getObject(2, UUID.class), r.getString(3), r.getBigDecimal(4), r.getBigDecimal(5), r.getBigDecimal(6))).list();
+  }
+
   @Override public List<LowItem> lowItems(UUID t, UUID o) {
     return db.sql("""
         SELECT i.name, i.base_unit_code, coalesce(l.on_hand,0) AS on_hand, coalesce(l.reorder_level_override, i.reorder_level) AS reorder

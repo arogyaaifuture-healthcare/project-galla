@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError } from '../lib/api'
+import RiderMap from '../components/RiderMap'
 import { STATUS_LABEL, type Track } from './delivery/types'
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
@@ -28,6 +29,7 @@ export default function TrackPage({ token }: { token: string }) {
         {t.status === 'PICKED_UP' && <p role="status" style={{ margin: 0 }}>{t.arriving ? 'Your rider is nearby.' : t.etaMinutes != null ? `About ${t.etaMinutes} minute${t.etaMinutes === 1 ? '' : 's'} away.` : 'On the way.'}</p>}
         {t.riderFirstName && <p style={{ margin: 0 }}>Your rider: {t.riderFirstName}</p>}
         {where && <p style={{ margin: 0 }}><a href={where} target="_blank" rel="noreferrer">See the rider's last position on a map</a> (updated {time(t.riderLocation!.at)})</p>}
+        {t.riderLocation && t.status === 'PICKED_UP' && <RiderMap lat={t.riderLocation.latitude} lng={t.riderLocation.longitude} title="Where your rider is" />}
         <ol aria-label="Progress">{t.timeline.map((e, i) => <li key={i}>{STATUS_LABEL[e.status] ?? e.status} · {time(e.at)}</li>)}</ol>
         {t.outletPhone && <p style={{ margin: 0 }}>Questions? <a href={`tel:${t.outletPhone}`}>Call {t.outletPhone}</a></p>}
       </section>

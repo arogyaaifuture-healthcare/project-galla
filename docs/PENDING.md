@@ -263,3 +263,8 @@ Tabs added: **Health check, Day book, Profit & loss, Cash & bank, Expenses, Mone
   - Input GST counts only what is typed into purchase bills and expenses; what can be claimed is the accountant's call.
   - The Tally XML file still carries sales and credit notes only. Expense (payment) vouchers for Tally are not added yet; send the Expenses CSV for now.
   - There is no bank statement matching, no recurring expenses and no multi-outlet roll-up yet.
+## Rider live location (Delivery)
+- **Rider:** opens the Rider page on their phone and taps "Start sharing location" (keeps the screen awake while delivering). It shares only while that page is open; phones may stop sharing if the screen is locked.
+- **Staff:** the Delivery board shows "Where is the rider?" for assigned and on-the-way orders: last seen time and a map (refreshes every 15 seconds while opened). Partner riders (Zomato/Swiggy) have no live location.
+- **Customer:** the tracking link shows the rider on a map while the order is on the way. The map is OpenStreetMap's embed (no key needed).
+- Honest limits: it is not a native app, so there is no background tracking; locations are kept only a short time (existing retention job).

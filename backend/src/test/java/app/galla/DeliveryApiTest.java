@@ -130,6 +130,8 @@ class DeliveryApiTest extends TenantApiBase {
     post(riderLogin, "/api/v1/rider/deliveries/" + d + "/status", Map.of("to", "READY")).andExpect(status().isForbidden());
     post(riderLogin, "/api/v1/rider/deliveries/" + d2 + "/status", Map.of("to", "PICKED_UP")).andExpect(status().isForbidden());
     post(riderLogin, "/api/v1/rider/location", Map.of("deliveryId", d, "points", List.of(Map.of("latitude", LAT, "longitude", LNG, "recordedAt", Instant.now().toString())))).andExpect(status().isOk()).andExpect(jsonPath("$.saved").value(1));
+    get(a, "/api/v1/deliveries/" + d + "/rider-location").andExpect(status().isOk()).andExpect(jsonPath("$.riderName").value("Ravi Kumar")).andExpect(jsonPath("$.location.latitude").exists());
+    get(a, "/api/v1/deliveries/" + d2 + "/rider-location").andExpect(status().isOk()).andExpect(jsonPath("$.location").doesNotExist());
     post(riderLogin, "/api/v1/rider/deliveries/" + d + "/status", Map.of("to", "PICKED_UP")).andExpect(status().isOk());
     post(riderLogin, "/api/v1/rider/location", Map.of("deliveryId", d, "points", List.of(Map.of("latitude", LAT, "longitude", LNG, "recordedAt", Instant.now().toString())))).andExpect(status().isTooManyRequests());
     jdbc.update("update rider_locations set recorded_at = recorded_at - interval '20 seconds' where delivery_id=?", d);

@@ -252,6 +252,17 @@ Each outlet can switch on a public page at `/order/<name>` where customers order
 - Decision for you: the API page is public on your app address (anyone can read which endpoints exist; they still need a token to call them). If you prefer it hidden, delete `frontend/public/api-docs/` and use it locally with `npx serve` instead.
 - `sw.js` now leaves `/api-docs/` alone; before this, opening any non-app page would have replaced the saved offline app shell.
 
+## Accounting books (Accounting page, top bar)
+Tabs added: **Health check, Day book, Profit & loss, Cash & bank, Expenses, Money owed**, plus a GST position card under GST. Migration V037 adds the `expenses` table.
+- **Expenses:** owner, manager and accountant add them (category, amount with the GST part, paid by cash/UPI/card/bank, bill number, note). They are never deleted; owner or accountant cancels one with a reason and it stays in the history.
+- **Profit & loss:** income (sales without GST less refunds) minus stock bought (purchases less returns) minus expenses (without GST), compared with the same number of days just before.
+- **Health check:** plain-language findings: loss, high stock buying, expense that jumped, discounts above 10%, cancelled bills, bills vs payments mismatch, days with sales not closed, overdue vendor bills, customer credit, GST to pay.
+- **Downloads:** Expenses and Day book as CSV (formula-safe), in addition to the existing files.
+- **Honest limits:**
+  - Profit uses *stock bought*, not stock used, because stock is not valued at the start and end of the period. It is a working figure for the owner, not audited accounts.
+  - Input GST counts only what is typed into purchase bills and expenses; what can be claimed is the accountant's call.
+  - The Tally XML file still carries sales and credit notes only. Expense (payment) vouchers for Tally are not added yet; send the Expenses CSV for now.
+  - There is no bank statement matching, no recurring expenses and no multi-outlet roll-up yet.
 ## Rider live location (Delivery)
 - **Rider:** opens the Rider page on their phone and taps "Start sharing location" (keeps the screen awake while delivering). It shares only while that page is open; phones may stop sharing if the screen is locked.
 - **Staff:** the Delivery board shows "Where is the rider?" for assigned and on-the-way orders: last seen time and a map (refreshes every 15 seconds while opened). Partner riders (Zomato/Swiggy) have no live location.

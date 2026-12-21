@@ -1066,6 +1066,46 @@
         },
         "type" : "object"
       },
+      "CashBook" : {
+        "properties" : {
+          "from" : {
+            "type" : "string"
+          },
+          "net" : {
+            "type" : "string"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CashRow"
+            },
+            "type" : "array"
+          },
+          "to" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CashRow" : {
+        "properties" : {
+          "collected" : {
+            "type" : "string"
+          },
+          "expenses" : {
+            "type" : "string"
+          },
+          "method" : {
+            "type" : "string"
+          },
+          "net" : {
+            "type" : "string"
+          },
+          "vendorPaid" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "CashierPayment" : {
         "properties" : {
           "amount" : {
@@ -1327,6 +1367,23 @@
           }
         },
         "required" : [ "planId" ],
+        "type" : "object"
+      },
+      "Checks" : {
+        "properties" : {
+          "findings" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Finding"
+            },
+            "type" : "array"
+          },
+          "from" : {
+            "type" : "string"
+          },
+          "to" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "ClaimRequest" : {
@@ -1636,6 +1693,23 @@
             "type" : "string"
           },
           "type" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Compare" : {
+        "properties" : {
+          "expenses" : {
+            "type" : "string"
+          },
+          "income" : {
+            "type" : "string"
+          },
+          "profit" : {
+            "type" : "string"
+          },
+          "purchases" : {
             "type" : "string"
           }
         },
@@ -2347,6 +2421,20 @@
         },
         "type" : "object"
       },
+      "CustomerDue" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "owes" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "CustomerIn" : {
         "properties" : {
           "creditLimit" : {
@@ -2519,6 +2607,69 @@
               "$ref" : "#/components/schemas/ItemSale"
             },
             "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "DayBook" : {
+        "properties" : {
+          "from" : {
+            "type" : "string"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DayBookRow"
+            },
+            "type" : "array"
+          },
+          "to" : {
+            "type" : "string"
+          },
+          "totals" : {
+            "$ref" : "#/components/schemas/DayBookTotals"
+          }
+        },
+        "type" : "object"
+      },
+      "DayBookRow" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "date" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "party" : {
+            "type" : "string"
+          },
+          "ref" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "DayBookTotals" : {
+        "properties" : {
+          "expenses" : {
+            "type" : "string"
+          },
+          "purchases" : {
+            "type" : "string"
+          },
+          "refunds" : {
+            "type" : "string"
+          },
+          "sales" : {
+            "type" : "string"
+          },
+          "vendorPaid" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -3057,6 +3208,32 @@
         },
         "type" : "object"
       },
+      "Dues" : {
+        "properties" : {
+          "customerTotal" : {
+            "type" : "string"
+          },
+          "customers" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CustomerDue"
+            },
+            "type" : "array"
+          },
+          "vendorOverdue" : {
+            "type" : "string"
+          },
+          "vendorTotal" : {
+            "type" : "string"
+          },
+          "vendors" : {
+            "items" : {
+              "$ref" : "#/components/schemas/VendorDue"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "EventView" : {
         "properties" : {
           "actorUserId" : {
@@ -3076,6 +3253,91 @@
           },
           "status" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ExpenseIn" : {
+        "properties" : {
+          "amount" : {
+            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "billRef" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "category" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "gst" : {
+            "pattern" : "^\\d{1,10}(\\.\\d{1,2})?$",
+            "type" : "string"
+          },
+          "note" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "paidVia" : {
+            "pattern" : "CASH|UPI|CARD|BANK",
+            "type" : "string"
+          },
+          "vendor" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "category", "date", "outletId", "paidVia" ],
+        "type" : "object"
+      },
+      "ExpenseView" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "billRef" : {
+            "type" : "string"
+          },
+          "category" : {
+            "type" : "string"
+          },
+          "date" : {
+            "type" : "string"
+          },
+          "gst" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "paidVia" : {
+            "type" : "string"
+          },
+          "vendor" : {
+            "type" : "string"
+          },
+          "voidReason" : {
+            "type" : "string"
+          },
+          "voided" : {
+            "type" : "boolean"
           }
         },
         "type" : "object"
@@ -3263,6 +3525,20 @@
           }
         },
         "required" : [ "orders" ],
+        "type" : "object"
+      },
+      "Finding" : {
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "severity" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "FoodCostRow" : {
@@ -3674,6 +3950,32 @@
             "type" : "array"
           },
           "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "GstPosition" : {
+        "properties" : {
+          "creditNoteTax" : {
+            "type" : "string"
+          },
+          "from" : {
+            "type" : "string"
+          },
+          "inputOnExpenses" : {
+            "type" : "string"
+          },
+          "inputOnPurchases" : {
+            "type" : "string"
+          },
+          "netPayable" : {
+            "type" : "string"
+          },
+          "outputTax" : {
+            "type" : "string"
+          },
+          "to" : {
             "type" : "string"
           }
         },
@@ -4395,6 +4697,17 @@
             "type" : "string"
           },
           "type" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Line" : {
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "name" : {
             "type" : "string"
           }
         },
@@ -7362,6 +7675,59 @@
           },
           "producedAt" : {
             "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ProfitLoss" : {
+        "properties" : {
+          "costOfPurchases" : {
+            "type" : "string"
+          },
+          "creditNotes" : {
+            "type" : "string"
+          },
+          "expenses" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Line"
+            },
+            "type" : "array"
+          },
+          "expensesTotal" : {
+            "type" : "string"
+          },
+          "from" : {
+            "type" : "string"
+          },
+          "income" : {
+            "type" : "string"
+          },
+          "marginPercent" : {
+            "type" : "string"
+          },
+          "netProfit" : {
+            "type" : "string"
+          },
+          "previous" : {
+            "$ref" : "#/components/schemas/Compare"
+          },
+          "previousFrom" : {
+            "type" : "string"
+          },
+          "previousTo" : {
+            "type" : "string"
+          },
+          "purchaseReturns" : {
+            "type" : "string"
+          },
+          "purchases" : {
+            "type" : "string"
+          },
+          "sales" : {
+            "type" : "string"
+          },
+          "to" : {
             "type" : "string"
           }
         },
@@ -10826,7 +11192,7 @@
         "properties" : {
           "reason" : {
             "maxLength" : 200,
-            "minLength" : 5,
+            "minLength" : 3,
             "type" : "string"
           }
         },
@@ -11202,7 +11568,7 @@
     "/api/v1/accounting/export/{kind}.csv" : {
       "get" : {
         "description" : "**Roles:** OWNER, ACCOUNTANT.",
-        "operationId" : "csv_1",
+        "operationId" : "csv_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "kind",
@@ -12244,6 +12610,427 @@
         },
         "summary" : "Send",
         "tags" : [ "WhatsApp" ]
+      }
+    },
+    "/api/v1/books/cash-book" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, ACCOUNTANT.",
+        "operationId" : "cashBook",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CashBook"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Cash book",
+        "tags" : [ "Accounting books" ]
+      }
+    },
+    "/api/v1/books/checks" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, ACCOUNTANT.",
+        "operationId" : "checks",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Checks"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Checks",
+        "tags" : [ "Accounting books" ]
+      }
+    },
+    "/api/v1/books/day-book" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, ACCOUNTANT.",
+        "operationId" : "dayBook",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DayBook"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Day book",
+        "tags" : [ "Accounting books" ]
+      }
+    },
+    "/api/v1/books/dues" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, ACCOUNTANT.",
+        "operationId" : "dues",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Dues"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Dues",
+        "tags" : [ "Accounting books" ]
+      }
+    },
+    "/api/v1/books/expenses" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, ACCOUNTANT.",
+        "operationId" : "expenses",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ExpenseView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Expenses",
+        "tags" : [ "Accounting books" ]
+      },
+      "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, ACCOUNTANT.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
+        "operationId" : "add_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExpenseIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExpenseView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Add",
+        "tags" : [ "Accounting books" ]
+      }
+    },
+    "/api/v1/books/expenses/{id}/void" : {
+      "post" : {
+        "description" : "**Roles:** OWNER, ACCOUNTANT.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
+        "operationId" : "cancel_5",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VoidIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExpenseView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Cancel",
+        "tags" : [ "Accounting books" ]
+      }
+    },
+    "/api/v1/books/gst-position" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, ACCOUNTANT.",
+        "operationId" : "gstPosition",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GstPosition"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Gst position",
+        "tags" : [ "Accounting books" ]
+      }
+    },
+    "/api/v1/books/profit-loss" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, ACCOUNTANT.",
+        "operationId" : "profitLoss",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProfitLoss"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Profit loss",
+        "tags" : [ "Accounting books" ]
+      }
+    },
+    "/api/v1/books/{kind}.csv" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, ACCOUNTANT.",
+        "operationId" : "csv_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "kind",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Csv",
+        "tags" : [ "Accounting books" ]
       }
     },
     "/api/v1/catalog/pos" : {

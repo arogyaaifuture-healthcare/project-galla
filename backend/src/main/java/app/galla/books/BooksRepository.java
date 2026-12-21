@@ -12,6 +12,7 @@ import java.util.UUID;
 interface BooksRepository {
   boolean outletExists(UUID tenant, UUID outlet);
   String outletName(UUID tenant, UUID outlet);
+  String outletCode(UUID tenant, UUID outlet);
 
   record Expense(UUID id, LocalDate date, String category, String vendor, BigDecimal amount, BigDecimal gst, String paidVia, String note, String billRef, boolean voided, String voidReason) {}
   record NewExpense(UUID tenant, UUID outlet, LocalDate date, String category, String vendor, BigDecimal amount, BigDecimal gst, String paidVia, String note, String billRef, UUID by) {}

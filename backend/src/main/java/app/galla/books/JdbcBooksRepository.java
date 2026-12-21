@@ -26,6 +26,9 @@ class JdbcBooksRepository implements BooksRepository {
   @Override public String outletName(UUID t, UUID o) {
     return db.sql("SELECT name FROM outlets WHERE id=:o AND tenant_id=:t").param("o", o).param("t", t).query(String.class).optional().orElse("");
   }
+  @Override public String outletCode(UUID t, UUID o) {
+    return db.sql("SELECT code FROM outlets WHERE id=:o AND tenant_id=:t").param("o", o).param("t", t).query(String.class).optional().orElse("");
+  }
   @Override public boolean outletExists(UUID t, UUID o) {
     return db.sql("SELECT EXISTS (SELECT 1 FROM outlets WHERE tenant_id = :t AND id = :o)").param("t", t).param("o", o).query(Boolean.class).single();
   }

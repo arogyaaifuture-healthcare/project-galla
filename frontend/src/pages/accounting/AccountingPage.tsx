@@ -195,6 +195,10 @@ export default function AccountingPage({ canExport }: { canExport: boolean }) {
               <button type="button" className="btn small primary" disabled={!canExport || !range || busy} onClick={() => download('/books/ca-pack.zip', `galla-ca-pack-${from}-to-${to}.zip`)} aria-label="Download CA filing pack">⬇ Download ZIP</button>
             </div>
             <div className="stat stack">
+              <div><strong>Tally expense vouchers</strong><div className="muted">Payment vouchers for the expenses you typed in. In Tally the ledgers must exist: each expense category, “Input GST” and “Bank account”.</div></div>
+              <button type="button" className="btn small" disabled={!canExport || !range || busy} onClick={() => download('/books/tally-expenses.xml', `galla-tally-expenses-${from}-to-${to}.xml`)} aria-label="Download Tally expense vouchers">⬇ Download XML</button>
+            </div>
+            <div className="stat stack">
               <div><strong>Tally file</strong><div className="muted">One sales voucher per day, and one credit note voucher per day with returns</div></div>
               <button type="button" className="btn small primary" disabled={!canExport || !range || busy} onClick={() => download('tally.xml', `tally-${from}-to-${to}.xml`)} aria-label="Download Tally file">⬇ Download Tally XML</button>
             </div>

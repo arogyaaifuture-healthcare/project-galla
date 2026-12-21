@@ -52,16 +52,31 @@ class BooksApiTest extends TenantApiBase {
       java.util.zip.ZipEntry e;
       while ((e = zin.getNextEntry()) != null) { names.add(e.getName()); texts.put(e.getName(), new String(zin.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)); }
     }
-    assertEquals(10, names.size(), names.toString());
+    assertEquals(11, names.size(), names.toString());
     assertTrue(texts.get("00_READ_ME_FIRST.txt").contains("not a return"), "says plainly it is a working paper");
     assertTrue(texts.get("05_GSTR1_table13_documents_issued.csv").startsWith("\uFEFFNature of document"));
     assertTrue(texts.get("06_GSTR3B_working.csv").contains("3.1(a)"));
     assertTrue(texts.get("06_GSTR3B_working.csv").contains("180.00"), "input tax typed against the expense is carried");
     assertTrue(texts.get("08_expenses.csv").contains("Rent"));
+    assertTrue(texts.get("10_tally_expense_vouchers.xml").contains("<LEDGERNAME>Input GST</LEDGERNAME>"));
     get(staff(a, "MANAGER"), "/api/v1/books/ca-pack.zip" + q(a, today, today)).andExpect(status().isForbidden());
     get(staff(a, "ACCOUNTANT"), "/api/v1/books/ca-pack.zip" + q(a, today, today)).andExpect(status().isOk());
     get(a, "/api/v1/books/ca-pack.zip" + q(a, today, today.minusDays(3))).andExpect(status().isUnprocessableEntity());
     get(a, "/api/v1/books/ca-pack.zip?outletId=" + UUID.randomUUID() + "&from=" + today + "&to=" + today).andExpect(status().isNotFound());
+  }
+
+  @Test void tallyExpenseVouchersBalanceAndSkipCancelledOnes() throws Exception {
+    var a = register(); var today = LocalDate.now();
+    post(a, "/api/v1/books/expenses", exp(a, today.toString(), "Rent", "1180.00", "180.00", "CASH")).andExpect(status().isOk());
+    var gone = id(post(a, "/api/v1/books/expenses", exp(a, today.toString(), "Mistake", "77.00", "0", "UPI")).andExpect(status().isOk()));
+    post(a, "/api/v1/books/expenses/" + gone + "/void", Map.of("reason", "typed twice")).andExpect(status().isOk());
+    var xml = get(a, "/api/v1/books/tally-expenses.xml" + q(a, today, today)).andExpect(status().isOk()).andExpect(header().string("Content-Type", "application/xml")).andReturn().getResponse().getContentAsString();
+    assertTrue(xml.contains("VCHTYPE=\"Payment\""));
+    assertTrue(xml.contains("<LEDGERNAME>Rent</LEDGERNAME><ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE><AMOUNT>-1000.00</AMOUNT>"), xml);
+    assertTrue(xml.contains("<LEDGERNAME>Input GST</LEDGERNAME><ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE><AMOUNT>-180.00</AMOUNT>"), xml);
+    assertTrue(xml.contains("<ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE><AMOUNT>1180.00</AMOUNT>"), xml);
+    assertFalse(xml.contains("Mistake"), "cancelled expenses are not exported");
+    get(staff(a, "MANAGER"), "/api/v1/books/tally-expenses.xml" + q(a, today, today)).andExpect(status().isForbidden());
   }
 
   @Test void badExpensesAreRefused() throws Exception {

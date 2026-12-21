@@ -27,7 +27,7 @@ final class CaPack {
 
   /** What goes in: the already-built reports and the two stored CSVs. */
   record Input(LocalDate from, LocalDate to, String outletName, GstSummary gst, List<RegisterRow> register, List<CreditNoteRow> creditNotes, GstPosition position,
-               String salesRegisterCsv, String expensesCsv, String dayBookCsv) {}
+               String salesRegisterCsv, String expensesCsv, String dayBookCsv, String tallyExpensesXml) {}
 
   static byte[] build(Input in) {
     var files = new LinkedHashMap<String, String>();
@@ -41,12 +41,13 @@ final class CaPack {
     files.put("07_sales_register.csv", in.salesRegisterCsv());
     files.put("08_expenses.csv", in.expensesCsv());
     files.put("09_day_book.csv", in.dayBookCsv());
+    files.put("10_tally_expense_vouchers.xml", in.tallyExpensesXml());
     var out = new ByteArrayOutputStream();
     try (var zip = new ZipOutputStream(out, StandardCharsets.UTF_8)) {
       for (var e : files.entrySet()) {
         zip.putNextEntry(new ZipEntry(e.getKey()));
         var text = e.getValue();
-        zip.write((text.startsWith("\uFEFF") || e.getKey().endsWith(".txt") ? text : "\uFEFF" + text).getBytes(StandardCharsets.UTF_8));
+        zip.write((text.startsWith("\uFEFF") || e.getKey().endsWith(".txt") || e.getKey().endsWith(".xml") ? text : "\uFEFF" + text).getBytes(StandardCharsets.UTF_8));
         zip.closeEntry();
       }
     } catch (IOException e) { throw new UncheckedIOException(e); }
@@ -80,6 +81,7 @@ final class CaPack {
         "05  Table 13   Bill number ranges issued, with how many were cancelled.",
         "06  GSTR-3B    Outward tax, credit notes, input tax typed into Galla, and the net payable.",
         "07-09          Sales register, expenses and day book for tying out to the books.",
+        "10             Tally Payment vouchers for the expenses (ledger names: the expense category, \"Input GST\" and \"Bank account\"; they must exist in Tally).",
         "",
         "PLEASE CHECK BEFORE FILING",
         "- The column order here follows the GSTR-1 table names. It has NOT been checked against the current GST portal offline tool or JSON format,",

@@ -31,6 +31,23 @@ class DefaultStockInsightsService implements StockInsightsService, StockDigest {
 
   @Override public List<FoodCostRow> foodCost(UUID t, UUID o) { requireOutlet(t, o); return repo.foodCost(t, o); }
 
+  @Override public MenuProfitReport menuProfit(UUID t, UUID o, int days) {
+    requireOutlet(t, o);
+    days = Math.max(1, Math.min(365, days));
+    var to = today(t, o); var from = to.minusDays(days - 1L);
+    var costs = new HashMap<String, java.math.BigDecimal>();
+    for (var c : repo.foodCost(t, o)) if (c.costComplete() && c.cost() != null) costs.put(c.targetType() + ":" + c.targetId(), c.cost());
+    var dishes = new java.util.ArrayList<MenuProfitMatrix.Dish>();
+    for (var s : repo.salesByDish(t, o, from, to)) {
+      boolean variant = s.variantId() != null;
+      var id = variant ? s.variantId() : s.itemId();
+      var cost = costs.get((variant ? "VARIANT:" : "MENU_ITEM:") + id);
+      dishes.add(new MenuProfitMatrix.Dish(variant ? "VARIANT" : "MENU_ITEM", id, s.name(), s.price(), cost, s.quantity(), s.revenue()));
+    }
+    var r = MenuProfitMatrix.classify(dishes);
+    return new MenuProfitReport(from, to, days, r.enoughData(), r.averageMargin(), r.rows());
+  }
+
   @Override public LowStockSettingsView lowSettings(UUID t, UUID o) {
     requireOutlet(t, o);
     var s = repo.settings(t, o);

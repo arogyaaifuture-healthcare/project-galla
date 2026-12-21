@@ -268,3 +268,9 @@ Tabs added: **Health check, Day book, Profit & loss, Cash & bank, Expenses, Mone
 - **Staff:** the Delivery board shows "Where is the rider?" for assigned and on-the-way orders: last seen time and a map (refreshes every 15 seconds while opened). Partner riders (Zomato/Swiggy) have no live location.
 - **Customer:** the tracking link shows the rider on a map while the order is on the way. The map is OpenStreetMap's embed (no key needed).
 - Honest limits: it is not a native app, so there is no background tracking; locations are kept only a short time (existing retention job).
+
+## S5a. Menu profit (Stock → Reports → Menu profit)
+- `GET /api/v1/inventory/reports/menu-profit?outletId&days=30` (OWNER, MANAGER, INVENTORY, ACCOUNTANT; days limited to 1-365). No migration.
+- Per dish (and variant): paid portions and sales for the period, recipe cost from the food-cost report, margin per portion, profit. Dishes are grouped as star, workhorse, puzzle or dog; popular means at least 70% of an even share of portions, profitable means margin at least the portion-weighted average. Workhorses get a suggested price rise (₹5 steps, at most 10% of the price).
+- Dishes with no recipe or incomplete stock costs are listed as "Cost unknown", never guessed. With fewer than 4 dishes that have both a cost and sales, no grouping is done and the screen says what to add.
+- Honest limits: add-on prices are in the selling price but not the recipe cost, so margin reads slightly high; "stock bought" is not used (cost is the recipe cost at today's average stock cost, not the cost on the day of sale); combos and open items are left out; no rent, salary or tax.

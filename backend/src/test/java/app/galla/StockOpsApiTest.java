@@ -135,6 +135,27 @@ class StockOpsApiTest extends TenantApiBase {
     get(a, "/api/v1/inventory/reports/food-cost?outletId=" + UUID.randomUUID()).andExpect(status().isNotFound());
   }
 
+  @Test void menuProfitListsDishesWithoutGuessingCosts() throws Exception {
+    var a = register(); var p = item(a, "Paneer", "g", "kg", null, null);
+    opening(a, p, 5, "kg", 84);
+    var cat = id(post(a, "/api/v1/menu/categories", Map.of("outletId", a.outlet(), "name", "Starters")).andExpect(status().isCreated()));
+    var tikka = id(post(a, "/api/v1/menu/items", Map.of("outletId", a.outlet(), "categoryId", cat, "name", "Paneer Tikka", "basePrice", "200.00")).andExpect(status().isCreated()));
+    id(post(a, "/api/v1/menu/items", Map.of("outletId", a.outlet(), "categoryId", cat, "name", "No recipe", "basePrice", "50.00")).andExpect(status().isCreated()));
+    put(a, "/api/v1/inventory/recipes/MENU_ITEM/" + tikka + "?outletId=" + a.outlet(), Map.of("lines", List.of(Map.of("stockItemId", p, "quantity", "100", "unit", "g")))).andExpect(status().isOk());
+    var r = body(get(a, "/api/v1/inventory/reports/menu-profit?outletId=" + a.outlet() + "&days=30").andExpect(status().isOk()).andReturn());
+    assertEquals(30, r.get("days").asInt());
+    assertFalse(r.get("enoughData").asBoolean(), "two dishes and no sales are too few to compare");
+    var rows = r.get("rows");
+    assertEquals(2, rows.size());
+    for (var row : rows) {
+      if (row.get("name").asText().equals("Paneer Tikka")) assertEquals("NO_SALES", row.get("group").asText());
+      else assertEquals("COST_UNKNOWN", row.get("group").asText());
+    }
+    get(a, "/api/v1/inventory/reports/menu-profit?outletId=" + a.outlet() + "&days=9999").andExpect(status().isOk()).andExpect(jsonPath("$.days").value(365));
+    get(a, "/api/v1/inventory/reports/menu-profit?outletId=" + UUID.randomUUID()).andExpect(status().isNotFound());
+    get(staff(a, "CASHIER"), "/api/v1/inventory/reports/menu-profit?outletId=" + a.outlet()).andExpect(status().isForbidden());
+  }
+
   @Test void lowStockEmailGoesToChosenAddressesOncePerRequest() throws Exception {
     var a = register(); var p = item(a, "Paneer", "g", "kg", null, 6000);
     get(a, "/api/v1/inventory/low-stock-alert?outletId=" + a.outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(true)).andExpect(jsonPath("$.recipients.length()").value(0));

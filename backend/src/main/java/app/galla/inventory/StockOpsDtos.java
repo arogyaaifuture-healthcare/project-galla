@@ -43,4 +43,8 @@ public final class StockOpsDtos {
   public record LowStockSettingsView(boolean enabled, List<String> recipients) {}
   public record LowStockSettingsIn(boolean enabled, @Size(max = 10) List<@Email @Size(max = 120) String> recipients) {}
   public record LowStockSendOut(int emailsQueued, int lowItems, LocalDate businessDate) {}
+  /** One dish in the menu-profit report. group: STAR, WORKHORSE, PUZZLE, DOG, COST_UNKNOWN, NO_SALES or TOO_FEW (not enough data to group). */
+  public record MenuProfitRow(String targetType, UUID targetId, String name, BigDecimal price, BigDecimal cost, BigDecimal margin, BigDecimal quantity,
+                              BigDecimal revenue, BigDecimal profit, String group, String advice, BigDecimal suggestedPrice, boolean sellsBelowCost) {}
+  public record MenuProfitReport(LocalDate from, LocalDate to, int days, boolean enoughData, BigDecimal averageMargin, List<MenuProfitRow> rows) {}
 }

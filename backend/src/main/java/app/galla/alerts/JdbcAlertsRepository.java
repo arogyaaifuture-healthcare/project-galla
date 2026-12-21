@@ -92,6 +92,11 @@ class JdbcAlertsRepository implements AlertsRepository {
                'Cash drawer of ' || u.full_name || ' is ' || CASE WHEN sh.variance < 0 THEN 'short by ' ELSE 'over by ' END || o.currency_symbol || abs(sh.variance) || ' at shift close (counted ' || o.currency_symbol || sh.counted_cash || ', expected ' || o.currency_symbol || sh.expected_cash || ').'
         FROM cashier_shifts sh JOIN outlets o ON o.id=sh.outlet_id JOIN users u ON u.id=sh.cashier_id JOIN owner_alert_settings s ON s.tenant_id=sh.tenant_id AND s.outlet_id=sh.outlet_id
         WHERE sh.status='CLOSED' AND sh.closed_at >= :s AND s.alerts_enabled AND s.cash_enabled AND sh.variance <> 0 AND abs(sh.variance) >= s.cash_difference
+        UNION ALL
+        SELECT w.tenant_id, w.outlet_id, 'OWN_WAIT', 'ownwait:' || w.id,
+               'Your own-link order from ' || left(w.customer_name, 30) || ' (' || lower(w.order_type) || ', about ' || o.currency_symbol || w.estimate || ') has been waiting more than 5 minutes. Open Online orders to accept or turn it down.'
+        FROM own_site_orders w JOIN outlets o ON o.id=w.outlet_id JOIN owner_alert_settings s ON s.tenant_id=w.tenant_id AND s.outlet_id=w.outlet_id
+        WHERE w.status='PENDING' AND s.alerts_enabled AND w.created_at + interval '5 minutes' >= :s AND w.created_at + interval '5 minutes' <= now()
         ) x ORDER BY 1, 3, 4""";
     return db.sql(sql).param("s", ts(since)).query((r, n) -> new Event(r.getObject("tenant_id", UUID.class), r.getObject("outlet_id", UUID.class), r.getString("kind"), r.getString("key"), r.getString("summary"))).list();
   }

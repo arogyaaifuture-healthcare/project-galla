@@ -84,6 +84,17 @@ class OwnerAlertsApiTest extends TenantApiBase {
     assertEquals(0, jdbc.queryForObject("select count(*) from owner_alert_recipients where tenant_id=?", Integer.class, a.tenant()));
   }
 
+  @Test void anOwnLinkOrderNobodyAcceptedForFiveMinutesRaisesOneAlert() throws Exception {
+    var a = shop("100");
+    put(a, "/api/v1/owner-alerts/settings?outletId=" + a.outlet(), settings(true, false, 23)).andExpect(status().isOk());
+    String ins = "insert into own_site_orders(tenant_id, outlet_id, order_type, customer_name, customer_phone, lines, estimate, created_at) values (?, ?, 'TAKEAWAY', ?, '9876543210', '[{}]'::jsonb, 300, now() - ?::interval)";
+    jdbc.update(ins, a.tenant(), a.outlet(), "Fresh", "1 minute");
+    svc.runAlerts(); assertEquals(0, logged(a, "OWN_WAIT"), "only one minute old: the guest is not waiting long yet");
+    jdbc.update(ins, a.tenant(), a.outlet(), "Ravi", "6 minutes");
+    svc.runAlerts(); assertEquals(1, logged(a, "OWN_WAIT"));
+    svc.runAlerts(); assertEquals(1, logged(a, "OWN_WAIT"), "the same order is never alerted twice");
+  }
+
   @Test void bigVoidRaisesOneAlertOnceAndSmallOnesAreIgnored() throws Exception {
     var a = shop("600"); var small = shop("100");
     voidBill(small, bill(small, Map.of())); put(small, "/api/v1/owner-alerts/settings?outletId=" + small.outlet(), settings(true, false, 23)).andExpect(status().isOk());

@@ -7,7 +7,12 @@ type Variant = { id: string; name: string; price: string }
 type Item = { id: string; categoryId: string; name: string; price: string; foodType?: string; variants: Variant[]; groupIds: string[] }
 type Page = { restaurant: string; outlet: string; open: boolean; closedReason?: string | null; takeaway: boolean; delivery: boolean; minOrder: string; prepMinutes: number; message?: string | null; categories: { id: string; name: string }[]; items: Item[]; groups: Group[] }
 type Cart = { key: string; item: Item; variant: Variant | null; mods: Mod[]; quantity: number }
-type Sent = { id: string; status: string; message: string; prepMinutes: number }
+type Sent = { id: string; status: string; message: string; prepMinutes: number; stage?: string | null }
+const STEPS = ['Accepted', 'Preparing', 'Ready', 'On the way', 'Done']
+const STAGE_AT: Record<string, number> = { ACCEPTED: 0, PREPARING: 1, READY: 2, ON_THE_WAY: 3, DONE: 4 }
+const memo = (slug: string) => 'galla.own.' + slug
+const remember = (slug: string, id: string | null) => { try { if (id) localStorage.setItem(memo(slug), id); else localStorage.removeItem(memo(slug)) } catch { /* private window: the page still works, it just cannot resume */ } }
+const recall = (slug: string) => { try { return localStorage.getItem(memo(slug)) } catch { return null } }
 const money = (v: string | number) => '₹' + Number(v).toFixed(2)
 const text = (e: unknown) => (e instanceof ApiError ? e.message : 'We could not reach the restaurant. Check your connection and try again.')
 const newKey = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2))
@@ -28,10 +33,16 @@ export default function OwnOrder({ slug }: { slug: string }) {
     return () => { live = false }
   }, [slug])
   useEffect(() => {
-    if (!sent || sent.status !== 'PENDING') return
-    const t = setInterval(() => { api<Sent>(`/public/order/${encodeURIComponent(slug)}/orders/${sent.id}`).then((s) => { if (s.status !== sent.status) setSent(s) }).catch(() => undefined) }, 7000)
+    if (!sent || sent.status === 'REJECTED' || sent.stage === 'DONE') return
+    const t = setInterval(() => { api<Sent>(`/public/order/${encodeURIComponent(slug)}/orders/${sent.id}`).then((s) => { if (s.status !== sent.status || s.stage !== sent.stage) setSent(s) }).catch(() => undefined) }, 7000)
     return () => clearInterval(t)
   }, [sent, slug])
+  useEffect(() => {      // the guest reopened the link: show their order again instead of an empty menu
+    const id = recall(slug); if (!id) return
+    let live = true
+    api<Sent>(`/public/order/${encodeURIComponent(slug)}/orders/${id}`).then((s) => { if (!live) return; if (s.status === 'REJECTED' || s.stage === 'DONE') remember(slug, null); else setSent(s) }).catch(() => remember(slug, null))
+    return () => { live = false }
+  }, [slug])
   if (state === 'loading') return <main className="stage"><p role="status" className="muted">Loading the menu…</p></main>
   if (state === 'gone') return <main className="stage"><section className="panel stack"><h1>This ordering page is not available</h1><p role="alert">The link may be old or online ordering may be switched off. Please contact the restaurant.</p></section></main>
   if (state === 'error' || !page) return <main className="stage"><section className="panel stack"><h1>We could not open the menu</h1><p role="alert">Check your connection and open the link again.</p></section></main>
@@ -55,12 +66,19 @@ export default function OwnOrder({ slug }: { slug: string }) {
     try {
       const r = await api<Sent>(`/public/order/${encodeURIComponent(slug)}/orders`, { method: 'POST', body: JSON.stringify({ type, name: name.trim(), phone: phone.trim(), address: type === 'DELIVERY' ? address.trim() : undefined, note: note.trim() || undefined, key: key.current, website,
         lines: cart.map((c) => ({ menuItemId: c.item.id, variantId: c.variant?.id, modifierIds: c.mods.map((m) => m.id), quantity: String(c.quantity) })) }) })
-      setSent(r); setCart([]); key.current = newKey()
+      setSent(r); remember(slug, r.id); setCart([]); key.current = newKey()
     } catch (e) { setErr(text(e)) } finally { setBusy(false) }
   }
-  if (sent) return (
-    <main className="stage"><section className="panel stack" role="status"><h1>{sent.status === 'REJECTED' ? 'Order not taken' : sent.status === 'ACCEPTED' ? 'Order accepted' : 'Order sent'}</h1><p>{sent.message}</p>
-      {sent.status !== 'PENDING' && <button className="btn primary" onClick={() => setSent(null)}>{sent.status === 'REJECTED' ? 'Back to the menu' : 'Order more'}</button>}</section></main>)
+  if (sent) {
+    const at = sent.status === 'ACCEPTED' ? STAGE_AT[sent.stage ?? 'ACCEPTED'] ?? 0 : -1
+    const steps = type === 'DELIVERY' ? STEPS : STEPS.filter((x) => x !== 'On the way')
+    const done = sent.status === 'REJECTED' || sent.stage === 'DONE'
+    return (
+      <main className="stage"><section className="panel stack" role="status"><h1>{sent.status === 'REJECTED' ? 'Order not taken' : sent.stage === 'DONE' ? 'Order complete' : sent.status === 'ACCEPTED' ? 'Order accepted' : 'Order sent'}</h1><p>{sent.message}</p>
+        {sent.status === 'ACCEPTED' && <ol className="own-steps" aria-label="Order progress">{steps.map((x) => { const i = STEPS.indexOf(x); return <li key={x} aria-current={i === at ? 'step' : undefined} className={i < at ? 'done' : i === at ? 'now' : ''}>{x}</li> })}</ol>}
+        {sent.status === 'PENDING' && <p className="muted">Keep this page open. It updates by itself.</p>}
+        {(sent.status !== 'PENDING') && <button className="btn primary" onClick={() => { if (done) remember(slug, null); setSent(null) }}>{sent.status === 'REJECTED' ? 'Back to the menu' : 'Order more'}</button>}</section></main>)
+  }
   return (
     <main className="stage">
       <header><h1>{page.restaurant}</h1><p className="muted">{page.outlet} · Order for {[page.takeaway && 'pickup', page.delivery && 'delivery'].filter(Boolean).join(' or ')} · about {page.prepMinutes} minutes</p>

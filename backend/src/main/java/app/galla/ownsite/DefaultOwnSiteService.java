@@ -81,7 +81,7 @@ class DefaultOwnSiteService implements OwnSiteService {
   @Override public OwnOrderView submit(String slug, OwnOrderIn in, String caller) {
     limit.check("ownsubmit:" + caller, 10, Duration.ofMinutes(10));
     var c = ctx(slug);
-    if (in.website() != null && !in.website().isBlank()) return new OwnOrderView(UUID.randomUUID(), "PENDING", "Your order was sent.", c.page().prepMinutes());     // a bot filled the hidden field: pretend, store nothing
+    if (in.website() != null && !in.website().isBlank()) return new OwnOrderView(UUID.randomUUID(), "PENDING", "Your order was sent.", c.page().prepMinutes(), null);     // a bot filled the hidden field: pretend, store nothing
     var closed = closedReason(c);
     if (closed != null) throw ApiException.conflict("CLOSED", closed);
     boolean delivery = "DELIVERY".equals(in.type());
@@ -102,14 +102,17 @@ class DefaultOwnSiteService implements OwnSiteService {
     if (estimate.compareTo(min) < 0) throw unprocessable("MIN_ORDER", "The minimum order is ₹" + min.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString() + ". Please add something more.");
     var key = in.key() == null || in.key().isBlank() ? null : in.key().trim();
     var id = repo.insert(c.tenantId(), c.outletId(), in.type(), name, phone, delivery ? address : null, clean(in.note()), lines, estimate, key);
-    return new OwnOrderView(id, "PENDING", "Your order was sent. The restaurant will confirm it shortly.", c.page().prepMinutes());
+    return new OwnOrderView(id, "PENDING", "Your order was sent. The restaurant will confirm it shortly.", c.page().prepMinutes(), null);
   }
 
-  private static OwnOrderView view(OwnSiteRepository.Row r, int prep) {
+  private OwnOrderView view(OwnSiteRepository.Row r, int prep) {
     return switch (r.status()) {
-      case "ACCEPTED" -> new OwnOrderView(r.id(), "ACCEPTED", "Accepted. It should be ready in about " + prep + " minutes.", prep);
-      case "REJECTED" -> new OwnOrderView(r.id(), "REJECTED", "Sorry, the restaurant could not take this order. Please call them.", prep);
-      default -> new OwnOrderView(r.id(), "PENDING", "Waiting for the restaurant to confirm your order.", prep);
+      case "ACCEPTED" -> {
+        var stage = OwnStage.of(r.orderId() == null ? null : repo.progress(r.orderId()), r.type());
+        yield new OwnOrderView(r.id(), "ACCEPTED", OwnStage.message(stage, r.type(), prep), prep, stage);
+      }
+      case "REJECTED" -> new OwnOrderView(r.id(), "REJECTED", "Sorry, the restaurant could not take this order. Please call them.", prep, null);
+      default -> new OwnOrderView(r.id(), "PENDING", "Waiting for the restaurant to confirm your order.", prep, null);
     };
   }
   @Override public OwnOrderView status(String slug, UUID id, String caller) {
@@ -140,7 +143,7 @@ class DefaultOwnSiteService implements OwnSiteService {
     repo.stampSource(t, order);
     if (!repo.decide(id, "ACCEPTED", order, user, null)) throw ApiException.conflict("ALREADY_DECIDED", "This order was just decided by someone else");
     audit.record(AuditEvent.tenantUser(t, user, "OWN_SITE_ORDER_ACCEPTED", "own_site_order", id, Map.of("orderId", order.toString(), "type", r.type(), "lines", r.lines().size())));
-    return new OwnOrderView(id, "ACCEPTED", "Accepted", 0);
+    return new OwnOrderView(id, "ACCEPTED", "Accepted", 0, "ACCEPTED");
   }
 
   @Override @Transactional public void reject(UUID t, UUID user, UUID id, String reason) {

@@ -11,7 +11,7 @@ type Choice = { emailOn: boolean; whatsappOn: boolean; consent: boolean }
 type LogRow = { kind: string; summary: string; at: string }
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
 const hourLabel = (h: number) => `${h % 12 === 0 ? 12 : h % 12}:00 ${h < 12 ? 'am' : 'pm'}`
-const KIND: Record<string, string> = { DIGEST: 'Daily summary', VOID: 'Bill voided', DISCOUNT: 'Big discount', REFUND: 'Refund', CASH: 'Cash difference', CAP: 'Held back' }
+const KIND: Record<string, string> = { DIGEST: 'Daily summary', VOID: 'Bill voided', OWN_WAIT: 'Own-link order waiting', DISCOUNT: 'Big discount', REFUND: 'Refund', CASH: 'Cash difference', CAP: 'Held back' }
 
 /** Insights → Owner alerts: what is sent to the owner's phone and inbox, and to whom. Owners change it; managers can look. */
 export default function OwnerAlertsPage({ isOwner }: { isOwner: boolean }) {

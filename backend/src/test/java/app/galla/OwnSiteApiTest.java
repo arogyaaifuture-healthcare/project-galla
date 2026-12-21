@@ -92,7 +92,9 @@ class OwnSiteApiTest extends TenantApiBase {
     var order = jdbc.queryForMap("select o.id, o.order_type, o.order_source, o.notes from own_site_orders w join orders o on o.id = w.order_id where w.id = ?::uuid", id);
     assertEquals("TAKEAWAY", order.get("order_type")); assertEquals("OWN_SITE", order.get("order_source")); assertTrue(order.get("notes").toString().contains("Ravi") && order.get("notes").toString().contains("9876543210"));
     assertEquals(1, count("select count(*) from order_items where order_id=?::uuid and quantity=2 and kot_id is not null", order.get("id").toString()), "the lines went to the kitchen");
-    pub("/api/v1/public/order/" + s.slug() + "/orders/" + id).andExpect(jsonPath("$.status").value("ACCEPTED")).andExpect(jsonPath("$.message").value("Accepted. It should be ready in about 25 minutes."));
+    pub("/api/v1/public/order/" + s.slug() + "/orders/" + id).andExpect(jsonPath("$.status").value("ACCEPTED")).andExpect(jsonPath("$.message").value("Accepted. It should be ready in about 25 minutes.")).andExpect(jsonPath("$.stage").value("ACCEPTED"));
+    jdbc.update("update order_items set kitchen_status='PREPARING' where order_id=?::uuid", order.get("id").toString());
+    pub("/api/v1/public/order/" + s.slug() + "/orders/" + id).andExpect(jsonPath("$.stage").value("PREPARING")).andExpect(jsonPath("$.message").value("The kitchen is making your order."));
     get(cashier, "/api/v1/own-orders?outletId=" + s.a().outlet()).andExpect(jsonPath("$.length()").value(0));
     post(cashier, "/api/v1/own-orders/" + id + "/accept", Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_DECIDED"));
     assertEquals(1, count("select count(*) from audit_logs where tenant_id=? and action='OWN_SITE_ORDER_ACCEPTED'", s.a().tenant()));

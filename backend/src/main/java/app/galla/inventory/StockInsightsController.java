@@ -19,6 +19,8 @@ class StockInsightsController {
   private static UUID u() { return CurrentUser.get().userId(); }
 
   @PreAuthorize(READ) @GetMapping("/reports/food-cost") List<FoodCostRow> foodCost(@RequestParam UUID outletId) { return svc.foodCost(t(), outletId); }
+  @PreAuthorize(READ) @GetMapping("/reports/menu-profit")
+  MenuProfitReport menuProfit(@RequestParam UUID outletId, @RequestParam(defaultValue = "30") int days) { return svc.menuProfit(t(), outletId, days); }
   @PreAuthorize(READ) @GetMapping("/low-stock-alert") LowStockSettingsView settings(@RequestParam UUID outletId) { return svc.lowSettings(t(), outletId); }
   @RequiresActiveSubscription @PreAuthorize(ADMIN) @PutMapping("/low-stock-alert") LowStockSettingsView save(@RequestParam UUID outletId, @Valid @RequestBody LowStockSettingsIn in) { return svc.saveLowSettings(t(), u(), outletId, in); }
   @RequiresActiveSubscription @PreAuthorize(ADMIN) @PostMapping("/low-stock-alert/send") LowStockSendOut send(@RequestParam UUID outletId) { return svc.sendLowNow(t(), u(), outletId); }

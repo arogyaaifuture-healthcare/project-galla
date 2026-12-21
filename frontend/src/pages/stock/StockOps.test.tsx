@@ -101,3 +101,28 @@ describe('Low stock email and food cost', () => {
     expect(screen.getByText('4.2%')).toBeInTheDocument()
   })
 })
+
+describe('Menu profit', () => {
+  const row = (o: object) => ({ targetType: 'MENU_ITEM', targetId: 'x', name: 'D', price: '100.00', cost: '40.00', margin: '60.00', quantity: '10', revenue: '1000.00', profit: '600.00', group: 'STAR', advice: 'Keep it as it is and put it first on the menu.', suggestedPrice: null, sellsBelowCost: false, ...o })
+  it('groups dishes, shows advice and filters by group', async () => {
+    const calls: Call[] = []
+    spy(() => ({ from: '2026-11-22', to: '2026-12-21', days: 30, enoughData: true, averageMargin: '55.00', rows: [
+      row({ targetId: 'a', name: 'Paneer Tikka' }),
+      row({ targetId: 'b', name: 'Dal', group: 'WORKHORSE', advice: 'Try raising the price by ₹5', suggestedPrice: '105.00' }),
+      row({ targetId: 'c', name: 'Mystery', group: 'COST_UNKNOWN', cost: null, margin: null, profit: null, advice: 'Add a recipe with stock costs to see this dish\'s profit.' })] }), calls)
+    render(<ReportsTab outlet="o1" stock={[]} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Menu profit' }))
+    expect(await screen.findByText('Paneer Tikka')).toBeInTheDocument()
+    expect(calls.some((c) => c.path === '/inventory/reports/menu-profit?outletId=o1&days=30')).toBe(true)
+    expect(screen.getByText(/New price: ₹105\.00/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Cost unknown (1)' }))
+    expect(screen.queryByText('Paneer Tikka')).not.toBeInTheDocument()
+    expect(screen.getByText('Mystery')).toBeInTheDocument()
+  })
+  it('explains what is needed when there is too little data', async () => {
+    spy(() => ({ from: 'a', to: 'b', days: 30, enoughData: false, averageMargin: null, rows: [] }))
+    render(<ReportsTab outlet="o1" stock={[]} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Menu profit' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('at least 4 dishes')
+  })
+})

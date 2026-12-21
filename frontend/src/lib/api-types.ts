@@ -2760,6 +2760,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory/reports/menu-profit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Menu profit
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
+        get: operations["menuProfit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory/reports/purchases": {
         parameters: {
             query?: never;
@@ -9299,6 +9319,33 @@ export interface components {
             role?: string;
             status?: string;
         };
+        MenuProfitReport: {
+            averageMargin?: number;
+            /** Format: int32 */
+            days?: number;
+            enoughData?: boolean;
+            /** Format: date */
+            from?: string;
+            rows?: components["schemas"]["MenuProfitRow"][];
+            /** Format: date */
+            to?: string;
+        };
+        MenuProfitRow: {
+            advice?: string;
+            cost?: number;
+            group?: string;
+            margin?: number;
+            name?: string;
+            price?: number;
+            profit?: number;
+            quantity?: number;
+            revenue?: number;
+            sellsBelowCost?: boolean;
+            suggestedPrice?: number;
+            /** Format: uuid */
+            targetId?: string;
+            targetType?: string;
+        };
         MenuTimeBody: {
             active?: boolean;
             categoryIds: string[];
@@ -14997,6 +15044,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["FoodCostRow"][];
+                };
+            };
+        };
+    };
+    menuProfit: {
+        parameters: {
+            query: {
+                outletId: string;
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MenuProfitReport"];
                 };
             };
         };

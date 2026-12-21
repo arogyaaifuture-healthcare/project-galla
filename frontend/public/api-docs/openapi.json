@@ -5081,6 +5081,80 @@
         },
         "type" : "object"
       },
+      "MenuProfitReport" : {
+        "properties" : {
+          "averageMargin" : {
+            "type" : "number"
+          },
+          "days" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "enoughData" : {
+            "type" : "boolean"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MenuProfitRow"
+            },
+            "type" : "array"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MenuProfitRow" : {
+        "properties" : {
+          "advice" : {
+            "type" : "string"
+          },
+          "cost" : {
+            "type" : "number"
+          },
+          "group" : {
+            "type" : "string"
+          },
+          "margin" : {
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "price" : {
+            "type" : "number"
+          },
+          "profit" : {
+            "type" : "number"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "revenue" : {
+            "type" : "number"
+          },
+          "sellsBelowCost" : {
+            "type" : "boolean"
+          },
+          "suggestedPrice" : {
+            "type" : "number"
+          },
+          "targetId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "targetType" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "MenuTimeBody" : {
         "properties" : {
           "active" : {
@@ -16535,6 +16609,44 @@
           }
         },
         "summary" : "Food cost",
+        "tags" : [ "Stock" ]
+      }
+    },
+    "/api/v1/inventory/reports/menu-profit" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
+        "operationId" : "menuProfit",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "default" : 30,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MenuProfitReport"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Menu profit",
         "tags" : [ "Stock" ]
       }
     },

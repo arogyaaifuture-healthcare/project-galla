@@ -251,3 +251,9 @@ Each outlet can switch on a public page at `/order/<name>` where customers order
 - **Load test:** `tools/loadtest/burst.mjs` (10,000 requests, no install) and its README. Verified here only against its built-in fake server; no real server has been measured.
 - Decision for you: the API page is public on your app address (anyone can read which endpoints exist; they still need a token to call them). If you prefer it hidden, delete `frontend/public/api-docs/` and use it locally with `npx serve` instead.
 - `sw.js` now leaves `/api-docs/` alone; before this, opening any non-app page would have replaced the saved offline app shell.
+
+## Rider live location (Delivery)
+- **Rider:** opens the Rider page on their phone and taps "Start sharing location" (keeps the screen awake while delivering). It shares only while that page is open; phones may stop sharing if the screen is locked.
+- **Staff:** the Delivery board shows "Where is the rider?" for assigned and on-the-way orders: last seen time and a map (refreshes every 15 seconds while opened). Partner riders (Zomato/Swiggy) have no live location.
+- **Customer:** the tracking link shows the rider on a map while the order is on the way. The map is OpenStreetMap's embed (no key needed).
+- Honest limits: it is not a native app, so there is no background tracking; locations are kept only a short time (existing retention job).

@@ -26,6 +26,8 @@ public interface DeliveryService {
 
   List<RiderJobView> jobs(UUID tenant, UUID user);
   DeliveryView riderStatus(UUID tenant, UUID user, UUID id, String to, String note);
+  /** The newest saved position of the rider on this delivery, for the staff board. */
+  RiderPlace riderPlace(UUID tenant, UUID delivery);
   RiderLocationOut location(UUID tenant, UUID user, RiderLocationIn in);
   TrackView track(String token);
 }

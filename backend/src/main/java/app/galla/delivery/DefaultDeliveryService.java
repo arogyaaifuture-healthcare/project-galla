@@ -130,6 +130,10 @@ class DefaultDeliveryService implements DeliveryService {
   @Override @Transactional(readOnly = true) public DeliveryView forOrder(UUID t, UUID order) { return repo.forOrder(t, order).map(r -> full(t, r.id())).orElse(null); }
   @Override @Transactional(readOnly = true) public List<DeliveryView> list(UUID t, UUID o, boolean active) { settings(t, o); return repo.list(t, o, active, clock.instant().minus(Duration.ofHours(24))); }
   @Override @Transactional(readOnly = true) public DeliveryView get(UUID t, UUID id) { return full(t, id); }
+  @Override @Transactional(readOnly = true) public RiderPlace riderPlace(UUID t, UUID id) {
+    var d = full(t, id);
+    return new RiderPlace(repo.latestLocation(d.id()).orElse(null), d.riderName());
+  }
 
   @Override @Transactional public DeliveryView assign(UUID t, UUID u, UUID id, UUID riderId) {
     var d = repo.lock(t, id).orElseThrow(() -> ApiException.notFound("Delivery"));

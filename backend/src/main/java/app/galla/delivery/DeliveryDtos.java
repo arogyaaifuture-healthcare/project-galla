@@ -41,6 +41,8 @@ public final class DeliveryDtos {
   public record RiderLocationOut(int saved, int dropped) {}
   public record RiderJobView(UUID id, int orderNo, String status, String customerName, String customerPhone, String addressText, BigDecimal destLat, BigDecimal destLng, String cashToCollect, String distanceKm) {}
 
+  /** Where staff see the rider: the newest saved point (null when none yet) and the rider's name. */
+  public record RiderPlace(TrackPoint location, String riderName) {}
   public record TrackPoint(BigDecimal latitude, BigDecimal longitude, Instant at) {}
   public record TrackView(String status, List<DeliveryEvent> timeline, String outletName, String outletPhone, String riderFirstName, BigDecimal destLat, BigDecimal destLng, TrackPoint riderLocation, Integer etaMinutes, boolean arriving) {}
 }

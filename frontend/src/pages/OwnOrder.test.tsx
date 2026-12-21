@@ -1,10 +1,11 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import OwnOrder from './OwnOrder'
 import * as lib from '../lib/api'
 import { ownOrderSlugFromPath } from '../lib/whatsapp'
 
+beforeEach(() => localStorage.clear())
 afterEach(() => vi.restoreAllMocks())
 const page = (o: Partial<Record<string, unknown>> = {}) => ({ restaurant: 'Spice Hub', outlet: 'Indiranagar', open: true, closedReason: null, takeaway: true, delivery: true, minOrder: '100.00', prepMinutes: 30, message: 'Fresh daily', categories: [{ id: 'c1', name: 'Mains' }],
   items: [{ id: 'i1', categoryId: 'c1', name: 'Thali', price: '150.00', variants: [], groupIds: [] }], groups: [], ...o })
@@ -67,5 +68,31 @@ describe('OwnOrder', () => {
     mock(page(), [], () => new lib.ApiError(409, 'CLOSED', 'The kitchen is very busy.')); render(<OwnOrder slug="spice-hub" />)
     await fill(); await userEvent.click(screen.getByRole('button', { name: 'Send order' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('The kitchen is very busy.')
+  })
+  it('shows kitchen progress after acceptance, resumes after a reload and stops at done', async () => {
+    localStorage.setItem('galla.own.spice-hub', 'o1')
+    const spy = mock(page())
+    spy.mockImplementation(async (path: string) => {
+      if (path === '/public/order/spice-hub') return page() as never
+      if (path === '/public/order/spice-hub/orders/o1') return { id: 'o1', status: 'ACCEPTED', message: 'The kitchen is making your order.', prepMinutes: 30, stage: 'PREPARING' } as never
+      return {} as never
+    })
+    render(<OwnOrder slug="spice-hub" />)
+    expect(await screen.findByText('The kitchen is making your order.')).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Order progress' })).toBeInTheDocument()
+    expect(screen.getByText('Preparing')).toHaveAttribute('aria-current', 'step')
+    expect(screen.queryByText('On the way')).not.toBeInTheDocument()
+    localStorage.clear()
+  })
+  it('forgets a finished order instead of showing it again', async () => {
+    localStorage.setItem('galla.own.spice-hub', 'o1')
+    const spy = mock(page())
+    spy.mockImplementation(async (path: string) => {
+      if (path === '/public/order/spice-hub') return page() as never
+      return { id: 'o1', status: 'ACCEPTED', message: 'Thank you.', prepMinutes: 30, stage: 'DONE' } as never
+    })
+    render(<OwnOrder slug="spice-hub" />)
+    expect(await screen.findByRole('button', { name: 'Add Thali' })).toBeInTheDocument()
+    expect(localStorage.getItem('galla.own.spice-hub')).toBeNull()
   })
 })

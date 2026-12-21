@@ -11,6 +11,9 @@ import java.util.UUID;
 /** Storage port for the own ordering link. */
 interface OwnSiteRepository {
   record Ctx(UUID tenantId, UUID outletId, String outletName, String restaurant, String timezone, OwnPageView page) {}
+  /** Where an accepted order is in the kitchen and delivery; delivery is null for takeaway. */
+  record Progress(String orderStatus, int active, int preparing, int ready, int served, String delivery) {}
+  Progress progress(UUID orderId);
   record Row(UUID id, UUID tenantId, UUID outletId, String status, String type, String name, String phone, String address, String note, List<LineIn> lines, BigDecimal estimate, Instant createdAt, UUID orderId) {}
 
   Optional<Ctx> bySlug(String slug);

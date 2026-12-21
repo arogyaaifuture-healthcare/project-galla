@@ -22,7 +22,8 @@ public final class OwnSiteDtos {
                            List<PubCategory> categories, List<PubItem> items, List<PubGroup> groups) {}
   public record OwnOrderIn(@NotNull @Pattern(regexp = "TAKEAWAY|DELIVERY") String type, @NotBlank @Size(max = 60) String name, @NotBlank @Size(max = 20) String phone, @Size(max = 300) String address,
                         @NotEmpty @Size(max = 20) List<@Valid LineIn> lines, @Size(max = 200) String note, @Size(max = 64) String key, @Size(max = 100) String website) {}
-  public record OwnOrderView(UUID id, String status, String message, int prepMinutes) {}
+  /** stage (only once accepted): ACCEPTED, PREPARING, READY, ON_THE_WAY or DONE; null while waiting or turned down. */
+  public record OwnOrderView(UUID id, String status, String message, int prepMinutes, String stage) {}
   public record OwnPending(UUID id, String type, String name, String phone, String address, String note, String estimate, Instant createdAt, List<GuestLine> lines) {}
   public record OwnRejectIn(@NotBlank @Size(min = 3, max = 200) String reason) {}
 }

@@ -96,7 +96,7 @@ class DefaultOwnerAlertsService implements OwnerAlertsService {
     return new int[] {emails, whats};
   }
   private static String label(String kind) {
-    return switch (kind) { case "VOID" -> "Bill voided"; case "DISCOUNT" -> "Big discount"; case "REFUND" -> "Refund given"; case "CASH" -> "Cash difference"; case "CAP" -> "Alerts held back"; default -> "Alert"; };
+    return switch (kind) { case "VOID" -> "Bill voided"; case "DISCOUNT" -> "Big discount"; case "REFUND" -> "Refund given"; case "CASH" -> "Cash difference"; case "CAP" -> "Alerts held back"; case "OWN_WAIT" -> "Own-link order waiting"; default -> "Alert"; };
   }
   private void raise(UUID t, UUID o, String kind, String key, String summary, String outletName) {
     var vars = new HashMap<String, String>();

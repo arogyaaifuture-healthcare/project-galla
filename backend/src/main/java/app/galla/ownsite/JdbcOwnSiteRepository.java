@@ -63,4 +63,16 @@ class JdbcOwnSiteRepository implements OwnSiteRepository {
     return db.sql("UPDATE own_site_orders SET status=:s, order_id=:o, decided_by=:b, decided_at=now(), reject_reason=:r WHERE id=:i AND status='PENDING'").param("s", status).param("o", order).param("b", by).param("r", reason).param("i", id).update() == 1;
   }
   @Override public void stampSource(UUID t, UUID order) { db.sql("UPDATE orders SET order_source='OWN_SITE' WHERE id=:o AND tenant_id=:t AND order_source='DIRECT'").param("o", order).param("t", t).update(); }
+
+  @Override public Progress progress(UUID orderId) {
+    return db.sql("""
+        SELECT o.status, count(i.id) FILTER (WHERE i.status='ACTIVE') AS active,
+               count(i.id) FILTER (WHERE i.status='ACTIVE' AND i.kitchen_status='PREPARING') AS preparing,
+               count(i.id) FILTER (WHERE i.status='ACTIVE' AND i.kitchen_status='READY') AS ready,
+               count(i.id) FILTER (WHERE i.status='ACTIVE' AND i.kitchen_status='SERVED') AS served,
+               (SELECT d.status FROM deliveries d WHERE d.order_id=o.id) AS delivery
+        FROM orders o LEFT JOIN order_items i ON i.order_id=o.id WHERE o.id=:id GROUP BY o.id, o.status""").param("id", orderId)
+        .query((r, n) -> new Progress(r.getString("status"), r.getInt("active"), r.getInt("preparing"), r.getInt("ready"), r.getInt("served"), r.getString("delivery"))).optional()
+        .orElse(new Progress("OPEN", 0, 0, 0, 0, null));
+  }
 }

@@ -12,6 +12,9 @@ interface StockInsightsRepository {
   record AlertOutlet(UUID tenant, UUID outlet, String name, List<String> recipients) {}
   record Settings(boolean enabled, List<String> recipients) {}
   List<FoodCostRow> foodCost(UUID tenant, UUID outlet);
+  record Sale(UUID itemId, UUID variantId, String name, java.math.BigDecimal price, java.math.BigDecimal quantity, java.math.BigDecimal revenue) {}
+  /** Paid portions and sales per dish (and variant) for the business dates from..to; dishes with no sales come back with zero. */
+  List<Sale> salesByDish(UUID tenant, UUID outlet, LocalDate from, LocalDate to);
   List<LowItem> lowItems(UUID tenant, UUID outlet);
   Settings settings(UUID tenant, UUID outlet);
   void saveSettings(UUID tenant, UUID outlet, boolean enabled, List<String> recipients);

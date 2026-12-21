@@ -268,3 +268,8 @@ Tabs added: **Health check, Day book, Profit & loss, Cash & bank, Expenses, Mone
 - **Staff:** the Delivery board shows "Where is the rider?" for assigned and on-the-way orders: last seen time and a map (refreshes every 15 seconds while opened). Partner riders (Zomato/Swiggy) have no live location.
 - **Customer:** the tracking link shows the rider on a map while the order is on the way. The map is OpenStreetMap's embed (no key needed).
 - Honest limits: it is not a native app, so there is no background tracking; locations are kept only a short time (existing retention job).
+
+## S5b. Spoken alerts (top bar "Voice on/off")
+- Uses the browser's own text-to-speech (`speechSynthesis`, English-India voice). Per device, remembered in localStorage, off by default. It speaks when the waiting online-order count (platform orders plus your own link) or the ready-for-pickup count goes UP; it uses the counts the app already polls (every 20 s), so there is no new server call.
+- Honest limit: it only speaks while Galla is open and the screen is awake. A phone that is locked or has the app closed will stay silent. Real background alerts need Web Push (service worker push handler, VAPID keys held on the server, a server-side sender and the owner allowing notifications). That is not built and needs server secrets from the user.
+- Not spoken yet: owner alerts (low sales, voids), delivery events, and "read me today's sale". Ask Galla already takes spoken questions (microphone button).

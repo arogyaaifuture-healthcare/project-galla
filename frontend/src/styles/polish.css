@@ -70,3 +70,6 @@ fieldset legend{font-weight:700;padding:0 6px}
 .own-steps li{padding:.3rem .7rem;border-radius:999px;border:1px solid var(--border,#ccc);color:var(--muted,#666);font-size:.9rem}
 .own-steps li.done{background:#e6f4ea;border-color:#9fd3ab;color:#1b5e2f}
 .own-steps li.now{background:#1b5e2f;border-color:#1b5e2f;color:#fff;font-weight:600}
+/* place search */
+.place-hits{list-style:none;margin:0;padding:0;display:grid;gap:.3rem}
+.place-hits .btn{width:100%;text-align:left;white-space:normal}

@@ -52,7 +52,7 @@ export default function CentralMenuPage() {
   }
 
   if (!outlets) return <section className="panel">{error ? <div role="alert" className="alert">{error}</div> : <p role="status">Loading…</p>}</section>
-  if (outlets.length < 2) return <section className="panel"><h2>Central menu</h2><p className="muted">You have one outlet. When you add another outlet you can publish this menu to it from here.</p></section>
+  if (outlets.length < 2) return <section className="panel"><h2>Central menu</h2><p className="muted">This restaurant has one outlet, so there is nothing to publish to yet. Adding more outlets from inside the app is not available yet; if you run a second outlet, call or email support and we will set it up.</p></section>
   const others = outlets.filter((o) => o.id !== master)
   const name = (id: string) => outlets.find((o) => o.id === id)?.name ?? 'outlet'
   return (

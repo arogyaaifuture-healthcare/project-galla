@@ -235,11 +235,23 @@ class DefaultBooksService implements BooksService {
     return b.toString();
   }
 
+  @Override @Transactional public String tallyExpenses(UUID t, UUID u, UUID o, LocalDate from, LocalDate to) {
+    range(t, o, from, to);
+    var xml = tallyExpensesXml(t, o, from, to);
+    audit.record(AuditEvent.tenantUser(t, u, "ACCOUNTING_EXPORT", "outlet", o, Map.of("report", "tally-expenses", "from", from.toString(), "to", to.toString())));
+    return xml;
+  }
+  private String tallyExpensesXml(UUID t, UUID o, LocalDate from, LocalDate to) {
+    var settings = acct.settings(t);
+    var cash = settings.ledgers().getOrDefault("cash", "Cash");
+    return TallyExpenses.xml(settings.companyName(), repo.outletCode(t, o), cash, repo.expenses(t, o, from, to, false, 5000));
+  }
+
   @Override @Transactional public byte[] caPack(UUID t, UUID u, UUID o, LocalDate from, LocalDate to) {
     range(t, o, from, to);
     var gst = acct.gstSummary(t, o, from, to);
     var pack = CaPack.build(new CaPack.Input(from, to, repo.outletName(t, o), gst, acct.register(t, o, from, to), acct.creditNotes(t, o, from, to), gstPosition(t, o, from, to),
-        acct.csv(t, u, o, "register", from, to), csv(t, u, o, "expenses", from, to), csv(t, u, o, "day-book", from, to)));
+        acct.csv(t, u, o, "register", from, to), csv(t, u, o, "expenses", from, to), csv(t, u, o, "day-book", from, to), tallyExpensesXml(t, o, from, to)));
     audit.record(AuditEvent.tenantUser(t, u, "CA_PACK_EXPORT", "outlet", o, Map.of("from", from.toString(), "to", to.toString())));
     return pack;
   }

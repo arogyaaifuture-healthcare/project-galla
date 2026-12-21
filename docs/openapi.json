@@ -6148,6 +6148,9 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "stage" : {
+            "type" : "string"
+          },
           "status" : {
             "type" : "string"
           }

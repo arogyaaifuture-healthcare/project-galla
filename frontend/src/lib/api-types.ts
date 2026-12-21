@@ -9723,6 +9723,7 @@ export interface components {
             message?: string;
             /** Format: int32 */
             prepMinutes?: number;
+            stage?: string;
             status?: string;
         };
         OwnPageIn: {

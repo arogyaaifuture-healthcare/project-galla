@@ -12686,6 +12686,52 @@
         "tags" : [ "WhatsApp" ]
       }
     },
+    "/api/v1/books/ca-pack.zip" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, ACCOUNTANT.",
+        "operationId" : "caPack",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Ca pack",
+        "tags" : [ "Accounting books" ]
+      }
+    },
     "/api/v1/books/cash-book" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER, ACCOUNTANT.",

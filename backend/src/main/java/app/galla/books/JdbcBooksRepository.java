@@ -23,6 +23,9 @@ class JdbcBooksRepository implements BooksRepository {
   /** What has been paid against a goods receipt (voided payments do not count). */
   private static final String ALLOC = "coalesce((SELECT sum(a.amount) FROM vendor_payment_allocations a JOIN vendor_payments p ON p.id = a.payment_id AND p.voided_at IS NULL WHERE a.grn_id = g.id), 0)";
 
+  @Override public String outletName(UUID t, UUID o) {
+    return db.sql("SELECT name FROM outlets WHERE id=:o AND tenant_id=:t").param("o", o).param("t", t).query(String.class).optional().orElse("");
+  }
   @Override public boolean outletExists(UUID t, UUID o) {
     return db.sql("SELECT EXISTS (SELECT 1 FROM outlets WHERE tenant_id = :t AND id = :o)").param("t", t).param("o", o).query(Boolean.class).single();
   }

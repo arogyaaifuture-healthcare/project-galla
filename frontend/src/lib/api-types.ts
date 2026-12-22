@@ -759,7 +759,7 @@ export interface paths {
          *
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
-        post: operations["add_1"];
+        post: operations["add_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1605,7 +1605,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Report
+         * @description **Roles:** OWNER, MANAGER.
+         */
+        get: operations["report"];
         put?: never;
         /**
          * Feedback
@@ -1633,6 +1637,28 @@ export interface paths {
          */
         get: operations["prompt"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feedback/review-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set link
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
+        put: operations["setLink"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2143,7 +2169,7 @@ export interface paths {
          * Report
          * @description **Roles:** OWNER, MANAGER.
          */
-        get: operations["report"];
+        get: operations["report_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4097,7 +4123,13 @@ export interface paths {
          */
         get: operations["outlets"];
         put?: never;
-        post?: never;
+        /**
+         * Add
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
+        post: operations["add_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5798,6 +5830,34 @@ export interface paths {
         get: operations["bill_1"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/bills/{token}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mine
+         * @description **Public:** no sign-in needed.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
+        get: operations["mine_1"];
+        put?: never;
+        /**
+         * Give
+         * @description **Public:** no sign-in needed.
+         *
+         *     **Subscription:** works even when the subscription has ended.
+         */
+        post: operations["give"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8860,6 +8920,14 @@ export interface components {
             count30d?: number;
             recent?: components["schemas"]["FeedbackRow"][];
         };
+        FeedbackReport: {
+            average?: string;
+            /** Format: int32 */
+            count?: number;
+            recent?: components["schemas"]["FeedbackRow"][];
+            reviewUrl?: string;
+            stars?: number[];
+        };
         FeedbackRow: {
             category?: string;
             context?: string;
@@ -8912,6 +8980,11 @@ export interface components {
             status?: string;
             /** Format: int32 */
             toSeq?: number;
+        };
+        GiveFeedback: {
+            comment?: string;
+            /** Format: int32 */
+            rating?: number;
         };
         GraceBody: {
             /** Format: int32 */
@@ -9561,6 +9634,11 @@ export interface components {
             /** Format: int32 */
             orders?: number;
         };
+        NewOutlet: {
+            city?: string;
+            name: string;
+            phone?: string;
+        };
         NewStaff: {
             email: string;
             name: string;
@@ -9803,6 +9881,7 @@ export interface components {
         OwnPageIn: {
             acceptsDelivery: boolean;
             acceptsTakeaway: boolean;
+            autoAccept?: boolean;
             enabled: boolean;
             message?: string;
             minOrder: string;
@@ -9816,6 +9895,7 @@ export interface components {
         OwnPageView: {
             acceptsDelivery?: boolean;
             acceptsTakeaway?: boolean;
+            autoAccept?: boolean;
             enabled?: boolean;
             message?: string;
             minOrder?: string;
@@ -10434,6 +10514,12 @@ export interface components {
             taxes?: components["schemas"]["PublicTax"][];
             tipTotal?: string;
         };
+        PublicFeedback: {
+            given?: boolean;
+            /** Format: int32 */
+            rating?: number;
+            reviewUrl?: string;
+        };
         PublicLine: {
             name?: string;
             quantity?: string;
@@ -10785,6 +10871,12 @@ export interface components {
             reason?: string;
             vendorName?: string;
         };
+        ReviewLink: {
+            url?: string;
+        };
+        ReviewLinkIn: {
+            url?: string;
+        };
         RiderIn: {
             active?: boolean;
             name: string;
@@ -10825,6 +10917,7 @@ export interface components {
         };
         RiderPlace: {
             location?: components["schemas"]["TrackPoint"];
+            riderHasLogin?: boolean;
             riderName?: string;
         };
         RiderPoint: {
@@ -12589,7 +12682,7 @@ export interface operations {
             };
         };
     };
-    add_1: {
+    add_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -13661,6 +13754,29 @@ export interface operations {
             };
         };
     };
+    report: {
+        parameters: {
+            query: {
+                outletId: string;
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FeedbackReport"];
+                };
+            };
+        };
+    };
     feedback: {
         parameters: {
             query?: never;
@@ -13699,6 +13815,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Prompt"];
+                };
+            };
+        };
+    };
+    setLink: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewLinkIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewLink"];
                 };
             };
         };
@@ -14336,7 +14478,7 @@ export interface operations {
             };
         };
     };
-    report: {
+    report_1: {
         parameters: {
             query: {
                 accountId: string;
@@ -16988,6 +17130,30 @@ export interface operations {
             };
         };
     };
+    add_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewOutlet"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["View"];
+                };
+            };
+        };
+    };
     get_1: {
         parameters: {
             query?: never;
@@ -19299,6 +19465,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PublicBill"];
+                };
+            };
+        };
+    };
+    mine_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicFeedback"];
+                };
+            };
+        };
+    };
+    give: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiveFeedback"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicFeedback"];
                 };
             };
         };

@@ -192,4 +192,17 @@ class OwnSiteApiTest extends TenantApiBase {
       post(s.a(), "/api/v1/own-orders/" + id + "/accept", Map.of()).andExpect(status().isPaymentRequired());
     } finally { jdbc.update("update subscriptions set trial_ends_at = now() + interval '5 days' where tenant_id=?", s.a().tenant()); }
   }
+
+  @Test void autoAcceptSendsTheOrderStraightToTheKitchen() throws Exception {
+    var s = shop("autoAccept", true);
+    pubPost("/api/v1/public/order/" + s.slug() + "/orders", order(s)).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("ACCEPTED"));
+    get(s.a(), "/api/v1/own-orders?outletId=" + s.a().outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+    assertEquals(1, count("select count(*) from orders where tenant_id=?", s.a().tenant()));
+    assertEquals(1, count("select count(*) from own_site_orders where tenant_id=? and status='ACCEPTED'", s.a().tenant()));
+  }
+  @Test void withoutTheSwitchTheOrderStillWaits() throws Exception {
+    var s = shop();
+    pubPost("/api/v1/public/order/" + s.slug() + "/orders", order(s)).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("PENDING"));
+    assertEquals(0, count("select count(*) from orders where tenant_id=?", s.a().tenant()));
+  }
 }

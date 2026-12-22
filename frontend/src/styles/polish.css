@@ -88,3 +88,14 @@ fieldset legend{font-weight:700;padding:0 6px}
 .ride-bike { animation: ride-bob .8s ease-in-out infinite alternate; }
 @keyframes ride-bob { from { transform: translateY(0); } to { transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) { .ride-bike { animation: none; } }
+
+.outlet-switch { position: relative; }
+.outlet-btn { all: unset; cursor: pointer; display: inline-flex; gap: .25rem; align-items: center; }
+.outlet-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.outlet-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 240px; background: var(--surface, #fff); color: inherit; border: 1px solid rgba(0,0,0,.12); border-radius: 10px; padding: .6rem; box-shadow: 0 8px 24px rgba(0,0,0,.14); display: grid; gap: .5rem; }
+.outlet-row { all: unset; cursor: pointer; display: block; width: 100%; padding: .4rem .5rem; border-radius: 6px; box-sizing: border-box; }
+.outlet-row:hover, .outlet-row:focus-visible { background: rgba(0,0,0,.06); }
+.outlet-row[aria-current="true"] { font-weight: 700; }
+
+.star-btn { all: unset; cursor: pointer; font-size: 2.2rem; line-height: 1; color: #e8a50c; padding: .1rem .2rem; }
+.star-btn:focus-visible { outline: 2px solid currentColor; border-radius: 6px; }

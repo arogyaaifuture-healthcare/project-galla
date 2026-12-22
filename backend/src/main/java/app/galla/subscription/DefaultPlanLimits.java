@@ -25,6 +25,10 @@ class DefaultPlanLimits implements PlanLimits {
     int outlets = subs.outletCount(tenantId);
     if (outlets > target.maxOutlets()) throw ApiException.conflict("PLAN_TOO_SMALL", target.name() + " allows " + target.maxOutlets() + " outlets and you have " + outlets + ".");
   }
+  @Override public void checkCanAddOutlet(UUID tenantId) {
+    var plan = plan(tenantId); int n = subs.outletCount(tenantId);
+    if (n >= plan.maxOutlets()) throw ApiException.conflict("PLAN_LIMIT_OUTLETS", "Your plan allows " + plan.maxOutlets() + " outlet" + (plan.maxOutlets() == 1 ? "" : "s") + " (you have " + n + "). Ask for a bigger plan to add another.");
+  }
   @Override public void checkRoleCap(UUID tenantId, String role) {
     Integer cap = plan(tenantId).roleLimits().get(role);
     if (cap == null) return;

@@ -14,8 +14,8 @@ public final class OwnSiteDtos {
   /** The owner's settings. slug may be left out to keep the current one (or get a suggested one the first time). */
   public record OwnPageIn(@Pattern(regexp = "^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$", message = "Use 3 to 40 lowercase letters, numbers or dashes") String slug, @NotNull Boolean enabled, @NotNull Boolean acceptsTakeaway, @NotNull Boolean acceptsDelivery,
                        @NotNull @Pattern(regexp = MONEY) String minOrder, @NotNull @Min(5) @Max(240) Integer prepMinutes, @Pattern(regexp = HHMM) String openFrom, @Pattern(regexp = HHMM) String openTo, @NotNull Boolean paused,
-                       @Size(max = 200) String message) {}
-  public record OwnPageView(String slug, boolean enabled, boolean acceptsTakeaway, boolean acceptsDelivery, String minOrder, int prepMinutes, String openFrom, String openTo, boolean paused, String message) {}
+                       @Size(max = 200) String message, Boolean autoAccept) {}
+  public record OwnPageView(String slug, boolean enabled, boolean acceptsTakeaway, boolean acceptsDelivery, String minOrder, int prepMinutes, String openFrom, String openTo, boolean paused, String message, boolean autoAccept) {}
 
   /** What the guest's page shows. open=false carries a reason in closedReason; the menu is still shown so people can look. */
   public record OwnPublicPage(String restaurant, String outlet, boolean open, String closedReason, boolean takeaway, boolean delivery, String minOrder, int prepMinutes, String message,

@@ -37,7 +37,10 @@ class DefaultOwnSiteService implements OwnSiteService {
   private final OwnSiteRepository repo; private final PublicMenus menus; private final GuestOrderRepository names; private final OrderService orders; private final DeliveryService delivery;
   private final SubscriptionService subs; private final GuestOrderRateLimit limit; private final AuditLog audit; private final Clock clock;
 
-  DefaultOwnSiteService(OwnSiteRepository repo, PublicMenus menus, GuestOrderRepository names, OrderService orders, DeliveryService delivery, SubscriptionService subs, GuestOrderRateLimit limit, AuditLog audit, Clock clock) {
+  private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(DefaultOwnSiteService.class);
+  private final org.springframework.transaction.support.TransactionTemplate nested;
+  DefaultOwnSiteService(OwnSiteRepository repo, PublicMenus menus, GuestOrderRepository names, OrderService orders, DeliveryService delivery, SubscriptionService subs, GuestOrderRateLimit limit, AuditLog audit, Clock clock, org.springframework.transaction.PlatformTransactionManager tm) {
+    this.nested = new org.springframework.transaction.support.TransactionTemplate(tm); this.nested.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_NESTED);
     this.repo = repo; this.menus = menus; this.names = names; this.orders = orders; this.delivery = delivery; this.subs = subs; this.limit = limit; this.audit = audit; this.clock = clock;
   }
 
@@ -102,7 +105,19 @@ class DefaultOwnSiteService implements OwnSiteService {
     if (estimate.compareTo(min) < 0) throw unprocessable("MIN_ORDER", "The minimum order is ₹" + min.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString() + ". Please add something more.");
     var key = in.key() == null || in.key().isBlank() ? null : in.key().trim();
     var id = repo.insert(c.tenantId(), c.outletId(), in.type(), name, phone, delivery ? address : null, clean(in.note()), lines, estimate, key);
+    if (c.page().autoAccept()) {
+      autoAccept(c, id);
+      var now = repo.get(id).orElseThrow();
+      if (!"PENDING".equals(now.status())) return view(now, c.page().prepMinutes());
+    }
     return new OwnOrderView(id, "PENDING", "Your order was sent. The restaurant will confirm it shortly.", c.page().prepMinutes(), null);
+  }
+
+  /** Accepts at once when the owner chose that. Any problem (an item turned off, no open day...) leaves the order waiting for staff, exactly as without this switch. */
+  private void autoAccept(Ctx c, UUID id) {
+    var owner = repo.ownerUser(c.tenantId()); if (owner.isEmpty()) return;
+    try { nested.executeWithoutResult(s -> accept(c.tenantId(), owner.get(), id)); }
+    catch (RuntimeException e) { log.warn("Own-link auto-accept left order {} waiting: {}", id, e.getMessage()); }
   }
 
   private OwnOrderView view(OwnSiteRepository.Row r, int prep) {
@@ -155,7 +170,7 @@ class DefaultOwnSiteService implements OwnSiteService {
 
   @Override public OwnPageView settings(UUID t, UUID outlet) {
     if (repo.restaurantName(t, outlet) == null) throw ApiException.notFound("Outlet");
-    return repo.page(t, outlet).orElse(new OwnPageView("", false, true, false, "0.00", 30, null, null, false, null));
+    return repo.page(t, outlet).orElse(new OwnPageView("", false, true, false, "0.00", 30, null, null, false, null, false));
   }
 
   static String slugify(String name) {
@@ -177,9 +192,10 @@ class DefaultOwnSiteService implements OwnSiteService {
     if (in.openFrom() != null && in.openFrom().equals(in.openTo())) throw unprocessable("HOURS_INVALID", "Opening and closing time cannot be the same");
     if (in.enabled() && !in.acceptsTakeaway() && !in.acceptsDelivery()) throw unprocessable("NO_TYPE", "Turn on pickup, delivery or both");
     var min = new BigDecimal(in.minOrder()).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString();
-    var view = new OwnPageView(slug, in.enabled(), in.acceptsTakeaway(), in.acceptsDelivery(), min, in.prepMinutes(), in.openFrom(), in.openTo(), in.paused(), in.message() == null || in.message().isBlank() ? null : in.message().trim());
+    var view = new OwnPageView(slug, in.enabled(), in.acceptsTakeaway(), in.acceptsDelivery(), min, in.prepMinutes(), in.openFrom(), in.openTo(), in.paused(), in.message() == null || in.message().isBlank() ? null : in.message().trim(),
+        in.autoAccept() != null ? in.autoAccept() : current.map(OwnPageView::autoAccept).orElse(false));
     repo.savePage(t, outlet, user, view);
-    audit.record(AuditEvent.tenantUser(t, user, "OWN_ORDERING_PAGE_CHANGED", "outlet", outlet, Map.of("slug", slug, "enabled", in.enabled(), "paused", in.paused())));
+    audit.record(AuditEvent.tenantUser(t, user, "OWN_ORDERING_PAGE_CHANGED", "outlet", outlet, Map.of("slug", slug, "enabled", in.enabled(), "paused", in.paused(), "autoAccept", view.autoAccept())));
     return view;
   }
 }

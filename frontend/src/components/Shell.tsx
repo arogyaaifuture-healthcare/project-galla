@@ -1,3 +1,4 @@
+import OutletSwitcher from './OutletSwitcher'
 import { pollEvery } from '../lib/poll'
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { api } from '../lib/api'
@@ -57,7 +58,7 @@ function NavGlyph({ id, area }: { id: string; area: 'main' | 'primary' | 'second
   if (id === 'shifts') return svg(<><rect x="3" y="7" width="18" height="12" rx="2" /><circle cx="12" cy="13" r="2.5" /><path d="M6 10v.01M18 16v.01" /></>)
   if (id === 'stock') return svg(<><path d="M3 8l9-5 9 5v8l-9 5-9-5z" /><path d="M3 8l9 5 9-5M12 13v8" /></>)
   if (id === 'askgalla') return svg(<><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" /></>)
-  if (id === 'owneralerts' || id === 'insights') return svg(<><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4" /></>)
+  if (id === 'owneralerts' || id === 'insights' || id === 'feedback') return svg(<><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4" /></>)
   if (id === 'accounting') return svg(<><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01" /></>)
   if (id === 'centralmenu') return svg(<><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 7h8M8 11h8M8 15h4" /></>)
   return svg(<circle cx="12" cy="12" r="9" />)
@@ -73,16 +74,6 @@ function BrandMark() {
   </svg>
 }
 
-function RestaurantIcon() {
-  return <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-    <path d="M6 13h20v15H6z" fill="#fff" stroke="#755446" strokeWidth="1.2" />
-    <path d="m5 13 2-8h18l2 8z" fill="#df382b" />
-    <path d="M9 5h5l-1 8H7zM18 5h5l2 8h-6z" fill="#fff" />
-    <path d="M5 12h22v3a3 3 0 0 1-5 2 3 3 0 0 1-5 0 3 3 0 0 1-5 0 3 3 0 0 1-7-2z" fill="#df382b" />
-    <path d="M10 19h5v9h-5z" fill="#f2bc68" />
-    <path d="M18 19h5v5h-5z" fill="#78bfcd" />
-  </svg>
-}
 
 function ClockIcon() {
   return svg(<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>, 24)
@@ -147,7 +138,7 @@ export default function Shell({ main, topNav, page, onPage, userName, role, rest
       <div className="sh-main">
         <header className="sh-top">
           {trial ? <div className="sh-trial" role="status"><span className="sh-trial-icon"><ClockIcon /></span><span>Free trial: {trial.days} {trial.days === 1 ? 'day' : 'days'} left</span><button className="link" onClick={trial.onPlan}>Choose a plan</button></div> : <div className="sh-trial plain"><span>Welcome back, {userName}</span></div>}
-          <span className="sh-rest"><RestaurantIcon /><span>{restaurant || 'Your restaurant'}</span><ChevronDownIcon /></span>
+          <OutletSwitcher name={restaurant} role={role} />
           {soundControl}
           <div className="sh-bell-wrap"><button className="sh-round" aria-expanded={bell} aria-label={ready ? `${ready} ready for pickup` : 'Notifications'} onClick={() => setBell((b) => !b)}><BellIcon />{ready > 0 && <span className="sh-badge top">{ready}</span>}</button>
             {bell && <div className="sh-pop" role="status">{ready ? <>{ready} item{ready === 1 ? ' is' : 's are'} ready for pickup. <button className="link" onClick={() => { setBell(false); onPage('kitchen') }}>Open kitchen</button></> : 'Nothing is waiting for pickup.'}</div>}</div>

@@ -6,7 +6,7 @@ import Qr from '../../ui/Qr'
 
 type Line = { name: string; variant?: string | null; quantity: string; notes?: string | null }
 type Pending = { id: string; type: string; name: string; phone: string; address?: string | null; note?: string | null; estimate: string; createdAt: string; lines: Line[] }
-type Settings = { slug: string; enabled: boolean; acceptsTakeaway: boolean; acceptsDelivery: boolean; minOrder: string; prepMinutes: number; openFrom?: string | null; openTo?: string | null; paused: boolean; message?: string | null }
+type Settings = { slug: string; enabled: boolean; acceptsTakeaway: boolean; acceptsDelivery: boolean; minOrder: string; prepMinutes: number; openFrom?: string | null; openTo?: string | null; paused: boolean; message?: string | null; autoAccept?: boolean }
 const msg = (e: unknown) => (e instanceof ApiError ? (e.details[0]?.message ?? e.message) : 'Something went wrong. Please try again.')
 const linkOf = (slug: string) => `${window.location.origin}/order/${slug}`
 
@@ -87,7 +87,9 @@ export default function OwnLinkTab({ canAct, canManage }: { canAct: boolean; can
             <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={set.acceptsTakeaway} onChange={(e) => upd({ acceptsTakeaway: e.target.checked })} /> Pickup</label>
             <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={set.acceptsDelivery} onChange={(e) => upd({ acceptsDelivery: e.target.checked })} /> Home delivery</label>
             <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={set.paused} onChange={(e) => upd({ paused: e.target.checked })} /> Pause orders for now</label>
+            <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={!!set.autoAccept} onChange={(e) => upd({ autoAccept: e.target.checked })} /> Accept orders automatically</label>
           </div>
+          {set.autoAccept && <p className="muted">Each order goes straight to the kitchen with no one confirming it first. Use it only while the kitchen watches its screen. If an item is off or something fails, the order simply waits for you to accept it.</p>}
           <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
             <label>Minimum order (₹)<input inputMode="decimal" value={set.minOrder} onChange={(e) => upd({ minOrder: e.target.value })} /></label>
             <label>Ready in (minutes)<input type="number" min={5} max={240} value={set.prepMinutes} onChange={(e) => upd({ prepMinutes: Number(e.target.value) })} /></label>

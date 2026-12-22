@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError } from '../lib/api'
+import BillFeedback from '../components/BillFeedback'
 
 type Outlet = { name: string; addressLines: string[]; phone?: string | null; taxLabel?: string | null; taxNo?: string | null; licenseLabel?: string | null; licenseNo?: string | null; currencySymbol?: string | null }
 type Line = { name: string; quantity: string; unitPrice: string; total: string }
@@ -48,6 +49,7 @@ export default function PublicBill({ token }: { token: string }) {
           {nonZero(bill.tipTotal ?? '0') && <div><dt>Tip (not part of the bill)</dt><dd>{m(bill.tipTotal ?? '0')}</dd></div>}
         </dl>
         {!void_ && <p role="status" className={bill.paid ? 'ok' : 'muted'}>{bill.complimentary ? 'Complimentary bill: no charge. Thank you!' : bill.paid ? `Paid${bill.paidWith.length ? ` by ${bill.paidWith.join(', ').toLowerCase()}` : ''}. Thank you!` : 'Payment is not complete yet.'}</p>}
+        {!void_ && <BillFeedback token={token} />}
         <button className="btn no-print" type="button" onClick={() => window.print()}>Print or save as PDF</button>
       </section>
     </main>)

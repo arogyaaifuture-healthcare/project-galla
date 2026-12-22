@@ -3480,6 +3480,34 @@
         },
         "type" : "object"
       },
+      "FeedbackReport" : {
+        "properties" : {
+          "average" : {
+            "type" : "string"
+          },
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "recent" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FeedbackRow"
+            },
+            "type" : "array"
+          },
+          "reviewUrl" : {
+            "type" : "string"
+          },
+          "stars" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "FeedbackRow" : {
         "properties" : {
           "category" : {
@@ -3613,6 +3641,22 @@
           },
           "toSeq" : {
             "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "GiveFeedback" : {
+        "properties" : {
+          "comment" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "rating" : {
+            "format" : "int32",
+            "maximum" : 5,
+            "minimum" : 1,
             "type" : "integer"
           }
         },
@@ -5483,6 +5527,26 @@
         },
         "type" : "object"
       },
+      "NewOutlet" : {
+        "properties" : {
+          "city" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "phone" : {
+            "pattern" : "^$|^\\+?[0-9]{8,15}$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ],
+        "type" : "object"
+      },
       "NewStaff" : {
         "properties" : {
           "email" : {
@@ -6178,6 +6242,9 @@
           "acceptsTakeaway" : {
             "type" : "boolean"
           },
+          "autoAccept" : {
+            "type" : "boolean"
+          },
           "enabled" : {
             "type" : "boolean"
           },
@@ -6221,6 +6288,9 @@
             "type" : "boolean"
           },
           "acceptsTakeaway" : {
+            "type" : "boolean"
+          },
+          "autoAccept" : {
             "type" : "boolean"
           },
           "enabled" : {
@@ -8009,6 +8079,21 @@
         },
         "type" : "object"
       },
+      "PublicFeedback" : {
+        "properties" : {
+          "given" : {
+            "type" : "boolean"
+          },
+          "rating" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reviewUrl" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "PublicLine" : {
         "properties" : {
           "name" : {
@@ -9039,6 +9124,24 @@
         },
         "type" : "object"
       },
+      "ReviewLink" : {
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ReviewLinkIn" : {
+        "properties" : {
+          "url" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "RiderIn" : {
         "properties" : {
           "active" : {
@@ -9156,6 +9259,9 @@
         "properties" : {
           "location" : {
             "$ref" : "#/components/schemas/TrackPoint"
+          },
+          "riderHasLogin" : {
+            "type" : "boolean"
           },
           "riderName" : {
             "type" : "string"
@@ -12964,7 +13070,7 @@
       },
       "post" : {
         "description" : "**Roles:** OWNER, MANAGER, ACCOUNTANT.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
-        "operationId" : "add_1",
+        "operationId" : "add_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -14511,6 +14617,42 @@
       }
     },
     "/api/v1/feedback" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
+        "operationId" : "report",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "default" : 30,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FeedbackReport"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Report",
+        "tags" : [ "Feedback" ]
+      },
       "post" : {
         "description" : "**Roles:** any signed-in user of the restaurant.\n\n**Subscription:** works even when the subscription has ended.",
         "operationId" : "feedback",
@@ -14551,6 +14693,45 @@
         },
         "summary" : "Prompt",
         "tags" : [ "Help" ]
+      }
+    },
+    "/api/v1/feedback/review-link" : {
+      "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
+        "operationId" : "setLink",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReviewLinkIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewLink"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Set link",
+        "tags" : [ "Feedback" ]
       }
     },
     "/api/v1/floor/areas" : {
@@ -15429,7 +15610,7 @@
     "/api/v1/integrations/reconciliation" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER.",
-        "operationId" : "report",
+        "operationId" : "report_1",
         "parameters" : [ {
           "in" : "query",
           "name" : "accountId",
@@ -19266,6 +19447,34 @@
         },
         "summary" : "Outlets",
         "tags" : [ "Menu" ]
+      },
+      "post" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
+        "operationId" : "add_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewOutlet"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/View"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Add",
+        "tags" : [ "Outlets" ]
       }
     },
     "/api/v1/outlets/{id}" : {
@@ -22405,6 +22614,72 @@
         "security" : [ ],
         "summary" : "Bill",
         "tags" : [ "WhatsApp" ]
+      }
+    },
+    "/api/v1/public/bills/{token}/feedback" : {
+      "get" : {
+        "description" : "**Public:** no sign-in needed.\n\n**Subscription:** works even when the subscription has ended.",
+        "operationId" : "mine_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicFeedback"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Mine",
+        "tags" : [ "Feedback" ]
+      },
+      "post" : {
+        "description" : "**Public:** no sign-in needed.\n\n**Subscription:** works even when the subscription has ended.",
+        "operationId" : "give",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GiveFeedback"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicFeedback"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Give",
+        "tags" : [ "Feedback" ]
       }
     },
     "/api/v1/public/config" : {

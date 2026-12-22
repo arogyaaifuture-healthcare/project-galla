@@ -5081,6 +5081,19 @@
         },
         "type" : "object"
       },
+      "MenuPhotoRef" : {
+        "properties" : {
+          "itemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "MenuProfitReport" : {
         "properties" : {
           "averageMargin" : {
@@ -7880,6 +7893,9 @@
             "type" : "string"
           },
           "name" : {
+            "type" : "string"
+          },
+          "photo" : {
             "type" : "string"
           },
           "price" : {
@@ -14096,7 +14112,7 @@
     "/api/v1/deliveries" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.",
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -18044,6 +18060,78 @@
         "tags" : [ "Menu" ]
       }
     },
+    "/api/v1/menu/items/{id}/photo" : {
+      "delete" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
+        "operationId" : "remove",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Remove",
+        "tags" : [ "Menu" ]
+      },
+      "put" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
+        "operationId" : "set",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Content-Type",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "image/jpeg" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            },
+            "image/png" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            },
+            "image/webp" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Set",
+        "tags" : [ "Menu" ]
+      }
+    },
     "/api/v1/menu/items/{id}/variants" : {
       "get" : {
         "description" : "**Roles:** any signed-in user of the restaurant.",
@@ -18110,6 +18198,38 @@
           }
         },
         "summary" : "Add variant",
+        "tags" : [ "Menu" ]
+      }
+    },
+    "/api/v1/menu/photos" : {
+      "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
+        "operationId" : "list_13",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/MenuPhotoRef"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List",
         "tags" : [ "Menu" ]
       }
     },
@@ -22307,6 +22427,37 @@
         "security" : [ ],
         "summary" : "Config",
         "tags" : [ "Common" ]
+      }
+    },
+    "/api/v1/public/menu-photos/{id}" : {
+      "get" : {
+        "description" : "**Public:** no sign-in needed.",
+        "operationId" : "publicPhoto",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Public photo",
+        "tags" : [ "Menu" ]
       }
     },
     "/api/v1/public/order/{slug}" : {

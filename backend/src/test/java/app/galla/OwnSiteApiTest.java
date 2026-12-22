@@ -82,6 +82,16 @@ class OwnSiteApiTest extends TenantApiBase {
     pubPost("/api/v1/public/order/" + s.slug() + "/orders", order(s)).andExpect(status().isNotFound());
   }
 
+  @Test void aDishPictureShowsOnTheOwnPageAndIsServedWithoutSigningIn() throws Exception {
+    var s = shop();
+    var item = jdbc.queryForObject("select id from menu_items where outlet_id=? limit 1", java.util.UUID.class, s.a().outlet());
+    pub("/api/v1/public/order/" + s.slug()).andExpect(jsonPath("$.items[0].photo").doesNotExist());
+    var jpeg = new byte[300]; jpeg[0] = (byte) 0xFF; jpeg[1] = (byte) 0xD8; jpeg[2] = (byte) 0xFF;
+    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/menu/items/" + item + "/photo").header("Authorization", "Bearer " + s.a().token()).contentType("image/jpeg").content(jpeg)).andExpect(status().isOk());
+    pub("/api/v1/public/order/" + s.slug()).andExpect(jsonPath("$.items[0].photo").value(org.hamcrest.Matchers.startsWith("/api/v1/public/menu-photos/" + item + "?v=")));
+    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/public/menu-photos/" + item)).andExpect(status().isOk()).andExpect(header().string("Content-Type", "image/jpeg")).andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("max-age=86400")));
+  }
+
   @Test void aPickupOrderIsAcceptedIntoTheKitchenAndMarkedAsOwnLink() throws Exception {
     var s = shop(); var cashier = staff(s.a(), "CASHIER");
     var id = send(s, "note", "less spicy");

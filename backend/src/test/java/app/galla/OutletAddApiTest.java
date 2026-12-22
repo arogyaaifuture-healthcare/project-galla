@@ -10,9 +10,9 @@ import org.junit.jupiter.api.Test;
 /** An owner adds another outlet; the plan decides how many. */
 class OutletAddApiTest extends TenantApiBase {
   private void biggerPlan(Acct a, int outlets) {
-    var plan = jdbc.sql("INSERT INTO plans(code,name,currency_code,price_monthly,price_yearly,trial_days,max_outlets,max_users,sort_order) VALUES (:c,'Chain','INR',0,0,30,:n,10,9) RETURNING id")
-        .param("c", "CHAIN-" + UUID.randomUUID().toString().substring(0, 8)).param("n", outlets).query(UUID.class).single();
-    jdbc.sql("UPDATE subscriptions SET plan_id=:p WHERE tenant_id=:t").param("p", plan).param("t", a.tenant()).update();
+    var plan = UUID.randomUUID();
+    jdbc.update("INSERT INTO plans(id,code,name,currency_code,price_monthly,price_yearly,trial_days,max_outlets,max_users,sort_order) VALUES (?,?,'Chain','INR',0,0,30,?,10,9)", plan, "CHAIN-" + plan.toString().substring(0, 8), outlets);
+    jdbc.update("UPDATE subscriptions SET plan_id=? WHERE tenant_id=?", plan, a.tenant());
   }
 
   @Test void thePlanLimitStopsAnExtraOutlet() throws Exception {
@@ -28,7 +28,7 @@ class OutletAddApiTest extends TenantApiBase {
     assertNotEquals(a.outlet().toString(), created.path("id").asText());
     var list = body(get(a, "/api/v1/outlets").andExpect(status().isOk()).andReturn());
     assertEquals(2, list.size());
-    var row = jdbc.sql("SELECT country_code, currency_code, timezone FROM outlets WHERE id=:i").param("i", UUID.fromString(created.path("id").asText())).query().singleRow();
+    var row = jdbc.queryForMap("SELECT country_code, currency_code, timezone FROM outlets WHERE id=?", UUID.fromString(created.path("id").asText()));
     assertEquals("IN", String.valueOf(row.get("country_code")).trim()); assertEquals("INR", String.valueOf(row.get("currency_code")).trim()); assertEquals("Asia/Kolkata", row.get("timezone"));
     post(a, "/api/v1/outlets", Map.of("name", "Third")).andExpect(status().isCreated());
     post(a, "/api/v1/outlets", Map.of("name", "Fourth")).andExpect(status().isConflict());

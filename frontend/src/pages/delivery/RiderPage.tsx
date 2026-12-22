@@ -8,14 +8,14 @@ const msg = (e: unknown) => (e instanceof ApiError ? (e.details.length ? e.detai
 /** A rider's phone: their deliveries, call and navigate buttons, status buttons and live location while the page is open. */
 export default function RiderPage() {
   const [jobs, setJobs] = useState<RiderJob[] | null>(null); const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false)
-  const [sharing, setSharing] = useState(false); const [geoMsg, setGeoMsg] = useState<string | null>(null)
+  const [sharing, setSharing] = useState(false); const [sent, setSent] = useState<{ at: number; saved: number; dropped: number } | null>(null); const [geoMsg, setGeoMsg] = useState<string | null>(null)
   const watch = useRef<number | null>(null); const lock = useRef<{ release: () => Promise<void> } | null>(null); const last = useRef(0); const jobsRef = useRef<RiderJob[]>([])
   const load = useCallback(async () => { try { const j = await api<RiderJob[]>('/rider/deliveries'); setJobs(j); jobsRef.current = j; setError(null) } catch (e) { setError(msg(e)) } }, [])
   useEffect(() => { void load(); const t = setInterval(() => void load(), 20000); return () => clearInterval(t) }, [load])
 
   const stop = useCallback(() => {
     if (watch.current != null) { navigator.geolocation.clearWatch(watch.current); watch.current = null }
-    void lock.current?.release().catch(() => undefined); lock.current = null; setSharing(false)
+    void lock.current?.release().catch(() => undefined); lock.current = null; setSharing(false); setSent(null)
   }, [])
   useEffect(() => stop, [stop])
 
@@ -27,8 +27,10 @@ export default function RiderPage() {
       const now = Date.now(); if (now - last.current < 5000) return
       const live = jobsRef.current.filter((j) => j.status === 'ASSIGNED' || j.status === 'PICKED_UP'); if (live.length === 0) return
       last.current = now
-      const point = { latitude: p.coords.latitude, longitude: p.coords.longitude, accuracyM: p.coords.accuracy, speedMps: p.coords.speed ?? undefined, headingDeg: p.coords.heading != null && !Number.isNaN(p.coords.heading) ? p.coords.heading : undefined, recordedAt: new Date(p.timestamp).toISOString() }
-      for (const j of live) void api('/rider/location', { method: 'POST', body: JSON.stringify({ deliveryId: j.id, points: [point] }) }).catch(() => undefined)
+      const point = { latitude: p.coords.latitude, longitude: p.coords.longitude, accuracyM: p.coords.accuracy, speedMps: p.coords.speed ?? undefined, headingDeg: p.coords.heading != null && !Number.isNaN(p.coords.heading) ? p.coords.heading : undefined, recordedAt: new Date(Math.min(Date.now(), Math.max(p.timestamp, Date.now() - 60000))).toISOString() }
+      for (const j of live) void api<{ saved: number; dropped: number }>('/rider/location', { method: 'POST', body: JSON.stringify({ deliveryId: j.id, points: [point] }) })
+        .then((r) => { setSent({ at: Date.now(), saved: r.saved, dropped: r.dropped }); setGeoMsg(r.saved === 0 && r.dropped > 0 ? 'Your GPS signal is weak, so the position was not saved. Step outside or near a window.' : null) })
+        .catch((e) => setGeoMsg(msg(e)))
     }, (e) => { setGeoMsg(e.code === 1 ? 'Location is blocked. Allow location for this site in the browser settings.' : 'Cannot find your location right now.'); stop() }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 })
     setSharing(true)
   }
@@ -43,7 +45,7 @@ export default function RiderPage() {
       <h2>My deliveries</h2>
       {error && <div role="alert" className="alert">{error}</div>}
       <div className="panel stack">
-        {sharing ? <><p role="status" className="ok">Sharing your location. Keep this screen open while delivering.</p><button className="btn" onClick={stop}>Stop sharing</button></>
+        {sharing ? <><p role="status" className="ok">Sharing your location. Keep this screen open while delivering.{sent && sent.saved > 0 ? ` Last sent ${Math.max(0, Math.round((Date.now() - sent.at) / 1000))} s ago.` : ' Waiting for the first position…'}</p><button className="btn" onClick={stop}>Stop sharing</button></>
           : <><p>Share your location so the customer can see you coming. It works only while this page is open on the screen.</p><button className="btn primary" onClick={() => void start()}>Start sharing location</button></>}
         {geoMsg && <p role="alert" className="alert">{geoMsg}</p>}
       </div>

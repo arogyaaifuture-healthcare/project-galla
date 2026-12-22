@@ -182,7 +182,7 @@ class DefaultDeliveryService implements DeliveryService {
   @Override @Transactional public RiderLocationOut location(UUID t, UUID user, RiderLocationIn in) {
     var me = repo.riderOfUser(t, user).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "NOT_A_RIDER", "This login is not linked to a rider"));
     var now = clock.instant();
-    var before = lastCall.put(me.id(), now);
+    var before = lastCall.put(in.deliveryId(), now);
     if (before != null && Duration.between(before, now).compareTo(Duration.ofSeconds(3)) < 0) throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "TOO_FREQUENT", "Locations are accepted once every 3 seconds");
     var d = repo.lock(t, in.deliveryId()).orElseThrow(() -> ApiException.notFound("Delivery"));
     if (!me.id().equals(d.riderId()) || !Set.of("ASSIGNED", "PICKED_UP").contains(d.status())) throw new ApiException(HttpStatus.FORBIDDEN, "NOT_YOUR_DELIVERY", "This delivery is not assigned to you");

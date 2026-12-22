@@ -1369,7 +1369,7 @@ export interface paths {
          * List
          * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
          */
-        get: operations["list_13"];
+        get: operations["list_14"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3524,6 +3524,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/menu/items/{id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
+        put: operations["set"];
+        post?: never;
+        /**
+         * Remove
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
+        delete: operations["remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/menu/items/{id}/variants": {
         parameters: {
             query?: never;
@@ -3544,6 +3572,26 @@ export interface paths {
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
         post: operations["addVariant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/menu/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
+        get: operations["list_13"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5768,6 +5816,26 @@ export interface paths {
          * @description **Public:** no sign-in needed.
          */
         get: operations["config"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/menu-photos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public photo
+         * @description **Public:** no sign-in needed.
+         */
+        get: operations["publicPhoto"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9359,6 +9427,12 @@ export interface components {
             role?: string;
             status?: string;
         };
+        MenuPhotoRef: {
+            /** Format: uuid */
+            itemId?: string;
+            /** Format: int64 */
+            version?: number;
+        };
         MenuProfitReport: {
             averageMargin?: number;
             /** Format: int32 */
@@ -10323,6 +10397,7 @@ export interface components {
             /** Format: uuid */
             id?: string;
             name?: string;
+            photo?: string;
             price?: string;
             variants?: components["schemas"]["PubVariant"][];
         };
@@ -13301,7 +13376,7 @@ export interface operations {
             };
         };
     };
-    list_13: {
+    list_14: {
         parameters: {
             query: {
                 outletId: string;
@@ -16098,6 +16173,54 @@ export interface operations {
             };
         };
     };
+    set: {
+        parameters: {
+            query?: never;
+            header: {
+                "Content-Type": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     variants: {
         parameters: {
             query?: never;
@@ -16142,6 +16265,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["VariantView"];
+                };
+            };
+        };
+    };
+    list_13: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MenuPhotoRef"][];
                 };
             };
         };
@@ -19176,6 +19321,28 @@ export interface operations {
                     "*/*": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    publicPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };

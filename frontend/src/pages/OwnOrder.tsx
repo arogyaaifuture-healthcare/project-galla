@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import FoodImage from '../components/FoodImage'
 import { api, assetUrl, ApiError } from '../lib/api'
+import './ownorder.css'
 
 type Mod = { id: string; name: string; price: string }
 type Group = { id: string; name: string; minSelect: number; maxSelect: number; modifiers: Mod[] }
@@ -44,9 +45,9 @@ export default function OwnOrder({ slug }: { slug: string }) {
     api<Sent>(`/public/order/${encodeURIComponent(slug)}/orders/${id}`).then((s) => { if (!live) return; if (s.status === 'REJECTED' || s.stage === 'DONE') remember(slug, null); else setSent(s) }).catch(() => remember(slug, null))
     return () => { live = false }
   }, [slug])
-  if (state === 'loading') return <main className="stage"><p role="status" className="muted">Loading the menu…</p></main>
-  if (state === 'gone') return <main className="stage"><section className="panel stack"><h1>This ordering page is not available</h1><p role="alert">The link may be old or online ordering may be switched off. Please contact the restaurant.</p></section></main>
-  if (state === 'error' || !page) return <main className="stage"><section className="panel stack"><h1>We could not open the menu</h1><p role="alert">Check your connection and open the link again.</p></section></main>
+  if (state === 'loading') return <main className="own-page"><p role="status" className="muted">Loading the menu…</p></main>
+  if (state === 'gone') return <main className="own-page"><section className="panel stack"><h1>This ordering page is not available</h1><p role="alert">The link may be old or online ordering may be switched off. Please contact the restaurant.</p></section></main>
+  if (state === 'error' || !page) return <main className="own-page"><section className="panel stack"><h1>We could not open the menu</h1><p role="alert">Check your connection and open the link again.</p></section></main>
 
   const groupsOf = (i: Item) => page.groups.filter((g) => i.groupIds.includes(g.id))
   const unit = (c: Cart) => Number(c.variant ? c.variant.price : c.item.price) + c.mods.reduce((s, m) => s + Number(m.price), 0)
@@ -75,21 +76,23 @@ export default function OwnOrder({ slug }: { slug: string }) {
     const steps = type === 'DELIVERY' ? STEPS : STEPS.filter((x) => x !== 'On the way')
     const done = sent.status === 'REJECTED' || sent.stage === 'DONE'
     return (
-      <main className="stage"><section className="panel stack" role="status"><h1>{sent.status === 'REJECTED' ? 'Order not taken' : sent.stage === 'DONE' ? 'Order complete' : sent.status === 'ACCEPTED' ? 'Order accepted' : 'Order sent'}</h1><p>{sent.message}</p>
+      <main className="own-page"><section className="panel stack" role="status"><h1>{sent.status === 'REJECTED' ? 'Order not taken' : sent.stage === 'DONE' ? 'Order complete' : sent.status === 'ACCEPTED' ? 'Order accepted' : 'Order sent'}</h1><p>{sent.message}</p>
         {sent.status === 'ACCEPTED' && <ol className="own-steps" aria-label="Order progress">{steps.map((x) => { const i = STEPS.indexOf(x); return <li key={x} aria-current={i === at ? 'step' : undefined} className={i < at ? 'done' : i === at ? 'now' : ''}>{x}</li> })}</ol>}
         {sent.status === 'PENDING' && <p className="muted">Keep this page open. It updates by itself.</p>}
         {(sent.status !== 'PENDING') && <button className="btn primary" onClick={() => { if (done) remember(slug, null); setSent(null) }}>{sent.status === 'REJECTED' ? 'Back to the menu' : 'Order more'}</button>}</section></main>)
   }
   return (
-    <main className="stage">
-      <header><h1>{page.restaurant}</h1><p className="muted">{page.outlet} · Order for {[page.takeaway && 'pickup', page.delivery && 'delivery'].filter(Boolean).join(' or ')} · about {page.prepMinutes} minutes</p>
-        {page.message && <p>{page.message}</p>}{!page.open && <p role="alert" className="alert">{page.closedReason}</p>}</header>
-      <nav className="row wrap" aria-label="Categories">{page.categories.map((c) => <button key={c.id} className={'btn' + (cat === c.id ? ' primary' : '')} aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{c.name}</button>)}</nav>
-      <ul className="plain">{page.items.filter((i) => i.categoryId === cat).map((i) => (
+    <main className="own-page">
+      <header className="own-hero"><div className="own-hero-in"><p className="own-kicker">{page.outlet}</p><h1>{page.restaurant}</h1>
+        <ul className="own-chips" aria-label="Ordering details">{page.takeaway && <li>🥡 Pickup</li>}{page.delivery && <li>🛵 Delivery</li>}<li>⏱ About {page.prepMinutes} min</li>{Number(page.minOrder) > 0 && <li>Minimum {money(page.minOrder)}</li>}</ul>
+        {page.message && <p className="own-note">{page.message}</p>}{!page.open && <p role="alert" className="alert">{page.closedReason}</p>}</div></header>
+      <div className={'own-layout' + (cart.length > 0 ? ' has-cart' : '')}><div className="own-menu">
+      <nav className="own-cats" aria-label="Categories">{page.categories.map((c) => <button key={c.id} className={'own-cat' + (cat === c.id ? ' on' : '')} aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{c.name}</button>)}</nav>
+      <ul className="plain own-dishes">{page.items.filter((i) => i.categoryId === cat).map((i) => (
         <li key={i.id} className="dish-card"><FoodImage name={i.name} foodType={i.foodType} photo={i.photo ? assetUrl(i.photo) : null} className="dish-photo" />
           <span className="dish-info"><strong>{i.foodType === 'VEG' || i.foodType === 'NON_VEG' || i.foodType === 'EGG' ? <span className={'veg-dot ' + i.foodType.toLowerCase()} role="img" aria-label={i.foodType === 'VEG' ? 'Vegetarian' : i.foodType === 'EGG' ? 'Contains egg' : 'Non-vegetarian'} /> : null}{i.name}</strong>
             <span className="muted">{i.variants.length ? 'from ' + money(Math.min(...i.variants.map((v) => Number(v.price)))) : money(i.price)}</span></span>
-          <button className="btn" disabled={!page.open} onClick={() => tap(i)} aria-label={'Add ' + i.name}>Add</button></li>))}
+          <button className="own-add" disabled={!page.open} onClick={() => tap(i)} aria-label={'Add ' + i.name}>Add</button></li>))}
       </ul>
       {picking && (
         <div className="modal" role="dialog" aria-modal="true" aria-label={picking.name}><div className="panel stack">
@@ -99,8 +102,9 @@ export default function OwnOrder({ slug }: { slug: string }) {
           {groupErr && <p role="alert" className="alert">Choose {groupErr.minSelect > 0 ? `${groupErr.minSelect} to ${groupErr.maxSelect}` : `up to ${groupErr.maxSelect}`} for {groupErr.name}.</p>}
           <div className="row"><button className="btn primary" disabled={!!groupErr} onClick={() => { add(picking, picking.variants.find((v) => v.id === pv) ?? null, page.groups.flatMap((g) => g.modifiers).filter((m) => pm.includes(m.id))); setPicking(null) }}>Add to basket</button><button className="btn" onClick={() => setPicking(null)}>Cancel</button></div>
         </div></div>)}
+      </div>
       {cart.length > 0 && (
-        <section className="panel stack" aria-label="Your basket"><h2>Your basket</h2>
+        <aside className="own-basket" id="own-basket"><section className="panel stack" aria-label="Your basket"><h2>Your basket</h2>
           <ul className="plain">{cart.map((c) => <li key={c.key} className="row between"><span>{c.item.name}{c.variant ? ` (${c.variant.name})` : ''}{c.mods.length ? ' + ' + c.mods.map((m) => m.name).join(', ') : ''}</span>
             <span className="row"><button className="btn" aria-label={'Less ' + c.item.name} onClick={() => setQty(c.key, -1)}>−</button><span>{c.quantity}</span><button className="btn" aria-label={'More ' + c.item.name} onClick={() => setQty(c.key, 1)}>+</button></span></li>)}</ul>
           <p><strong>Total at menu prices {money(total)}</strong><br /><span className="muted">Taxes{type === 'DELIVERY' ? ' and any delivery charge' : ''} are added on your final bill. You pay the restaurant when you {type === 'DELIVERY' ? 'receive' : 'collect'} the order.</span></p>
@@ -115,7 +119,9 @@ export default function OwnOrder({ slug }: { slug: string }) {
           <div style={{ position: 'absolute', left: '-9999px' }} aria-hidden="true"><label>Website<input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></label></div>
           {err && <p role="alert" className="alert">{err}</p>}
           <button className="btn primary" disabled={busy || !ready} onClick={() => void send()}>{busy ? 'Sending…' : 'Send order'}</button>
-        </section>)}
+        </section></aside>)}
+      </div>
+      {cart.length > 0 && <a className="own-cartbar" href="#own-basket">View basket · {cart.reduce((n, c) => n + c.quantity, 0)} {cart.reduce((n, c) => n + c.quantity, 0) === 1 ? 'item' : 'items'} · {money(total)}</a>}
     </main>
   )
 }

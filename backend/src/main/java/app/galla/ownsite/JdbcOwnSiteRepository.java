@@ -18,26 +18,27 @@ class JdbcOwnSiteRepository implements OwnSiteRepository {
   private final JdbcClient db; private final ObjectMapper om;
   JdbcOwnSiteRepository(JdbcClient db, ObjectMapper om) { this.db = db; this.om = om; }
 
-  private static final String PAGE_COLS = "p.slug, p.enabled, p.accepts_takeaway, p.accepts_delivery, p.min_order, p.prep_minutes, to_char(p.open_from,'HH24:MI') AS open_from, to_char(p.open_to,'HH24:MI') AS open_to, p.paused, p.message";
+  private static final String PAGE_COLS = "p.slug, p.enabled, p.accepts_takeaway, p.accepts_delivery, p.min_order, p.prep_minutes, to_char(p.open_from,'HH24:MI') AS open_from, to_char(p.open_to,'HH24:MI') AS open_to, p.paused, p.message, p.auto_accept";
   private static final RowMapper<OwnPageView> PAGE = (r, i) -> new OwnPageView(r.getString("slug"), r.getBoolean("enabled"), r.getBoolean("accepts_takeaway"), r.getBoolean("accepts_delivery"),
-      r.getBigDecimal("min_order").setScale(2).toPlainString(), r.getInt("prep_minutes"), r.getString("open_from"), r.getString("open_to"), r.getBoolean("paused"), r.getString("message"));
+      r.getBigDecimal("min_order").setScale(2).toPlainString(), r.getInt("prep_minutes"), r.getString("open_from"), r.getString("open_to"), r.getBoolean("paused"), r.getString("message"), r.getBoolean("auto_accept"));
 
   @Override public Optional<Ctx> bySlug(String slug) {
     return db.sql("SELECT t.id AS tenant_id, o.id AS outlet_id, o.name AS outlet_name, t.name AS restaurant, o.timezone, " + PAGE_COLS
         + " FROM ordering_pages p JOIN outlets o ON o.id = p.outlet_id JOIN tenants t ON t.id = p.tenant_id WHERE p.slug = :s").param("s", slug)
         .query((r, i) -> new Ctx(r.getObject("tenant_id", UUID.class), r.getObject("outlet_id", UUID.class), r.getString("outlet_name"), r.getString("restaurant"), r.getString("timezone"), PAGE.mapRow(r, i))).optional();
   }
+  @Override public Optional<UUID> ownerUser(UUID t) { return db.sql("SELECT id FROM users WHERE tenant_id=:t AND role='OWNER' AND status='ACTIVE' ORDER BY created_at LIMIT 1").param("t", t).query(UUID.class).optional(); }
   @Override public Optional<OwnPageView> page(UUID t, UUID o) { return db.sql("SELECT " + PAGE_COLS + " FROM ordering_pages p WHERE p.tenant_id=:t AND p.outlet_id=:o").param("t", t).param("o", o).query(PAGE).optional(); }
   @Override public String restaurantName(UUID t, UUID o) { return db.sql("SELECT t.name FROM outlets o JOIN tenants t ON t.id=o.tenant_id WHERE o.id=:o AND o.tenant_id=:t").param("o", o).param("t", t).query(String.class).optional().orElse(null); }
   @Override public boolean slugTaken(String slug, UUID except) { return db.sql("SELECT count(*) FROM ordering_pages WHERE slug=:s AND outlet_id <> :o").param("s", slug).param("o", except).query(Integer.class).single() > 0; }
   @Override public void savePage(UUID t, UUID o, UUID user, OwnPageView p) {
     db.sql("""
-        INSERT INTO ordering_pages(outlet_id,tenant_id,slug,enabled,accepts_takeaway,accepts_delivery,min_order,prep_minutes,open_from,open_to,paused,message,updated_by,updated_at)
-        VALUES (:o,:t,:slug,:en,:tk,:dl,CAST(:min AS numeric),:prep,CAST(:f AS time),CAST(:to AS time),:pa,:msg,:u,now())
+        INSERT INTO ordering_pages(outlet_id,tenant_id,slug,enabled,accepts_takeaway,accepts_delivery,min_order,prep_minutes,open_from,open_to,paused,message,auto_accept,updated_by,updated_at)
+        VALUES (:o,:t,:slug,:en,:tk,:dl,CAST(:min AS numeric),:prep,CAST(:f AS time),CAST(:to AS time),:pa,:msg,:aa,:u,now())
         ON CONFLICT (outlet_id) DO UPDATE SET slug=:slug, enabled=:en, accepts_takeaway=:tk, accepts_delivery=:dl, min_order=CAST(:min AS numeric), prep_minutes=:prep,
-          open_from=CAST(:f AS time), open_to=CAST(:to AS time), paused=:pa, message=:msg, updated_by=:u, updated_at=now()""")
+          open_from=CAST(:f AS time), open_to=CAST(:to AS time), paused=:pa, message=:msg, auto_accept=:aa, updated_by=:u, updated_at=now()""")
         .param("o", o).param("t", t).param("slug", p.slug()).param("en", p.enabled()).param("tk", p.acceptsTakeaway()).param("dl", p.acceptsDelivery()).param("min", p.minOrder()).param("prep", p.prepMinutes())
-        .param("f", p.openFrom()).param("to", p.openTo()).param("pa", p.paused()).param("msg", p.message()).param("u", user).update();
+        .param("f", p.openFrom()).param("to", p.openTo()).param("pa", p.paused()).param("msg", p.message()).param("aa", p.autoAccept()).param("u", user).update();
   }
   @Override public int pendingCount(UUID o) { return db.sql("SELECT count(*) FROM own_site_orders WHERE outlet_id=:o AND status='PENDING'").param("o", o).query(Integer.class).single(); }
   @Override public Optional<UUID> byKey(UUID o, String key) { return db.sql("SELECT id FROM own_site_orders WHERE outlet_id=:o AND idem_key=:k").param("o", o).param("k", key).query(UUID.class).optional(); }

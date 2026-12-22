@@ -25,4 +25,6 @@ public final class WhatsappDtos {
   public record LinkInfo(UUID id, UUID tenantId, UUID billId, Instant expiresAt, Instant revokedAt) {}
   public record OutletFacts(UUID id, String name, String countryCode, int shareDays, String addressLine1, String addressLine2, String city, String state, String postalCode, String phone,
       String taxLabel, String taxNo, String licenseLabel, String licenseNo, String currencySymbol) {}
+  /** Which bill a valid public link points to; used by pages that hang off the bill link (customer feedback). */
+  public record BillTarget(UUID tenantId, UUID outletId, UUID billId, String billStatus) {}
 }

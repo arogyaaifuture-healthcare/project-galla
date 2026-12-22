@@ -24,4 +24,7 @@ public final class OutletSettings {
       @Pattern(regexp = "^(OUTLET_STATE|DESTINATION_STATE)$", message = "Choose a place of supply mode") String placeOfSupplyMode,
       @Pattern(regexp = "^(en|hi)$", message = "Choose a bill language") String billLanguage,
       @NotNull Long version) {}
+  /** A new outlet: only the name is needed; country, currency and tax basics are copied from the first outlet. */
+  public record NewOutlet(@NotBlank @Size(max = 120) String name, @Size(max = 60) String city,
+      @Pattern(regexp = "^$|^\\+?[0-9]{8,15}$", message = "Enter a valid phone number") String phone) {}
 }

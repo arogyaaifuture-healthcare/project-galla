@@ -1,5 +1,6 @@
 export type User = { id: string; tenantId: string; name: string; email: string; role: string; mustChangePassword?: boolean }
 export type Session = { accessToken: string; expiresInSeconds: number; user: User }
+import { chosenFirst } from './outlet'
 import { isSavable, saveCopy, savedCopy, SAVED_EVENT, LIVE_EVENT } from './offline/snapshot'
 /** Lets the offline engines answer for orders made on a paired terminal (see offline/gateway.ts). Registered by the app; the API layer itself knows nothing about them. */
 export const LOCAL_NOT_HANDLED = Symbol('galla.local.not-handled')
@@ -64,6 +65,10 @@ export const newIdempotencyKey = () => (globalThis.crypto?.randomUUID?.() ?? `k-
 export async function logoutSession() { setSessionHint(false); try { await fetch(BASE + '/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' }) } catch { /* offline: cookie expires on its own */ } }
 
 export function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const p = apiCore<T>(path, init)
+  return path === '/outlets' && (!init.method || init.method === 'GET') ? p.then((v) => chosenFirst(v as unknown as { id: string }[]) as unknown as T) : p
+}
+function apiCore<T>(path: string, init: RequestInit): Promise<T> {
   const get = !init.method || init.method === 'GET'
   if (!get) return call<T>(path, init).then((v) => { cache.clear(); return v })
   if (!caching || !cacheable(path)) return call<T>(path, init)

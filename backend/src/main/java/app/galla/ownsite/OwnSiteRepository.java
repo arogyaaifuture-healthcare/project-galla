@@ -17,6 +17,8 @@ interface OwnSiteRepository {
   record Row(UUID id, UUID tenantId, UUID outletId, String status, String type, String name, String phone, String address, String note, List<LineIn> lines, BigDecimal estimate, Instant createdAt, UUID orderId) {}
 
   Optional<Ctx> bySlug(String slug);
+  /** The oldest active owner login of the restaurant: the one an automatic acceptance is recorded under. */
+  Optional<UUID> ownerUser(UUID tenant);
   Optional<OwnPageView> page(UUID tenant, UUID outlet);
   String restaurantName(UUID tenant, UUID outlet);
   boolean slugTaken(String slug, UUID exceptOutlet);

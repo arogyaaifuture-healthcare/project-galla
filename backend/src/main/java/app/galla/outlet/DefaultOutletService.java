@@ -8,8 +8,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 @Service
 class DefaultOutletService implements OutletService {
-  private final OutletRepository repo; private final AuditLog audit;
-  DefaultOutletService(OutletRepository repo, AuditLog audit) { this.repo = repo; this.audit = audit; }
+  private final OutletRepository repo; private final AuditLog audit; private final app.galla.subscription.PlanLimits limits;
+  DefaultOutletService(OutletRepository repo, AuditLog audit, app.galla.subscription.PlanLimits limits) { this.repo = repo; this.audit = audit; this.limits = limits; }
+  @Override @Transactional public View create(UUID t, UUID user, NewOutlet in) {
+    limits.checkCanAddOutlet(t);
+    var id = repo.create(t, in.name(), in.city(), in.phone());
+    audit.record(AuditEvent.tenantUser(t, user, "OUTLET_CREATED", "outlet", id, java.util.Map.of("name", in.name().trim())));
+    return get(t, id);
+  }
   @Override public View get(UUID t, UUID id) { return repo.find(t, id).orElseThrow(() -> ApiException.notFound("Outlet")); }
   @Override @Transactional public View update(UUID t, UUID user, UUID id, Patch p) {
     if (Boolean.TRUE.equals(p.eodEmailEnabled())) {

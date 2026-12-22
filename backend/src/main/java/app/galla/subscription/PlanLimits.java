@@ -6,6 +6,8 @@ public interface PlanLimits {
   void checkCanAddUser(UUID tenantId, String role);
   /** Throws 409 PLAN_TOO_SMALL if what the restaurant already has would not fit the other plan. */
   void checkCanSwitchTo(UUID tenantId, app.galla.subscription.SubscriptionModels.Plan target);
+  /** Throws 409 PLAN_LIMIT_OUTLETS if one more active outlet would not fit the plan. */
+  void checkCanAddOutlet(UUID tenantId);
   /** Only the per-role cap (used when an active user changes role: the total does not change). */
   void checkRoleCap(UUID tenantId, String role);
 }

@@ -78,6 +78,15 @@ class DefaultShareService implements ShareService {
     audit.record(AuditEvent.tenantUser(tenant, user, "BILL_SHARE_LINKS_REVOKED", "bill", billId, Map.of("count", n)));
   }
 
+  @Override @Transactional(readOnly = true)
+  public BillTarget target(String token) {
+    if (token == null || !TOKEN.matcher(token).matches()) throw expired();
+    var link = repo.findLink(hash(token)).orElseThrow(DefaultShareService::expired);
+    if (link.revokedAt() != null || !clock.instant().isBefore(link.expiresAt())) throw expired();
+    var o = repo.outletOfBill(link.tenantId(), link.billId()).orElseThrow(DefaultShareService::expired);
+    return new BillTarget(link.tenantId(), o.id(), link.billId(), bills.get(link.tenantId(), link.billId()).status());
+  }
+
   @Override @Transactional
   public PublicBill publicBill(String token) {
     if (token == null || !TOKEN.matcher(token).matches()) throw expired();

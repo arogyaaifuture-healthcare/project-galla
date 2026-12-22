@@ -132,7 +132,8 @@ class DefaultDeliveryService implements DeliveryService {
   @Override @Transactional(readOnly = true) public DeliveryView get(UUID t, UUID id) { return full(t, id); }
   @Override @Transactional(readOnly = true) public RiderPlace riderPlace(UUID t, UUID id) {
     var d = full(t, id);
-    return new RiderPlace(repo.latestLocation(d.id()).orElse(null), d.riderName());
+    boolean login = d.riderId() != null && repo.rider(t, d.riderId()).map(r -> r.userId() != null).orElse(false);
+    return new RiderPlace(repo.latestLocation(d.id()).orElse(null), d.riderName(), login);
   }
 
   @Override @Transactional public DeliveryView assign(UUID t, UUID u, UUID id, UUID riderId) {

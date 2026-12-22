@@ -14,6 +14,15 @@ class JdbcOutletRepository implements OutletRepository {
       r.getString("eod_recipients") == null || r.getString("eod_recipients").isEmpty() ? List.of() : List.of(r.getString("eod_recipients").split(",")), r.getString("legal_name"), r.getString("state_code"), r.getString("pan"), r.getString("registration_type"), r.getString("document_title"), r.getBoolean("print_hsn"), r.getString("place_of_supply_mode"), r.getString("bill_language"), r.getLong("version"));
   private final JdbcClient db;
   JdbcOutletRepository(JdbcClient db) { this.db = db; }
+  @Override public UUID create(UUID t, String name, String city, String phone) {
+    int n = db.sql("SELECT count(*) FROM outlets WHERE tenant_id=:t").param("t", t).query(Integer.class).single() + 1;
+    while (db.sql("SELECT count(*) FROM outlets WHERE tenant_id=:t AND code=:c").param("t", t).param("c", "OUT" + n).query(Integer.class).single() > 0) n++;
+    return db.sql("""
+      INSERT INTO outlets(tenant_id,code,name,city,phone,country_code,timezone,currency_code,currency_symbol,prices_include_tax,fiscal_year_start_month,state,legal_name,registration_type)
+      SELECT tenant_id,:code,:name,NULLIF(:city,''),NULLIF(:phone,''),country_code,timezone,currency_code,currency_symbol,prices_include_tax,fiscal_year_start_month,state,legal_name,registration_type
+      FROM outlets WHERE tenant_id=:t ORDER BY created_at LIMIT 1 RETURNING id""")
+      .param("t", t).param("code", "OUT" + n).param("name", name.trim()).param("city", city == null ? "" : city.trim()).param("phone", phone == null ? "" : phone.trim()).query(UUID.class).single();
+  }
   @Override public Optional<View> find(UUID t, UUID id) { return db.sql("SELECT " + COLS + " FROM outlets WHERE tenant_id=:t AND id=:id").param("t", t).param("id", id).query(MAP).optional(); }
   /** CASE WHEN param IS NULL keeps the old value; an empty string clears (NULLIF). */
   @Override public Optional<View> update(UUID t, UUID id, Patch p) {

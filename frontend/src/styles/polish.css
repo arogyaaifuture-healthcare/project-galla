@@ -84,3 +84,7 @@ fieldset legend{font-weight:700;padding:0 6px}
 /* place search */
 .place-hits{list-style:none;margin:0;padding:0;display:grid;gap:.3rem}
 .place-hits .btn{width:100%;text-align:left;white-space:normal}
+
+.ride-bike { animation: ride-bob .8s ease-in-out infinite alternate; }
+@keyframes ride-bob { from { transform: translateY(0); } to { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .ride-bike { animation: none; } }

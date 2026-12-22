@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { when } from '../../lib/format'
+import { Table, type Column } from '../../components/ui/Table'
 import { conditions, DAY_NAMES, offerText, status, toIso, toLocalBox, TYPE_NAMES, type Coupon } from './model'
 
 const msg = (e: unknown) => (e instanceof ApiError ? (e.details.length ? e.details.map((d) => d.message).join(' ') : e.message) : 'Something went wrong. Please try again.')
@@ -18,6 +19,16 @@ export default function CouponsPage() {
 
   const load = useCallback(async () => { try { setList(await api<Coupon[]>('/coupons')); setError(null) } catch (e) { setError(msg(e)) } }, [])
   useEffect(() => { void load() }, [load])
+
+  const cols: Column<Coupon>[] = [
+    { key: 'code', header: 'Code', sortValue: (c) => c.code, render: (c) => <span><strong>{c.code}</strong>{c.description && <><br /><small className="muted">{c.description}</small></>}</span> },
+    { key: 'offer', header: 'Offer', render: (c) => offerText(c) },
+    { key: 'cond', header: 'Conditions', render: (c) => { const cond = conditions(c); return cond.length ? cond.join(' · ') : 'Any time' } },
+    { key: 'valid', header: 'Valid', render: (c) => c.validFrom || c.validTo ? [c.validFrom && 'from ' + when(c.validFrom), c.validTo && 'until ' + when(c.validTo)].filter(Boolean).join(' ') : 'Always' },
+    { key: 'used', header: 'Used', numeric: true, sortValue: (c) => c.used, render: (c) => `${c.used}${c.usageLimitTotal ? ` / ${c.usageLimitTotal}` : ''}` },
+    { key: 'status', header: 'Status', sortValue: (c) => status(c).label, render: (c) => { const st = status(c); return <span className={st.tone}>{st.label}</span> } },
+    { key: 'act', header: '', render: (c) => <span className="row"><button className="btn small" disabled={busy} onClick={() => { setError(null); setEditing({ id: c.id, form: fromCoupon(c) }) }}>Change</button><button className="btn small" disabled={busy} onClick={() => void toggle(c)}>{c.active ? 'Switch off' : 'Switch on'}</button></span> },
+  ]
 
   async function save(e: FormEvent) {
     e.preventDefault(); if (!editing) return
@@ -73,12 +84,7 @@ export default function CouponsPage() {
         </form>)}
       {list === null ? (error ? <button className="btn" onClick={() => void load()}>Retry</button> : <p role="status">Loading…</p>)
         : list.length === 0 ? <p>No coupons yet. Make one to offer a code at the counter.</p>
-        : <table className="grid"><thead><tr><th align="left">Code</th><th align="left">Offer</th><th align="left">Conditions</th><th align="left">Valid</th><th>Used</th><th align="left">Status</th><th /></tr></thead>
-          <tbody>{list.map((c) => { const st = status(c); const cond = conditions(c); return (
-            <tr key={c.id}><td><strong>{c.code}</strong>{c.description && <><br /><small className="muted">{c.description}</small></>}</td><td>{offerText(c)}</td><td>{cond.length ? cond.join(' · ') : 'Any time'}</td>
-              <td>{c.validFrom || c.validTo ? [c.validFrom && 'from ' + when(c.validFrom), c.validTo && 'until ' + when(c.validTo)].filter(Boolean).join(' ') : 'Always'}</td><td align="center">{c.used}{c.usageLimitTotal ? ` / ${c.usageLimitTotal}` : ''}</td>
-              <td><span className={st.tone}>{st.label}</span></td>
-              <td className="row"><button className="btn" disabled={busy} onClick={() => { setError(null); setEditing({ id: c.id, form: fromCoupon(c) }) }}>Change</button><button className="btn" disabled={busy} onClick={() => void toggle(c)}>{c.active ? 'Switch off' : 'Switch on'}</button></td></tr>) })}</tbody></table>}
+        : <Table columns={cols} rows={list} rowKey={(c) => c.id} pageSize={10} emptyMessage="No coupons yet" />}
     </section>
   )
 }

@@ -81,3 +81,6 @@ fieldset legend{font-weight:700;padding:0 6px}
 .veg-dot.non_veg{border-color:#b3261e}.veg-dot.non_veg::after{background:#b3261e}
 .veg-dot.egg{border-color:#c98a00}.veg-dot.egg::after{background:#c98a00}
 @media (max-width:420px){.dish-card{grid-template-columns:68px 1fr auto}.dish-photo{width:68px;height:68px}}
+/* place search */
+.place-hits{list-style:none;margin:0;padding:0;display:grid;gap:.3rem}
+.place-hits .btn{width:100%;text-align:left;white-space:normal}

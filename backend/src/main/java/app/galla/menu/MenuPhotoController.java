@@ -20,7 +20,8 @@ public class MenuPhotoController {
 
   @RequiresActiveSubscription @PutMapping(value = "/menu/items/{id}/photo", consumes = {"image/jpeg", "image/png", "image/webp"}) @PreAuthorize(WRITE)
   void set(@PathVariable UUID id, @RequestHeader("Content-Type") String type, @RequestBody byte[] data) {
-    var c = CurrentUser.get(); photos.save(c.tenantId(), c.userId(), id, MediaType.parseMediaType(type).toString(), data);
+    var c = CurrentUser.get(); var mt = MediaType.parseMediaType(type);   // browsers send the bare type; some clients add ;charset=
+    photos.save(c.tenantId(), c.userId(), id, mt.getType() + "/" + mt.getSubtype(), data);
   }
   @RequiresActiveSubscription @DeleteMapping("/menu/items/{id}/photo") @PreAuthorize(WRITE)
   void remove(@PathVariable UUID id) { var c = CurrentUser.get(); photos.remove(c.tenantId(), c.userId(), id); }

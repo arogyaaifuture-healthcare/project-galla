@@ -140,7 +140,7 @@ function ReportBox({ outlet, s, onError }: { outlet: string; s: typeof S.en; onE
         <button className="btn primary">{s.show}</button>
         {r && <button type="button" className="btn" onClick={() => window.print()}>{s.print}</button>}
       </form>
-      {r && <div aria-label="Report">
+      {r && <div aria-label="Report" className="print-invoice">
         <p><strong>{r.from} → {r.to}</strong> · {r.entries} {s.entries} · {r.outOfRange} {s.outOf}</p>
         {r.rows.length === 0 ? <p className="muted">{s.empty}</p> : <table className="table"><thead><tr><th>Date</th><th>Check</th><th>Result</th><th>Note</th><th>{s.loggedBy}</th></tr></thead>
           <tbody>{r.rows.map((x, i) => <tr key={i}><td>{x.date}</td><td>{x.task}</td><td>{x.kind === 'TEMP' ? `${x.value}°C${x.outOfRange ? ' ⚠' : ''}` : x.done ? s.done : s.no}</td><td>{x.note ?? '—'}</td><td>{x.by ?? '—'}</td></tr>)}</tbody></table>}

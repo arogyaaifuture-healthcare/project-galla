@@ -17,6 +17,6 @@ public final class ComplianceDtos {
   public record DocView(UUID id, String name, String number, LocalDate expiresOn, long daysLeft, String state) {}
   public record Today(LocalDate date, List<TaskView> tasks, List<DocView> documents) {}
   public record ReportRow(LocalDate date, String task, String kind, boolean done, BigDecimal value, boolean outOfRange, String note, String by, Instant at) {}
-  public record Report(LocalDate from, LocalDate to, int entries, int outOfRange, List<ReportRow> rows, List<DocView> documents) {}
-  public record Created(UUID id) {}
+  public record ComplianceReport(LocalDate from, LocalDate to, int entries, int outOfRange, List<ReportRow> rows, List<DocView> documents) {}
+  public record ComplianceCreated(UUID id) {}
 }

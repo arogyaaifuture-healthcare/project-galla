@@ -22,14 +22,14 @@ class DefaultComplianceService implements ComplianceService {
     outlet(t, o); var day = repo.today(o);
     return new Today(day, repo.tasks(t, o, day), repo.documents(t, o, day));
   }
-  @Override @Transactional public Created addTask(UUID t, UUID user, UUID o, TaskIn in) {
+  @Override @Transactional public ComplianceCreated addTask(UUID t, UUID user, UUID o, TaskIn in) {
     outlet(t, o);
     boolean temp = "TEMP".equals(in.kind());
     if (temp && (in.minTemp() == null || in.maxTemp() == null)) throw bad("RANGE_REQUIRED", "Enter the lowest and highest safe temperature.");
     if (temp && in.minTemp().compareTo(in.maxTemp()) > 0) throw bad("RANGE_INVALID", "The lowest temperature cannot be above the highest.");
     var id = repo.insertTask(t, o, in.name().trim(), in.kind(), temp ? in.minTemp() : null, temp ? in.maxTemp() : null);
     audit.record(AuditEvent.tenantUser(t, user, "COMPLIANCE_TASK_ADDED", "compliance_task", id, Map.of("kind", in.kind())));
-    return new Created(id);
+    return new ComplianceCreated(id);
   }
   @Override @Transactional public void removeTask(UUID t, UUID user, UUID task) {
     if (!repo.deactivateTask(t, task)) throw ApiException.notFound("Check");
@@ -50,21 +50,21 @@ class DefaultComplianceService implements ComplianceService {
     audit.record(AuditEvent.tenantUser(t, user, "COMPLIANCE_LOGGED", "compliance_task", task, Map.of("outOfRange", String.valueOf(out))));
     return repo.task(t, task, day).orElseThrow();
   }
-  @Override @Transactional public Created addDocument(UUID t, UUID user, UUID o, DocIn in) {
+  @Override @Transactional public ComplianceCreated addDocument(UUID t, UUID user, UUID o, DocIn in) {
     outlet(t, o);
     var id = repo.insertDocument(t, o, in.name().trim(), in.number() == null || in.number().isBlank() ? null : in.number().trim(), in.expiresOn());
     audit.record(AuditEvent.tenantUser(t, user, "COMPLIANCE_DOC_ADDED", "compliance_document", id, Map.of()));
-    return new Created(id);
+    return new ComplianceCreated(id);
   }
   @Override @Transactional public void removeDocument(UUID t, UUID user, UUID doc) {
     if (!repo.deactivateDocument(t, doc)) throw ApiException.notFound("Document");
     audit.record(AuditEvent.tenantUser(t, user, "COMPLIANCE_DOC_REMOVED", "compliance_document", doc, Map.of()));
   }
-  @Override @Transactional(readOnly = true) public Report report(UUID t, UUID o, LocalDate from, LocalDate to) {
+  @Override @Transactional(readOnly = true) public ComplianceReport report(UUID t, UUID o, LocalDate from, LocalDate to) {
     outlet(t, o);
     if (to.isBefore(from)) throw bad("RANGE_INVALID", "The end date is before the start date.");
     if (java.time.temporal.ChronoUnit.DAYS.between(from, to) > MAX_REPORT_DAYS) throw bad("RANGE_TOO_LONG", "Pick a range of one year or less.");
     var rows = repo.rows(t, o, from, to);
-    return new Report(from, to, rows.size(), (int) rows.stream().filter(ReportRow::outOfRange).count(), rows, repo.documents(t, o, repo.today(o)));
+    return new ComplianceReport(from, to, rows.size(), (int) rows.stream().filter(ReportRow::outOfRange).count(), rows, repo.documents(t, o, repo.today(o)));
   }
 }

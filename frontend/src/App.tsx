@@ -7,7 +7,7 @@ import { billTokenFromPath, ownOrderSlugFromPath, tableTokenFromPath } from './l
 import OwnOrder from './pages/OwnOrder'
 import GuestMenu from './pages/GuestMenu'
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { ShiftsPage, StockPage, GuestsPage, TokenBoard, CouponsPage, MenuPage, MenuTools, SetupPage, SubscriptionPage, ActivityPage, StaffPage, KitchenPage, DayClosePage, ReportsPage, OrdersPage, HelpPage, OnlineOrdersPage, PriceRulesPage, MenuTimesPage, TerminalsPage, DeliveryPage, RiderPage, CentralMenuPage, OwnerAlertsPage, FeedbackPage, CompliancePage, AccountingPage, AskGallaPage, prefetchPages } from './lazyPages'
+import { ShiftsPage, StockPage, GuestsPage, TokenBoard, CouponsPage, MenuPage, MenuTools, SetupPage, SubscriptionPage, ActivityPage, StaffPage, KitchenPage, DayClosePage, ReportsPage, OrdersPage, HelpPage, OnlineOrdersPage, PriceRulesPage, MenuTimesPage, TerminalsPage, DeliveryPage, RiderPage, CentralMenuPage, OwnerAlertsPage, FeedbackPage, CompliancePage, ChainPage, AccountingPage, AskGallaPage, prefetchPages } from './lazyPages'
 import { setSnapshotOwner, clearSnapshot } from './lib/offline/snapshot'
 import { api, setToken, refreshSession, logoutSession, hasSessionHint, setSessionHint, type Session } from './lib/api'
 import { ErrorBoundary } from './ui/ErrorBoundary'
@@ -33,7 +33,7 @@ import { OfflineCard, OfflineLocked, SignOutConfirm, SyncBanner } from './pages/
 import InstallCard from './pages/InstallCard'
 import Landing from './pages/landing/Landing'
 import './pages/workspace.css'
-type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'shifts' | 'kitchen' | 'online' | 'pricing' | 'coupons' | 'centralmenu' | 'owneralerts' | 'feedback' | 'compliance' | 'accounting' | 'askgalla' | 'menutimes' | 'terminals' | 'stock' | 'guests' | 'tokens' | 'delivery' | 'rider' | 'help' | 'password'
+type Page = 'pos' | 'menu' | 'tools' | 'setup' | 'staff' | 'settings' | 'subscription' | 'activity' | 'reports' | 'orders' | 'dayclose' | 'shifts' | 'kitchen' | 'online' | 'pricing' | 'coupons' | 'centralmenu' | 'owneralerts' | 'feedback' | 'compliance' | 'chain' | 'accounting' | 'askgalla' | 'menutimes' | 'terminals' | 'stock' | 'guests' | 'tokens' | 'delivery' | 'rider' | 'help' | 'password'
 
 function Banner({ sub, goPay }: { sub: Sub | null; goPay: () => void }) {
   if (!sub) return null
@@ -73,7 +73,8 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
   const [confirmOut, setConfirmOut] = useState(false)
   const offline = useOfflineSupport({ tenantId: session.user.tenantId, userId: session.user.id, role: session.user.role, name: session.user.name })
   const [restaurant, setRestaurant] = useState('')
-  useEffect(() => { void api<{ name: string }[]>('/outlets').then((l) => setRestaurant(l[0]?.name ?? '')).catch(() => undefined) }, [])
+  const [outletCount, setOutletCount] = useState(1)
+  useEffect(() => { void api<{ name: string }[]>('/outlets').then((l) => { setRestaurant(l[0]?.name ?? ''); setOutletCount(l.length) }).catch(() => undefined) }, [])
   const ready = useReadyCount(sees)
   const waitingOnline = useWaitingOnlineCount(takesOnline)
   // The sidebar keeps only the daily essentials plus Settings and Help. Everything else lives in the top bar menus (Orders, Menu, Settings...).
@@ -100,7 +101,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
     ...group('g-orders', 'Orders', 'orders', [sees && { id: 'kitchen', label: 'Kitchen', icon: '👨‍🍳', badge: ready }, fronts && { id: 'tokens', label: 'Token display', icon: '🔢' }, sells && { id: 'shifts', label: 'Shifts & cash', icon: '💵' }, boss && { id: 'orders', label: 'Order history', icon: '🧾' },
       boss && { id: 'reports', label: 'Reports', icon: '📊' }, boss && { id: 'dayclose', label: 'Day close', icon: '📅' }]),
     ...group('g-menu', 'Menu', 'menu', [!accountant && { id: 'menu', label: 'Menu', icon: '🍴' }, boss && { id: 'pricing', label: 'Price rules', icon: '🏷️' }, boss && { id: 'coupons', label: 'Coupons', icon: '🎟️' }, boss && { id: 'menutimes', label: 'Menu times', icon: '🕒' }, stocks && { id: 'stock', label: 'Stock', icon: '📦' }, boss && { id: 'tools', label: 'Menu tools', icon: '🛠️' }, session.user.role === 'OWNER' && { id: 'centralmenu', label: 'Central menu', icon: '🏢' }]),
-    ...group('g-insights', 'Insights', 'insights', [boss && { id: 'askgalla', label: 'Ask Galla', icon: '✨' }, boss && { id: 'owneralerts', label: 'Owner alerts', icon: '🔔' }, boss && { id: 'feedback', label: 'Customer feedback', icon: '⭐' }, sees && { id: 'compliance', label: 'Food safety', icon: '🧼' }]),
+    ...group('g-insights', 'Insights', 'insights', [session.user.role === 'OWNER' && outletCount > 1 && { id: 'chain', label: 'All outlets', icon: '🏪' }, boss && { id: 'askgalla', label: 'Ask Galla', icon: '✨' }, boss && { id: 'owneralerts', label: 'Owner alerts', icon: '🔔' }, boss && { id: 'feedback', label: 'Customer feedback', icon: '⭐' }, sees && { id: 'compliance', label: 'Food safety', icon: '🧼' }]),
     ...group('g-accounting', 'Accounting', 'accounting', [books && { id: 'accounting', label: 'Accounting', icon: '🧮' }]),
     ...group('g-settings', 'Settings', 'settings', [boss && { id: 'setup', label: 'Setup', icon: '🎛️' }, boss && { id: 'staff', label: 'Staff', icon: '👥' }, boss && { id: 'terminals', label: 'Terminals', icon: '🖥️' }, { id: 'settings', label: 'Settings', icon: '⚙️' },
       boss && { id: 'subscription', label: 'Subscription', icon: '👑' }, boss && { id: 'activity', label: 'Activity', icon: '📜' }, { id: 'help', label: 'Help', icon: '❓' }])]
@@ -138,7 +139,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
         {page === 'terminals' && boss && <TerminalsPage isOwner={session.user.role === 'OWNER'} tenantId={session.user.tenantId} />}
         {page === 'menu' && <MenuPage session={session} />}
         {page === 'tools' && boss && <MenuTools />}
-        {page === 'setup' && boss && <SetupPage isOwner={session.user.role === 'OWNER'} />}
+        {page === 'setup' && boss && <SetupPage isOwner={session.user.role === 'OWNER'} onGo={(p) => setPage(p as Page)} />}
         {page === 'staff' && boss && <StaffPage myId={session.user.id} isOwner={session.user.role === 'OWNER'} />}
         {page === 'settings' && <div className="workspace-page settings-page">
           <header className="workspace-heading"><span className="workspace-mark" aria-hidden="true">⚙️</span><div><p className="workspace-eyebrow">RESTAURANT SETTINGS</p><h2>Settings</h2><p>Manage your restaurant details and available account settings.</p></div></header>
@@ -149,6 +150,7 @@ function RestaurantApp({ session, onLogout, onSession }: { session: Session; onL
         {page === 'accounting' && books && <AccountingPage canExport={session.user.role === 'OWNER' || accountant} />}
         {page === 'askgalla' && boss && <AskGallaPage />}
         {page === 'owneralerts' && boss && <OwnerAlertsPage isOwner={session.user.role === 'OWNER'} />}
+        {page === 'chain' && session.user.role === 'OWNER' && <ChainPage />}
         {page === 'compliance' && sees && <CompliancePage isBoss={boss} />}
         {page === 'feedback' && boss && <FeedbackPage isOwner={session.user.role === 'OWNER'} />}
         {page === 'activity' && boss && <ActivityPage />}

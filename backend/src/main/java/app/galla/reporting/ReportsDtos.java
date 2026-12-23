@@ -26,4 +26,7 @@ public final class ReportsDtos {
   public record DiscountRow(String date, String billNumber, String type, String value, String amount, String reason) {}
   public record VoidRow(String date, String billNumber, String amount, String reason, String voidedAt) {}
   public record HourRow(int hour, int bills, String amount) {}
+  /** One outlet's numbers for the owner's all-outlets view. sales is the live (non-void) bill total, collected is what was paid on those bills. */
+  public record OutletTotals(String outletId, String name, int orders, int cancelledOrders, int bills, int unpaidBills, int voidedBills, String sales, String collected) {}
+  public record ChainOverview(String from, String to, int outlets, int orders, int bills, String sales, String collected, List<OutletTotals> byOutlet) {}
 }

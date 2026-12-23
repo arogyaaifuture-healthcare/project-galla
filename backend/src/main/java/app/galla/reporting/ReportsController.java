@@ -18,6 +18,8 @@ public class ReportsController {
   public ReportsController(ReportsService reports) { this.reports = reports; }
   private static UUID tenant() { return CurrentUser.get().tenantId(); }
 
+  /** All outlets side by side. Owner only: a manager sees their own outlet through the other reports. */
+  @GetMapping("/outlets-overview") @PreAuthorize("hasRole('OWNER')") ChainOverview chain(@RequestParam(required = false) String from, @RequestParam(required = false) String to) { return reports.chain(tenant(), from, to); }
   @GetMapping("/daily-sales") DailySales daily(@RequestParam UUID outletId, @RequestParam(required = false) String date) { return reports.daily(tenant(), outletId, date); }
   @GetMapping("/item-sales") List<ItemSale> items(@RequestParam UUID outletId, @RequestParam(required = false) String from, @RequestParam(required = false) String to) { return reports.items(tenant(), outletId, from, to); }
   @GetMapping("/payment-modes") List<MethodAmount> modes(@RequestParam UUID outletId, @RequestParam(required = false) String from, @RequestParam(required = false) String to) { return reports.paymentModes(tenant(), outletId, from, to); }

@@ -36,6 +36,18 @@ class DefaultReportsService implements ReportsService {
   }
   private static String money(BigDecimal v) { return Money.round(v).toPlainString(); }
 
+  @Override public ChainOverview chain(UUID t, String from, String to) {
+    var outlets = repo.activeOutlets(t);
+    var rows = new ArrayList<OutletTotals>(); int orders = 0, bills = 0; BigDecimal sales = BigDecimal.ZERO, got = BigDecimal.ZERO; LocalDate first = null, last = null;
+    for (var o : outlets) {
+      var r = range(o.clock(), from, to); if (first == null) { first = r[0]; last = r[1]; }
+      var s = repo.summary(t, o.id(), r[0], r[1]);
+      rows.add(new OutletTotals(o.id().toString(), o.name(), s.orders(), repo.cancelledOrders(t, o.id(), r[0], r[1]), s.bills(), s.bills() - s.paid(), s.voided(), money(s.grandTotal()), money(s.amountPaid())));
+      orders += s.orders(); bills += s.bills(); sales = sales.add(s.grandTotal()); got = got.add(s.amountPaid());
+    }
+    return new ChainOverview(first == null ? "" : first.toString(), last == null ? "" : last.toString(), outlets.size(), orders, bills, money(sales), money(got), rows);
+  }
+
   @Override public DailySales daily(UUID t, UUID outlet, String date) {
     var c = clockOf(t, outlet); var d = day(c, date); var s = repo.summary(t, outlet, d, d);
     var sales = new Sales(money(s.subtotal()), money(s.discounts()), money(s.serviceCharge()), money(s.tax()), money(s.roundOff()), money(s.grandTotal()));

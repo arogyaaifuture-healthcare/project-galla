@@ -1,0 +1,24 @@
+/*
+ * Short or narrow desktop and laptop windows (13-15 inch laptops, Windows scaling, landscape tablets).
+ * The big-screen layout keeps the page at the window height and scrolls inside a pane. On a short window that pane
+ * is a few hundred pixels tall once the top bar is counted, so forms were cramped. Here the whole page scrolls
+ * instead, exactly as it already does on phones. The order-taking screen is made to
+ * fit the window on purpose and are left alone. Windows taller than 820px and wider than 1280px are not touched.
+ */
+@media (min-width: 901px) and (max-height: 820px), (min-width: 901px) and (max-width: 1280px) {
+  .shell:not(:has(.pos2)) { height: auto; min-height: 100vh; min-height: 100dvh; overflow: visible; align-items: start; }
+  .shell:not(:has(.pos2)) .sh-side { position: sticky; top: 14px; height: calc(100vh - 28px); height: calc(100dvh - 28px); }
+  .shell:not(:has(.pos2)) .sh-main { height: auto; min-height: calc(100dvh - 28px); }
+  .shell:not(:has(.pos2)) .sh-main > .sh-content { flex: 1 0 auto; min-height: 0; overflow-x: auto; overflow-y: visible; }
+  .shell:not(:has(.pos2)) .sh-main::after { display: none; }
+  .shell:not(:has(.pos2)) .manager-menu,
+  .shell:not(:has(.pos2)) .manager-menu-content { height: auto; overflow: visible; }
+}
+
+/* Touch screens (tablets): 16px text stops the browser zooming in on a field, and larger fields are easier to hit. */
+@media (pointer: coarse) {
+  .sh-content input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  .sh-content select,
+  .sh-content textarea { font-size: 16px; min-height: 44px; }
+  .sh-content .btn, .sh-content button.btn { min-height: 44px; }
+}

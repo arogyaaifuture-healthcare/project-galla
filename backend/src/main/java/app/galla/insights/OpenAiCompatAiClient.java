@@ -19,6 +19,15 @@ final class OpenAiCompatAiClient implements AiClient {
   }
   @Override public boolean configured() { return true; }
 
+  @Override public Reply chatWithImage(String system, String text, String mediaType, String base64) {
+    var content = List.of(Map.of("type", "text", "text", text), Map.of("type", "image_url", "image_url", Map.of("url", "data:" + mediaType + ";base64," + base64)));
+    var body = new LinkedHashMap<String, Object>();
+    body.put("model", model); body.put("max_tokens", 4096);
+    body.put("messages", List.of(Map.of("role", "system", "content", system), Map.of("role", "user", "content", content)));
+    var headers = key.isBlank() ? Map.<String, String>of() : Map.of("authorization", "Bearer " + key);
+    JsonNode r = AiHttp.post(http, om, base + "/chat/completions", headers, body, timeout.multipliedBy(2));
+    return new Reply(r.path("choices").path(0).path("message").path("content").asText("").trim(), List.of(), r.path("usage").path("prompt_tokens").asInt(0), r.path("usage").path("completion_tokens").asInt(0));
+  }
   @Override public Reply chat(String system, List<Turn> turns, List<ToolSpec> tools) {
     var msgs = new ArrayList<Map<String, Object>>();
     msgs.add(Map.of("role", "system", "content", system));

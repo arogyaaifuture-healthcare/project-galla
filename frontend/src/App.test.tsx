@@ -76,7 +76,7 @@ describe('App', () => {
     await userEvent.type(screen.getByLabelText('Password'), 'password-123')
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     const primary = await screen.findByRole('navigation', { name: 'Primary' })
-    expect(within(primary).getAllByRole('button').map((b) => b.textContent)).toEqual(['Kitchen', 'Menu', 'Settings'])
+    expect(within(primary).getAllByRole('button').map((b) => b.textContent)).toEqual(['Kitchen', 'Menu', 'Food safety', 'Settings'])
     await userEvent.click(within(primary).getByRole('button', { name: 'Settings' }))
     expect(within(screen.getByRole('menu', { name: 'Settings' })).getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['Settings', 'Help'])
   })

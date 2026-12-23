@@ -17,6 +17,15 @@ final class AnthropicAiClient implements AiClient {
   }
   @Override public boolean configured() { return true; }
 
+  @Override public Reply chatWithImage(String system, String text, String mediaType, String base64) {
+    var content = List.of(Map.of("type", "image", "source", Map.of("type", "base64", "media_type", mediaType, "data", base64)), Map.of("type", "text", "text", text));
+    var body = new LinkedHashMap<String, Object>();
+    body.put("model", model); body.put("max_tokens", 4096); body.put("system", system); body.put("messages", List.of(Map.of("role", "user", "content", content)));
+    JsonNode r = AiHttp.post(http, om, base + "/v1/messages", Map.of("x-api-key", key, "anthropic-version", "2023-06-01"), body, timeout.multipliedBy(2));
+    var out = new StringBuilder();
+    for (var b : r.path("content")) if ("text".equals(b.path("type").asText())) out.append(b.path("text").asText());
+    return new Reply(out.toString().trim(), List.of(), r.path("usage").path("input_tokens").asInt(0), r.path("usage").path("output_tokens").asInt(0));
+  }
   @Override public Reply chat(String system, List<Turn> turns, List<ToolSpec> tools) {
     var msgs = new ArrayList<Map<String, Object>>();
     for (var t : turns) {

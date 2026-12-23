@@ -30,6 +30,7 @@ const loaders = {
   CentralMenuPage: () => import('./pages/centralmenu/CentralMenuPage'),
   OwnerAlertsPage: () => import('./pages/insights/OwnerAlertsPage'),
   FeedbackPage: () => import('./pages/insights/FeedbackPage'),
+  CompliancePage: () => import('./pages/insights/CompliancePage'),
   AccountingPage: () => import('./pages/accounting/AccountingPage'),
   AskGallaPage: () => import('./pages/insights/AskGallaPage'),
 } as const
@@ -59,6 +60,7 @@ export const RiderPage = lazy(loaders.RiderPage)
 export const CentralMenuPage = lazy(loaders.CentralMenuPage)
 export const OwnerAlertsPage = lazy(loaders.OwnerAlertsPage)
 export const FeedbackPage = lazy(loaders.FeedbackPage)
+export const CompliancePage = lazy(loaders.CompliancePage)
 export const AccountingPage = lazy(loaders.AccountingPage)
 export const AskGallaPage = lazy(loaders.AskGallaPage)
 

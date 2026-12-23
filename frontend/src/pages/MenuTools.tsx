@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import PhotoToMenu from './PhotoToMenu'
 import { api, ApiError } from '../lib/api'
 import Pagination from '../components/Pagination'
 import ComboEditor from './ComboEditor'
@@ -323,6 +324,8 @@ export default function MenuTools() {
               <button className="btn primary">Add group</button>
             </form>
           </section>
+
+          {outlet && <PhotoToMenu outletId={outlet} onDone={() => void load(outlet)} />}
 
           <section className="menu-tools-card menu-tools-import" aria-label="Import menu">
             <div className="menu-tools-card-heading">

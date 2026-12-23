@@ -8,6 +8,8 @@ public interface AiClient {
   /** False when AI is switched off or not set up; the quick questions still work. */
   boolean configured();
   Reply chat(String system, List<Turn> turns, List<ToolSpec> tools);
+  /** One question about one picture (base64, no data: prefix). Providers that cannot read images keep this default. */
+  default Reply chatWithImage(String system, String text, String mediaType, String base64) { throw new Unavailable("This AI provider cannot read images"); }
 
   record ToolSpec(String name, String description, Map<String, Object> schema) {}
   record ToolCall(String id, String name, Map<String, Object> args) {}

@@ -3,6 +3,8 @@ import { api, ApiError } from '../../lib/api'
 import { rupees, when } from '../../lib/format'
 import { playActionSound } from '../../lib/actionSounds'
 import Qr from '../../ui/Qr'
+import OrderDirectCards from './OrderDirectCards'
+import './orderdirect.css'
 
 type Line = { name: string; variant?: string | null; quantity: string; notes?: string | null }
 type Pending = { id: string; type: string; name: string; phone: string; address?: string | null; note?: string | null; estimate: string; createdAt: string; lines: Line[] }
@@ -17,6 +19,7 @@ export default function OwnLinkTab({ canAct, canManage }: { canAct: boolean; can
   const [set, setSet] = useState<Settings | null>(null)
   const [error, setError] = useState<string | null>(null); const [ok, setOk] = useState<string | null>(null); const [busy, setBusy] = useState(false)
   const [rejecting, setRejecting] = useState<string | null>(null); const [reason, setReason] = useState('')
+  const [shopName, setShopName] = useState('')
   const seen = useRef<Set<string> | null>(null)
 
   const load = useCallback(async (o: string) => {
@@ -28,8 +31,8 @@ export default function OwnLinkTab({ canAct, canManage }: { canAct: boolean; can
   }, [])
   useEffect(() => {
     let live = true
-    api<{ id: string }[]>('/outlets').then(async (l) => {
-      const o = l[0]?.id; if (!o || !live) return; setOutlet(o)
+    api<{ id: string; name?: string }[]>('/outlets').then(async (l) => {
+      const o = l[0]?.id; if (!o || !live) return; setOutlet(o); setShopName(l[0]?.name ?? '')
       if (canManage) setSet(await api<Settings>(`/outlets/${o}/ordering-page`))
       await load(o)
     }).catch((e) => { if (live) setError(msg(e)) })
@@ -100,6 +103,7 @@ export default function OwnLinkTab({ canAct, canManage }: { canAct: boolean; can
           <label>Message for customers (optional)<input value={set.message ?? ''} maxLength={200} onChange={(e) => upd({ message: e.target.value })} /></label>
           <div className="row"><button className="btn primary" disabled={busy} onClick={() => void save()}>Save</button></div>
         </section>)}
+      {canManage && set?.slug && set.enabled && <OrderDirectCards link={linkOf(set.slug)} restaurant={shopName} />}
     </div>
   )
 }

@@ -34,6 +34,7 @@ export default function BoardTab({ outletId, canOverride }: { outletId: string; 
             <div className="row wrap between"><span><strong>Order #{d.orderNo}</strong> · {d.customerName} · <a href={`tel:${d.customerPhone}`}>{d.customerPhone}</a>{d.partnerOrder ? ` · ${d.partnerName ?? 'Partner'}${d.externalRef ? ' ' + d.externalRef : ''}` : ''}</span><em>{STATUS_LABEL[d.status] ?? d.status}</em></div>
             <div>{d.addressText}{d.distanceKm ? ` · ${d.distanceKm} km` : ''}{d.chargeOverride ? ` · charge set to ${rupees(d.chargeOverride)}` : ''}{d.riderName ? ` · Rider ${d.riderName}${d.riderType === 'PARTNER' ? ' (partner: no live location)' : ''}` : ''}{d.etaMinutes != null && d.status === 'PICKED_UP' ? ` · about ${d.etaMinutes} min` : ''}</div>
             {['ASSIGNED', 'PICKED_UP'].includes(d.status) && d.riderType !== 'PARTNER' && <RiderWhere deliveryId={d.id} />}
+            {['ASSIGNED', 'PICKED_UP'].includes(d.status) && d.riderType === 'PARTNER' && <p className="muted">This is a partner rider, so there is no live location. Staff move the delivery along.</p>}
             <div className="muted">{d.timeline.map((t) => `${STATUS_LABEL[t.status] ?? t.status} ${time(t.at)}${t.note ? ' (' + t.note + ')' : ''}`).join(' → ')}</div>
             <div className="row wrap">
               {d.status === 'PLACED' && <button className="btn primary" disabled={busy} onClick={() => move(d, 'PREPARING')}>Start preparing</button>}

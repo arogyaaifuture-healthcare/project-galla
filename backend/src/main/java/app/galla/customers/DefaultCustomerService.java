@@ -20,6 +20,11 @@ class DefaultCustomerService implements CustomerService {
   DefaultCustomerService(CustomerRepository repo, AuditLog audit, Clock clock, DefaultCustomerAccounts accounts, app.galla.shifts.ShiftGate shifts) { this.repo = repo; this.audit = audit; this.clock = clock; this.accounts = accounts; this.shifts = shifts; }
   private static ApiException bad(String code, String msg) { return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, code, msg); }
 
+  @Override @Transactional(readOnly = true) public List<LapsedRow> lapsed(UUID t, int days) {
+    int d = Math.max(7, Math.min(365, days));
+    return repo.lapsed(t, java.time.LocalDate.now(clock).minusDays(d), 200);
+  }
+
   static String phone(String raw) {
     var p = raw == null ? "" : raw.replaceAll("[\\s\\-()]", "");
     if (!p.matches("^\\+?[0-9]{7,15}$")) throw bad("BAD_PHONE", "Phone number looks wrong");

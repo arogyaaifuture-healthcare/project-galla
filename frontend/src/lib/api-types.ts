@@ -994,6 +994,156 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/compliance/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add document
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
+        post: operations["addDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/documents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove document
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
+        delete: operations["removeDocument"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report
+         * @description **Roles:** OWNER, MANAGER.
+         */
+        get: operations["report_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add task
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
+        post: operations["addTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/tasks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove task
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
+        delete: operations["removeTask"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/tasks/{id}/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN, KITCHEN.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
+        post: operations["log"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Today
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN, KITCHEN.
+         */
+        get: operations["today"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/consents": {
         parameters: {
             query?: never;
@@ -1134,6 +1284,26 @@ export interface paths {
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
         post: operations["create_10"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/lapsed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lapsed
+         * @description **Roles:** OWNER, MANAGER.
+         */
+        get: operations["lapsed"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1879,7 +2049,7 @@ export interface paths {
          * Status
          * @description **Roles:** OWNER, MANAGER.
          */
-        get: operations["status_8"];
+        get: operations["status_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3604,6 +3774,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/menu/photo-import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
+        post: operations["read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/menu/photo-import/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Status
+         * @description **Roles:** OWNER, MANAGER.
+         */
+        get: operations["status_8"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/menu/photos": {
         parameters: {
             query?: never;
@@ -4461,7 +4673,7 @@ export interface paths {
          * Log
          * @description **Roles:** OWNER, MANAGER.
          */
-        get: operations["log"];
+        get: operations["log_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8327,6 +8539,22 @@ export interface components {
             profit?: string;
             purchases?: string;
         };
+        ComplianceCreated: {
+            /** Format: uuid */
+            id?: string;
+        };
+        ComplianceReport: {
+            documents?: components["schemas"]["DocView"][];
+            /** Format: int32 */
+            entries?: number;
+            /** Format: date */
+            from?: string;
+            /** Format: int32 */
+            outOfRange?: number;
+            rows?: components["schemas"]["ReportRow"][];
+            /** Format: date */
+            to?: string;
+        };
         ConfirmIn: {
             reference?: string;
         };
@@ -8830,6 +9058,23 @@ export interface components {
             reason?: string;
             type?: string;
             value?: string;
+        };
+        DocIn: {
+            /** Format: date */
+            expiresOn: string;
+            name: string;
+            number?: string;
+        };
+        DocView: {
+            /** Format: int64 */
+            daysLeft?: number;
+            /** Format: date */
+            expiresOn?: string;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            number?: string;
+            state?: string;
         };
         Dues: {
             customerTotal?: string;
@@ -9348,6 +9593,26 @@ export interface components {
             stationName?: string;
             status?: string;
         };
+        LapsedRow: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: date */
+            lastVisit?: string;
+            name?: string;
+            phone?: string;
+            spend?: number;
+            /** Format: int32 */
+            visits?: number;
+        };
+        LastLog: {
+            /** Format: date-time */
+            at?: string;
+            by?: string;
+            done?: boolean;
+            note?: string;
+            outOfRange?: boolean;
+            value?: number;
+        };
         LedgerAdjustIn: {
             amount: number;
             /** Format: uuid */
@@ -9393,6 +9658,11 @@ export interface components {
             board?: components["schemas"]["Board"];
             changed?: boolean;
             hash?: string;
+        };
+        LogIn: {
+            done?: boolean;
+            note?: string;
+            value?: number;
         };
         LogRow: {
             at?: string;
@@ -9500,6 +9770,20 @@ export interface components {
             role?: string;
             status?: string;
         };
+        MenuDraft: {
+            categories?: components["schemas"]["MenuDraftCategory"][];
+            /** Format: int32 */
+            itemCount?: number;
+        };
+        MenuDraftCategory: {
+            items?: components["schemas"]["MenuDraftItem"][];
+            name?: string;
+        };
+        MenuDraftItem: {
+            foodType?: string;
+            name?: string;
+            price?: number;
+        };
         MenuPhotoRef: {
             /** Format: uuid */
             itemId?: string;
@@ -9532,6 +9816,10 @@ export interface components {
             /** Format: uuid */
             targetId?: string;
             targetType?: string;
+        };
+        MenuReadIn: {
+            imageBase64: string;
+            mediaType: string;
         };
         MenuTimeBody: {
             active?: boolean;
@@ -10790,6 +11078,19 @@ export interface components {
             /** Format: date */
             to?: string;
         };
+        ReportRow: {
+            /** Format: date-time */
+            at?: string;
+            by?: string;
+            /** Format: date */
+            date?: string;
+            done?: boolean;
+            kind?: string;
+            note?: string;
+            outOfRange?: boolean;
+            task?: string;
+            value?: number;
+        };
         ReservationIn: {
             /** Format: uuid */
             customerId?: string;
@@ -11337,6 +11638,22 @@ export interface components {
             sortOrder?: number;
             status?: string;
         };
+        TaskIn: {
+            kind: string;
+            maxTemp?: number;
+            minTemp?: number;
+            name: string;
+        };
+        TaskView: {
+            /** Format: uuid */
+            id?: string;
+            kind?: string;
+            last?: components["schemas"]["LastLog"];
+            loggedToday?: boolean;
+            maxTemp?: number;
+            minTemp?: number;
+            name?: string;
+        };
         TaxComponentIn: {
             name: string;
             ratePercent: string;
@@ -11439,6 +11756,12 @@ export interface components {
             id?: string;
             name?: string;
             role?: string;
+        };
+        Today: {
+            /** Format: date */
+            date?: string;
+            documents?: components["schemas"]["DocView"][];
+            tasks?: components["schemas"]["TaskView"][];
         };
         TokenResponse: {
             accessToken?: string;
@@ -12966,6 +13289,170 @@ export interface operations {
             };
         };
     };
+    addDocument: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ComplianceCreated"];
+                };
+            };
+        };
+    };
+    removeDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    report_2: {
+        parameters: {
+            query: {
+                outletId: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ComplianceReport"];
+                };
+            };
+        };
+    };
+    addTask: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ComplianceCreated"];
+                };
+            };
+        };
+    };
+    removeTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    log: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TaskView"];
+                };
+            };
+        };
+    };
+    today: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Today"];
+                };
+            };
+        };
+    };
     consent: {
         parameters: {
             query: {
@@ -13200,6 +13687,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CustomerView"];
+                };
+            };
+        };
+    };
+    lapsed: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LapsedRow"][];
                 };
             };
         };
@@ -14105,7 +14614,7 @@ export interface operations {
             };
         };
     };
-    status_8: {
+    status_9: {
         parameters: {
             query: {
                 outletId: string;
@@ -16411,6 +16920,52 @@ export interface operations {
             };
         };
     };
+    read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MenuReadIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MenuDraft"];
+                };
+            };
+        };
+    };
+    status_8: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: boolean;
+                    };
+                };
+            };
+        };
+    };
     list_13: {
         parameters: {
             query: {
@@ -17654,7 +18209,7 @@ export interface operations {
             };
         };
     };
-    log: {
+    log_1: {
         parameters: {
             query?: never;
             header?: never;

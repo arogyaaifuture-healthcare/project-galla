@@ -9,6 +9,7 @@ const msg = (e: unknown) => (e instanceof ApiError ? (e.details.length ? e.detai
 export default function RiderPage() {
   const [jobs, setJobs] = useState<RiderJob[] | null>(null); const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false)
   const [sharing, setSharing] = useState(false); const [sent, setSent] = useState<{ at: number; saved: number; dropped: number } | null>(null); const [geoMsg, setGeoMsg] = useState<string | null>(null)
+  const [perm, setPerm] = useState<string>('unknown')
   const watch = useRef<number | null>(null); const lock = useRef<{ release: () => Promise<void> } | null>(null); const last = useRef(0); const jobsRef = useRef<RiderJob[]>([])
   const load = useCallback(async () => { try { const j = await api<RiderJob[]>('/rider/deliveries'); setJobs(j); jobsRef.current = j; setError(null) } catch (e) { setError(msg(e)) } }, [])
   useEffect(() => { void load(); const t = setInterval(() => void load(), 20000); return () => clearInterval(t) }, [load])
@@ -18,6 +19,12 @@ export default function RiderPage() {
     void lock.current?.release().catch(() => undefined); lock.current = null; setSharing(false); setSent(null)
   }, [])
   useEffect(() => stop, [stop])
+  useEffect(() => {
+    let live = true
+    try { void navigator.permissions?.query({ name: 'geolocation' as PermissionName }).then((r) => { if (!live) return; setPerm(r.state); r.onchange = () => setPerm(r.state) }).catch(() => undefined) } catch { /* older browsers */ }
+    return () => { live = false }
+  }, [])
+  const liveJobs = (jobs ?? []).filter((j) => j.status === 'ASSIGNED' || j.status === 'PICKED_UP').length
 
   async function start() {
     if (!('geolocation' in navigator)) { setGeoMsg('This phone cannot share its location in the browser.'); return }
@@ -48,6 +55,11 @@ export default function RiderPage() {
         {sharing ? <><p role="status" className="ok">Sharing your location. Keep this screen open while delivering.{sent && sent.saved > 0 ? ` Last sent ${Math.max(0, Math.round((Date.now() - sent.at) / 1000))} s ago.` : ' Waiting for the first position…'}</p><button className="btn" onClick={stop}>Stop sharing</button></>
           : <><p>Share your location so the customer can see you coming. It works only while this page is open on the screen.</p><button className="btn primary" onClick={() => void start()}>Start sharing location</button></>}
         {geoMsg && <p role="alert" className="alert">{geoMsg}</p>}
+        <ul className="plain muted" aria-label="Location checks" style={{ fontSize: '.85rem' }}>
+          <li>{window.isSecureContext ? '✓ Secure connection' : '✗ This page is not on a secure (https) address, so the phone will not share location'}</li>
+          <li>{perm === 'granted' ? '✓ Location allowed for this site' : perm === 'denied' ? '✗ Location is blocked for this site. Open the browser menu → Site settings → Location → Allow' : 'Location permission: the phone will ask when you tap Start sharing'}</li>
+          <li>{jobs === null ? 'Checking your deliveries…' : liveJobs > 0 ? `✓ ${liveJobs} ${liveJobs === 1 ? 'delivery' : 'deliveries'} ready to share for` : '✗ No delivery is Assigned or Picked up right now. Your location is sent only for those.'}</li>
+        </ul>
       </div>
       {jobs === null ? <p role="status">Loading…</p> : jobs.length === 0 ? <p className="muted">No delivery is assigned to you right now.</p> : (
         <ul className="plain stack">{jobs.map((j) => (

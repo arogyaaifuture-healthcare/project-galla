@@ -13,6 +13,8 @@ public final class CustomerDtos {
   public record CustomerIn(@NotBlank @Size(max = 120) String name, @NotBlank @Size(max = 20) String phone, @Email @Size(max = 160) String email, @Size(max = 300) String notes,
       @Size(max = 150) String legalName, @Pattern(regexp = "^$|^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$", message = "GSTIN looks wrong") String gstin,
       @DecimalMin("0") @DecimalMax("10000000") @Digits(integer = 8, fraction = 2) BigDecimal creditLimit) {}
+  /** A saved customer who has not been back for a while: the last paid visit, how many visits, and what they spent. */
+  public record LapsedRow(UUID id, String name, String phone, java.time.LocalDate lastVisit, int visits, BigDecimal spend) {}
   public record CustomerRow(UUID id, String name, String phone, BigDecimal balance, int points) {}
   public record CustomerView(UUID id, String name, String phone, String email, String notes, String legalName, String gstin, BigDecimal creditLimit, BigDecimal balance, BigDecimal creditAvailable, int points, int visits, BigDecimal spend, Instant lastVisit) {}
   public record LedgerEntry(UUID id, String type, BigDecimal amount, String billNumber, String method, String reference, String reason, LocalDate businessDate, Instant createdAt) {}

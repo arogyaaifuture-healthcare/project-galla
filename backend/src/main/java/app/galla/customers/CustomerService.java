@@ -9,6 +9,7 @@ public interface CustomerService {
   CustomerView update(UUID tenant, UUID user, UUID id, CustomerIn in);
   CustomerDetail detail(UUID tenant, UUID id);
   List<CustomerRow> list(UUID tenant, String q, boolean owingOnly);
+  List<LapsedRow> lapsed(UUID tenant, int days);
   CustomerView settle(UUID tenant, UUID user, UUID id, SettleIn in);
   CustomerView adjust(UUID tenant, UUID user, UUID id, LedgerAdjustIn in);
   CustomerView adjustPoints(UUID tenant, UUID user, UUID id, PointsAdjustIn in);

@@ -17,6 +17,7 @@ public interface CustomerRepository {
   void update(UUID tenant, UUID id, CustomerIn in, String phone);
   boolean phoneTaken(UUID tenant, String phone, UUID except);
   Optional<CustomerView> get(UUID tenant, UUID id);
+  List<LapsedRow> lapsed(UUID tenant, java.time.LocalDate before, int limit);
   List<CustomerRow> list(UUID tenant, String q, boolean owingOnly, int limit);
   List<LedgerEntry> ledger(UUID tenant, UUID customer, int limit);
   List<PointsEntry> points(UUID tenant, UUID customer, int limit);

@@ -21,6 +21,7 @@ class CustomerController {
   private static UUID u() { return CurrentUser.get().userId(); }
 
   @PreAuthorize(FRONT) @GetMapping("/customers") List<CustomerRow> list(@RequestParam(required = false) String q, @RequestParam(defaultValue = "false") boolean owing) { return customers.list(t(), q, owing); }
+  @PreAuthorize(BOSS) @GetMapping("/customers/lapsed") List<LapsedRow> lapsed(@RequestParam(defaultValue = "30") int days) { return customers.lapsed(t(), days); }
   @PreAuthorize(FRONT) @GetMapping("/customers/{id}") CustomerDetail detail(@PathVariable UUID id) { return customers.detail(t(), id); }
   @RequiresActiveSubscription @PreAuthorize(FRONT) @PostMapping("/customers") CustomerView create(@Valid @RequestBody CustomerIn in) { return customers.create(t(), u(), in); }
   @RequiresActiveSubscription @PreAuthorize(BOSS) @PutMapping("/customers/{id}") CustomerView update(@PathVariable UUID id, @Valid @RequestBody CustomerIn in) { return customers.update(t(), u(), id, in); }

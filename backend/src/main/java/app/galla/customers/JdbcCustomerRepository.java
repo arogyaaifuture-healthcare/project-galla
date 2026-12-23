@@ -43,6 +43,14 @@ class JdbcCustomerRepository implements CustomerRepository {
         .query((r, n) -> { var limit = r.getBigDecimal("credit_limit"); var bal = r.getBigDecimal("balance");
           return new CustomerView(r.getObject(1, UUID.class), r.getString(2), r.getString(3), r.getString(4), r.getString(5), r.getString(6), r.getString(7), limit, bal, limit.subtract(bal).max(BigDecimal.ZERO), r.getInt("points"), r.getInt("visits"), r.getBigDecimal("spend"), ts(r, "last_visit")); }).optional();
   }
+  @Override public List<LapsedRow> lapsed(UUID t, LocalDate before, int limit) {
+    return db.sql("""
+        SELECT c.id, c.name, c.phone, max(o.business_date) AS last_visit, count(DISTINCT o.id) AS visits, coalesce(sum(b.grand_total),0) AS spend
+        FROM customers c JOIN orders o ON o.customer_id=c.id AND o.status='PAID' LEFT JOIN bills b ON b.order_id=o.id AND b.status='PAID'
+        WHERE c.tenant_id=:t GROUP BY c.id, c.name, c.phone HAVING max(o.business_date) < :before ORDER BY spend DESC, c.name LIMIT :l""")
+        .param("t", t).param("before", before).param("l", limit)
+        .query((r, n) -> new LapsedRow(r.getObject("id", UUID.class), r.getString("name"), r.getString("phone"), r.getObject("last_visit", LocalDate.class), r.getInt("visits"), r.getBigDecimal("spend"))).list();
+  }
   @Override public List<CustomerRow> list(UUID t, String q, boolean owing, int limit) {
     return db.sql("""
         SELECT * FROM (SELECT c.id, c.name, c.phone, coalesce((SELECT sum(amount) FROM customer_ledger WHERE customer_id=c.id),0) AS balance, coalesce((SELECT sum(points) FROM loyalty_ledger WHERE customer_id=c.id),0) AS points

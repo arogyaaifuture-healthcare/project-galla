@@ -1,0 +1,9 @@
+.direct-sheet { display:grid; gap:10px; }
+.direct-sheet.card { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.direct-sheet.sticker { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.direct-card { border:2px dashed #999; border-radius:12px; padding:10px; display:grid; justify-items:center; gap:6px; text-align:center; break-inside:avoid; background:#fff; color:#111; }
+.direct-sheet.sticker .direct-card { padding:6px; font-size:.7rem; gap:3px; }
+.direct-title { font-size:1.05rem; }
+.direct-sheet.sticker .direct-title { font-size:.8rem; }
+.direct-card small { word-break:break-all; color:#444; }
+@media print { .direct-sheet { gap:6mm; } .direct-sheet.card .direct-card { min-height:120mm; } .direct-card { border-color:#000; } }

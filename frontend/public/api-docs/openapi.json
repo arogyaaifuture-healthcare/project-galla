@@ -1715,6 +1715,48 @@
         },
         "type" : "object"
       },
+      "ComplianceCreated" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ComplianceReport" : {
+        "properties" : {
+          "documents" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DocView"
+            },
+            "type" : "array"
+          },
+          "entries" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "outOfRange" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ReportRow"
+            },
+            "type" : "array"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ConfirmIn" : {
         "properties" : {
           "reference" : {
@@ -3208,6 +3250,52 @@
         },
         "type" : "object"
       },
+      "DocIn" : {
+        "properties" : {
+          "expiresOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "number" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "expiresOn", "name" ],
+        "type" : "object"
+      },
+      "DocView" : {
+        "properties" : {
+          "daysLeft" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "expiresOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Dues" : {
         "properties" : {
           "customerTotal" : {
@@ -4693,6 +4781,56 @@
         },
         "type" : "object"
       },
+      "LapsedRow" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastVisit" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "spend" : {
+            "type" : "number"
+          },
+          "visits" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "LastLog" : {
+        "properties" : {
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "by" : {
+            "type" : "string"
+          },
+          "done" : {
+            "type" : "boolean"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "outOfRange" : {
+            "type" : "boolean"
+          },
+          "value" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "LedgerAdjustIn" : {
         "properties" : {
           "amount" : {
@@ -4823,6 +4961,24 @@
           },
           "hash" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LogIn" : {
+        "properties" : {
+          "done" : {
+            "type" : "boolean"
+          },
+          "note" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "value" : {
+            "maximum" : 300.0,
+            "minimum" : -60.0,
+            "type" : "number"
           }
         },
         "type" : "object"
@@ -5125,6 +5281,49 @@
         },
         "type" : "object"
       },
+      "MenuDraft" : {
+        "properties" : {
+          "categories" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MenuDraftCategory"
+            },
+            "type" : "array"
+          },
+          "itemCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "MenuDraftCategory" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MenuDraftItem"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MenuDraftItem" : {
+        "properties" : {
+          "foodType" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "price" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "MenuPhotoRef" : {
         "properties" : {
           "itemId" : {
@@ -5210,6 +5409,22 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "MenuReadIn" : {
+        "properties" : {
+          "imageBase64" : {
+            "maxLength" : 4000000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "mediaType" : {
+            "minLength" : 1,
+            "pattern" : "image/(jpeg|png|webp)",
+            "type" : "string"
+          }
+        },
+        "required" : [ "imageBase64", "mediaType" ],
         "type" : "object"
       },
       "MenuTimeBody" : {
@@ -8906,6 +9121,40 @@
         },
         "type" : "object"
       },
+      "ReportRow" : {
+        "properties" : {
+          "at" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "by" : {
+            "type" : "string"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "done" : {
+            "type" : "boolean"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "outOfRange" : {
+            "type" : "boolean"
+          },
+          "task" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "ReservationIn" : {
         "properties" : {
           "customerId" : {
@@ -10482,6 +10731,59 @@
         },
         "type" : "object"
       },
+      "TaskIn" : {
+        "properties" : {
+          "kind" : {
+            "minLength" : 1,
+            "pattern" : "CHECK|TEMP",
+            "type" : "string"
+          },
+          "maxTemp" : {
+            "maximum" : 300.0,
+            "minimum" : -60.0,
+            "type" : "number"
+          },
+          "minTemp" : {
+            "maximum" : 300.0,
+            "minimum" : -60.0,
+            "type" : "number"
+          },
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "kind", "name" ],
+        "type" : "object"
+      },
+      "TaskView" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "last" : {
+            "$ref" : "#/components/schemas/LastLog"
+          },
+          "loggedToday" : {
+            "type" : "boolean"
+          },
+          "maxTemp" : {
+            "type" : "number"
+          },
+          "minTemp" : {
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "TaxComponentIn" : {
         "properties" : {
           "name" : {
@@ -10777,6 +11079,27 @@
           },
           "role" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Today" : {
+        "properties" : {
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "documents" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DocView"
+            },
+            "type" : "array"
+          },
+          "tasks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TaskView"
+            },
+            "type" : "array"
           }
         },
         "type" : "object"
@@ -13503,6 +13826,241 @@
         "tags" : [ "Centralmenu" ]
       }
     },
+    "/api/v1/compliance/documents" : {
+      "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
+        "operationId" : "addDocument",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DocIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ComplianceCreated"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Add document",
+        "tags" : [ "Compliance" ]
+      }
+    },
+    "/api/v1/compliance/documents/{id}" : {
+      "delete" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
+        "operationId" : "removeDocument",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Remove document",
+        "tags" : [ "Compliance" ]
+      }
+    },
+    "/api/v1/compliance/report" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
+        "operationId" : "report_2",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ComplianceReport"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Report",
+        "tags" : [ "Compliance" ]
+      }
+    },
+    "/api/v1/compliance/tasks" : {
+      "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
+        "operationId" : "addTask",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TaskIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ComplianceCreated"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Add task",
+        "tags" : [ "Compliance" ]
+      }
+    },
+    "/api/v1/compliance/tasks/{id}" : {
+      "delete" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
+        "operationId" : "removeTask",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Remove task",
+        "tags" : [ "Compliance" ]
+      }
+    },
+    "/api/v1/compliance/tasks/{id}/log" : {
+      "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN, KITCHEN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
+        "operationId" : "log",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LogIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaskView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Log",
+        "tags" : [ "Compliance" ]
+      }
+    },
+    "/api/v1/compliance/today" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN, KITCHEN.",
+        "operationId" : "today",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Today"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Today",
+        "tags" : [ "Compliance" ]
+      }
+    },
     "/api/v1/consents" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER, CASHIER.",
@@ -13834,6 +14392,39 @@
           }
         },
         "summary" : "Create",
+        "tags" : [ "Customers" ]
+      }
+    },
+    "/api/v1/customers/lapsed" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
+        "operationId" : "lapsed",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "default" : 30,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LapsedRow"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Lapsed",
         "tags" : [ "Customers" ]
       }
     },
@@ -15094,7 +15685,7 @@
     "/api/v1/insights/status" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER.",
-        "operationId" : "status_8",
+        "operationId" : "status_9",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -18382,6 +18973,59 @@
         "tags" : [ "Menu" ]
       }
     },
+    "/api/v1/menu/photo-import" : {
+      "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
+        "operationId" : "read",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MenuReadIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MenuDraft"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Read",
+        "tags" : [ "Ask Galla" ]
+      }
+    },
+    "/api/v1/menu/photo-import/status" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
+        "operationId" : "status_8",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "type" : "boolean"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Status",
+        "tags" : [ "Ask Galla" ]
+      }
+    },
     "/api/v1/menu/photos" : {
       "get" : {
         "description" : "**Roles:** any signed-in user of the restaurant.",
@@ -20184,7 +20828,7 @@
     "/api/v1/owner-alerts/log" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER.",
-        "operationId" : "log",
+        "operationId" : "log_1",
         "responses" : {
           "200" : {
             "content" : {

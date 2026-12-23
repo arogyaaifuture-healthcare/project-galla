@@ -22,8 +22,8 @@ class LapsedCustomersApiTest extends TenantApiBase {
 
   @Test void onlyCustomersWhoseLastVisitIsOldAreListed() throws Exception {
     var a = register();
-    var old = id(post(a, "/api/v1/customers", Map.of("name", "Ravi", "phone", "9876500001")).andExpect(status().isCreated()));
-    var recent = id(post(a, "/api/v1/customers", Map.of("name", "Meena", "phone", "9876500002")).andExpect(status().isCreated()));
+    var old = id(post(a, "/api/v1/customers", Map.of("name", "Ravi", "phone", "9876500001")).andExpect(status().isOk()));
+    var recent = id(post(a, "/api/v1/customers", Map.of("name", "Meena", "phone", "9876500002")).andExpect(status().isOk()));
     visit(a, old, 60); visit(a, recent, 60); visit(a, recent, 2);
     get(a, "/api/v1/customers/lapsed?days=30").andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].name").value("Ravi")).andExpect(jsonPath("$[0].visits").value(1)).andExpect(jsonPath("$[0].phone").value("9876500001"));
     get(a, "/api/v1/customers/lapsed?days=90").andExpect(jsonPath("$.length()").value(0));
@@ -32,7 +32,7 @@ class LapsedCustomersApiTest extends TenantApiBase {
   @Test void cashierCannotSeeItAndOtherRestaurantsAreSeparate() throws Exception {
     var a = register();
     get(staff(a, "CASHIER"), "/api/v1/customers/lapsed").andExpect(status().isForbidden());
-    var c = id(post(a, "/api/v1/customers", Map.of("name", "Ravi", "phone", "9876500001")).andExpect(status().isCreated()));
+    var c = id(post(a, "/api/v1/customers", Map.of("name", "Ravi", "phone", "9876500001")).andExpect(status().isOk()));
     visit(a, c, 60);
     get(register(), "/api/v1/customers/lapsed").andExpect(jsonPath("$.length()").value(0));
   }

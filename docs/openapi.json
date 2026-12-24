@@ -354,6 +354,14 @@
         },
         "type" : "object"
       },
+      "ApprovalBody" : {
+        "properties" : {
+          "approved" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApproveBody" : {
         "properties" : {
           "note" : {
@@ -3553,6 +3561,9 @@
       },
       "FeedbackBody" : {
         "properties" : {
+          "allowPublic" : {
+            "type" : "boolean"
+          },
           "category" : {
             "minLength" : 1,
             "pattern" : "GENERAL|BILLING|MENU|PRINTING|DELIVERY|PERFORMANCE|TRIAL|OTHER",
@@ -3633,6 +3644,9 @@
       },
       "FeedbackRow" : {
         "properties" : {
+          "approved" : {
+            "type" : "boolean"
+          },
           "category" : {
             "type" : "string"
           },
@@ -3657,9 +3671,23 @@
           "restaurant" : {
             "type" : "string"
           },
+          "showPublicly" : {
+            "type" : "boolean"
+          },
           "tenantId" : {
             "format" : "uuid",
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "FeedbackStatus" : {
+        "properties" : {
+          "ask" : {
+            "type" : "boolean"
+          },
+          "given" : {
+            "type" : "boolean"
           }
         },
         "type" : "object"
@@ -8460,6 +8488,21 @@
             "type" : "string"
           },
           "taxNo" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PublicReview" : {
+        "properties" : {
+          "message" : {
+            "type" : "string"
+          },
+          "rating" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "restaurant" : {
             "type" : "string"
           }
         },
@@ -15397,6 +15440,26 @@
         "tags" : [ "Feedback" ]
       }
     },
+    "/api/v1/feedback/status" : {
+      "get" : {
+        "description" : "**Roles:** any signed-in user of the restaurant.",
+        "operationId" : "feedbackStatus",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FeedbackStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Feedback status",
+        "tags" : [ "Help" ]
+      }
+    },
     "/api/v1/floor/areas" : {
       "get" : {
         "description" : "**Roles:** any signed-in user of the restaurant.",
@@ -21644,6 +21707,38 @@
         "tags" : [ "Platform admin" ]
       }
     },
+    "/api/v1/platform/feedback/{id}/approval" : {
+      "post" : {
+        "description" : "**Roles:** SUPER_ADMIN, SUPPORT.",
+        "operationId" : "approval",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ApprovalBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Approval",
+        "tags" : [ "Platform admin" ]
+      }
+    },
     "/api/v1/platform/invoices" : {
       "get" : {
         "description" : "**Roles:** SUPER_ADMIN.",
@@ -23554,6 +23649,30 @@
         "security" : [ ],
         "summary" : "Status",
         "tags" : [ "Own ordering link" ]
+      }
+    },
+    "/api/v1/public/reviews" : {
+      "get" : {
+        "description" : "**Public:** no sign-in needed.",
+        "operationId" : "reviews",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PublicReview"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Reviews",
+        "tags" : [ "Help" ]
       }
     },
     "/api/v1/public/table/{token}" : {

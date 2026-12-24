@@ -1,4 +1,5 @@
 import WhatsappAutoCard from './WhatsappAutoCard'
+import GettingStarted from '../components/GettingStarted'
 import TableQrCard from './TableQrCard'
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { api, ApiError } from '../lib/api'
@@ -18,7 +19,7 @@ const clampPage = (page: number, total: number, size: number) => Math.min(page, 
 const slice = <T,>(list: T[], page: number, size: number) => list.slice((clampPage(page, list.length, size) - 1) * size, clampPage(page, list.length, size) * size)
 
 /** Floor and kitchen setup: tax profiles, kitchen stations, dining areas and tables. */
-export default function SetupPage({ isOwner = false }: { isOwner?: boolean }) {
+export default function SetupPage({ isOwner = false, onGo }: { isOwner?: boolean; onGo?: (page: string) => void }) {
   const [outletId, setOutletId] = useState<string | null>(null)
   const [tax, setTax] = useState<TaxProfile[]>([]); const [stations, setStations] = useState<Station[]>([]); const [areas, setAreas] = useState<Area[]>([]); const [tables, setTables] = useState<Table[]>([])
   const [comps, setComps] = useState([{ name: 'CGST', rate: '2.5' }, { name: 'SGST', rate: '2.5' }])
@@ -90,6 +91,7 @@ export default function SetupPage({ isOwner = false }: { isOwner?: boolean }) {
           <article><span>Active tables</span><strong>{count(tables)}</strong></article>
         </div>
       </header>
+      <GettingStarted onGo={onGo} />
 
       {(error || note) && (
         <div className="setup-feedback">

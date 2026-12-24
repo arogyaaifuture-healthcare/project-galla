@@ -23,8 +23,8 @@ export default function FeedbackPrompt() {
       if (!live) return
       if (p?.show) { setCtx(p.context || 'MANUAL'); return }
       if (askedToday()) return
-      const st = await api<{ given?: boolean }>('/feedback/status')
-      if (live && st?.given === false) { markAsked(); setDaily(true); setCtx('MANUAL') }
+      const st = await api<{ given?: boolean; ask?: boolean }>('/feedback/status')
+      if (live && st?.given === false && st.ask === true) { markAsked(); setDaily(true); setCtx('MANUAL') }
     }).catch(() => undefined)
     return () => { live = false }
   }, [])

@@ -37,6 +37,11 @@ public class HelpService {
   /** True once this restaurant has sent any feedback, so the daily reminder can stop. */
   @Transactional(readOnly = true) public boolean hasGivenFeedback(UUID tenantId) { return help.hasAnyFeedback(tenantId); }
 
+  /** The daily reminder starts only once the restaurant has been using Galla for 3 days, and stops once it has given feedback. */
+  @Transactional(readOnly = true) public boolean shouldAskDaily(UUID tenantId) {
+    return !help.hasAnyFeedback(tenantId) && help.tenantCreatedBefore(tenantId, clock.instant().minus(Duration.ofDays(3)));
+  }
+
   /** Reviews the restaurant allowed to be public and platform staff approved, newest first. */
   @Transactional(readOnly = true) public List<HelpRepository.PublicReview> publicReviews() { return help.approvedReviews(12); }
 

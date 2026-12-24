@@ -14,6 +14,8 @@ public interface HelpRepository {
 
   void addFeedback(UUID tenantId, UUID userId, int rating, String category, String message, String context, boolean showPublicly);
   boolean hasAnyFeedback(UUID tenantId);
+  /** True when the restaurant signed up before the given moment. */
+  boolean tenantCreatedBefore(UUID tenantId, Instant cutoff);
   /** What the home page may show: only reviews the restaurant allowed and platform staff approved. */
   record PublicReview(String restaurant, int rating, String message) {}
   List<PublicReview> approvedReviews(int limit);

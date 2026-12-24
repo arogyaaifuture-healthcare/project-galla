@@ -21,7 +21,7 @@ beforeEach(() => { try { localStorage.clear() } catch { /* ignore */ } })
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 describe('daily review pop-up', () => {
-  const route = (given: boolean) => (c: Call) => (c.url.endsWith('/feedback/prompt') ? { show: false, context: 'MANUAL' } : c.url.endsWith('/feedback/status') ? { given } : {})
+  const route = (given: boolean) => (c: Call) => (c.url.endsWith('/feedback/prompt') ? { show: false, context: 'MANUAL' } : c.url.endsWith('/feedback/status') ? { given, ask: !given } : {})
   it('asks once a day until the restaurant has given feedback, and closing brings it back tomorrow', async () => {
     mock(route(false))
     const first = render(<FeedbackPrompt />)
@@ -35,6 +35,11 @@ describe('daily review pop-up', () => {
     localStorage.setItem('galla_review_asked_on', '2000-01-01')             // "tomorrow"
     cleanup(); mock(route(false)); render(<FeedbackPrompt />)
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+  it('does not ask a new restaurant, even if it has not given feedback', async () => {
+    const calls = mock((c) => (c.url.endsWith('/feedback/prompt') ? { show: false } : c.url.endsWith('/feedback/status') ? { given: false, ask: false } : {})); render(<FeedbackPrompt />)
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith('/feedback/status'))).toBe(true))
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
   it('does not ask a restaurant that has already given feedback', async () => {
     const calls = mock(route(true)); render(<FeedbackPrompt />)

@@ -47,9 +47,11 @@ class PublicReviewsApiTest extends IntegrationBase {
 
   @Test void onlyApprovedAndAllowedGoodReviewsReachTheHomePage() throws Exception {
     var a = register(); String sup = staff("SUPPORT");
-    mvc.perform(get("/api/v1/feedback/status").header("Authorization", a.auth())).andExpect(status().isOk()).andExpect(jsonPath("$.given").value(false));
+    mvc.perform(get("/api/v1/feedback/status").header("Authorization", a.auth())).andExpect(status().isOk()).andExpect(jsonPath("$.given").value(false)).andExpect(jsonPath("$.ask").value(false));   // a brand-new restaurant is not asked yet
+    jdbc.update("UPDATE tenants SET created_at = now() - interval '5 days' WHERE id = ?", a.tenant());
+    mvc.perform(get("/api/v1/feedback/status").header("Authorization", a.auth())).andExpect(jsonPath("$.ask").value(true));
     UUID id = leave(a, 5, "Billing is calm now", true);
-    mvc.perform(get("/api/v1/feedback/status").header("Authorization", a.auth())).andExpect(jsonPath("$.given").value(true));
+    mvc.perform(get("/api/v1/feedback/status").header("Authorization", a.auth())).andExpect(jsonPath("$.given").value(true)).andExpect(jsonPath("$.ask").value(false));
     // allowed but not approved yet: not public
     mvc.perform(get("/api/v1/public/reviews")).andExpect(status().isOk()).andExpect(jsonPath("$[?(@.message=='Billing is calm now')]").isEmpty());
     mvc.perform(j(post("/api/v1/platform/feedback/" + id + "/approval"), sup, Map.of("approved", true))).andExpect(status().isOk());

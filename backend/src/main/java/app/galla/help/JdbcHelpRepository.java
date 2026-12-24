@@ -42,6 +42,9 @@ class JdbcHelpRepository implements HelpRepository {
   @Override public boolean hasAnyFeedback(UUID t) {
     return db.sql("SELECT count(*) FROM feedback WHERE tenant_id=:t").param("t", t).query(Integer.class).single() > 0;
   }
+  @Override public boolean tenantCreatedBefore(UUID t, Instant cutoff) {
+    return db.sql("SELECT count(*) FROM tenants WHERE id=:t AND created_at < :c").param("t", t).param("c", Timestamp.from(cutoff)).query(Integer.class).single() > 0;
+  }
   @Override public List<PublicReview> approvedReviews(int limit) {
     return db.sql("SELECT t.name AS restaurant, f.rating, f.message FROM feedback f JOIN tenants t ON t.id=f.tenant_id WHERE f.show_publicly AND f.approved AND f.rating >= 4 AND f.message IS NOT NULL AND length(trim(f.message)) > 0 ORDER BY f.created_at DESC LIMIT :l")
         .param("l", limit).query((r, i) -> new PublicReview(r.getString("restaurant"), r.getInt("rating"), r.getString("message"))).list();

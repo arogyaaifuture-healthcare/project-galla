@@ -61,6 +61,7 @@ export default function ReconciliationTab() {
   return (
     <section className="panel stack" aria-label="Reconciliation">
       <h2>Reconciliation</h2>
+      <details className="online-note"><summary><strong>What is reconciliation?</strong></summary><p>Platforms pay you later, in batches. Reconciliation puts two lists side by side for the dates you pick: what the orders say you should receive, and the payouts you typed in as received. The difference shows what may be missing, so you can ask the platform about it. Galla does not calculate the platform's commission.</p></details>
       <p className="muted">Compare what a platform says it owes you for handed-over orders with the payouts you actually received. Galla only adds up the figures you or the platform gave it: it does not work out commission and does not explain a difference.</p>
       {error && <div role="alert" className="alert">{error}</div>}
       {ok && <p role="status">{ok}</p>}

@@ -5,7 +5,8 @@ import { CONTACT } from '../../lib/contact'
 import Ico from './Ico'
 import InfoDialog, { type Open, type Tab } from './InfoDialog'
 import ReviewCarousel from './ReviewCarousel'
-import { OVERVIEW, REVIEWS, STEPS, STEP_CUE } from './landingContent'
+import { OVERVIEW, STEPS, STEP_CUE } from './landingContent'
+import { usePublicReviews } from './usePublicReviews'
 import { armSound, cue, setSoundOn, soundOn, type Cue } from './sound'
 import './landing.css'
 
@@ -18,6 +19,7 @@ const FLY = ['🧾', '🍛', '₹', '⭐', '🥘', '✨']
 
 /** Public landing page. Features, how it works, pricing, reviews and contact open in a 3D pop-up instead of a long scroll. The account form is passed in so the page does not care whether it is the restaurant or platform sign-in. */
 export default function Landing({ children, onAccountClose }: { children: (mode: 'login' | 'register') => ReactNode; onAccountClose?: () => void }) {
+  const reviews = usePublicReviews()
   const [env, setEnv] = useState<string | null>(null)
   const [account, setAccount] = useState<'login' | 'register' | null>(null)
   const [info, setInfo] = useState<Open | null>(null)
@@ -87,8 +89,8 @@ export default function Landing({ children, onAccountClose }: { children: (mode:
           {OVERVIEW.map(([id, text, icon]) => <button key={id} type="button" role="listitem" data-cue={id} aria-haspopup="dialog" {...hear(id as Cue)} onClick={() => show('features', id === 'more' ? undefined : id)}><img src={icon} alt="" aria-hidden="true" />{text}</button>)}
         </div>
         <div className="overview-note" id="testimonials">
-          {REVIEWS.length > 0
-            ? <><ReviewCarousel reviews={REVIEWS} compact /><button type="button" className="note-link" onClick={() => show('reviews')}>All reviews →</button></>
+          {reviews.length > 0
+            ? <><ReviewCarousel reviews={reviews} compact /><button type="button" className="note-link" onClick={() => show('reviews')}>All reviews →</button></>
             : <><span className="note-mark" aria-hidden="true">❝</span><h3>Made for busy restaurants.</h3><p>From the first order to the last bill, Galla helps your team keep service moving.</p><button type="button" className="note-link" onClick={() => setAccount('register')}>Try it free for 30 days →</button></>}
         </div>
       </section>

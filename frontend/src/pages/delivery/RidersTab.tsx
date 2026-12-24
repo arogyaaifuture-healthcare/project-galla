@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../../lib/api'
+import { Table } from '../../components/ui/Table'
 import type { Rider } from './types'
 
 const msg = (e: unknown) => (e instanceof ApiError ? (e.details.length ? e.details.map((d) => d.message).join(' ') : e.message) : 'Something went wrong. Please try again.')
@@ -32,13 +33,20 @@ export default function RidersTab({ outletId }: { outletId: string }) {
           {f.riderType === 'OWN' && logins.length === 0 && <p className="muted">To let a rider share their location, add a staff login with the Rider role under Staff, then pick it here.</p>}
           <div className="row"><button className="btn primary" disabled={busy || !f.name.trim() || !f.phone.trim()}>{busy ? 'Saving…' : 'Save'}</button><button type="button" className="btn" onClick={() => setOpen(false)}>Cancel</button></div>
         </form>)}
-      {rows.length === 0 ? <p className="muted">No riders yet.</p> : (
-        <table className="table"><thead><tr><th>Name</th><th>Phone</th><th>Type</th><th>Now</th><th /></tr></thead>
-          <tbody>{rows.map((r) => <tr key={r.id}><td>{r.name}{!r.active ? ' (not working)' : ''}</td><td>{r.phone}</td><td>{r.riderType === 'PARTNER' ? `Partner: ${r.partnerName ?? ''}` : r.userId ? 'Own, has login' : 'Own'}</td>
-            <td>{r.status === 'BUSY' ? 'On a delivery' : r.status === 'OFFLINE' ? 'Off duty' : 'Free'}</td>
-            <td className="row"><button className="btn" onClick={() => startEdit(r)} disabled={busy}>Edit</button>
-              {r.status !== 'BUSY' && <button className="btn" disabled={busy} onClick={() => void patch(r, { status: r.status === 'OFFLINE' ? 'AVAILABLE' : 'OFFLINE' })}>{r.status === 'OFFLINE' ? 'On duty' : 'Off duty'}</button>}
-              {r.status !== 'BUSY' && <button className="btn" disabled={busy} onClick={() => void patch(r, { active: !r.active })}>{r.active ? 'Stop using' : 'Use again'}</button>}</td></tr>)}</tbody></table>)}
+      <p className="muted">{rows.length} rider{rows.length === 1 ? '' : 's'} · {rows.filter((r) => r.active && r.status === 'AVAILABLE').length} free · {rows.filter((r) => r.status === 'BUSY').length} on a delivery · {rows.filter((r) => r.active && r.status === 'OFFLINE').length} off duty</p>
+      <Table<Rider> rows={rows} rowKey={(r) => r.id} pageSize={10} emptyMessage="No riders yet. Add your first rider above."
+        columns={[
+          { key: 'name', header: 'Name', render: (r) => <><strong>{r.name}</strong>{!r.active && <span className="tag"> not working</span>}</>, sortValue: (r) => r.name.toLowerCase() },
+          { key: 'phone', header: 'Phone', render: (r) => <a href={`tel:${r.phone}`}>{r.phone}</a> },
+          { key: 'vehicle', header: 'Vehicle', render: (r) => r.vehicle || <span className="muted">—</span>, sortValue: (r) => (r.vehicle ?? '').toLowerCase() },
+          { key: 'type', header: 'Type', render: (r) => r.riderType === 'PARTNER' ? <span className="tag info">Partner{r.partnerName ? `: ${r.partnerName}` : ''}</span> : <span className="tag">Own rider</span>, sortValue: (r) => r.riderType },
+          { key: 'login', header: 'Shares location', render: (r) => r.riderType === 'PARTNER' ? <span className="muted">No (partner)</span> : r.userId ? <span className="tag ok">Has login</span> : <span className="tag warn">No login yet</span> },
+          { key: 'now', header: 'Now', render: (r) => !r.active ? <span className="muted">Not working</span> : r.status === 'BUSY' ? <span className="tag warn">On a delivery</span> : r.status === 'OFFLINE' ? <span className="tag">Off duty</span> : <span className="tag ok">Free</span>, sortValue: (r) => r.status },
+          { key: 'act', header: '', render: (r) => (
+            <span className="row wrap"><button className="btn small" onClick={() => startEdit(r)} disabled={busy}>Edit</button>
+              {r.status !== 'BUSY' && <button className="btn small" disabled={busy} onClick={() => void patch(r, { status: r.status === 'OFFLINE' ? 'AVAILABLE' : 'OFFLINE' })}>{r.status === 'OFFLINE' ? 'On duty' : 'Off duty'}</button>}
+              {r.status !== 'BUSY' && <button className="btn small" disabled={busy} onClick={() => void patch(r, { active: !r.active })}>{r.active ? 'Stop using' : 'Use again'}</button>}</span>) },
+        ]} />
     </section>
   )
 }

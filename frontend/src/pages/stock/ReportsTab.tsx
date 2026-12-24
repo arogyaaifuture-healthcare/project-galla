@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { rupees } from '../../lib/format'
 import MenuProfit from './MenuProfit'
+import { Pager, usePaged } from '../../components/ui/Pager'
 
 type Kind = 'valuation' | 'wastage' | 'consumption' | 'purchases' | 'dead-stock' | 'food-cost' | 'menu-profit'
 type Stock = { name: string; baseUnit: string; onHand: string; avgCost: string; value?: string | null }
@@ -37,6 +38,7 @@ export default function ReportsTab({ outlet, stock }: { outlet: string; stock: S
       else { setHead(['Item', 'On hand', 'Unit', 'Value', 'Last used']); setRows(l.map((x) => [x.itemName, x.onHand, x.baseUnit, x.value, x.lastOutflow ? String(x.lastOutflow).slice(0, 10) : 'Never'])) }
     }).catch((e) => setErr(e instanceof ApiError ? e.message : 'Could not load the report.'))
   }, [kind, outlet, from, to, days, stock])
+  const paged = usePaged(rows, 25)
   function download() {
     const url = URL.createObjectURL(new Blob([toCsv(head, rows)], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a'); a.href = url; a.download = `${kind}-${iso(new Date())}.csv`; a.click(); URL.revokeObjectURL(url)
@@ -49,7 +51,8 @@ export default function ReportsTab({ outlet, stock }: { outlet: string; stock: S
       {kind === 'dead-stock' ? <label>Not used for at least <select aria-label="Days" value={days} onChange={(e) => setDays(e.target.value)}>{['14', '30', '60', '90'].map((d) => <option key={d} value={d}>{d} days</option>)}</select></label>
         : kind !== 'valuation' && kind !== 'food-cost' && <div className="row wrap"><label>From <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label><label>To <input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label></div>}
       {err && <div role="alert" className="alert">{err}</div>}
-      {rows.length === 0 ? <p className="muted">Nothing to show.</p> : <table className="table"><thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{money(head[j], c)}</td>)}</tr>)}</tbody></table>}
+      {rows.length === 0 ? <p className="muted">Nothing to show.</p> : <table className="table"><thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{paged.slice.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{money(head[j], c)}</td>)}</tr>)}</tbody></table>}
+      <Pager p={paged} />
       <div><button className="btn" disabled={rows.length === 0} onClick={download}>Download CSV</button></div>
       </>}
     </div>)

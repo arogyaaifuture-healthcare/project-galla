@@ -3,7 +3,8 @@ import Ico from './Ico'
 import ReviewCarousel from './ReviewCarousel'
 import VideoBox from './VideoBox'
 import { CONTACT } from '../../lib/contact'
-import { DEMO_VIDEO, FEATURES, PLANS, REVIEWS, START, STEPS } from './landingContent'
+import { DEMO_VIDEO, FEATURES, PLANS, START, STEPS } from './landingContent'
+import { usePublicReviews } from './usePublicReviews'
 
 export type Tab = 'features' | 'how' | 'pricing' | 'reviews' | 'contact'
 export type Open = { tab: Tab; feature?: string }
@@ -12,6 +13,7 @@ const FOCUSABLE = 'a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"]
 
 /** The 3D pop-up: features, how it works, pricing, reviews and contact, so visitors never have to scroll the page for them. */
 export default function InfoDialog({ open, onClose, onAccount }: { open: Open; onClose: () => void; onAccount: (m: 'login' | 'register') => void }) {
+  const reviews = usePublicReviews()
   const [tab, setTab] = useState<Tab>(open.tab)
   const [fid, setFid] = useState(open.feature ?? FEATURES[0].id)
   const [dir, setDir] = useState(1)
@@ -97,9 +99,9 @@ export default function InfoDialog({ open, onClose, onAccount }: { open: Open; o
           {tab === 'reviews' && (
             <div className="rev-wrap">
               <h3 className="info-title">What restaurants say</h3>
-              {REVIEWS.length > 0 ? <ReviewCarousel reviews={REVIEWS} />
+              {reviews.length > 0 ? <ReviewCarousel reviews={reviews} />
                 : <p className="info-note">Reviews from our first restaurants will appear here. Want to try Galla and tell us how it goes? Start your free trial or call us.</p>}
-              {REVIEWS.length === 0 && <p className="info-cta"><button type="button" className="land-button" onClick={() => setTab('contact')}>Talk to us →</button></p>}
+              {reviews.length === 0 && <p className="info-cta"><button type="button" className="land-button" onClick={() => setTab('contact')}>Talk to us →</button></p>}
             </div>)}
           {tab === 'contact' && (
             <div className="contact-wrap">

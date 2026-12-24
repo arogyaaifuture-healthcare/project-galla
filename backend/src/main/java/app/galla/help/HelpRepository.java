@@ -12,7 +12,13 @@ public interface HelpRepository {
       String createdByName, String description, Map<String, String> context, Instant createdAt, Instant updatedAt) {}
   record Message(UUID id, String authorType, String authorName, String body, boolean internal, Instant createdAt) {}
 
-  void addFeedback(UUID tenantId, UUID userId, int rating, String category, String message, String context);
+  void addFeedback(UUID tenantId, UUID userId, int rating, String category, String message, String context, boolean showPublicly);
+  boolean hasAnyFeedback(UUID tenantId);
+  /** What the home page may show: only reviews the restaurant allowed and platform staff approved. */
+  record PublicReview(String restaurant, int rating, String message) {}
+  List<PublicReview> approvedReviews(int limit);
+  /** Approves or hides a review that the restaurant allowed to be public; returns its restaurant, or empty if there is no such public-allowed review. */
+  java.util.Optional<UUID> setReviewApproved(UUID feedbackId, boolean approved);
   boolean hasFeedbackContext(UUID tenantId, String context);
 
   /** Creates the ticket and its first message (the description). */
@@ -28,7 +34,7 @@ public interface HelpRepository {
   void assign(UUID ticketId, UUID platformUserOrNull);
 
   // ---- platform feedback page and dashboard
-  record FeedbackRow(UUID id, String restaurant, UUID tenantId, int rating, String category, String message, String context, Instant createdAt) {}
+  record FeedbackRow(UUID id, String restaurant, UUID tenantId, int rating, String category, String message, String context, Instant createdAt, boolean showPublicly, boolean approved) {}
   List<FeedbackRow> recentFeedback(UUID tenantId, int limit);
   /** Average rating over the last 30 days, or null if there is none. */
   Double averageRatingSince(Instant since);

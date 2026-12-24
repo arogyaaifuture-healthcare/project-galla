@@ -47,6 +47,11 @@ public class PlatformHelpService {
     help.setStatus(id, status);
     audit.record(AuditEvent.platformUser(t.tenantId(), adminId, "TICKET_STATUS_CHANGED", "support_ticket", id, Map.of("number", t.number(), "status", status), null));
   }
+  /** Approve or hide a review that the restaurant allowed to be shown on the home page. */
+  @Transactional public void approveReview(UUID adminId, UUID feedbackId, boolean approved) {
+    UUID tenant = help.setReviewApproved(feedbackId, approved).orElseThrow(() -> ApiException.notFound("Public review"));
+    audit.record(AuditEvent.platformUser(tenant, adminId, approved ? "REVIEW_APPROVED" : "REVIEW_HIDDEN", "feedback", feedbackId, Map.of(), null));
+  }
   @Transactional public void assign(UUID adminId, UUID id, UUID assignee) {
     Ticket t = help.find(id).orElseThrow(() -> ApiException.notFound("Ticket"));
     help.assign(id, assignee);

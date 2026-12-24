@@ -44,6 +44,7 @@ export default function MappingTab() {
   return (
     <section className="panel stack" aria-label="Item mapping">
       <h2>Item mapping</h2>
+      <details className="online-note"><summary><strong>What is item mapping?</strong></summary><p>Zomato and Swiggy call your dishes by their own names (for example “Paneer Butter Masala (Full)”). Mapping links each of those names to the matching dish on your Galla menu, once. After that every new order with that item is ready to accept in one tap and is billed at your Galla price. An order with an unmapped item waits until you map it.</p></details>
       <p className="muted">Tell Galla which of your menu items each platform item is. Orders with an unmapped item wait here until it is mapped. Platform prices are ignored: the order is billed at your Galla menu price.</p>
       {error && <div role="alert" className="alert">{error}</div>}
       {ok && <p role="status">{ok}</p>}

@@ -29,10 +29,16 @@ public class HelpService {
   private final HelpRepository help; private final SubscriptionRepository subs; private final PlatformSettings counters; private final AuditLog audit; private final Clock clock;
   HelpService(HelpRepository help, SubscriptionRepository subs, PlatformSettings counters, AuditLog audit, Clock clock) { this.help = help; this.subs = subs; this.counters = counters; this.audit = audit; this.clock = clock; }
 
-  @Transactional public void sendFeedback(UUID tenantId, UUID userId, int rating, String category, String message, String context) {
+  @Transactional public void sendFeedback(UUID tenantId, UUID userId, int rating, String category, String message, String context, boolean showPublicly) {
     String ctx = context == null || context.isBlank() ? "MANUAL" : context;
-    help.addFeedback(tenantId, userId, rating, category, message == null || message.isBlank() ? null : message.trim(), ctx);
+    help.addFeedback(tenantId, userId, rating, category, message == null || message.isBlank() ? null : message.trim(), ctx, showPublicly);
   }
+
+  /** True once this restaurant has sent any feedback, so the daily reminder can stop. */
+  @Transactional(readOnly = true) public boolean hasGivenFeedback(UUID tenantId) { return help.hasAnyFeedback(tenantId); }
+
+  /** Reviews the restaurant allowed to be public and platform staff approved, newest first. */
+  @Transactional(readOnly = true) public List<HelpRepository.PublicReview> publicReviews() { return help.approvedReviews(12); }
 
   /** Asks for feedback once when 10 or fewer trial days remain and once when the trial has ended; never twice for the same moment. The 3-day "Not now" snooze is kept by the browser. */
   @Transactional(readOnly = true) public Prompt prompt(UUID tenantId) {

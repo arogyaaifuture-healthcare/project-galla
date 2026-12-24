@@ -13,7 +13,7 @@ export default function OrderDirectCards({ link, restaurant }: { link: string; r
         <label>Name on the card<input value={shop} maxLength={60} onChange={(e) => setShop(e.target.value)} /></label>
         <label>One line offer (optional)<input value={offer} maxLength={60} placeholder="Only if you really offer it" onChange={(e) => setOffer(e.target.value)} /></label>
         <label>Print<select value={kind} onChange={(e) => setKind(e.target.value as 'card' | 'sticker')}><option value="card">Cards (4 per page)</option><option value="sticker">Small stickers (12 per page)</option></select></label>
-        <button type="button" className="btn primary" onClick={() => window.print()}>Print or save as PDF</button>
+        <button type="button" className="btn primary small direct-print" onClick={() => window.print()}>Print or save as PDF</button>
       </div>
       <div className={'direct-sheet print-invoice ' + kind} aria-label="Preview">
         {Array.from({ length: n }, (_, i) => (

@@ -9,6 +9,7 @@ import TransfersTab from './TransfersTab'
 import ProductionTab from './ProductionTab'
 import ImportTab from './ImportTab'
 import LowStockAlert from './LowStockAlert'
+import { Pager, usePaged } from '../../components/ui/Pager'
 
 type Unit = { code: string; name: string; family: string; factorToBase: string | null }
 type Cat = { id: string; name: string; active: boolean }
@@ -51,6 +52,7 @@ export default function StockPage() {
   }, [load])
   const reload = () => { if (outlet) void load(outlet) }
   const shown = rows.filter((r) => (tab === 'low' ? r.low : true) && (!q.trim() || r.name.toLowerCase().includes(q.trim().toLowerCase()) || (r.sku ?? '').toLowerCase().includes(q.trim().toLowerCase())))
+  const paged = usePaged(shown, 25); const adjPaged = usePaged(adjs, 25)
 
   async function history(row: Row) { try { setHist({ row, list: await api<Mv[]>(`/inventory/items/${row.id}/movements?outletId=${outlet}`) }) } catch (e) { setError(msg(e)) } }
 
@@ -65,10 +67,11 @@ export default function StockPage() {
       {(tab === 'stock' || tab === 'low') && (<>
         <input aria-label="Search stock" placeholder="Search by name or code" value={q} onChange={(e) => setQ(e.target.value)} />
         {shown.length === 0 ? <p className="muted">{tab === 'low' ? 'Nothing is running low.' : rows.length === 0 ? 'No stock items yet. Add your first item, then enter the stock you have now.' : 'No match.'}</p> : (
-          <table className="table"><thead><tr><th>Item</th><th>In stock</th><th>Worth</th><th>Reorder at</th><th></th></tr></thead><tbody>{shown.map((r) => (
+          <table className="table"><thead><tr><th>Item</th><th>In stock</th><th>Worth</th><th>Reorder at</th><th></th></tr></thead><tbody>{paged.slice.map((r) => (
             <tr key={r.id}><td>{r.name}{r.categoryName ? <span className="muted"> · {r.categoryName}</span> : null}{!r.active && <span className="chip"> Off</span>}{r.low && <span className="chip warn"> Low</span>}{r.negative && <span className="chip bad"> Below zero</span>}{!r.trackStock && <span className="chip"> Not tracked</span>}</td>
               <td>{qty(r.onHand, r.baseUnit)}</td><td>{r.avgCostKnown || Number(r.onHand) === 0 ? rupees(r.value) : 'cost unknown'}</td><td>{Number(r.reorderLevel) > 0 ? qty(r.reorderLevel, r.baseUnit) : '–'}</td>
               <td className="row wrap"><button className="btn" onClick={() => setAct({ mode: 'opening', row: r })}>Opening stock</button><button className="btn" onClick={() => setAct({ mode: 'wastage', row: r })}>Wastage</button><button className="btn" onClick={() => setAct({ mode: 'adjust', row: r })}>Adjust</button><button className="btn" onClick={() => void history(r)}>History</button></td></tr>))}</tbody></table>)}
+        <Pager p={paged} />
       </>)}
 
       {tab === 'low' && outlet && <LowStockAlert outlet={outlet} />}
@@ -81,8 +84,9 @@ export default function StockPage() {
       {tab === 'reports' && outlet && <ReportsTab outlet={outlet} stock={rows} />}
       {tab === 'vendors' && <Vendors list={vendors} onChanged={reload} onError={setError} />}
       {tab === 'records' && (adjs.length === 0 ? <p className="muted">No wastage or adjustments yet.</p> : (
-        <table className="table"><thead><tr><th>No.</th><th>When</th><th>Item</th><th>Quantity</th><th>Reason</th><th>Worth</th></tr></thead><tbody>{adjs.map((a) => (
+        <table className="table"><thead><tr><th>No.</th><th>When</th><th>Item</th><th>Quantity</th><th>Reason</th><th>Worth</th></tr></thead><tbody>{adjPaged.slice.map((a) => (
           <tr key={a.id}><td>{a.number}</td><td>{new Date(a.createdAt).toLocaleString()}</td><td>{a.itemName}</td><td>{qty(a.quantity, a.baseUnit)}</td><td>{a.reasonCode.replace(/_/g, ' ').toLowerCase()}{a.note ? ` – ${a.note}` : ''}</td><td>{rupees(a.value)}</td></tr>))}</tbody></table>))}
+      {tab === 'records' && <Pager p={adjPaged} />}
 
       {adding && <AddItem units={units} cats={cats} vendors={vendors} busy={busy} onCancel={() => setAdding(false)}
         onSave={async (body) => { setBusy(true); setError(null); try { await api('/inventory/items', { method: 'POST', body: JSON.stringify(body) }); setAdding(false); setNote('Item added. Enter the stock you have now with Opening stock.'); reload() } catch (e) { setError(msg(e)) } finally { setBusy(false) } }}

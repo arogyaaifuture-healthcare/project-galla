@@ -12,7 +12,7 @@ public interface ReportsRepository {
   record Summary(int orders, int bills, int paid, int voided, BigDecimal voidedAmount, BigDecimal subtotal, BigDecimal discounts, BigDecimal serviceCharge,
                  BigDecimal tax, BigDecimal roundOff, BigDecimal grandTotal, BigDecimal amountPaid) {}
   record OutletRef(UUID id, String name, OutletClock clock) {}
-  /** The restaurant's active outlets, oldest first. */
+  /** The restaurant's outlets, oldest first. */
   List<OutletRef> activeOutlets(UUID tenant);
   Optional<OutletClock> outletClock(UUID tenant, UUID outlet);
   Summary summary(UUID tenant, UUID outlet, LocalDate from, LocalDate to);

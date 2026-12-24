@@ -13,17 +13,30 @@ describe('ChainPage', () => {
   beforeEach(() => { api.mockReset(); api.mockResolvedValue(data) })
   it('shows the total and every outlet with its share', async () => {
     render(<ChainPage />)
-    expect(await screen.findByText('Indiranagar')).toBeInTheDocument(); expect(screen.getByText('Koramangala')).toBeInTheDocument()
+    expect(await screen.findByRole('cell', { name: 'Indiranagar' })).toBeInTheDocument(); expect(screen.getByRole('cell', { name: 'Koramangala' })).toBeInTheDocument()
     expect(screen.getByText('67%')).toBeInTheDocument(); expect(screen.getByText('33%')).toBeInTheDocument()
     expect(api).toHaveBeenCalledWith(expect.stringMatching(/^\/reports\/outlets-overview\?from=\d{4}-\d\d-\d\d&to=\d{4}-\d\d-\d\d$/))
   })
   it('asks again for a preset range and shows a server error', async () => {
-    render(<ChainPage />); await screen.findByText('Indiranagar')
+    render(<ChainPage />); await screen.findByRole('cell', { name: 'Indiranagar' })
     await userEvent.click(screen.getByRole('button', { name: 'Last 7 days' }))
     expect(api).toHaveBeenCalledTimes(2)
     const { ApiError } = await import('../../lib/api')
     api.mockRejectedValueOnce(new ApiError(422, 'BAD_RANGE', 'The end date is before the start date'))
     await userEvent.click(screen.getByRole('button', { name: 'Yesterday' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('end date is before')
+  })
+  it('shows one outlet when picked from the dropdown and finds outlets by name', async () => {
+    render(<ChainPage />); await screen.findByRole('cell', { name: 'Indiranagar' })
+    await userEvent.selectOptions(screen.getByLabelText('Outlet'), 'o2')
+    expect(screen.queryByRole('cell', { name: 'Indiranagar' })).toBeNull(); expect(screen.getByRole('cell', { name: 'Koramangala' })).toBeInTheDocument()
+    expect(screen.getByText('Unpaid bills', { selector: 'span' })).toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText('Outlet'), 'ALL'); expect(screen.getByRole('cell', { name: 'Indiranagar' })).toBeInTheDocument()
+  })
+  it('offers a name search once there are many outlets', async () => {
+    const many = { ...data, byOutlet: Array.from({ length: 7 }, (_, i) => ({ ...data.byOutlet[0], outletId: 'x' + i, name: 'Outlet ' + i })) }
+    api.mockResolvedValue(many); render(<ChainPage />)
+    await userEvent.type(await screen.findByLabelText('Find an outlet'), 'outlet 3')
+    expect(screen.getByRole('cell', { name: 'Outlet 3' })).toBeInTheDocument(); expect(screen.queryByRole('cell', { name: 'Outlet 4' })).toBeNull()
   })
 })

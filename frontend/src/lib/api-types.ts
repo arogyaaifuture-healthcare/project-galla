@@ -6758,6 +6758,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/outlets-overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chain
+         * @description **Roles:** OWNER.
+         */
+        get: operations["chain"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/payment-modes": {
         parameters: {
             query?: never;
@@ -8399,6 +8419,19 @@ export interface components {
             /** Format: uuid */
             outletId?: string;
             outletName?: string;
+        };
+        ChainOverview: {
+            /** Format: int32 */
+            bills?: number;
+            byOutlet?: components["schemas"]["OutletTotals"][];
+            collected?: string;
+            from?: string;
+            /** Format: int32 */
+            orders?: number;
+            /** Format: int32 */
+            outlets?: number;
+            sales?: string;
+            to?: string;
         };
         ChangePasswordRequest: {
             currentPassword: string;
@@ -10129,6 +10162,22 @@ export interface components {
         OtpVerify: {
             code: string;
             email: string;
+        };
+        OutletTotals: {
+            /** Format: int32 */
+            bills?: number;
+            /** Format: int32 */
+            cancelledOrders?: number;
+            collected?: string;
+            name?: string;
+            /** Format: int32 */
+            orders?: number;
+            outletId?: string;
+            sales?: string;
+            /** Format: int32 */
+            unpaidBills?: number;
+            /** Format: int32 */
+            voidedBills?: number;
         };
         OutletView: {
             code?: string;
@@ -20983,6 +21032,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OrderRow"][];
+                };
+            };
+        };
+    };
+    chain: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChainOverview"];
                 };
             };
         };

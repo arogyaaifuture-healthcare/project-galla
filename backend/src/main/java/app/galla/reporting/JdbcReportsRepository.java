@@ -21,7 +21,7 @@ class JdbcReportsRepository implements ReportsRepository {
   }
 
   @Override public List<OutletRef> activeOutlets(UUID t) {
-    return db.sql("SELECT id, name, timezone, day_start_hour FROM outlets WHERE tenant_id = :t AND active ORDER BY created_at, name").param("t", t)
+    return db.sql("SELECT id, name, timezone, day_start_hour FROM outlets WHERE tenant_id = :t ORDER BY created_at, name").param("t", t)
         .query((r, i) -> new OutletRef(r.getObject("id", UUID.class), r.getString("name"), new OutletClock(r.getString("timezone"), r.getInt("day_start_hour")))).list();
   }
   @Override public Optional<OutletClock> outletClock(UUID t, UUID o) {

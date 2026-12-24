@@ -1326,6 +1326,41 @@
         },
         "type" : "object"
       },
+      "ChainOverview" : {
+        "properties" : {
+          "bills" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "byOutlet" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OutletTotals"
+            },
+            "type" : "array"
+          },
+          "collected" : {
+            "type" : "string"
+          },
+          "from" : {
+            "type" : "string"
+          },
+          "orders" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "outlets" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sales" : {
+            "type" : "string"
+          },
+          "to" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ChangePasswordRequest" : {
         "properties" : {
           "currentPassword" : {
@@ -6331,6 +6366,43 @@
           }
         },
         "required" : [ "code", "email" ],
+        "type" : "object"
+      },
+      "OutletTotals" : {
+        "properties" : {
+          "bills" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "cancelledOrders" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "collected" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "orders" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "outletId" : {
+            "type" : "string"
+          },
+          "sales" : {
+            "type" : "string"
+          },
+          "unpaidBills" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "voidedBills" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
         "type" : "object"
       },
       "OutletView" : {
@@ -24667,6 +24739,41 @@
           }
         },
         "summary" : "Orders",
+        "tags" : [ "Reports" ]
+      }
+    },
+    "/api/v1/reports/outlets-overview" : {
+      "get" : {
+        "description" : "**Roles:** OWNER.",
+        "operationId" : "chain",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChainOverview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Chain",
         "tags" : [ "Reports" ]
       }
     },

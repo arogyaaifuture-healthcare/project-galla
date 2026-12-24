@@ -7,3 +7,5 @@
 .direct-sheet.sticker .direct-title { font-size:.8rem; }
 .direct-card small { word-break:break-all; color:#444; }
 @media print { .direct-sheet { gap:6mm; } .direct-sheet.card .direct-card { min-height:120mm; } .direct-card { border-color:#000; } }
+
+.direct-print{align-self:flex-end;width:auto;flex:0 0 auto}

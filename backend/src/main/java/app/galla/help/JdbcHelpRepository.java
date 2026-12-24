@@ -35,9 +35,22 @@ class JdbcHelpRepository implements HelpRepository {
       r.getString("subject"), r.getString("category"), r.getString("priority"), r.getString("status"), r.getObject("assigned_to", UUID.class), r.getObject("created_by", UUID.class),
       r.getString("created_by_name"), r.getString("description"), ctx(r.getString("context")), at(r, "created_at"), at(r, "updated_at"));
 
-  @Override public void addFeedback(UUID t, UUID u, int rating, String category, String message, String context) {
-    db.sql("INSERT INTO feedback(tenant_id,user_id,rating,category,message,context) VALUES (:t,:u,:r,:c,:m,:x)")
-        .param("t", t).param("u", u).param("r", rating).param("c", category).param("m", message).param("x", context).update();
+  @Override public void addFeedback(UUID t, UUID u, int rating, String category, String message, String context, boolean showPublicly) {
+    db.sql("INSERT INTO feedback(tenant_id,user_id,rating,category,message,context,show_publicly) VALUES (:t,:u,:r,:c,:m,:x,:p)")
+        .param("t", t).param("u", u).param("r", rating).param("c", category).param("m", message).param("x", context).param("p", showPublicly).update();
+  }
+  @Override public boolean hasAnyFeedback(UUID t) {
+    return db.sql("SELECT count(*) FROM feedback WHERE tenant_id=:t").param("t", t).query(Integer.class).single() > 0;
+  }
+  @Override public boolean tenantCreatedBefore(UUID t, Instant cutoff) {
+    return db.sql("SELECT count(*) FROM tenants WHERE id=:t AND created_at < :c").param("t", t).param("c", Timestamp.from(cutoff)).query(Integer.class).single() > 0;
+  }
+  @Override public List<PublicReview> approvedReviews(int limit) {
+    return db.sql("SELECT t.name AS restaurant, f.rating, f.message FROM feedback f JOIN tenants t ON t.id=f.tenant_id WHERE f.show_publicly AND f.approved AND f.rating >= 4 AND f.message IS NOT NULL AND length(trim(f.message)) > 0 ORDER BY f.created_at DESC LIMIT :l")
+        .param("l", limit).query((r, i) -> new PublicReview(r.getString("restaurant"), r.getInt("rating"), r.getString("message"))).list();
+  }
+  @Override public java.util.Optional<UUID> setReviewApproved(UUID id, boolean approved) {
+    return db.sql("UPDATE feedback SET approved=:a WHERE id=:id AND show_publicly RETURNING tenant_id").param("a", approved).param("id", id).query(UUID.class).optional();
   }
   @Override public boolean hasFeedbackContext(UUID t, String context) {
     return db.sql("SELECT count(*) FROM feedback WHERE tenant_id=:t AND context=:x").param("t", t).param("x", context).query(Integer.class).single() > 0;
@@ -81,9 +94,9 @@ class JdbcHelpRepository implements HelpRepository {
     db.sql("UPDATE support_tickets SET assigned_to=:a, updated_at=now(), version=version+1 WHERE id=:id").param("a", platformUser).param("id", id).update();
   }
   @Override public List<FeedbackRow> recentFeedback(UUID tenantId, int limit) {
-    return db.sql("SELECT f.id, f.tenant_id, t.name AS restaurant, f.rating, f.category, f.message, f.context, f.created_at FROM feedback f JOIN tenants t ON t.id=f.tenant_id WHERE (CAST(:t AS uuid) IS NULL OR f.tenant_id=:t) ORDER BY f.created_at DESC LIMIT :l")
+    return db.sql("SELECT f.id, f.tenant_id, t.name AS restaurant, f.rating, f.category, f.message, f.context, f.created_at, f.show_publicly, f.approved FROM feedback f JOIN tenants t ON t.id=f.tenant_id WHERE (CAST(:t AS uuid) IS NULL OR f.tenant_id=:t) ORDER BY f.created_at DESC LIMIT :l")
         .param("t", tenantId).param("l", limit)
-        .query((r, i) -> new FeedbackRow(r.getObject("id", UUID.class), r.getString("restaurant"), r.getObject("tenant_id", UUID.class), r.getInt("rating"), r.getString("category"), r.getString("message"), r.getString("context"), at(r, "created_at"))).list();
+        .query((r, i) -> new FeedbackRow(r.getObject("id", UUID.class), r.getString("restaurant"), r.getObject("tenant_id", UUID.class), r.getInt("rating"), r.getString("category"), r.getString("message"), r.getString("context"), at(r, "created_at"), r.getBoolean("show_publicly"), r.getBoolean("approved"))).list();
   }
   @Override public Double averageRatingSince(Instant since) {
     return db.sql("SELECT avg(rating)::float8 FROM feedback WHERE created_at >= :s").param("s", Timestamp.from(since)).query(Double.class).optional().orElse(null);

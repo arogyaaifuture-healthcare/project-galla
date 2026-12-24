@@ -5,6 +5,7 @@ import { Table } from '../../components/ui/Table'
 import type { Customer, CustomerDetail, CustomerRow } from './types'
 
 const msg = (e: unknown) => (e instanceof ApiError ? (e.details.length ? e.details.map((d) => d.message).join(' ') : e.message) : 'Something went wrong. Please try again.')
+const csvCell = (v: string | number) => { let t = String(v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"' }
 const LEDGER: Record<string, string> = { CHARGE: 'Put on account', PAYMENT: 'Paid', CREDIT_NOTE: 'Refund', ADJUSTMENT: 'Adjusted' }
 const POINTS: Record<string, string> = { EARN: 'Earned', REDEEM: 'Used', REVERSE_EARN: 'Taken back', RESTORE_REDEEM: 'Given back', ADJUST: 'Adjusted', EXPIRE: 'Expired' }
 
@@ -18,6 +19,11 @@ export default function CustomersTab({ outletId, canManage }: { outletId: string
     try { setRows(await api<CustomerRow[]>(`/customers?owing=${owing}${q.trim() ? '&q=' + encodeURIComponent(q.trim()) : ''}`)); setError(null) } catch (e) { setError(msg(e)) }
   }, [q, owing])
   useEffect(() => { const t = setTimeout(() => void load(), 250); return () => clearTimeout(t) }, [load])
+  function exportCsv() {
+    const lines = [['Name', 'Phone', 'Owes (Rs)', 'Points'], ...rows.map((r) => [r.name, r.phone, r.balance, r.points])]
+    const url = URL.createObjectURL(new Blob(['\ufeff' + lines.map((l) => l.map(csvCell).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' }))
+    const a = document.createElement('a'); a.href = url; a.download = 'customers.csv'; a.click(); URL.revokeObjectURL(url)
+  }
   async function show(id: string) { try { setOpen(await api<CustomerDetail>('/customers/' + id)); setError(null) } catch (e) { setError(msg(e)) } }
   async function run(fn: () => Promise<unknown>) { setBusy(true); setError(null); try { await fn() } catch (e) { setError(msg(e)) } finally { setBusy(false) } }
 
@@ -36,6 +42,7 @@ export default function CustomersTab({ outletId, canManage }: { outletId: string
       {error && <div role="alert" className="alert">{error}</div>}
       <div className="row wrap"><label>Search<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or phone" /></label>
         <label className="row"><input type="checkbox" checked={owing} onChange={(e) => setOwing(e.target.checked)} />Only those who owe money</label><span className="grow" />
+        <button className="btn" type="button" disabled={rows.length === 0} onClick={exportCsv}>Export CSV</button>
         <button className="btn primary" type="button" onClick={() => { setOpen(null); setEditing({ creditLimit: '0' }) }}>+ Add customer</button></div>
       {editing && (
         <form className="panel stack" onSubmit={save} aria-label="Customer form">

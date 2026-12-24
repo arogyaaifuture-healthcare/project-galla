@@ -1836,6 +1836,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/feedback/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Feedback status
+         * @description **Roles:** any signed-in user of the restaurant.
+         */
+        get: operations["feedbackStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/floor/areas": {
         parameters: {
             query?: never;
@@ -5136,6 +5156,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/feedback/{id}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approval
+         * @description **Roles:** SUPER_ADMIN, SUPPORT.
+         */
+        post: operations["approval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/invoices": {
         parameters: {
             query?: never;
@@ -6174,6 +6214,26 @@ export interface paths {
          *     **Subscription:** works even when the subscription has ended.
          */
         get: operations["status_7"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reviews
+         * @description **Public:** no sign-in needed.
+         */
+        get: operations["reviews"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8079,6 +8139,9 @@ export interface components {
             itemsSkipped?: number;
             key?: string;
         };
+        ApprovalBody: {
+            approved?: boolean;
+        };
         ApproveBody: {
             note?: string;
             startTrial?: boolean;
@@ -9182,6 +9245,7 @@ export interface components {
             tipsTotal?: string;
         };
         FeedbackBody: {
+            allowPublic?: boolean;
             category: string;
             context?: string;
             message?: string;
@@ -9207,6 +9271,7 @@ export interface components {
             stars?: number[];
         };
         FeedbackRow: {
+            approved?: boolean;
             category?: string;
             context?: string;
             /** Format: date-time */
@@ -9217,8 +9282,13 @@ export interface components {
             /** Format: int32 */
             rating?: number;
             restaurant?: string;
+            showPublicly?: boolean;
             /** Format: uuid */
             tenantId?: string;
+        };
+        FeedbackStatus: {
+            ask?: boolean;
+            given?: boolean;
         };
         FinalIn: {
             orders: components["schemas"]["JsonNode"][];
@@ -10881,6 +10951,12 @@ export interface components {
             phone?: string;
             taxLabel?: string;
             taxNo?: string;
+        };
+        PublicReview: {
+            message?: string;
+            /** Format: int32 */
+            rating?: number;
+            restaurant?: string;
         };
         PublicTax: {
             amount?: string;
@@ -14399,6 +14475,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ReviewLink"];
+                };
+            };
+        };
+    };
+    feedbackStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FeedbackStatus"];
                 };
             };
         };
@@ -18854,6 +18950,30 @@ export interface operations {
             };
         };
     };
+    approval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     invoices_1: {
         parameters: {
             query?: {
@@ -20232,6 +20352,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OwnOrderView"];
+                };
+            };
+        };
+    };
+    reviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicReview"][];
                 };
             };
         };

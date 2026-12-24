@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 public class PlatformHelpController {
   public record ReplyBody(@NotBlank @Size(max = 4000) String body, boolean internal, @Pattern(regexp = "OPEN|IN_PROGRESS|WAITING_CUSTOMER|RESOLVED|CLOSED") String status) {}
   public record StatusBody(@NotBlank @Pattern(regexp = "OPEN|IN_PROGRESS|WAITING_CUSTOMER|RESOLVED|CLOSED") String status) {}
+  public record ApprovalBody(boolean approved) {}
   public record AssignBody(UUID assigneeId) {}
 
   private static final String STAFF = "hasAnyRole('SUPER_ADMIN','SUPPORT')";
@@ -29,5 +30,6 @@ public class PlatformHelpController {
   @PostMapping("/tickets/{id}/reply") @PreAuthorize(STAFF) void reply(@PathVariable UUID id, @Valid @RequestBody ReplyBody b) { help.reply(me(), id, b.body(), b.internal(), b.status()); }
   @PostMapping("/tickets/{id}/status") @PreAuthorize(STAFF) void status(@PathVariable UUID id, @Valid @RequestBody StatusBody b) { help.setStatus(me(), id, b.status()); }
   @PostMapping("/tickets/{id}/assign") @PreAuthorize(STAFF) void assign(@PathVariable UUID id, @RequestBody AssignBody b) { help.assign(me(), id, b.assigneeId()); }
+  @PostMapping("/feedback/{id}/approval") @PreAuthorize(STAFF) void approval(@PathVariable UUID id, @RequestBody ApprovalBody b) { help.approveReview(me(), id, b.approved()); }
   @GetMapping("/feedback") @PreAuthorize(STAFF) PlatformHelpService.FeedbackOverview feedback(@RequestParam(required = false) UUID tenantId) { return help.feedback(tenantId); }
 }

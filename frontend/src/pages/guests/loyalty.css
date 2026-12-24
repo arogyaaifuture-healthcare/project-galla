@@ -1,0 +1,5 @@
+.loy-card{margin:0;padding:12px 14px 14px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.loy-card legend{padding:0 8px;font-weight:800}
+.loy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.loy-grid label{display:grid;gap:4px;align-content:start}
+.loy-example{margin:0;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--primary) 9%,transparent);border:1px solid color-mix(in srgb,var(--primary) 30%,var(--border))}

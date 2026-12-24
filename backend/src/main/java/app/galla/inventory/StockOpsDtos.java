@@ -15,9 +15,10 @@ public final class StockOpsDtos {
   // ---- transfers between outlets
   public record XferLineIn(@NotNull UUID stockItemId, @NotNull @DecimalMin(value = "0", inclusive = false) @Digits(integer = 10, fraction = 4) BigDecimal quantity, @NotBlank String unit) {}
   public record XferIn(@NotNull UUID fromOutletId, @NotNull UUID toOutletId, @Size(max = 300) String note, @NotEmpty @Size(max = 200) List<@Valid XferLineIn> lines) {}
-  /** Quantity that really arrived, per item. Items left out arrived in full. */
-  public record XferReceiveIn(@Size(max = 200) List<@Valid XferLineIn> arrived) {}
-  public record XferLineView(UUID stockItemId, String itemName, String baseUnit, BigDecimal qtySent, BigDecimal unitCost, BigDecimal qtyReceived, BigDecimal value) {}
+  /** Quantity that really arrived, per item. Items left out arrived in full. {@code reasons} says why an item fell short: DAMAGED, MISSING or OTHER. */
+  public record XferArrivedIn(@NotNull UUID stockItemId, @NotNull @DecimalMin("0") @Digits(integer = 10, fraction = 4) BigDecimal quantity, @NotBlank String unit) {}
+  public record XferReceiveIn(@Size(max = 200) List<@Valid XferArrivedIn> arrived, @Size(max = 200) java.util.Map<UUID, String> reasons) {}
+  public record XferLineView(UUID stockItemId, String itemName, String baseUnit, BigDecimal qtySent, BigDecimal unitCost, BigDecimal qtyReceived, BigDecimal value, String shortfallReason) {}
   public record XferRow(UUID id, String number, String status, UUID fromOutletId, String fromOutletName, UUID toOutletId, String toOutletName, int lines, Instant createdAt, Instant sentAt, Instant receivedAt) {}
   public record XferView(UUID id, String number, String status, UUID fromOutletId, String fromOutletName, UUID toOutletId, String toOutletName, String note, Instant createdAt, Instant sentAt, Instant receivedAt, List<XferLineView> lines) {}
 

@@ -68,6 +68,48 @@ class JdbcStockInsightsRepository implements StockInsightsRepository {
         .query((r, n) -> new LowItem(r.getString(1), r.getString(2), r.getBigDecimal(3), r.getBigDecimal(4))).list();
   }
 
+  @Override public List<PricePoint> priceRises(UUID t, UUID o, java.time.Instant lookback, java.time.Instant since) {
+    return db.sql("""
+        SELECT x.stock_item_id, x.name, x.base_unit_code, x.prev, x.latest, x.business_date FROM (
+          SELECT m.stock_item_id, i.name, i.base_unit_code, m.unit_cost AS latest, m.business_date, m.occurred_at,
+                 lag(m.unit_cost) OVER (PARTITION BY m.stock_item_id ORDER BY m.occurred_at, m.recorded_at) AS prev,
+                 row_number() OVER (PARTITION BY m.stock_item_id ORDER BY m.occurred_at DESC, m.recorded_at DESC) AS rn
+          FROM stock_movements m JOIN stock_items i ON i.id = m.stock_item_id
+          WHERE m.tenant_id=:t AND m.outlet_id=:o AND m.kind='PURCHASE' AND m.occurred_at >= :lb) x
+        WHERE x.rn = 1 AND x.prev IS NOT NULL AND x.prev > 0 AND x.latest > x.prev AND x.occurred_at >= :since
+        ORDER BY (x.latest - x.prev) / x.prev DESC LIMIT 100""")
+        .param("t", t).param("o", o).param("lb", java.sql.Timestamp.from(lookback)).param("since", java.sql.Timestamp.from(since))
+        .query((r, n) -> new PricePoint(r.getObject(1, UUID.class), r.getString(2), r.getString(3), r.getBigDecimal(4), r.getBigDecimal(5), r.getDate(6).toLocalDate())).list();
+  }
+  @Override public List<DishUse> dishesUsing(UUID t, UUID o, List<UUID> itemIds) {
+    if (itemIds.isEmpty()) return List.of();
+    return db.sql("""
+        SELECT DISTINCT l.stock_item_id, m.name FROM recipes r JOIN recipe_lines l ON l.recipe_id = r.id JOIN menu_items m ON m.id = r.menu_item_id
+        WHERE r.tenant_id=:t AND r.outlet_id=:o AND r.status='ACTIVE' AND r.effective_to IS NULL AND r.target_type='MENU_ITEM' AND m.active AND l.stock_item_id IN (:ids)
+        ORDER BY 2""").param("t", t).param("o", o).param("ids", itemIds)
+        .query((r, n) -> new DishUse(r.getObject(1, UUID.class), r.getString(2))).list();
+  }
+  @Override public List<Flow> flows(UUID t, UUID o, LocalDate from, LocalDate to) {
+    return db.sql("""
+        SELECT i.id, i.name, i.base_unit_code,
+          coalesce(sum(m.quantity_base) FILTER (WHERE m.business_date < :f), 0) AS opening,
+          coalesce(sum(m.quantity_base) FILTER (WHERE m.business_date >= :f AND m.kind IN ('PURCHASE','VENDOR_RETURN')), 0) AS bought,
+          coalesce(sum(m.quantity_base) FILTER (WHERE m.business_date >= :f AND m.kind = 'TRANSFER_IN'), 0) AS tin,
+          coalesce(sum(m.quantity_base) FILTER (WHERE m.business_date >= :f AND m.kind = 'TRANSFER_OUT'), 0) AS tout,
+          coalesce(sum(m.quantity_base) FILTER (WHERE m.business_date >= :f AND m.kind IN ('SALE','SALE_REVERSAL')), 0) AS used,
+          coalesce(sum(m.quantity_base) FILTER (WHERE m.business_date >= :f AND m.kind = 'WASTAGE'), 0) AS wasted,
+          coalesce(sum(m.quantity_base) FILTER (WHERE m.business_date >= :f AND m.kind IN ('COUNT_VARIANCE','ADJUSTMENT')), 0) AS found,
+          coalesce(sum(m.quantity_base), 0) AS closing,
+          coalesce(sum(m.line_value) FILTER (WHERE m.business_date >= :f AND m.kind IN ('COUNT_VARIANCE','ADJUSTMENT')), 0) AS found_value
+        FROM stock_items i JOIN stock_movements m ON m.stock_item_id = i.id AND m.outlet_id = :o AND m.business_date <= :to
+        WHERE i.tenant_id = :t
+        GROUP BY i.id, i.name, i.base_unit_code
+        HAVING count(*) FILTER (WHERE m.business_date >= :f) > 0
+        ORDER BY abs(coalesce(sum(m.line_value) FILTER (WHERE m.business_date >= :f AND m.kind IN ('COUNT_VARIANCE','ADJUSTMENT')), 0)) DESC, i.name LIMIT 500""")
+        .param("t", t).param("o", o).param("f", from).param("to", to)
+        .query((r, n) -> new Flow(r.getObject(1, UUID.class), r.getString(2), r.getString(3), r.getBigDecimal(4), r.getBigDecimal(5), r.getBigDecimal(6), r.getBigDecimal(7), r.getBigDecimal(8), r.getBigDecimal(9), r.getBigDecimal(10), r.getBigDecimal(11), r.getBigDecimal(12))).list();
+  }
+
   private static List<String> strings(Array a) throws java.sql.SQLException { return a == null ? List.of() : Arrays.asList((String[]) a.getArray()); }
 
   @Override public Settings settings(UUID t, UUID o) {

@@ -19,6 +19,6 @@ public interface TransferRepository {
   void markSent(UUID id, UUID by, Instant at);
   void setSentCost(UUID transfer, UUID item, BigDecimal unitCost);
   void markReceived(UUID id, UUID by, Instant at);
-  void setReceived(UUID transfer, UUID item, BigDecimal qtyBase);
+  void setReceived(UUID transfer, UUID item, BigDecimal qtyBase, String shortfallReason);
   void markCancelled(UUID id);
 }

@@ -38,9 +38,9 @@ class JdbcTransferRepository implements TransferRepository {
   }
   @Override public List<XferLineView> lines(UUID transfer) {
     return db.sql("""
-        SELECT l.stock_item_id, i.name, i.base_unit_code, l.qty_sent_base, l.unit_cost_sent, l.qty_received_base, round(l.qty_sent_base * coalesce(l.unit_cost_sent, 0), 2)
+        SELECT l.stock_item_id, i.name, i.base_unit_code, l.qty_sent_base, l.unit_cost_sent, l.qty_received_base, round(l.qty_sent_base * coalesce(l.unit_cost_sent, 0), 2), l.shortfall_reason
         FROM stock_transfer_lines l JOIN stock_items i ON i.id=l.stock_item_id WHERE l.transfer_id=:id ORDER BY lower(i.name)""").param("id", transfer)
-        .query((r, n) -> new XferLineView(r.getObject(1, UUID.class), r.getString(2), r.getString(3), r.getBigDecimal(4), r.getBigDecimal(5), r.getBigDecimal(6), r.getBigDecimal(7))).list();
+        .query((r, n) -> new XferLineView(r.getObject(1, UUID.class), r.getString(2), r.getString(3), r.getBigDecimal(4), r.getBigDecimal(5), r.getBigDecimal(6), r.getBigDecimal(7), r.getString(8))).list();
   }
   @Override public List<XferRow> list(UUID t, UUID outlet, int limit) {
     return db.sql("""
@@ -53,6 +53,6 @@ class JdbcTransferRepository implements TransferRepository {
   @Override public void markSent(UUID id, UUID by, Instant at) { db.sql("UPDATE stock_transfers SET status='IN_TRANSIT', sent_by=:b, sent_at=:a WHERE id=:id").param("b", by).param("a", Timestamp.from(at)).param("id", id).update(); }
   @Override public void setSentCost(UUID transfer, UUID item, BigDecimal cost) { db.sql("UPDATE stock_transfer_lines SET unit_cost_sent=:c WHERE transfer_id=:t AND stock_item_id=:i").param("c", cost).param("t", transfer).param("i", item).update(); }
   @Override public void markReceived(UUID id, UUID by, Instant at) { db.sql("UPDATE stock_transfers SET status='RECEIVED', received_by=:b, received_at=:a WHERE id=:id").param("b", by).param("a", Timestamp.from(at)).param("id", id).update(); }
-  @Override public void setReceived(UUID transfer, UUID item, BigDecimal qty) { db.sql("UPDATE stock_transfer_lines SET qty_received_base=:q WHERE transfer_id=:t AND stock_item_id=:i").param("q", qty).param("t", transfer).param("i", item).update(); }
+  @Override public void setReceived(UUID transfer, UUID item, BigDecimal qty, String reason) { db.sql("UPDATE stock_transfer_lines SET qty_received_base=:q, shortfall_reason=:r WHERE transfer_id=:t AND stock_item_id=:i").param("q", qty).param("r", reason).param("t", transfer).param("i", item).update(); }
   @Override public void markCancelled(UUID id) { db.sql("UPDATE stock_transfers SET status='CANCELLED' WHERE id=:id").param("id", id).update(); }
 }

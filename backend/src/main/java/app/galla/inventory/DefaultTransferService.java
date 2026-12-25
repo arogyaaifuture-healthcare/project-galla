@@ -82,7 +82,9 @@ class DefaultTransferService implements TransferService {
         inv.lockLevel(t, h.toOutlet(), l.stockItemId());
         StockLedger.append(inv, clock, t, user, h.toOutlet(), l.stockItemId(), "TRANSFER_IN", q, "ACTUAL", l.unitCost(), h.number(), "TRANSFER", id, "TRF:" + id + ":" + l.stockItemId() + ":IN");
       }
-      repo.setReceived(id, l.stockItemId(), q);
+      String why = q.compareTo(l.qtySent()) < 0 && in != null && in.reasons() != null ? in.reasons().get(l.stockItemId()) : null;
+      if (why != null && !java.util.Set.of("DAMAGED", "MISSING", "OTHER").contains(why)) throw StockLedger.bad("BAD_REASON", "The reason must be DAMAGED, MISSING or OTHER.");
+      repo.setReceived(id, l.stockItemId(), q, why);
     }
     repo.markReceived(id, user, clock.instant());
     audit.record(AuditEvent.tenantUser(t, user, "STOCK_TRANSFER_RECEIVED", "stock_transfer", id, Map.of("number", h.number())));

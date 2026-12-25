@@ -35,7 +35,11 @@ describe('Transfers tab', () => {
     const box = await screen.findByLabelText(/Paneer \(sent 1000 g\)/)
     await userEvent.clear(box); await userEvent.type(box, '900')
     await userEvent.click(screen.getByRole('button', { name: 'Confirm received' }))
-    expect(calls.find((c) => c.path === '/inventory/transfers/t1/receive')?.body).toEqual({ arrived: [{ stockItemId: 's1', quantity: 900, unit: 'g' }] })
+    expect(await screen.findByText(/Say why each short item fell short/)).toBeInTheDocument()   // a shortfall needs a reason
+    expect(calls.find((c) => c.path === '/inventory/transfers/t1/receive')).toBeUndefined()
+    await userEvent.selectOptions(screen.getByLabelText('Why is Paneer short?'), 'DAMAGED')
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm received' }))
+    expect(calls.find((c) => c.path === '/inventory/transfers/t1/receive')?.body).toEqual({ arrived: [{ stockItemId: 's1', quantity: 900, unit: 'g' }], reasons: { s1: 'DAMAGED' } })
   })
   it('explains when there is no second outlet', async () => {
     spy((p) => (p === '/outlets' ? [{ id: 'o1', name: 'Main' }] : []))

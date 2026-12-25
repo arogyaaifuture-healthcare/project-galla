@@ -4,18 +4,19 @@ import { api, ApiError } from '../../lib/api'
 type Stock = { id: string; name: string; baseUnit: string }
 type Outlet = { id: string; name: string }
 type XRow = { id: string; number: string; status: string; fromOutletId: string; fromOutletName: string; toOutletId: string; toOutletName: string; lines: number; createdAt: string }
-type XLine = { stockItemId: string; itemName: string; baseUnit: string; qtySent: string; qtyReceived?: string | null }
+type XLine = { stockItemId: string; itemName: string; baseUnit: string; qtySent: string; qtyReceived?: string | null; shortfallReason?: string | null }
 type Detail = Omit<XRow, 'lines'> & { note?: string | null; lines: XLine[] }
 type Draft = { stockItemId: string; quantity: string }
 
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
+const WHY: Record<string, string> = { DAMAGED: 'Damaged', MISSING: 'Missing', OTHER: 'Other reason' }
 const STATUS: Record<string, string> = { DRAFT: 'Not sent yet', IN_TRANSIT: 'On the way', RECEIVED: 'Received', CANCELLED: 'Cancelled' }
 
 /** Move stock between your outlets: send from one, receive at the other. The stock keeps the cost it had when it left. */
 export default function TransfersTab({ outlet, stock }: { outlet: string; stock: Stock[] }) {
   const [list, setList] = useState<XRow[]>([]); const [outlets, setOutlets] = useState<Outlet[]>([])
   const [to, setTo] = useState(''); const [note, setNote] = useState(''); const [draft, setDraft] = useState<Draft[]>([{ stockItemId: '', quantity: '' }])
-  const [recv, setRecv] = useState<{ d: Detail; arrived: Record<string, string> } | null>(null)
+  const [recv, setRecv] = useState<{ d: Detail; arrived: Record<string, string>; why: Record<string, string> } | null>(null); const [seen, setSeen] = useState<Detail | null>(null)
   const [err, setErr] = useState<string | null>(null); const [ok, setOk] = useState<string | null>(null); const [busy, setBusy] = useState(false)
 
   const load = useCallback(() => api<XRow[]>(`/inventory/transfers?outletId=${outlet}`).then((l) => setList(Array.isArray(l) ? l : [])).catch((e) => setErr(msg(e))), [outlet])
@@ -39,14 +40,16 @@ export default function TransfersTab({ outlet, stock }: { outlet: string; stock:
   }
   async function openReceive(id: string) {
     setErr(null)
-    try { const d = await api<Detail>(`/inventory/transfers/${id}`); setRecv({ d, arrived: Object.fromEntries(d.lines.map((l) => [l.stockItemId, String(+Number(l.qtySent).toFixed(4))])) }) } catch (x) { setErr(msg(x)) }
+    try { const d = await api<Detail>(`/inventory/transfers/${id}`); setRecv({ d, why: {}, arrived: Object.fromEntries(d.lines.map((l) => [l.stockItemId, String(+Number(l.qtySent).toFixed(4))])) }) } catch (x) { setErr(msg(x)) }
   }
   async function receive() {
     if (!recv) return
     setBusy(true); setErr(null)
     try {
-      const arrived = recv.d.lines.map((l) => ({ stockItemId: l.stockItemId, quantity: Number(recv.arrived[l.stockItemId] || 0), unit: l.baseUnit })).filter((l) => l.quantity > 0)
-      await api(`/inventory/transfers/${recv.d.id}/receive`, { method: 'POST', body: JSON.stringify({ arrived }) }); setRecv(null); setOk('Received. The stock is now in this outlet.'); await load()
+      const arrived = recv.d.lines.map((l) => ({ stockItemId: l.stockItemId, quantity: Number(recv.arrived[l.stockItemId] || 0), unit: l.baseUnit }))
+      const short = recv.d.lines.filter((l) => Number(recv.arrived[l.stockItemId] || 0) < Number(l.qtySent))
+      if (short.some((l) => !recv.why[l.stockItemId])) { setErr('Say why each short item fell short: damaged, missing or another reason.'); setBusy(false); return }
+      await api(`/inventory/transfers/${recv.d.id}/receive`, { method: 'POST', body: JSON.stringify({ arrived, reasons: Object.fromEntries(short.map((l) => [l.stockItemId, recv.why[l.stockItemId]])) }) }); setRecv(null); setOk('Received. The stock is now in this outlet.'); await load()
     } catch (x) { setErr(msg(x)) } finally { setBusy(false) }
   }
 
@@ -75,12 +78,27 @@ export default function TransfersTab({ outlet, stock }: { outlet: string; stock:
             <td className="row wrap">
               {t.status === 'DRAFT' && t.fromOutletId === outlet && <button className="btn" disabled={busy} onClick={() => void act(t.id, 'send', 'Sent. The stock has left this outlet.')}>Send {t.number}</button>}
               {t.status === 'IN_TRANSIT' && <button className="btn" disabled={busy} onClick={() => void openReceive(t.id)}>Receive {t.number}</button>}
+              {t.status === 'RECEIVED' && <button className="btn" disabled={busy} onClick={() => void api<Detail>(`/inventory/transfers/${t.id}`).then(setSeen).catch((x) => setErr(msg(x)))}>Details {t.number}</button>}
               {(t.status === 'DRAFT' || t.status === 'IN_TRANSIT') && <button className="btn" disabled={busy} onClick={() => void act(t.id, 'cancel', 'Cancelled.')}>Cancel {t.number}</button>}
             </td></tr>))}</tbody></table>)}
+      {seen && (
+        <div className="modal" role="dialog" aria-modal="true" aria-label="Transfer details"><div className="panel stack">
+          <h3>{seen.number}: sent and received</h3>
+          <table className="table"><thead><tr><th>Item</th><th>Sent</th><th>Received</th><th>Difference</th><th>Why</th></tr></thead><tbody>{seen.lines.map((l) => {
+            const diff = Number(l.qtyReceived ?? l.qtySent) - Number(l.qtySent)
+            return <tr key={l.stockItemId}><td>{l.itemName}</td><td>{+Number(l.qtySent).toFixed(4)} {l.baseUnit}</td><td>{+Number(l.qtyReceived ?? l.qtySent).toFixed(4)} {l.baseUnit}</td><td>{diff === 0 ? 'None' : <span className="tag bad">{+diff.toFixed(4)} {l.baseUnit}</span>}</td><td>{diff === 0 ? '' : WHY[l.shortfallReason ?? ''] ?? 'No reason given'}</td></tr>
+          })}</tbody></table>
+          <div><button className="btn" onClick={() => setSeen(null)}>Close</button></div>
+        </div></div>)}
       {recv && (
         <div className="modal" role="dialog" aria-modal="true" aria-label="Receive transfer"><div className="panel stack">
           <h3>Receive {recv.d.number}</h3><p className="muted">Change a quantity if less arrived. The difference shows on the transfer.</p>
-          {recv.d.lines.map((l) => <label key={l.stockItemId}>{l.itemName} (sent {+Number(l.qtySent).toFixed(4)} {l.baseUnit})<input type="number" min="0" step="any" value={recv.arrived[l.stockItemId] ?? ''} onChange={(e) => setRecv({ ...recv, arrived: { ...recv.arrived, [l.stockItemId]: e.target.value } })} /></label>)}
+          {recv.d.lines.map((l) => {
+            const short = Number(recv.arrived[l.stockItemId] || 0) < Number(l.qtySent)
+            return <div key={l.stockItemId} className="stack">
+              <label>{l.itemName} (sent {+Number(l.qtySent).toFixed(4)} {l.baseUnit})<input type="number" min="0" step="any" value={recv.arrived[l.stockItemId] ?? ''} onChange={(e) => setRecv({ ...recv, arrived: { ...recv.arrived, [l.stockItemId]: e.target.value } })} /></label>
+              {short && <label>Why is {l.itemName} short?<select value={recv.why[l.stockItemId] ?? ''} onChange={(e) => setRecv({ ...recv, why: { ...recv.why, [l.stockItemId]: e.target.value } })}><option value="">Choose a reason</option>{Object.entries(WHY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>}
+            </div>})}
           <div className="row"><button className="btn primary" disabled={busy} onClick={() => void receive()}>Confirm received</button><button className="btn" onClick={() => setRecv(null)}>Close</button></div>
         </div></div>)}
     </div>)

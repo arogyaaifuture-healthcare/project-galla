@@ -4,6 +4,7 @@ import app.galla.audit.AuditEvent;
 import app.galla.audit.AuditLog;
 import app.galla.common.ApiException;
 import app.galla.common.BusinessDate;
+import app.galla.inventory.StockAlertDtos.*;
 import app.galla.inventory.StockOpsDtos.*;
 import app.galla.notify.EmailTemplates;
 import app.galla.notify.NotificationService;
@@ -46,6 +47,49 @@ class DefaultStockInsightsService implements StockInsightsService, StockDigest {
     }
     var r = MenuProfitMatrix.classify(dishes);
     return new MenuProfitReport(from, to, days, r.enoughData(), r.averageMargin(), r.rows());
+  }
+
+  @Override public PriceAlertReport priceAlerts(UUID t, UUID o, int days, int minMargin) {
+    requireOutlet(t, o);
+    days = Math.max(1, Math.min(365, days)); minMargin = Math.max(1, Math.min(99, minMargin));
+    var now = clock.instant();
+    var points = repo.priceRises(t, o, now.minus(java.time.Duration.ofDays(365)), now.minus(java.time.Duration.ofDays(days)));
+    var uses = new HashMap<UUID, List<String>>();
+    for (var u : repo.dishesUsing(t, o, points.stream().map(StockInsightsRepository.PricePoint::itemId).toList())) uses.computeIfAbsent(u.itemId(), k -> new java.util.ArrayList<>()).add(u.dish());
+    var rises = new java.util.ArrayList<PriceRise>();
+    for (var p : points) {
+      var change = p.latest().subtract(p.previous()).multiply(java.math.BigDecimal.valueOf(100)).divide(p.previous(), 1, java.math.RoundingMode.HALF_UP);
+      if (change.compareTo(java.math.BigDecimal.valueOf(5)) < 0) continue;       // small wobbles are not worth an alert
+      boolean perThousand = "g".equals(p.unit()) || "ml".equals(p.unit());
+      var scale = perThousand ? java.math.BigDecimal.valueOf(1000) : java.math.BigDecimal.ONE;
+      var label = "g".equals(p.unit()) ? "kg" : "ml".equals(p.unit()) ? "litre" : p.unit();
+      var dishes = uses.getOrDefault(p.itemId(), List.of());
+      rises.add(new PriceRise(p.itemId(), p.name(), label, p.previous().multiply(scale).setScale(2, java.math.RoundingMode.HALF_UP), p.latest().multiply(scale).setScale(2, java.math.RoundingMode.HALF_UP), change, p.on(), dishes.size() > 6 ? dishes.subList(0, 6) : dishes));
+    }
+    var low = new java.util.ArrayList<LowMarginDish>();
+    for (var c : repo.foodCost(t, o)) {
+      if (!c.costComplete() || c.cost() == null || c.price() == null || c.price().signum() <= 0) continue;
+      var margin = c.price().subtract(c.cost()).multiply(java.math.BigDecimal.valueOf(100)).divide(c.price(), 1, java.math.RoundingMode.HALF_UP);
+      if (margin.compareTo(java.math.BigDecimal.valueOf(minMargin)) < 0) low.add(new LowMarginDish(c.targetType(), c.targetId(), c.parentName() == null ? c.name() : c.parentName() + " - " + c.name(), c.price(), c.cost(), margin));
+    }
+    low.sort(java.util.Comparator.comparing(LowMarginDish::marginPercent));
+    return new PriceAlertReport(days, java.math.BigDecimal.valueOf(minMargin), rises, low.size() > 200 ? low.subList(0, 200) : low);
+  }
+
+  @Override public VarianceReport variance(UUID t, UUID o, LocalDate from, LocalDate to) {
+    requireOutlet(t, o);
+    if (from == null || to == null || to.isBefore(from) || java.time.temporal.ChronoUnit.DAYS.between(from, to) > 366) throw StockLedger.bad("BAD_DATES", "Pick a start date and an end date that is not before it, at most a year apart.");
+    var rows = new java.util.ArrayList<VarianceRow>();
+    var missing = java.math.BigDecimal.ZERO; var extra = java.math.BigDecimal.ZERO;
+    for (var f : repo.flows(t, o, from, to)) {
+      var other = f.closing().subtract(f.opening()).subtract(f.bought()).subtract(f.transfersIn()).subtract(f.transfersOut()).subtract(f.used()).subtract(f.wasted()).subtract(f.found());
+      var expected = f.closing().subtract(f.found());
+      var pct = expected.signum() > 0 ? f.found().multiply(java.math.BigDecimal.valueOf(100)).divide(expected, 1, java.math.RoundingMode.HALF_UP) : null;
+      boolean check = f.foundValue().signum() < 0 && (pct == null || pct.abs().compareTo(java.math.BigDecimal.valueOf(5)) >= 0);
+      if (f.foundValue().signum() < 0) missing = missing.add(f.foundValue().negate()); else extra = extra.add(f.foundValue());
+      rows.add(new VarianceRow(f.itemId(), f.name(), f.unit(), f.opening(), f.bought(), f.transfersIn(), f.transfersOut(), f.used(), f.wasted(), f.found(), other, f.closing(), f.foundValue(), pct, check));
+    }
+    return new VarianceReport(from, to, missing.setScale(2, java.math.RoundingMode.HALF_UP), extra.setScale(2, java.math.RoundingMode.HALF_UP), rows);
   }
 
   @Override public LowStockSettingsView lowSettings(UUID t, UUID o) {

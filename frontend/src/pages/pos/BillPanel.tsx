@@ -192,7 +192,8 @@ function PaymentStep({ bill, outletId, restaurant, outletInfo, role, onChanged, 
   const canRefund = paid && !bill.complimentary && Number(bill.grandTotal) > 0
   const canVoid = bill.status !== 'VOID' && notes.length === 0 && (role === 'OWNER' || (role === 'MANAGER' && !paid && taken.length === 0))
   const tipN = !onCredit && Number(tip) > 0 ? Number(tip) : 0
-  const change = method === 'CASH' && tendered && Number(tendered) >= Number(amount || 0) + tipN ? (Number(tendered) - Number(amount || 0) - tipN).toFixed(2) : null
+  const paise = (v: number) => Math.round(v * 100)   // whole paise, so 100.1 + 0.2 never looks bigger than 100.3
+  const change = method === 'CASH' && tendered && paise(Number(tendered)) >= paise(Number(amount || 0)) + paise(tipN) ? ((paise(Number(tendered)) - paise(Number(amount || 0)) - paise(tipN)) / 100).toFixed(2) : null
   const shares = showSplit ? equalShares(bill.grandTotal, people) : []
 
   async function pay() {

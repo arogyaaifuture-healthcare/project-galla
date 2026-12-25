@@ -3036,6 +3036,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory/reports/price-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Price alerts
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
+        get: operations["priceAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory/reports/purchases": {
         parameters: {
             query?: never;
@@ -3048,6 +3068,26 @@ export interface paths {
          * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
          */
         get: operations["purchases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/reports/variance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Variance
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
+        get: operations["variance"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9785,6 +9825,15 @@ export interface components {
             email: string;
             password: string;
         };
+        LowMarginDish: {
+            cost?: number;
+            marginPercent?: number;
+            name?: string;
+            price?: number;
+            /** Format: uuid */
+            targetId?: string;
+            targetType?: string;
+        };
         LowStockSendOut: {
             /** Format: date */
             businessDate?: string;
@@ -10754,6 +10803,13 @@ export interface components {
             yieldQuantity: number;
             yieldUnit: string;
         };
+        PriceAlertReport: {
+            /** Format: int32 */
+            days?: number;
+            lowMargin?: components["schemas"]["LowMarginDish"][];
+            minMargin?: number;
+            priceRises?: components["schemas"]["PriceRise"][];
+        };
         PriceCheck: {
             itemName?: string;
             listPrice?: string;
@@ -10761,6 +10817,18 @@ export interface components {
             /** Format: uuid */
             ruleId?: string;
             ruleName?: string;
+        };
+        PriceRise: {
+            /** Format: date */
+            boughtOn?: string;
+            changePercent?: number;
+            dishes?: string[];
+            latestPrice?: number;
+            name?: string;
+            perUnit?: string;
+            previousPrice?: number;
+            /** Format: uuid */
+            stockItemId?: string;
         };
         PrintIn: {
             duplicate?: boolean;
@@ -11987,6 +12055,33 @@ export interface components {
             /** Format: uuid */
             tenantId?: string;
         };
+        VarianceReport: {
+            extraValue?: number;
+            /** Format: date */
+            from?: string;
+            missingValue?: number;
+            rows?: components["schemas"]["VarianceRow"][];
+            /** Format: date */
+            to?: string;
+        };
+        VarianceRow: {
+            bought?: number;
+            closing?: number;
+            found?: number;
+            foundPercent?: number;
+            foundValue?: number;
+            name?: string;
+            needsCheck?: boolean;
+            opening?: number;
+            other?: number;
+            /** Format: uuid */
+            stockItemId?: string;
+            transfersIn?: number;
+            transfersOut?: number;
+            unit?: string;
+            used?: number;
+            wasted?: number;
+        };
         VariantIn: {
             name: string;
             price: string;
@@ -12122,6 +12217,12 @@ export interface components {
             reasonCode?: string;
             value?: number;
         };
+        XferArrivedIn: {
+            quantity: number;
+            /** Format: uuid */
+            stockItemId: string;
+            unit: string;
+        };
         XferIn: {
             /** Format: uuid */
             fromOutletId: string;
@@ -12141,13 +12242,17 @@ export interface components {
             itemName?: string;
             qtyReceived?: number;
             qtySent?: number;
+            shortfallReason?: string;
             /** Format: uuid */
             stockItemId?: string;
             unitCost?: number;
             value?: number;
         };
         XferReceiveIn: {
-            arrived?: components["schemas"]["XferLineIn"][];
+            arrived?: components["schemas"]["XferArrivedIn"][];
+            reasons?: {
+                [key: string]: string;
+            };
         };
         XferRow: {
             /** Format: date-time */
@@ -16031,6 +16136,30 @@ export interface operations {
             };
         };
     };
+    priceAlerts: {
+        parameters: {
+            query: {
+                outletId: string;
+                days?: number;
+                minMargin?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PriceAlertReport"];
+                };
+            };
+        };
+    };
     purchases: {
         parameters: {
             query: {
@@ -16051,6 +16180,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PurchaseRow"][];
+                };
+            };
+        };
+    };
+    variance: {
+        parameters: {
+            query: {
+                outletId: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VarianceReport"];
                 };
             };
         };

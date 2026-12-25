@@ -24,7 +24,7 @@ export default function Invoices() {
     const reason = window.prompt(`Reason for voiding ${i.number}:`); if (!reason) return; setError(null)
     try { await api(`/platform/invoices/${i.id}/void`, { method: 'POST', body: JSON.stringify({ reason }) }); setOk(`${i.number} voided.`); await load() } catch (err) { setError(msg(err)) }
   }
-  const today = new Date().toISOString().slice(0, 10)
+  const today = new Date().toLocaleDateString('en-CA')   // yyyy-mm-dd in the person's own time zone
   return (
     <section className="panel stack"><h2>Invoices</h2>
       {error && <div role="alert" className="alert">{error}</div>}{ok && <div role="status" className="ok">{ok}</div>}

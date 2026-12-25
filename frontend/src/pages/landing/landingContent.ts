@@ -3,7 +3,7 @@
  *  - FEATURES: add a `video` (a .mp4/.webm path such as '/videos/billing.mp4', or a YouTube link) and the pop-up shows a player.
  *  - REVIEWS: the reviews below are SAMPLES (each is marked `sample: true` and shows a "Sample review" tag) so the design can be seen. Replace them with real reviews (with the customer's permission, optionally a `video`); real ones carry no tag.
  *  - PLANS: add plan cards when prices are final. With none, the Pricing pop-up tells visitors to call for current plans.
- *  - DEMO_VIDEO: a video for the "Watch Demo" button. With none, the button opens the animated walkthrough.
+ *  - DEMO_VIDEOS: the "Watch Demo" videos in /public/demo (Hindi and English). The pop-up picks the language from the visitor's place or browser, and the visitor can switch.
  */
 export type Feature = {
   id: string; icon: string; art?: string; title: string; tagline: string; text: string
@@ -12,7 +12,11 @@ export type Feature = {
 export type Review = { name: string; role: string; quote: string; stars?: number; photo?: string; video?: string; sample?: boolean }
 export type Plan = { name: string; price: string; period: string; points: string[]; highlight?: boolean }
 
-export const DEMO_VIDEO: string | null = null
+export type DemoLang = 'hi' | 'en'
+export const DEMO_VIDEOS: Record<DemoLang, { src: string; poster: string; label: string; title: string }> = {
+  hi: { src: '/demo/galla-demo-hi.mp4', poster: '/demo/galla-demo-hi.jpg', label: 'हिंदी', title: 'गल्ला डेमो (हिंदी)' },
+  en: { src: '/demo/galla-demo-en.mp4', poster: '/demo/galla-demo-en.jpg', label: 'English', title: 'Galla demo (English)' },
+}
 export const REVIEWS: Review[] = [
   { name: 'Aarav Mehta', role: 'Owner, sample cafe', quote: 'Orders reach the kitchen the moment we tap them. Our counter finally feels calm even at the lunch rush.', stars: 5, sample: true },
   { name: 'Priya Nair', role: 'Manager, sample family restaurant', quote: 'Splitting a table bill used to take minutes. Now it is a few taps and the guest pays by UPI right there.', stars: 5, sample: true },

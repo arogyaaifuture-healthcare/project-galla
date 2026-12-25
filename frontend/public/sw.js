@@ -55,6 +55,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/api-docs/') || url.pathname === '/sw.js') return
+  if (url.pathname.startsWith('/demo/')) return   // the demo videos are large and streamed in parts: the browser handles them itself
   if (request.mode === 'navigate') { event.respondWith(networkFirstPage(request)); return }
   if (url.pathname.startsWith('/assets/')) { event.respondWith(cacheFirst(request, ASSETS)); return }
   event.respondWith(showSavedThenRefresh(request))

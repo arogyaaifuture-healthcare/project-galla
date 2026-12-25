@@ -5098,6 +5098,30 @@
         "required" : [ "email", "password" ],
         "type" : "object"
       },
+      "LowMarginDish" : {
+        "properties" : {
+          "cost" : {
+            "type" : "number"
+          },
+          "marginPercent" : {
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "price" : {
+            "type" : "number"
+          },
+          "targetId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "targetType" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "LowStockSendOut" : {
         "properties" : {
           "businessDate" : {
@@ -7919,6 +7943,30 @@
         "required" : [ "lines", "yieldQuantity", "yieldUnit" ],
         "type" : "object"
       },
+      "PriceAlertReport" : {
+        "properties" : {
+          "days" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lowMargin" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LowMarginDish"
+            },
+            "type" : "array"
+          },
+          "minMargin" : {
+            "type" : "number"
+          },
+          "priceRises" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PriceRise"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "PriceCheck" : {
         "properties" : {
           "itemName" : {
@@ -7935,6 +7983,40 @@
             "type" : "string"
           },
           "ruleName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PriceRise" : {
+        "properties" : {
+          "boughtOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "changePercent" : {
+            "type" : "number"
+          },
+          "dishes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "latestPrice" : {
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "perUnit" : {
+            "type" : "string"
+          },
+          "previousPrice" : {
+            "type" : "number"
+          },
+          "stockItemId" : {
+            "format" : "uuid",
             "type" : "string"
           }
         },
@@ -11488,6 +11570,82 @@
         },
         "type" : "object"
       },
+      "VarianceReport" : {
+        "properties" : {
+          "extraValue" : {
+            "type" : "number"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "missingValue" : {
+            "type" : "number"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/VarianceRow"
+            },
+            "type" : "array"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "VarianceRow" : {
+        "properties" : {
+          "bought" : {
+            "type" : "number"
+          },
+          "closing" : {
+            "type" : "number"
+          },
+          "found" : {
+            "type" : "number"
+          },
+          "foundPercent" : {
+            "type" : "number"
+          },
+          "foundValue" : {
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "needsCheck" : {
+            "type" : "boolean"
+          },
+          "opening" : {
+            "type" : "number"
+          },
+          "other" : {
+            "type" : "number"
+          },
+          "stockItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "transfersIn" : {
+            "type" : "number"
+          },
+          "transfersOut" : {
+            "type" : "number"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "used" : {
+            "type" : "number"
+          },
+          "wasted" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "VariantIn" : {
         "properties" : {
           "name" : {
@@ -11908,6 +12066,24 @@
         },
         "type" : "object"
       },
+      "XferArrivedIn" : {
+        "properties" : {
+          "quantity" : {
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "stockItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "unit" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "quantity", "stockItemId", "unit" ],
+        "type" : "object"
+      },
       "XferIn" : {
         "properties" : {
           "fromOutletId" : {
@@ -11967,6 +12143,9 @@
           "qtySent" : {
             "type" : "number"
           },
+          "shortfallReason" : {
+            "type" : "string"
+          },
           "stockItemId" : {
             "format" : "uuid",
             "type" : "string"
@@ -11984,11 +12163,17 @@
         "properties" : {
           "arrived" : {
             "items" : {
-              "$ref" : "#/components/schemas/XferLineIn"
+              "$ref" : "#/components/schemas/XferArrivedIn"
             },
             "maxItems" : 200,
             "minItems" : 0,
             "type" : "array"
+          },
+          "reasons" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "type" : "object"
           }
         },
         "type" : "object"
@@ -17667,6 +17852,53 @@
         "tags" : [ "Stock" ]
       }
     },
+    "/api/v1/inventory/reports/price-alerts" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
+        "operationId" : "priceAlerts",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "default" : 30,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "minMargin",
+          "required" : false,
+          "schema" : {
+            "default" : 60,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PriceAlertReport"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Price alerts",
+        "tags" : [ "Stock" ]
+      }
+    },
     "/api/v1/inventory/reports/purchases" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
@@ -17712,6 +17944,51 @@
           }
         },
         "summary" : "Purchases",
+        "tags" : [ "Stock" ]
+      }
+    },
+    "/api/v1/inventory/reports/variance" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
+        "operationId" : "variance",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VarianceReport"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Variance",
         "tags" : [ "Stock" ]
       }
     },

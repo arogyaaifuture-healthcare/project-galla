@@ -7,6 +7,7 @@ import InfoDialog, { type Open, type Tab } from './InfoDialog'
 import ReviewCarousel from './ReviewCarousel'
 import { OVERVIEW, STEPS, STEP_CUE } from './landingContent'
 import { usePublicReviews } from './usePublicReviews'
+import { detectDemoLanguage } from './useDemoLanguage'
 import { armSound, cue, setSoundOn, soundOn, type Cue } from './sound'
 import './landing.css'
 
@@ -24,12 +25,13 @@ export default function Landing({ children, onAccountClose }: { children: (mode:
   const [account, setAccount] = useState<'login' | 'register' | null>(null)
   const [info, setInfo] = useState<Open | null>(null)
   const closeAccount = () => { setAccount(null); onAccountClose?.() }
-  const show = (tab: Tab, feature?: string) => setInfo({ tab, feature })
+  const show = (tab: Tab, feature?: string, play?: boolean) => setInfo({ tab, feature, play })
   const toAccount = (m: 'login' | 'register') => { setInfo(null); setAccount(m) }
   const [sound, setSound] = useState(soundOn())
   const [say, setSay] = useState(0)
   const flip = () => { const v = !sound; setSoundOn(v); setSound(v); if (v) cue('order') }
   useEffect(() => armSound(), [])
+  useEffect(() => { void detectDemoLanguage() }, [])
   useEffect(() => { const t = window.setInterval(() => setSay((n) => (n + 1) % SAY.length), 3600); return () => window.clearInterval(t) }, [])
   // sections fade and rise as they scroll into view; with no IntersectionObserver (or reduced motion) everything just shows
   useEffect(() => {
@@ -69,7 +71,7 @@ export default function Landing({ children, onAccountClose }: { children: (mode:
               <h1 className="land-title">From the first order to the <span className="grad">last smile.</span></h1>
               <p className="land-sub">Galla turns a busy counter into a calm one: orders reach the kitchen, bills are right the first time, and guests pay in seconds.</p>
               <ul className="chips" aria-label="Highlights"><li><Ico name="bolt" size={26} /><span>30-day<br />Free Trial</span></li><li><Ico name="shield" size={26} /><span>No Card<br />Needed</span></li><li><Ico name="rocket" size={26} /><span>UPI Ready</span></li></ul>
-              <div className="land-hero-actions"><button type="button" className="land-button big" onClick={() => setAccount('register')}>Get Started Free →</button><button type="button" className="land-demo" aria-haspopup="dialog" onClick={() => show('how')}><span className="play"><Ico name="play" size={18} /></span>Watch Demo</button></div>
+              <div className="land-hero-actions"><button type="button" className="land-button big" onClick={() => setAccount('register')}>Get Started Free →</button><button type="button" className="land-demo" aria-haspopup="dialog" onClick={() => show('how', undefined, true)}><span className="play"><Ico name="play" size={18} /></span>Watch Demo</button></div>
             </div>
           </section>
         </div>

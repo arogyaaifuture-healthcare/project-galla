@@ -3,13 +3,27 @@ import Ico from './Ico'
 import ReviewCarousel from './ReviewCarousel'
 import VideoBox from './VideoBox'
 import { CONTACT } from '../../lib/contact'
-import { DEMO_VIDEO, FEATURES, PLANS, START, STEPS } from './landingContent'
+import { DEMO_VIDEOS, FEATURES, PLANS, START, STEPS } from './landingContent'
 import { usePublicReviews } from './usePublicReviews'
+import { useDemoLanguage } from './useDemoLanguage'
 
 export type Tab = 'features' | 'how' | 'pricing' | 'reviews' | 'contact'
-export type Open = { tab: Tab; feature?: string }
+export type Open = { tab: Tab; feature?: string; play?: boolean }
 const TABS: [Tab, string, string][] = [['features', 'Features', 'star'], ['how', 'How it works', 'play'], ['pricing', 'Pricing', 'tag'], ['reviews', 'Reviews', 'users'], ['contact', 'Contact us', 'mail']]
 const FOCUSABLE = 'a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'
+
+/** The demo video, in Hindi or English. It starts in the language that suits the visitor, and a switch lets them change it. */
+function DemoVideo({ play }: { play: boolean }) {
+  const [lang, choose] = useDemoLanguage()
+  const v = DEMO_VIDEOS[lang]
+  return (
+    <div className="demo-box">
+      <div className="demo-lang" role="group" aria-label="Video language">
+        {(['hi', 'en'] as const).map((l) => <button key={l} type="button" className={l === lang ? 'on' : ''} aria-pressed={l === lang} lang={l} onClick={() => choose(l)}>{DEMO_VIDEOS[l].label}</button>)}
+      </div>
+      <VideoBox key={lang} src={v.src} poster={v.poster} title={v.title} autoPlay={play} />
+    </div>)
+}
 
 /** The 3D pop-up: features, how it works, pricing, reviews and contact, so visitors never have to scroll the page for them. */
 export default function InfoDialog({ open, onClose, onAccount }: { open: Open; onClose: () => void; onAccount: (m: 'login' | 'register') => void }) {
@@ -79,7 +93,7 @@ export default function InfoDialog({ open, onClose, onAccount }: { open: Open; o
           {tab === 'how' && (
             <div className="how-wrap">
               <h3 className="info-title">From Order to All Done</h3>
-              {DEMO_VIDEO && <VideoBox src={DEMO_VIDEO} title="Galla demo" />}
+              <DemoVideo play={!!open.play} />
               <ol className="how-steps">{STEPS.map((s, k) => (
                 <li key={s.title} style={{ ['--i' as string]: k }}><span className="how-n">{k + 1}</span><img src={s.image} alt="" /><div><h4>{s.title}</h4><p>{s.long}</p></div></li>))}</ol>
               <h3 className="info-title">Up and running in three steps</h3>

@@ -35,3 +35,10 @@ Own-link orders and platform orders are stored separately today. Step 1 (done he
 - Combined multi-outlet item reports.
 - Performance work (short server cache, fewer polls) once the server measurements are in. The free AWS tier is a likely limit.
 - Offline mode check on a real counter.
+
+## Stock alerts, variance and transfers (second batch)
+- **Price and margin alerts** (Stock → Reports): ingredients whose latest purchase cost 5% or more than the one before (shown per kg or litre, with the dishes whose recipe uses them) and dishes whose margin (price less recipe cost, as a share of price) is under a chosen percentage (default 60, remembered in the browser). Only dishes with a full recipe cost are judged.
+- **Stock variance** (Stock → Reports): per ingredient for chosen dates: start, bought, transfers in and out, used by sales, wasted, what counts or adjustments added or took away ("not explained"), and the end figure. Items are marked Check when a count found 5% or more missing. It stays empty of "not explained" until stock is counted. Pick another outlet at the top to see that outlet.
+- **Transfers**: when less arrives than was sent, the receiving outlet picks damaged, missing or another reason (kept on the transfer, shown under Details). Migration V043.
+- **Bugs fixed**: receiving 0 of an item was treated as "arrived in full"; the Food-safety report and platform Invoices used UTC for "today" (yesterday in India from midnight to 5:30 am); only owners can allow feedback on the home page; cash change could vanish because of floating-point rounding.
+- **Not built**: ready-time estimate from kitchen load and a pickup capacity limit for the own link. Item pause already works (an unavailable menu item is not offered on the link).

@@ -24,7 +24,7 @@ public class HelpController {
   public HelpController(HelpService help) { this.help = help; }
 
   @AllowedWhenInactive @PostMapping("/feedback") @ResponseStatus(HttpStatus.CREATED)
-  void feedback(@Valid @RequestBody FeedbackBody b) { var c = CurrentUser.get(); help.sendFeedback(c.tenantId(), c.userId(), b.rating(), b.category(), b.message(), b.context(), Boolean.TRUE.equals(b.allowPublic())); }
+  void feedback(@Valid @RequestBody FeedbackBody b) { var c = CurrentUser.get(); help.sendFeedback(c.tenantId(), c.userId(), b.rating(), b.category(), b.message(), b.context(), Boolean.TRUE.equals(b.allowPublic()) && "OWNER".equals(c.role())); }
   @GetMapping("/feedback/status") FeedbackStatus feedbackStatus() { var t = CurrentUser.get().tenantId(); return new FeedbackStatus(help.hasGivenFeedback(t), help.shouldAskDaily(t)); }
   @GetMapping("/feedback/prompt") HelpService.Prompt prompt() { return help.prompt(CurrentUser.get().tenantId()); }
 

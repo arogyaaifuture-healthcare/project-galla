@@ -33,7 +33,7 @@ const SUGGEST: { en: string; hi: string; kind: 'CHECK' | 'TEMP'; min?: string; m
   { en: 'Freezer temperature', hi: 'फ्रीज़र का तापमान', kind: 'TEMP', min: '-25', max: '-18' },
 ]
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
-const iso = (d: Date) => d.toISOString().slice(0, 10)
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`   // the person's own date, not UTC's
 
 /** Insights → Food safety: a daily checklist and temperature log, expiring documents, and a printable inspection report. Record-keeping only. */
 export default function CompliancePage({ isBoss }: { isBoss: boolean }) {

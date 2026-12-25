@@ -3139,6 +3139,14 @@
         },
         "type" : "object"
       },
+      "DemoLanguageView" : {
+        "properties" : {
+          "language" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Detail" : {
         "properties" : {
           "messages" : {
@@ -23790,6 +23798,49 @@
         "security" : [ ],
         "summary" : "Config",
         "tags" : [ "Common" ]
+      }
+    },
+    "/api/v1/public/demo-language" : {
+      "get" : {
+        "description" : "**Public:** no sign-in needed.",
+        "operationId" : "demoLanguage",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "CF-IPCountry",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "CF-Region",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "CF-Region-Code",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DemoLanguageView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Demo language",
+        "tags" : [ "Help" ]
       }
     },
     "/api/v1/public/menu-photos/{id}" : {

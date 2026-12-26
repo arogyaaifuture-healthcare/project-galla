@@ -336,7 +336,7 @@ export default function MenuTools() {
               <span className="menu-tools-import-mark" aria-hidden="true">CSV</span>
             </div>
             <p className="menu-tools-helper">Required columns: <code>category, name, price</code>. Optional: <code>food_type, short_code, tax_profile, station</code>. Every row must pass validation.</p>
-            <label className="menu-tools-file">CSV file<input type="file" accept=".csv,text/csv" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setCsv(await f.text()) }} /></label>
+            <label className="menu-tools-file">CSV file<input type="file" accept=".csv,text/csv" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; if (!/\.(csv|txt)$/i.test(f.name) && !f.type.startsWith('text/')) { setCsv(''); e.target.value = ''; setNote(null); setError('This box takes a spreadsheet saved as CSV. For a picture or PDF of your menu, use Photo to menu above.'); return } setError(null); setCsv(await f.text()) }} /></label>
             <label className="menu-tools-csv-label">…or paste it here<textarea rows={2} value={csv} onChange={(e) => setCsv(e.target.value)} /></label>
             <div className="menu-tools-import-actions">
               <button className="btn" disabled={!csv.trim()} onClick={() => doImport(true)}>Check only</button>

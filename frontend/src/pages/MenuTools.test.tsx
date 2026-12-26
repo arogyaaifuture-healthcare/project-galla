@@ -87,4 +87,14 @@ describe('Menu tools item configuration', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Page 3' }))
     expect(screen.getByText('Item 12')).toBeInTheDocument()
   })
+  it('refuses a picture in the spreadsheet box and points to Photo to menu', async () => {
+    mockMenu()
+    render(<MenuTools />)
+    await screen.findByRole('region', { name: 'Item assignment table' })
+    const input = screen.getByLabelText('CSV file') as HTMLInputElement
+    const pic = new File(['x'], 'menu.jpeg', { type: 'image/jpeg' })
+    await userEvent.upload(input, pic, { applyAccept: false })
+    expect(await screen.findByRole('alert')).toHaveTextContent('use Photo to menu above')
+    expect(screen.getByRole('button', { name: 'Import' })).toBeDisabled()
+  })
 })

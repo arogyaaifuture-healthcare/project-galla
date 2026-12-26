@@ -560,9 +560,10 @@
   .menu-tools-items { grid-template-rows: auto auto auto minmax(0,1fr); overflow: hidden; }
   .menu-tools-results .menu-tools-empty { min-height: 0; overflow-y: auto; }
   .menu-tools-table-wrap { min-height: 0; max-height: 100%; }
-  .menu-tools-side { min-height: 0; }
-  .menu-tools-groups { overflow: hidden; }
-  .menu-tools-import { gap: 6px; padding: 10px; grid-template-rows: auto auto auto minmax(54px,1fr) auto; overflow-y: auto; scrollbar-color: #e98a4b #fff1e5; scrollbar-width: thin; }
+  .menu-tools-side { min-height: 0; grid-template-rows: auto auto auto; align-content: start; overflow-y: auto; padding-right: 3px; scrollbar-color: #e98a4b #fff1e5; scrollbar-width: thin; }
+  .menu-tools-groups { height: 300px; overflow: hidden; }
+  .menu-tools-side > .menu-tools-card:not(.menu-tools-groups) { overflow: visible; }
+  .menu-tools-import { gap: 6px; padding: 10px; grid-template-rows: auto auto auto auto auto; overflow: visible; scrollbar-color: #e98a4b #fff1e5; scrollbar-width: thin; }
   .menu-tools-import .menu-tools-helper { font-size: .68rem; }
   .menu-tools-import .menu-tools-file input { padding: 4px; }
   .menu-tools-import .menu-tools-csv-label textarea { min-height: 42px; }

@@ -15,6 +15,8 @@ public interface SubscriptionService {
   java.util.List<InvoiceDetail> invoices(UUID tenantId);
   /** Stops renewal at the end of the paid period (access continues until then). */
   java.util.List<PlanOption> plans(UUID tenantId);
+  /** The plans the home page may show: active ones that have at least one price set. Needs no sign-in. */
+  java.util.List<PublicPlanView> publicPlans();
   /** Chooses the plan for the next invoice onwards. Choosing the current plan again undoes an earlier choice. */
   void changePlan(UUID tenantId, UUID userId, UUID planId);
   void cancel(UUID tenantId, UUID userId);

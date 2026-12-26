@@ -24,6 +24,10 @@ public interface AiClient {
 
   /** The provider could not answer (down, slow, refused). The message is safe to log and never holds the key. */
   class Unavailable extends RuntimeException {
-    public Unavailable(String message) { super(message); }
+    private final int status;
+    public Unavailable(String message) { this(message, 0); }
+    /** status is the provider's HTTP status, or 0 when there was none (network trouble). */
+    public Unavailable(String message, int status) { super(message); this.status = status; }
+    public int status() { return status; }
   }
 }

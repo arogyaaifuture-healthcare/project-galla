@@ -114,7 +114,10 @@ async function call<T>(path: string, init: RequestInit): Promise<T> {
   }
   let b: { code?: string; detail?: string; message?: string; fieldErrors?: { field: string; message: string }[]; details?: { field: string; message: string }[] } = {}
   try { b = await res.json() } catch { /* non-JSON error body */ }
-  throw new ApiError(res.status, b.code ?? 'ERROR', b.detail ?? b.message ?? 'Something went wrong. Please try again.', b.fieldErrors ?? b.details ?? [])
+  const plain = res.status === 413 ? 'That file is too big to send. Please use a smaller one.'
+    : res.status >= 500 && !b.detail && !b.message ? `The server did not answer properly (error ${res.status}). Please try again in a minute. If it keeps happening, tell support this number: ${res.status}.`
+    : 'Something went wrong. Please try again.'
+  throw new ApiError(res.status, b.code ?? 'ERROR', b.detail ?? b.message ?? plain, b.fieldErrors ?? b.details ?? [])
 }
 
 /** Downloads a file (e.g. a CSV export) with the same sign-in and refresh handling as `api`. */

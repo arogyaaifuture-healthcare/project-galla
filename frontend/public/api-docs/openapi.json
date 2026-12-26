@@ -5407,6 +5407,9 @@
       },
       "MenuDraftItem" : {
         "properties" : {
+          "check" : {
+            "type" : "boolean"
+          },
           "foodType" : {
             "type" : "string"
           },
@@ -8579,6 +8582,35 @@
           },
           "taxNo" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PublicPlanView" : {
+        "properties" : {
+          "maxOutlets" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "maxUsers" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "priceMonthly" : {
+            "type" : "string"
+          },
+          "priceQuarterly" : {
+            "type" : "string"
+          },
+          "priceYearly" : {
+            "type" : "string"
+          },
+          "trialDays" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -23977,6 +24009,30 @@
         "security" : [ ],
         "summary" : "Status",
         "tags" : [ "Own ordering link" ]
+      }
+    },
+    "/api/v1/public/plans" : {
+      "get" : {
+        "description" : "**Public:** no sign-in needed.",
+        "operationId" : "plans_2",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PublicPlanView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "summary" : "Plans",
+        "tags" : [ "Subscription" ]
       }
     },
     "/api/v1/public/reviews" : {

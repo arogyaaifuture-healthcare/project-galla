@@ -47,4 +47,24 @@ describe('PhotoToMenu', () => {
     await userEvent.upload(await screen.findByLabelText('Menu photo'), photo())
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Try a clearer, closer photo'))
   })
+  it('reads several pages, leaves out dishes already on the menu or read twice, and marks unsure lines', async () => {
+    const pages = [
+      { itemCount: 3, categories: [{ name: 'Starters', items: [{ name: 'Paneer Tikka (Half)', price: 150, foodType: 'VEG' }, { name: 'Paneer Tikka (Full)', price: 280, foodType: 'VEG' }, { name: 'Mnchow Soup', price: 90, foodType: null, check: true }] }] },
+      { itemCount: 2, categories: [{ name: 'Starters', items: [{ name: 'Paneer Tikka (Half)', price: 150, foodType: 'VEG' }, { name: 'Dal Makhani', price: 240, foodType: 'VEG' }] }] },
+    ]
+    let n = 0
+    api.mockImplementation((p: string) => {
+      if (p === '/menu/photo-import/status') return Promise.resolve({ available: true })
+      if (p === '/menu/photo-import') return Promise.resolve(pages[n++])
+      if (p.startsWith('/menu/items?outletId=')) return Promise.resolve([{ name: 'dal makhani' }])
+      return Promise.resolve([])
+    })
+    render(<PhotoToMenu outletId="o1" onDone={() => undefined} />)
+    await userEvent.upload(await screen.findByLabelText('Menu photo'), [photo(), photo()])
+    expect(await screen.findByDisplayValue('Paneer Tikka (Full)')).toBeInTheDocument()
+    const rows = screen.getAllByLabelText('Add Paneer Tikka (Half)'); expect(rows).toHaveLength(2); expect(rows[0]).toBeChecked(); expect(rows[1]).not.toBeChecked()
+    expect(screen.getByLabelText('Add Dal Makhani')).not.toBeChecked()
+    expect(screen.getByText('Already on your menu')).toBeInTheDocument(); expect(screen.getByText('Read twice')).toBeInTheDocument(); expect(screen.getByText('Check', { selector: 'div' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add 3 items to menu' })).toBeEnabled()
+  })
 })

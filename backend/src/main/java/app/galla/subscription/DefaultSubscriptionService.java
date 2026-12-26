@@ -84,6 +84,12 @@ class DefaultSubscriptionService implements SubscriptionService {
         p.id().equals(s.planId()), p.id().equals(s.pendingPlanId()))).toList();
   }
 
+  @Override @Transactional(readOnly = true) public java.util.List<PublicPlanView> publicPlans() {
+    java.util.function.Predicate<java.math.BigDecimal> set = v -> v != null && v.signum() > 0;
+    return plans.activePlans().stream().filter(p -> set.test(p.priceMonthly()) || set.test(p.priceQuarterly()) || set.test(p.priceYearly()))
+        .map(p -> new PublicPlanView(p.name(), p.priceMonthly().toPlainString(), p.priceQuarterly().toPlainString(), p.priceYearly().toPlainString(), p.trialDays(), p.maxUsers(), p.maxOutlets())).toList();
+  }
+
   @Override @Transactional public void changePlan(UUID tenantId, UUID userId, UUID planId) {
     Sub s = sub(tenantId, true);
     if (effective(s) == Effective.CANCELLED) throw ApiException.conflict("SUBSCRIPTION_CANCELLED", "This subscription was cancelled. Contact support to restart it.");

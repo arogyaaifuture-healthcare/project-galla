@@ -261,3 +261,21 @@
 .demo-lang button{border:0;background:transparent;font:inherit;font-weight:700;font-size:.9rem;padding:6px 16px;cursor:pointer;color:#6b3a1a;min-height:36px}
 .demo-lang button.on{background:#c2410c;color:#fff}
 .demo-lang button:focus-visible{outline:3px solid #1c7ed6;outline-offset:-3px}
+
+/* pricing: one card per way to pay */
+.plans-title{margin-top:22px}
+.plans-wrap{display:grid;gap:22px}
+.plan-set header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:12px}
+.plan-set h4{margin:0;font-size:1.25rem;color:#3a1a0e}.plan-set header span{font-size:.9rem;font-weight:600;color:#8a5a3c}
+.cycle-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
+.cycle{position:relative;display:grid;gap:6px;align-content:start;padding:22px 20px 18px;border-radius:22px;background:linear-gradient(145deg,#fffdf7,#ffe6c6);box-shadow:inset 0 2px #fff,0 10px 24px #a24a1c36;transition:transform .25s}
+.cycle:hover{transform:translateY(-4px)}
+.cycle h5{margin:0;font-size:.95rem;color:#8a5a3c;font-weight:800;letter-spacing:.03em;text-transform:uppercase}
+.cycle-price{margin:0;font-size:2rem;font-weight:800;color:#ee5a0b;line-height:1.1}.cycle-price small{font-size:.85rem;color:#8a5a3c;font-weight:600}
+.cycle-per{margin:0;font-size:.95rem;font-weight:700;color:#3a1a0e}
+.cycle-save{display:inline-flex;align-items:center;gap:6px;margin:4px 0 0;padding:5px 12px;border-radius:999px;background:#d3f9d8;color:#176b2c;font-size:.88rem;font-weight:800;justify-self:start}
+.cycle.best{background:linear-gradient(145deg,#6a2a0c,#2b0f05);box-shadow:0 14px 30px #6a2a0c66}
+.cycle.best h5,.cycle.best .cycle-price small{color:#f6c9a0}.cycle.best .cycle-price{color:#ffb070}.cycle.best .cycle-per{color:#fff2df}
+.cycle .ribbon{position:absolute;top:-11px;right:16px;padding:4px 12px;border-radius:999px;background:linear-gradient(#ffb23f,#f08a00);color:#3a1a0e;font-size:.78rem;font-weight:800;box-shadow:0 4px 10px #00000040}
+@media(hover:none){.cycle:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.cycle{transition:none}.cycle:hover{transform:none}}

@@ -3,7 +3,9 @@ import Ico from './Ico'
 import ReviewCarousel from './ReviewCarousel'
 import VideoBox from './VideoBox'
 import { CONTACT } from '../../lib/contact'
-import { DEMO_VIDEOS, FEATURES, PLANS, START, STEPS } from './landingContent'
+import { DEMO_VIDEOS, FEATURES, START, STEPS } from './landingContent'
+import PricingPlans from './PricingPlans'
+import { usePublicPlans } from './usePublicPlans'
 import { usePublicReviews } from './usePublicReviews'
 import { useDemoLanguage } from './useDemoLanguage'
 
@@ -28,6 +30,7 @@ function DemoVideo({ play }: { play: boolean }) {
 /** The 3D pop-up: features, how it works, pricing, reviews and contact, so visitors never have to scroll the page for them. */
 export default function InfoDialog({ open, onClose, onAccount }: { open: Open; onClose: () => void; onAccount: (m: 'login' | 'register') => void }) {
   const reviews = usePublicReviews()
+  const plans = usePublicPlans()
   const [tab, setTab] = useState<Tab>(open.tab)
   const [fid, setFid] = useState(open.feature ?? FEATURES[0].id)
   const [dir, setDir] = useState(1)
@@ -105,9 +108,9 @@ export default function InfoDialog({ open, onClose, onAccount }: { open: Open; o
               <h3 className="info-title">Simple pricing, 30 days free</h3>
               <div className="price-grid">
                 <article className="plan trial"><h4>Free trial</h4><p className="plan-price">30 days</p><ul>{['Every feature included', 'No card needed', 'We set you up and answer your questions'].map((p) => <li key={p}><Ico name="check" size={14} />{p}</li>)}</ul><button type="button" className="land-button" onClick={() => onAccount('register')}>Start free trial →</button></article>
-                {PLANS.map((p) => <article key={p.name} className={`plan${p.highlight ? ' best' : ''}`}><h4>{p.name}</h4><p className="plan-price">{p.price}<small> {p.period}</small></p><ul>{p.points.map((x) => <li key={x}><Ico name="check" size={14} />{x}</li>)}</ul></article>)}
               </div>
-              {PLANS.length === 0 && <p className="info-note">After the trial you choose a monthly or a yearly plan. Call or message us for current plans and details.</p>}
+              {plans.length > 0 && <><h3 className="info-title plans-title">After the free trial</h3><PricingPlans plans={plans} /></>}
+              {plans.length === 0 && <p className="info-note">After the trial you choose a monthly or a yearly plan. Call or message us for current plans and details.</p>}
               <p className="info-cta"><a className="land-secondary" href={CONTACT.phoneHref}>☎ {CONTACT.phoneDisplay}</a><a className="land-secondary" href={CONTACT.whatsappHref} target="_blank" rel="noopener noreferrer">WhatsApp us<span className="sr-only"> (opens in a new tab)</span></a></p>
             </div>)}
           {tab === 'reviews' && (

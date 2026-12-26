@@ -38,6 +38,7 @@
   .shell .menu-tools-workspace { height: auto; overflow: visible; }
   .shell .menu-tools-items { grid-template-rows: auto auto auto auto; min-height: 320px; overflow: visible; }
   .shell .menu-tools-table-wrap { min-height: 180px; max-height: 460px; }
-  .shell .menu-tools-groups { overflow: visible; }
+  .shell .menu-tools-side { overflow: visible; padding-right: 0; }
+  .shell .menu-tools-groups { height: auto; overflow: visible; grid-template-rows: auto auto auto; }
   .shell .menu-tools-import { grid-template-rows: auto; overflow: visible; }
 }

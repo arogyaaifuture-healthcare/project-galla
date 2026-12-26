@@ -22,6 +22,19 @@ These settings are used **only for menu photos**. Ask Galla and every other AI f
 - Galla allows 15 photos per restaurant per hour (`galla.ai.max-menu-photos-per-hour`).
 - If the limits become a problem, put a paid key in the same two variables. Nothing else changes.
 
+## What can be uploaded
+
+Photos (JPG, PNG, WebP; one or several pages) and **PDF menus** (the first 8 pages, drawn into pictures in the browser; the PDF code loads only when a PDF is chosen). A file the browser cannot open (for example some HEIC photos) is named in a message and the rest still go through. The pages are shown above the list so the owner can compare.
+
+## Menus that already exist
+
+When the new menu has a dish that is already on the restaurant's menu (same name, in the same section if the name is not unique):
+- **Different price** → the price is updated, and *only* the price. The name, section, type and on/off switch of the dish are not touched. The line shows `Price ₹200 → ₹220` and `was ₹200`.
+- **Same price** → left alone.
+- **Switched off on the menu, or several dishes with the same name** → left alone and explained.
+- A price the reader was unsure of (marked Check) is not ticked: the owner looks, then ticks it.
+- Nothing is saved until the owner clicks the button, which says exactly how many dishes it will add and how many prices it will change.
+
 ## How accuracy is protected
 
 - The reader is told to copy exactly what is printed, never to add, guess, translate or correct anything.

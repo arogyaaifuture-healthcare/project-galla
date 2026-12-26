@@ -158,4 +158,24 @@ class MenuReaderTest {
       assertEquals(4096, bodies.get(1).path("max_tokens").asInt()); assertTrue(bodies.get(1).path("reasoning_effort").isMissingNode());
     } finally { server.stop(0); }
   }
+
+  @Test void aProviderLimitIsExplainedDifferentlyFromABreakdown() throws Exception {
+    var t = UUID.randomUUID();
+    AiClient limited = new AiClient() {
+      @Override public boolean configured() { return true; }
+      @Override public Reply chat(String s, List<Turn> x, List<ToolSpec> tools) { throw new Unavailable("no"); }
+      @Override public Reply chatWithImage(String s, String q, String type, String b64) { throw new Unavailable("limit", 429); }
+    };
+    assertEquals("AI_LIMIT", assertThrows(ApiException.class, () -> svc(limited, 6).read(t, t, PIC)).code());
+    var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    server.createContext("/", ex -> {
+      ex.getRequestBody().readAllBytes(); var out = "{\"error\":{\"code\":429,\"message\":\"secret words\",\"status\":\"RESOURCE_EXHAUSTED\"}}".getBytes(StandardCharsets.UTF_8);
+      ex.sendResponseHeaders(429, out.length); ex.getResponseBody().write(out); ex.close();
+    });
+    server.start();
+    try {
+      var e = assertThrows(AiClient.Unavailable.class, () -> new OpenAiCompatAiClient(HttpClient.newHttpClient(), OM, "http://127.0.0.1:" + server.getAddress().getPort(), "k", "m", Duration.ofSeconds(5)).chatWithImage("s", "q", "image/jpeg", "QUJD"));
+      assertEquals(429, e.status()); assertFalse(e.getMessage().contains("secret words"));
+    } finally { server.stop(0); }
+  }
 }

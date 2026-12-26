@@ -6282,6 +6282,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plans
+         * @description **Public:** no sign-in needed.
+         */
+        get: operations["plans_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/reviews": {
         parameters: {
             query?: never;
@@ -11042,6 +11062,18 @@ export interface components {
             phone?: string;
             taxLabel?: string;
             taxNo?: string;
+        };
+        PublicPlanView: {
+            /** Format: int32 */
+            maxOutlets?: number;
+            /** Format: int32 */
+            maxUsers?: number;
+            name?: string;
+            priceMonthly?: string;
+            priceQuarterly?: string;
+            priceYearly?: string;
+            /** Format: int32 */
+            trialDays?: number;
         };
         PublicReview: {
             message?: string;
@@ -20552,6 +20584,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OwnOrderView"];
+                };
+            };
+        };
+    };
+    plans_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicPlanView"][];
                 };
             };
         };

@@ -1,0 +1,32 @@
+# Photo to menu: switching it on with a free AI
+
+Menu tools → **Photo to menu**: the owner chooses one or more photos of the printed menu, Galla copies the dishes and prices, the owner checks the list, and one click adds them to that restaurant's menu.
+
+It needs an AI that can read pictures. It is **off until the server has a key**, which is why the page says "not switched on for this server yet".
+
+## Free option: Google Gemini (free tier)
+
+1. Sign in at Google AI Studio (aistudio.google.com) with a Google account and create an API key. No card is needed for the free tier.
+2. In AI Studio pick a current **Flash** model that is marked free of charge, and copy its model id exactly.
+3. Put these on the **server environment** (never in code, chat or the database), then restart the backend:
+   - `GALLA_AI_MENU_API_KEY` = the key
+   - `GALLA_AI_MENU_MODEL` = the model id
+   - Optional: `GALLA_AI_MENU_REASONING_EFFORT` = `none`, only for a 2.5-series Flash model, if long menus come back cut off. Leave it unset otherwise (the newer models cannot switch thinking off).
+   - Optional: `GALLA_AI_MENU_API_BASE` (defaults to Google's OpenAI-compatible address) and `GALLA_AI_MENU_PROVIDER` (`openai` by default, or `anthropic`).
+
+These settings are used **only for menu photos**. Ask Galla and every other AI feature keep using `GALLA_AI_*` (off unless you set it), so no sales figures ever go to the free service.
+
+## What to know about the free tier
+
+- Google's free tier has small daily and per-minute limits, and on it Google may use what is sent to improve its products. A menu photo holds no customer data, which is why it is the right thing to send there. Do not point Ask Galla at the free tier.
+- Galla allows 15 photos per restaurant per hour (`galla.ai.max-menu-photos-per-hour`).
+- If the limits become a problem, put a paid key in the same two variables. Nothing else changes.
+
+## How accuracy is protected
+
+- The reader is told to copy exactly what is printed, never to add, guess, translate or correct anything.
+- A dish with no printed price is skipped. A dish with sizes (Half/Full) becomes one line per size, never one guessed price.
+- Veg / non-veg is set only when the menu itself shows it (a mark, a dot, a heading); otherwise it is left for the owner.
+- Lines the reader was unsure of are marked **Check** and highlighted.
+- Dishes already on the menu, or read twice from overlapping pages, are listed but left unticked.
+- Nothing is saved until the owner clicks Add. The server also rejects bad prices, empty names and more than 300 dishes.

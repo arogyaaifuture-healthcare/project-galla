@@ -108,4 +108,54 @@ class MenuReaderTest {
       assertEquals("data:image/jpeg;base64,QUJD", bodies.get(1).path("messages").path(1).path("content").path(1).path("image_url").path("url").asText());
     } finally { server.stop(0); }
   }
+
+  @Test void sizesStayAsTheirOwnLinesAndUnsureLinesAreFlagged() {
+    var d = svc(fake("{\"categories\":[{\"name\":\"Starters\",\"items\":[{\"name\":\"Paneer Tikka (Half)\",\"price\":150,\"veg\":true,\"check\":false},{\"name\":\"Paneer Tikka (Full)\",\"price\":280,\"veg\":true},{\"name\":\"Mnchow Soup\",\"price\":90,\"veg\":null,\"check\":true}]}]}"), 6).read(UUID.randomUUID(), UUID.randomUUID(), PIC);
+    var i = d.categories().get(0).items();
+    assertEquals(3, d.itemCount()); assertEquals("150.00", i.get(0).price().toPlainString()); assertEquals("280.00", i.get(1).price().toPlainString());
+    assertFalse(i.get(0).check()); assertFalse(i.get(1).check()); assertTrue(i.get(2).check()); assertNull(i.get(2).foodType());
+  }
+
+  @Test void theReaderIsToldToCopyAndNeverGuess() {
+    var seen = new String[2];
+    var ai = new AiClient() {
+      @Override public boolean configured() { return true; }
+      @Override public Reply chat(String s, List<Turn> t, List<ToolSpec> tools) { throw new Unavailable("no"); }
+      @Override public Reply chatWithImage(String s, String q, String type, String b64) { seen[0] = s; seen[1] = q; return new Reply("{\"categories\":[]}", List.of(), 1, 1); }
+    };
+    svc(ai, 6).read(UUID.randomUUID(), UUID.randomUUID(), PIC);
+    assertTrue(seen[0].contains("never add, guess, translate or correct"));
+    assertTrue(seen[1].contains("Never pick one price")); assertTrue(seen[1].contains("never guess a price")); assertTrue(seen[1].contains("Do not decide from the dish name"));
+  }
+
+  @Test void menuPhotosCanUseTheirOwnFreeProviderAndOnlyWhenFullySet() {
+    var cfg = new AiConfig();
+    assertFalse(cfg.menuAiOverride(OM, "openai", "", "m", "", "", 8192, 30).client().configured());
+    assertFalse(cfg.menuAiOverride(OM, "openai", "key", "", "", "", 8192, 30).client().configured());
+    assertTrue(cfg.menuAiOverride(OM, "openai", "key", "gemini-flash", "", "none", 8192, 30).client().configured());
+    assertTrue(cfg.menuAiOverride(OM, "anthropic", "key", "claude-haiku-5-5", "", "", 8192, 30).client().configured());
+    var main = fake("{\"categories\":[{\"name\":\"Main\",\"items\":[{\"name\":\"Tea\",\"price\":10}]}]}");
+    var own = new AiConfig.MenuAiOverride(fake("{\"categories\":[{\"name\":\"Own\",\"items\":[{\"name\":\"Tea\",\"price\":10}]}]}"));
+    assertEquals("Own", new DefaultMenuReaderService(main, own, audit, CLOCK, OM, 6).read(UUID.randomUUID(), UUID.randomUUID(), PIC).categories().get(0).name());
+    var none = new AiConfig.MenuAiOverride(new NoAiClient());
+    assertEquals("Main", new DefaultMenuReaderService(main, none, audit, CLOCK, OM, 6).read(UUID.randomUUID(), UUID.randomUUID(), PIC).categories().get(0).name());
+    assertFalse(new DefaultMenuReaderService(new NoAiClient(), none, audit, CLOCK, OM, 6).available());
+  }
+
+  @Test void theOpenAiStyleClientAsksForRoomAndCanSwitchThinkingOff() throws Exception {
+    var bodies = new ArrayList<JsonNode>();
+    var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    server.createContext("/", ex -> {
+      bodies.add(OM.readTree(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)));
+      var out = "{\"choices\":[{\"message\":{\"content\":\"ok\"}}]}".getBytes(StandardCharsets.UTF_8); ex.getResponseHeaders().add("content-type", "application/json"); ex.sendResponseHeaders(200, out.length); ex.getResponseBody().write(out); ex.close();
+    });
+    server.start();
+    try {
+      var base = "http://127.0.0.1:" + server.getAddress().getPort(); var http = HttpClient.newHttpClient();
+      new OpenAiCompatAiClient(http, OM, base, "k", "m", Duration.ofSeconds(5), "none", 8192).chatWithImage("s", "q", "image/jpeg", "QUJD");
+      assertEquals(8192, bodies.get(0).path("max_tokens").asInt()); assertEquals("none", bodies.get(0).path("reasoning_effort").asText());
+      new OpenAiCompatAiClient(http, OM, base, "k", "m", Duration.ofSeconds(5)).chatWithImage("s", "q", "image/jpeg", "QUJD");
+      assertEquals(4096, bodies.get(1).path("max_tokens").asInt()); assertTrue(bodies.get(1).path("reasoning_effort").isMissingNode());
+    } finally { server.stop(0); }
+  }
 }

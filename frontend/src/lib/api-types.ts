@@ -9975,6 +9975,7 @@ export interface components {
             name?: string;
         };
         MenuDraftItem: {
+            check?: boolean;
             foodType?: string;
             name?: string;
             price?: number;

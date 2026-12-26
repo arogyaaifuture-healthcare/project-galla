@@ -5407,6 +5407,9 @@
       },
       "MenuDraftItem" : {
         "properties" : {
+          "check" : {
+            "type" : "boolean"
+          },
           "foodType" : {
             "type" : "string"
           },

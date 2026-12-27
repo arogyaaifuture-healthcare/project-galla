@@ -2069,7 +2069,7 @@ export interface paths {
          * Status
          * @description **Roles:** OWNER, MANAGER.
          */
-        get: operations["status_9"];
+        get: operations["status_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2816,6 +2816,48 @@ export interface paths {
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
         post: operations["opening"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/photo-import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read
+         * @description **Roles:** OWNER, MANAGER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
+        post: operations["read_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/photo-import/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Status
+         * @description **Roles:** OWNER, MANAGER.
+         */
+        get: operations["status_9"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -11757,6 +11799,18 @@ export interface components {
             title?: string;
             tool?: string;
         };
+        StockDraft: {
+            /** Format: int32 */
+            lineCount?: number;
+            lines?: components["schemas"]["StockDraftLine"][];
+        };
+        StockDraftLine: {
+            check?: boolean;
+            name?: string;
+            quantity?: number;
+            unit?: string;
+            unitPrice?: number;
+        };
         StockImportError: {
             message?: string;
             /** Format: int32 */
@@ -11773,6 +11827,10 @@ export interface components {
             errors?: components["schemas"]["StockImportError"][];
             /** Format: int32 */
             rows?: number;
+        };
+        StockReadIn: {
+            imageBase64: string;
+            mediaType: string;
         };
         StockRow: {
             active?: boolean;
@@ -14920,7 +14978,7 @@ export interface operations {
             };
         };
     };
-    status_9: {
+    status_10: {
         parameters: {
             query: {
                 outletId: string;
@@ -15904,6 +15962,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["StockRow"];
+                };
+            };
+        };
+    };
+    read_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockReadIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockDraft"];
+                };
+            };
+        };
+    };
+    status_9: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: boolean;
+                    };
                 };
             };
         };

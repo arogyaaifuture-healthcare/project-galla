@@ -62,7 +62,7 @@ class StockReaderTest {
   @Test void aWholeNumberIsNotWrittenInScientificForm() {
     var d = svc(fake(""), 10).parse("{\"lines\":[{\"name\":\"Flour\",\"quantity\":100,\"unit\":\"kg\"}]}");
     assertEquals("100", d.lines().get(0).quantity().toPlainString());
-    assertEquals("100", OM.valueToTree(d).path("lines").get(0).path("quantity").asText());
+    try { assertTrue(OM.writeValueAsString(d).contains("\"quantity\":100,")); } catch (com.fasterxml.jackson.core.JsonProcessingException e) { fail(e); }
   }
 
   @Test void somethingThatIsNotJsonIsExplained() {

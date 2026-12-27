@@ -1,7 +1,7 @@
 /** A PDF menu becomes pictures of its first pages, so the menu reader can look at it like a photo. The PDF code loads only when a PDF is chosen. */
 export const MAX_PDF_PAGES = 8
 
-export async function pdfToJpegPages(file: Blob, maxSide = 2000, quality = 0.82): Promise<Blob[]> {
+export async function pdfToJpegPages(file: Blob, maxSide = 1600, quality = 0.72): Promise<Blob[]> {
   const pdfjs = await import('pdfjs-dist')
   const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default

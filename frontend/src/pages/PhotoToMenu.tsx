@@ -54,7 +54,7 @@ export default function PhotoToMenu({ outletId, onDone }: { outletId: string; on
         if (blobs.length >= MAX_PAGES) { problems.push(`Only the first ${MAX_PAGES} pages are read at a time.`); break }
         try {
           setProgress(isPdf(f) ? `Opening ${f.name}…` : '')
-          const got = isPdf(f) ? await pdfToJpegPages(f) : [await shrinkToJpeg(f, 2000, 0.82)]
+          const got = isPdf(f) ? await pdfToJpegPages(f) : [await shrinkToJpeg(f, 1600, 0.72)]
           got.forEach((b, i) => blobs.push({ label: got.length > 1 ? `${f.name} (page ${i + 1})` : f.name, blob: b }))
         } catch { problems.push(`"${f.name}" could not be opened here. Please use a JPG, PNG, WebP or PDF.`) }
       }

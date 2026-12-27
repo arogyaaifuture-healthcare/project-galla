@@ -68,7 +68,7 @@ class DefaultStockReaderService implements StockReaderService {
     try { reply = ai.chatWithImage(SYSTEM, ASK, in.mediaType(), in.imageBase64()); }
     catch (AiClient.Unavailable e) {
       if (e.status() == 429) throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "AI_LIMIT", "The paper reader has reached its limit for now. Please try again in a few minutes, or tomorrow.");
-      throw new ApiException(HttpStatus.BAD_GATEWAY, "AI_UNAVAILABLE", "The paper reader is busy or cannot read pictures right now. Please try again in a moment."); }
+      throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "AI_UNAVAILABLE", "The paper reader is busy or cannot read pictures right now. Please try again in a moment."); }
     var draft = parse(reply.text());
     audit.record(AuditEvent.tenantUser(tenant, user, "STOCK_PHOTO_READ", "stock", tenant, Map.of("lines", String.valueOf(draft.lineCount()))));
     return draft;

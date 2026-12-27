@@ -59,7 +59,7 @@ class DefaultMenuReaderService implements MenuReaderService {
     try { reply = ai.chatWithImage(SYSTEM, ASK, in.mediaType(), in.imageBase64()); }
     catch (AiClient.Unavailable e) {
       if (e.status() == 429) throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "AI_LIMIT", "The menu reader has reached its limit for now. Please try again in a few minutes, or tomorrow.");
-      throw new ApiException(HttpStatus.BAD_GATEWAY, "AI_UNAVAILABLE", "The menu reader is busy or cannot read pictures right now. Please try again in a moment."); }
+      throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "AI_UNAVAILABLE", "The menu reader is busy or cannot read pictures right now. Please try again in a moment."); }
     var draft = parse(reply.text());
     audit.record(AuditEvent.tenantUser(tenant, user, "MENU_PHOTO_READ", "menu", tenant, Map.of("items", String.valueOf(draft.itemCount()))));
     return draft;

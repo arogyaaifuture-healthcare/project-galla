@@ -35,9 +35,9 @@ class AiConfig {
   @Bean MenuAiOverride menuAiOverride(ObjectMapper om, @Value("${galla.ai.menu.provider:openai}") String provider, @Value("${galla.ai.menu.api-key:}") String key,
                                       @Value("${galla.ai.menu.model:}") String model, @Value("${galla.ai.menu.api-base:}") String apiBase,
                                       @Value("${galla.ai.menu.reasoning-effort:}") String effort, @Value("${galla.ai.menu.max-answer-tokens:8192}") int maxTokens,
-                                      @Value("${galla.ai.timeout-seconds:30}") int timeoutSeconds) {
+                                      @Value("${galla.ai.menu.timeout-seconds:40}") int timeoutSeconds) {
     if (key.isBlank() || model.isBlank()) return new MenuAiOverride(new NoAiClient());
-    var http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build(); var timeout = Duration.ofSeconds(Math.max(5, Math.min(120, timeoutSeconds)));
+    var http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build(); var timeout = Duration.ofSeconds(Math.max(5, Math.min(45, timeoutSeconds)));
     if ("anthropic".equalsIgnoreCase(provider)) return new MenuAiOverride(new AnthropicAiClient(http, om, apiBase.isBlank() ? "https://api.anthropic.com" : apiBase, key, model, timeout));
     return new MenuAiOverride(new OpenAiCompatAiClient(http, om, apiBase.isBlank() ? "https://generativelanguage.googleapis.com/v1beta/openai" : apiBase, key, model, timeout, effort, maxTokens));
   }

@@ -32,7 +32,12 @@ final class AiHttp {
         if (r.statusCode() >= 500 && attempt == 0) continue;
         LOG.warn("AI provider {} answered {} {}", URI.create(url).getHost(), r.statusCode(), errorCode(om, r.body()));
         throw new AiClient.Unavailable("The AI service answered with status " + r.statusCode(), r.statusCode());
+      } catch (java.net.http.HttpTimeoutException e) {
+        // A slow answer is not retried: a second wait would run past the 100 seconds the internet side allows, and the person would only see an empty error.
+        LOG.warn("AI provider {} did not answer within {} seconds", URI.create(url).getHost(), timeout.toSeconds());
+        throw new AiClient.Unavailable("The AI service took too long to answer");
       } catch (IOException e) {
+        LOG.warn("AI provider {} could not be reached ({}, attempt {})", URI.create(url).getHost(), e.getClass().getSimpleName(), attempt + 1);
         if (attempt == 0) continue;
         throw new AiClient.Unavailable("The AI service could not be reached");
       } catch (InterruptedException e) {

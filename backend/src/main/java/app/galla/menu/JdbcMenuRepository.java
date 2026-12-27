@@ -42,9 +42,9 @@ class JdbcMenuRepository implements MenuRepository {
     return db.sql("SELECT " + ITEM_COLS + " FROM menu_items WHERE tenant_id=:t AND outlet_id=:o AND active AND (CAST(:c AS uuid) IS NULL OR category_id=CAST(:c AS uuid)) ORDER BY sort_order, name")
         .param("t", t).param("o", o).param("c", cat).query(ITEM).list();
   }
-  @Override public ItemView createItem(UUID t, UUID o, UUID c, String name, BigDecimal price, String food, String shortCode, String hsn) {
-    return db.sql("INSERT INTO menu_items(tenant_id,outlet_id,category_id,name,base_price,food_type,short_code,hsn_sac_code) VALUES (:t,:o,:c,:n,:p,:f,:sc,:hsn) RETURNING " + ITEM_COLS)
-        .param("t", t).param("o", o).param("c", c).param("n", name).param("p", price).param("f", food).param("sc", shortCode).param("hsn", hsn).query(ITEM).single();
+  @Override public ItemView createItem(UUID t, UUID o, UUID c, String name, BigDecimal price, String food, String shortCode, String hsn, String description) {
+    return db.sql("INSERT INTO menu_items(tenant_id,outlet_id,category_id,name,base_price,food_type,short_code,hsn_sac_code,description) VALUES (:t,:o,:c,:n,:p,:f,:sc,:hsn,:d) RETURNING " + ITEM_COLS)
+        .param("t", t).param("o", o).param("c", c).param("n", name).param("p", price).param("f", food).param("sc", shortCode).param("hsn", hsn).param("d", description).query(ITEM).single();
   }
   @Override public Optional<ItemView> updateItem(UUID t, UUID id, long version, String name, BigDecimal price, Boolean available, Boolean active, String hsn) {
     return db.sql("""

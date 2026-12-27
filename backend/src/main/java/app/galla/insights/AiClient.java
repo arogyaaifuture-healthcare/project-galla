@@ -24,10 +24,13 @@ public interface AiClient {
 
   /** The provider could not answer (down, slow, refused). The message is safe to log and never holds the key. */
   class Unavailable extends RuntimeException {
-    private final int status;
+    private final int status; private final String reason;
     public Unavailable(String message) { this(message, 0); }
     /** status is the provider's HTTP status, or 0 when there was none (network trouble). */
-    public Unavailable(String message, int status) { super(message); this.status = status; }
+    public Unavailable(String message, int status) { this(message, status, ""); }
+    /** reason is a short, safe label for the person to read out (for example "404 NOT_FOUND" or "timed out"): never the provider's message, a URL or a key. */
+    public Unavailable(String message, int status, String reason) { super(message); this.status = status; this.reason = reason == null || !reason.matches("[A-Za-z0-9_ ]{1,60}") ? "" : reason; }
     public int status() { return status; }
+    public String reason() { return reason; }
   }
 }

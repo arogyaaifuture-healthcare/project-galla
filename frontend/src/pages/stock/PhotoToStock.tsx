@@ -58,7 +58,7 @@ export default function PhotoToStock({ outletId, onDone }: { outletId: string; o
         if (blobs.length >= MAX_PAGES) { problems.push(`Only the first ${MAX_PAGES} pages are read at a time.`); break }
         try {
           setProgress(isPdf(f) ? `Opening ${f.name}…` : '')
-          const got = isPdf(f) ? await pdfToJpegPages(f) : [await shrinkToJpeg(f, 2000, 0.82)]
+          const got = isPdf(f) ? await pdfToJpegPages(f) : [await shrinkToJpeg(f, 1600, 0.72, true)]
           got.forEach((b) => blobs.push({ blob: b }))
         } catch { problems.push(`"${f.name}" could not be opened here. Please use a JPG, PNG, WebP or PDF.`) }
       }

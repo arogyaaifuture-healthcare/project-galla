@@ -43,3 +43,18 @@ When the new menu has a dish that is already on the restaurant's menu (same name
 - Lines the reader was unsure of are marked **Check** and highlighted.
 - Dishes already on the menu, or read twice from overlapping pages, are listed but left unticked.
 - Nothing is saved until the owner clicks Add. The server also rejects bad prices, empty names and more than 300 dishes.
+
+## Tilted, sideways or upside-down photos
+
+- Photos are straightened by the browser using the camera's own orientation tag, then sent at 1600 px with a little extra contrast for dim or faded prints.
+- The reader is told the picture may be rotated, tilted or taken at an angle, and to mark any word it still cannot read as **Check** rather than skip or guess it.
+- If a page is still sideways or upside down, press **Turn** under that page's picture. It turns that page a quarter turn clockwise and reads only that page again; lines from other pages and your edits to them stay.
+- Galla does not flatten a strongly angled or curved photo. For those, retake the picture straight on.
+
+## Dish descriptions
+
+If the menu prints a line about a dish (ingredients, sauce, how it is made), it is copied exactly as printed into an editable Description box for new dishes. If none is printed, it stays empty: nothing is written for you. Descriptions are shown to guests on the table QR menu and the restaurant's own order page. A dish already on your menu only gets its price updated, so its description is never changed by a photo.
+
+## When the reader fails
+
+A failed read now ends with a short reason in brackets, for example `(Reason: 404 NOT_FOUND)`, `(Reason: timed out)` or `(Reason: no connection …)`. It never contains the key or the provider's own message. The server log has the matching line (`AI provider … answered …`).

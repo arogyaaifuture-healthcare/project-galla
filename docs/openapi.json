@@ -5410,6 +5410,9 @@
           "check" : {
             "type" : "boolean"
           },
+          "description" : {
+            "type" : "string"
+          },
           "foodType" : {
             "type" : "string"
           },
@@ -7763,6 +7766,9 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "description" : {
+            "type" : "string"
+          },
           "foodType" : {
             "type" : "string"
           },
@@ -8354,6 +8360,9 @@
         "properties" : {
           "categoryId" : {
             "format" : "uuid",
+            "type" : "string"
+          },
+          "description" : {
             "type" : "string"
           },
           "foodType" : {

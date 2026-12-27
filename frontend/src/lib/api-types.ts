@@ -10018,6 +10018,7 @@ export interface components {
         };
         MenuDraftItem: {
             check?: boolean;
+            description?: string;
             foodType?: string;
             name?: string;
             price?: number;
@@ -10827,6 +10828,7 @@ export interface components {
             basePrice?: string;
             /** Format: uuid */
             categoryId?: string;
+            description?: string;
             foodType?: string;
             groupIds?: string[];
             /** Format: uuid */
@@ -11033,6 +11035,7 @@ export interface components {
         PubItem: {
             /** Format: uuid */
             categoryId?: string;
+            description?: string;
             foodType?: string;
             groupIds?: string[];
             /** Format: uuid */

@@ -13,7 +13,7 @@ public interface MenuRepository {
   Optional<CategoryView> updateCategory(UUID tenantId, UUID id, String name, Integer sortOrder, Boolean active);
   boolean categoryInOutlet(UUID tenantId, UUID outletId, UUID categoryId);
   List<ItemView> items(UUID tenantId, UUID outletId, UUID categoryIdOrNull);
-  ItemView createItem(UUID tenantId, UUID outletId, UUID categoryId, String name, BigDecimal price, String foodType, String shortCodeOrNull, String hsnOrNull);
+  ItemView createItem(UUID tenantId, UUID outletId, UUID categoryId, String name, BigDecimal price, String foodType, String shortCodeOrNull, String hsnOrNull, String descriptionOrNull);
   Optional<ItemView> updateItem(UUID tenantId, UUID id, long version, String nameOrNull, BigDecimal priceOrNull, Boolean available, Boolean active, String hsnOrNull);
   boolean itemExists(UUID tenantId, UUID id);
 }

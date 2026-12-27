@@ -63,4 +63,11 @@ describe('staff guest-orders bar', () => {
     expect(container.querySelector('.dish-card img')?.getAttribute('src')).toContain('/api/v1/public/menu-photos/i1?v=5')
     expect(screen.getByRole('img', { name: 'Vegetarian' })).toBeInTheDocument()
   })
+  it('shows the line about the dish when there is one', async () => {
+    const withText = { ...menu, items: [{ ...menu.items[0], description: 'Dal, two sabzi, rice and four rotis' }] }
+    vi.spyOn(lib, 'api').mockImplementation(() => Promise.resolve(withText as never))
+    render(<GuestMenu token={TOKEN} />)
+    await screen.findByRole('button', { name: 'Add Thali' })
+    expect(screen.getByText('Dal, two sabzi, rice and four rotis')).toBeInTheDocument()
+  })
 })

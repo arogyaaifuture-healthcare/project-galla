@@ -6,7 +6,8 @@ import { ApiError } from '../lib/api'
 
 const api = vi.fn()
 vi.mock('../lib/api', async (orig) => ({ ...(await orig<typeof import('../lib/api')>()), api: (...a: unknown[]) => api(...a) }))
-vi.mock('../lib/resizeImage', () => ({ shrinkToJpeg: async (f: File) => { if (f.name === 'bad.heic') throw new Error('cannot open'); return new Blob(['x'], { type: 'image/jpeg' }) } }))
+const turned = vi.fn()
+vi.mock('../lib/resizeImage', () => ({ turnJpeg: async (...a: unknown[]) => { turned(...a); return new Blob(['turned'], { type: 'image/jpeg' }) }, shrinkToJpeg: async (f: File) => { if (f.name === 'bad.heic') throw new Error('cannot open'); return new Blob(['x'], { type: 'image/jpeg' }) } }))
 const pdfPages = vi.fn()
 vi.mock('../lib/pdfPages', () => ({ pdfToJpegPages: (...a: unknown[]) => pdfPages(...a) }))
 const draft = { itemCount: 2, categories: [{ name: 'Starters', items: [{ name: 'Paneer Tikka', price: 220, foodType: 'VEG' }, { name: 'Chicken 65', price: 180.5, foodType: 'NON_VEG' }] }] }
@@ -133,5 +134,37 @@ describe('PhotoToMenu', () => {
     expect(await screen.findByDisplayValue('Dish 2')).toBeInTheDocument()
     expect(pdfPages).toHaveBeenCalledTimes(1); expect(screen.getByAltText('Menu page 2')).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('"bad.heic" could not be opened here. Please use a JPG, PNG, WebP or PDF.')
+  })
+  it('keeps a printed description (editable) and sends none for a dish that has none', async () => {
+    const posts: Record<string, unknown>[] = []
+    const withText = { itemCount: 2, categories: [{ name: 'Pasta', items: [{ name: 'White Sauce Pasta', price: 220, foodType: 'VEG', description: 'Penne in creamy white sauce' }, { name: 'Dal', price: 150, foodType: null, description: null }] }] }
+    api.mockImplementation((p: string, i?: RequestInit) => {
+      if (p === '/menu/photo-import/status') return Promise.resolve({ available: true })
+      if (p === '/menu/photo-import') return Promise.resolve(withText)
+      if (p.startsWith('/menu/categories') && !i) return Promise.resolve([])
+      if (p === '/menu/categories') return Promise.resolve({ id: 'c1' })
+      posts.push(JSON.parse(String(i?.body))); return Promise.resolve({})
+    })
+    render(<PhotoToMenu outletId="o1" onDone={() => undefined} />)
+    await userEvent.upload(await screen.findByLabelText('Menu photo'), photo())
+    const d = await screen.findByLabelText('Description of White Sauce Pasta'); expect(d).toHaveValue('Penne in creamy white sauce')
+    await userEvent.clear(d); await userEvent.type(d, 'Penne, white sauce, mushrooms')
+    await userEvent.click(screen.getByRole('button', { name: 'Add 2 items to menu' }))
+    await screen.findByText('Added 2 items to your menu.')
+    expect(posts[0].description).toBe('Penne, white sauce, mushrooms'); expect('description' in posts[1]).toBe(false)
+  })
+  it('turns a sideways page and reads it again, replacing only that page', async () => {
+    let reads = 0
+    api.mockImplementation((p: string) => {
+      if (p === '/menu/photo-import/status') return Promise.resolve({ available: true })
+      if (p === '/menu/photo-import') { reads++; return Promise.resolve(reads === 1 ? { itemCount: 0, categories: [] } : draft) }
+      return Promise.resolve([])
+    })
+    render(<PhotoToMenu outletId="o1" onDone={() => undefined} />)
+    await userEvent.upload(await screen.findByLabelText('Menu photo'), photo())
+    expect(await screen.findByText(/could not find any dishes/)).toHaveTextContent('use Turn')
+    await userEvent.click(screen.getByRole('button', { name: 'Turn page 1 and read it again' }))
+    expect(await screen.findByDisplayValue('Paneer Tikka')).toBeInTheDocument()
+    expect(turned).toHaveBeenCalledTimes(1); expect(reads).toBe(2)
   })
 })

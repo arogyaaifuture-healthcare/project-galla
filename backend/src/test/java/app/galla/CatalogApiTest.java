@@ -53,6 +53,17 @@ class CatalogApiTest extends TenantApiBase {
     var o = id(post(a, "/api/v1/orders", Map.of("outletId", a.outlet(), "orderType", "TAKEAWAY")).andExpect(status().isCreated()));
     post(a, "/api/v1/orders/" + o + "/items", Map.of("menuItemId", i, "quantity", "1", "modifierIds", List.of(UUID.fromString(mod)))).andExpect(status().isCreated()).andExpect(jsonPath("$.items[0].unitPrice").value("135.00"));
   }
+  @Test void aDishDescriptionIsSavedAndTooLongOnesAreRefused() throws Exception {
+    var a = register(); var c = category(a);
+    post(a, "/api/v1/menu/items", Map.of("outletId", a.outlet(), "categoryId", c, "name", "White Sauce Pasta", "basePrice", "220", "description", "Penne in creamy white sauce with mushrooms")).andExpect(status().isCreated());
+    post(a, "/api/v1/menu/items", Map.of("outletId", a.outlet(), "categoryId", c, "name", "Dal", "basePrice", "150")).andExpect(status().isCreated());
+    post(a, "/api/v1/menu/items", Map.of("outletId", a.outlet(), "categoryId", c, "name", "Long", "basePrice", "10", "description", "x".repeat(301))).andExpect(status().isUnprocessableEntity());
+    var items = body(get(a, "/api/v1/catalog/pos?outletId=" + a.outlet()).andExpect(status().isOk()).andReturn()).path("items");
+    var byName = new java.util.HashMap<String, String>();
+    for (var n : items) byName.put(n.path("name").asText(), n.path("description").isNull() ? null : n.path("description").asText());
+    assertEquals("Penne in creamy white sauce with mushrooms", byName.get("White Sauce Pasta"));
+    assertNull(byName.get("Dal"));
+  }
   @Test void posSnapshotHasEtagAndAnswers304() throws Exception {
     var a = register(); var c = category(a); var i = item(a, c, "Naan"); var t = tax(a); var s = station(a, "Tandoor");
     put(a, "/api/v1/menu/items/" + i + "/assignment", Map.of("taxProfileId", t, "stationId", s)).andExpect(status().isOk());

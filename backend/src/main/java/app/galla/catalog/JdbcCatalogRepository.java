@@ -83,12 +83,12 @@ class JdbcCatalogRepository implements CatalogRepository {
     db.sql("SELECT x.menu_item_id, x.group_id FROM item_modifier_groups x JOIN menu_items i ON i.id=x.menu_item_id JOIN modifier_groups g ON g.id=x.group_id AND g.active WHERE i.tenant_id=:t AND i.outlet_id=:o ORDER BY g.name").param("t", t).param("o", o)
         .query((r, i) -> { groups.computeIfAbsent(r.getObject(1, UUID.class), k -> new ArrayList<>()).add(r.getObject(2, UUID.class)); return 0; }).list();
     return db.sql("""
-        SELECT m.id,m.category_id,m.name,m.short_code,m.base_price,m.food_type,m.available,m.tax_profile_id,m.station_id,m.item_kind,m.packaging_charge,m.barcode,
+        SELECT m.id,m.category_id,m.name,m.short_code,m.base_price,m.food_type,m.available,m.tax_profile_id,m.station_id,m.item_kind,m.packaging_charge,m.barcode,m.description,
                COALESCE((SELECT count(*) FROM order_items oi WHERE oi.tenant_id=m.tenant_id AND oi.menu_item_id=m.id AND oi.status='ACTIVE' AND oi.created_at > now() - interval '30 days'), 0) AS sold
         FROM menu_items m WHERE m.tenant_id=:t AND m.outlet_id=:o AND m.active ORDER BY m.sort_order, m.name""").param("t", t).param("o", o)
         .query((r, i) -> { var id = r.getObject("id", UUID.class);
           return new PosItem(id, r.getObject("category_id", UUID.class), r.getString("name"), r.getString("short_code"), m(r.getBigDecimal("base_price")), r.getString("food_type"), r.getBoolean("available"),
-              r.getObject("tax_profile_id", UUID.class), r.getObject("station_id", UUID.class), vars.getOrDefault(id, List.of()), groups.getOrDefault(id, List.of()), r.getInt("sold"), r.getString("item_kind"), m(r.getBigDecimal("packaging_charge")), r.getString("barcode")); }).list();
+              r.getObject("tax_profile_id", UUID.class), r.getObject("station_id", UUID.class), vars.getOrDefault(id, List.of()), groups.getOrDefault(id, List.of()), r.getInt("sold"), r.getString("item_kind"), m(r.getBigDecimal("packaging_charge")), r.getString("barcode"), r.getString("description")); }).list();
   }
 
   @Override public Optional<UUID> categoryByName(UUID t, UUID o, String name) { return db.sql("SELECT id FROM menu_categories WHERE tenant_id=:t AND outlet_id=:o AND lower(name)=lower(:n)").param("t", t).param("o", o).param("n", name).query(UUID.class).optional(); }

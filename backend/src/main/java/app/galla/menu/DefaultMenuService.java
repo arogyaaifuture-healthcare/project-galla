@@ -43,7 +43,8 @@ class DefaultMenuService implements MenuService {
     if (!repo.categoryInOutlet(t, in.outletId(), in.categoryId())) throw ApiException.notFound("Category");
     try {
       var i = repo.createItem(t, in.outletId(), in.categoryId(), in.name().trim(), new BigDecimal(in.basePrice()), in.foodType() == null ? "NA" : in.foodType(),
-          in.shortCode() == null || in.shortCode().isBlank() ? null : in.shortCode().trim(), hsn(in.hsnSacCode()));
+          in.shortCode() == null || in.shortCode().isBlank() ? null : in.shortCode().trim(), hsn(in.hsnSacCode()),
+          in.description() == null || in.description().isBlank() ? null : in.description().trim());
       audit.record(AuditEvent.tenantUser(t, user, "MENU_ITEM_CREATED", "menu_item", i.id(), Map.of("name", i.name(), "price", i.basePrice())));
       return i;
     } catch (DuplicateKeyException e) { throw ApiException.conflict("SHORT_CODE_EXISTS", "This short code is already used"); }

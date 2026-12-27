@@ -6,7 +6,7 @@ import './ownorder.css'
 type Mod = { id: string; name: string; price: string }
 type Group = { id: string; name: string; minSelect: number; maxSelect: number; modifiers: Mod[] }
 type Variant = { id: string; name: string; price: string }
-type Item = { id: string; categoryId: string; name: string; price: string; foodType?: string; variants: Variant[]; groupIds: string[]; photo?: string | null }
+type Item = { id: string; categoryId: string; name: string; price: string; foodType?: string; variants: Variant[]; groupIds: string[]; photo?: string | null; description?: string | null }
 type Page = { restaurant: string; outlet: string; open: boolean; closedReason?: string | null; takeaway: boolean; delivery: boolean; minOrder: string; prepMinutes: number; message?: string | null; categories: { id: string; name: string }[]; items: Item[]; groups: Group[] }
 type Cart = { key: string; item: Item; variant: Variant | null; mods: Mod[]; quantity: number }
 type Sent = { id: string; status: string; message: string; prepMinutes: number; stage?: string | null }
@@ -91,7 +91,7 @@ export default function OwnOrder({ slug }: { slug: string }) {
       <ul className="plain own-dishes">{page.items.filter((i) => i.categoryId === cat).map((i) => (
         <li key={i.id} className="dish-card"><FoodImage name={i.name} foodType={i.foodType} photo={i.photo ? assetUrl(i.photo) : null} className="dish-photo" />
           <span className="dish-info"><strong>{i.foodType === 'VEG' || i.foodType === 'NON_VEG' || i.foodType === 'EGG' ? <span className={'veg-dot ' + i.foodType.toLowerCase()} role="img" aria-label={i.foodType === 'VEG' ? 'Vegetarian' : i.foodType === 'EGG' ? 'Contains egg' : 'Non-vegetarian'} /> : null}{i.name}</strong>
-            <span className="muted">{i.variants.length ? 'from ' + money(Math.min(...i.variants.map((v) => Number(v.price)))) : money(i.price)}</span></span>
+            <span className="muted">{i.variants.length ? 'from ' + money(Math.min(...i.variants.map((v) => Number(v.price)))) : money(i.price)}</span>{i.description ? <span className="muted" style={{ display: 'block', fontSize: '.8rem' }}>{i.description}</span> : null}</span>
           <button className="own-add" disabled={!page.open} onClick={() => tap(i)} aria-label={'Add ' + i.name}>Add</button></li>))}
       </ul>
       {picking && (

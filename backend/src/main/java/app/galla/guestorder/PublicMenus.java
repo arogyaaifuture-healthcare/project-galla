@@ -29,7 +29,7 @@ public class PublicMenus {
     for (var i : pos.items()) {
       if (!i.available() || !served.contains(i.categoryId())) continue;
       var vs = i.variants().stream().filter(v -> v.active()).map(v -> new PubVariant(v.id(), v.name(), v.price())).toList();
-      items.add(new PubItem(i.id(), i.categoryId(), i.name(), i.basePrice(), i.foodType(), vs, i.groupIds(), pics.containsKey(i.id()) ? "/api/v1/public/menu-photos/" + i.id() + "?v=" + pics.get(i.id()) : null)); groupIds.addAll(i.groupIds());
+      items.add(new PubItem(i.id(), i.categoryId(), i.name(), i.basePrice(), i.foodType(), vs, i.groupIds(), pics.containsKey(i.id()) ? "/api/v1/public/menu-photos/" + i.id() + "?v=" + pics.get(i.id()) : null, i.description())); groupIds.addAll(i.groupIds());
     }
     var groups = pos.groups().stream().filter(g -> g.active() && groupIds.contains(g.id()))
         .map(g -> new PubGroup(g.id(), g.name(), g.minSelect(), g.maxSelect(), g.modifiers().stream().filter(m -> m.active()).map(m -> new PubModifier(m.id(), m.name(), m.price())).toList())).toList();

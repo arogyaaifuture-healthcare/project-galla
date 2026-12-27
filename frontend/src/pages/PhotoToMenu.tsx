@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../lib/api'
-import { shrinkToJpeg } from '../lib/resizeImage'
+import { shrinkToJpeg, turnJpeg } from '../lib/resizeImage'
 import { pdfToJpegPages } from '../lib/pdfPages'
 
-type Draft = { categories: { name: string; items: { name: string; price: string | number; foodType: string | null; check?: boolean }[] }[]; itemCount: number }
+type Draft = { categories: { name: string; items: { name: string; price: string | number; foodType: string | null; check?: boolean; description?: string | null }[] }[]; itemCount: number }
 type Existing = { id: string; categoryId: string; name: string; basePrice: string; active: boolean; version: number }
 /** kind: a new dish, a price change for a dish already on the menu, or a dish that is left alone (same price, switched off, or the name is not unique). note: why a line is not ticked or needs a look. check: the reader was unsure of it. */
-type Line = { key: string; category: string; name: string; price: string; foodType: string; keep: boolean; check: boolean; note: string; kind: 'new' | 'update' | 'same'; existingId?: string; version?: number; was?: string }
+type Line = { key: string; page: number; description: string; category: string; name: string; price: string; foodType: string; keep: boolean; check: boolean; note: string; kind: 'new' | 'update' | 'same'; existingId?: string; version?: number; was?: string }
 const MAX_PAGES = 10
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim()
 const isPdf = (f: File) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
@@ -40,9 +40,23 @@ export default function PhotoToMenu({ outletId, onDone }: { outletId: string; on
   const [available, setAvailable] = useState<boolean | null>(null); const [lines, setLines] = useState<Line[] | null>(null)
   const [progress, setProgress] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null); const [ok, setOk] = useState<string | null>(null)
   const [pages, setPages] = useState<string[]>([]); const urls = useRef<string[]>([])
+  const blobsRef = useRef<{ label: string; blob: Blob }[]>([]); const ctx = useRef<{ items: Existing[]; cats: { id: string; name: string }[] }>({ items: [], cats: [] })
   useEffect(() => { api<{ available: boolean }>('/menu/photo-import/status').then((s) => setAvailable(s.available)).catch(() => setAvailable(false)) }, [])
   useEffect(() => () => { urls.current.forEach((u) => { try { URL.revokeObjectURL(u) } catch { /* nothing to free */ } }) }, [])
-  const forget = () => { urls.current.forEach((u) => { try { URL.revokeObjectURL(u) } catch { /* nothing to free */ } }); urls.current = []; setPages([]) }
+  const forget = () => { urls.current.forEach((u) => { try { URL.revokeObjectURL(u) } catch { /* nothing to free */ } }); urls.current = []; blobsRef.current = []; setPages([]) }
+
+  /** The lines of one page. others are the lines already read from the other pages, so a dish seen twice is only ticked once. */
+  function linesFor(n: number, d: Draft, others: Line[]): Line[] {
+    const seen = new Set(others.map((l) => `${norm(l.category)}|${norm(l.name)}|${Number(l.price)}`)); const touched = new Set(others.map((l) => l.existingId).filter((x): x is string => !!x))
+    const out: Line[] = []
+    d.categories.forEach((c, ci) => c.items.forEach((i, ii) => {
+      const sig = `${norm(c.name)}|${norm(i.name)}|${Number(i.price)}`, twice = seen.has(sig); seen.add(sig)
+      const base = { key: `${n}-${ci}-${ii}-${Date.now()}`, page: n, description: (i.description ?? '').trim(), category: c.name, name: i.name, price: String(i.price), foodType: i.foodType ?? 'NA', check: !!i.check }
+      out.push(twice ? { ...base, keep: false, note: 'Read twice', kind: 'same' } : { ...base, ...classify(c.name, i.name, i.price, !!i.check, ctx.current.items, ctx.current.cats, touched) })
+    }))
+    return out
+  }
+  const readPage = (n: number) => blobsRef.current[n].blob && toBase64(blobsRef.current[n].blob).then((b64) => api<Draft>('/menu/photo-import', { method: 'POST', body: JSON.stringify({ mediaType: 'image/jpeg', imageBase64: b64 }) }))
 
   /** Pictures and PDFs, one or several. Every page is read in turn. */
   async function pick(files: File[]) {
@@ -54,32 +68,39 @@ export default function PhotoToMenu({ outletId, onDone }: { outletId: string; on
         if (blobs.length >= MAX_PAGES) { problems.push(`Only the first ${MAX_PAGES} pages are read at a time.`); break }
         try {
           setProgress(isPdf(f) ? `Opening ${f.name}…` : '')
-          const got = isPdf(f) ? await pdfToJpegPages(f) : [await shrinkToJpeg(f, 1600, 0.72)]
+          const got = isPdf(f) ? await pdfToJpegPages(f) : [await shrinkToJpeg(f, 1600, 0.72, true)]
           got.forEach((b, i) => blobs.push({ label: got.length > 1 ? `${f.name} (page ${i + 1})` : f.name, blob: b }))
         } catch { problems.push(`"${f.name}" could not be opened here. Please use a JPG, PNG, WebP or PDF.`) }
       }
       if (blobs.length === 0) { setErr(problems[0] ?? 'That file could not be used. Please try another one.'); return }
+      blobsRef.current = blobs.slice(0, MAX_PAGES)
       const shown = blobs.slice(0, MAX_PAGES).map((b) => preview(b.blob)).filter(Boolean); urls.current = shown; setPages(shown)
       const [items, cats] = await Promise.all([
         (async () => { try { const l = await api<Existing[]>(`/menu/items?outletId=${outletId}`); return Array.isArray(l) ? l : [] } catch { return [] as Existing[] } })(),
         (async () => { try { const l = await api<{ id: string; name: string }[]>(`/menu/categories?outletId=${outletId}`); return Array.isArray(l) ? l : [] } catch { return [] as { id: string; name: string }[] } })(),
       ])
-      const all: Line[] = []; const seen = new Set<string>(); const touched = new Set<string>()
+      ctx.current = { items, cats }
+      const all: Line[] = []
       for (const [n, b] of blobs.entries()) {
         setProgress(blobs.length > 1 ? `Reading page ${n + 1} of ${blobs.length}…` : '')
-        try {
-          const d = await api<Draft>('/menu/photo-import', { method: 'POST', body: JSON.stringify({ mediaType: 'image/jpeg', imageBase64: await toBase64(b.blob) }) })
-          d.categories.forEach((c, ci) => c.items.forEach((i, ii) => {
-            const sig = `${norm(c.name)}|${norm(i.name)}|${Number(i.price)}`, twice = seen.has(sig); seen.add(sig)
-            const base = { key: `${n}-${ci}-${ii}`, category: c.name, name: i.name, price: String(i.price), foodType: i.foodType ?? 'NA', check: !!i.check }
-            all.push(twice ? { ...base, keep: false, note: 'Read twice', kind: 'same' } : { ...base, ...classify(c.name, i.name, i.price, !!i.check, items, cats, touched) })
-          }))
-        } catch (e) { if (blobs.length === 1) throw e; problems.push(`${b.label}: ${msg(e)}`) }
+        try { all.push(...linesFor(n, (await readPage(n)) as Draft, all)) } catch (e) { if (blobs.length === 1) throw e; problems.push(`${b.label}: ${msg(e)}`) }
       }
-      if (all.length === 0) setErr('We could not find any dishes in that picture. Try a clearer, closer photo of one page.')
+      if (all.length === 0) setErr('We could not find any dishes in that picture. If it is sideways or upside down, use Turn below the picture, or try a clearer, closer photo of one page.')
       else setLines(all)
       if (problems.length > 0) setErr(problems.length === 1 ? problems[0] : `${problems.length} pages could not be used. ${problems[0]}`)
     } catch (e) { setErr(e instanceof ApiError ? e.message : 'That picture could not be used. Please try another one.') } finally { setBusy(false); setProgress('') }
+  }
+  /** A photo taken sideways or upside down: turn that page a quarter turn clockwise and read it again. Only that page's lines are replaced; edits to other pages stay. */
+  async function turn(n: number) {
+    setBusy(true); setErr(null); setOk(null)
+    try {
+      setProgress(`Turning and reading page ${n + 1}…`)
+      const turned = await turnJpeg(blobsRef.current[n].blob, 1)
+      const d = (await (async () => { const old = blobsRef.current[n]; blobsRef.current[n] = { ...old, blob: turned }; try { return await readPage(n) } catch (e) { blobsRef.current[n] = old; throw e } })()) as Draft
+      const url = preview(turned); if (url) { try { URL.revokeObjectURL(urls.current[n]) } catch { /* nothing to free */ } urls.current[n] = url; setPages([...urls.current]) }
+      setLines((ls) => { const others = (ls ?? []).filter((l) => l.page !== n); const fresh = linesFor(n, d, others); const merged = [...others, ...fresh].sort((x, y) => x.page - y.page); return merged.length > 0 ? merged : null })
+      if (d.categories.every((c) => c.items.length === 0)) setErr('Still no dishes found on that page. Try turning it again, or take a clearer, closer photo.')
+    } catch (e) { setErr(msg(e)) } finally { setBusy(false); setProgress('') }
   }
   const upd = (key: string, p: Partial<Line>) => setLines((ls) => ls && ls.map((l) => (l.key === key ? { ...l, ...p } : l)))
   const valid = (l: Line) => l.name.trim().length > 0 && /^\d{1,8}(\.\d{1,2})?$/.test(l.price.trim())
@@ -102,7 +123,7 @@ export default function PhotoToMenu({ outletId, onDone }: { outletId: string; on
         } else {
           let cid = ids.get(l.category.toLowerCase())
           if (!cid) { const c = await api<{ id: string }>('/menu/categories', { method: 'POST', body: JSON.stringify({ outletId, name: l.category.slice(0, 80) }) }); cid = c.id; ids.set(l.category.toLowerCase(), cid) }
-          await api('/menu/items', { method: 'POST', body: JSON.stringify({ outletId, categoryId: cid, name: l.name.trim(), basePrice: l.price.trim(), foodType: l.foodType }) })
+          await api('/menu/items', { method: 'POST', body: JSON.stringify({ outletId, categoryId: cid, name: l.name.trim(), basePrice: l.price.trim(), foodType: l.foodType, ...(l.description.trim() ? { description: l.description.trim() } : {}) }) })
           made++
         }
         setLines((ls) => ls && ls.filter((x) => x.key !== l.key))
@@ -120,14 +141,15 @@ export default function PhotoToMenu({ outletId, onDone }: { outletId: string; on
       {err && <p role="alert" className="alert">{err}</p>}{ok && <p role="status" className="ok">{ok}</p>}
       {available && <label>Menu photo<input type="file" accept="image/*,application/pdf,.pdf" multiple disabled={busy} onChange={(e) => { void pick([...(e.target.files ?? [])]); e.target.value = '' }} /></label>}
       {busy && !lines && <p role="status" className="muted">{progress || 'Reading your menu…'} This can take up to a minute.</p>}
-      {pages.length > 0 && <div style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '4px 0' }} aria-label="Your pages">{pages.map((u, i) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt={`Menu page ${i + 1}`} style={{ height: 96, borderRadius: 8, border: '1px solid #ddd' }} /></a>)}</div>}
+      {pages.length > 0 && <div style={{ display: 'flex', gap: 12, overflowX: 'auto', padding: '4px 0' }} aria-label="Your pages">{pages.map((u, i) => <div key={i} style={{ flex: '0 0 auto', textAlign: 'center' }}><a href={u} target="_blank" rel="noreferrer"><img src={u} alt={`Menu page ${i + 1}`} style={{ height: 96, borderRadius: 8, border: '1px solid #ddd' }} /></a><div><button type="button" className="btn" disabled={busy} onClick={() => void turn(i)} aria-label={`Turn page ${i + 1} and read it again`}>↻ Turn</button></div></div>)}</div>}
+      {pages.length > 0 && <p className="muted" style={{ fontSize: '.8rem' }}>Sideways or upside down? Press Turn under the picture. It turns that page a quarter turn and reads it again.</p>}
       {lines && lines.length > 0 && <>
         <p className="muted">Check the names and prices. Lines marked <b>Check</b> were hard to read. A dish already on your menu is updated only when its price is different, and only the price changes. Same-price dishes, and dishes read twice, are left alone. Where a dish has sizes, each size is its own line. Prices are the ones printed, before any tax.</p>
         <div style={{ overflowX: 'auto' }}><table className="table"><thead><tr><th>Add</th><th>Section</th><th>Dish</th><th>Price (₹)</th><th>Type</th></tr></thead>
           <tbody>{lines.map((l) => <tr key={l.key} style={l.check && l.keep ? { background: '#fff4d6' } : undefined}>
             <td><input type="checkbox" checked={l.keep} disabled={l.kind === 'same'} onChange={(e) => upd(l.key, { keep: e.target.checked })} aria-label={`Add ${l.name}`} />{(l.check || l.note) && <div className="muted" style={{ fontSize: '.75rem', fontWeight: 700 }}>{l.note || 'Check'}</div>}</td>
             <td><input value={l.category} maxLength={80} onChange={(e) => upd(l.key, { category: e.target.value })} aria-label={`Section for ${l.name}`} /></td>
-            <td><input value={l.name} maxLength={120} onChange={(e) => upd(l.key, { name: e.target.value })} aria-label={`Name of ${l.name}`} /></td>
+            <td><input value={l.name} maxLength={120} onChange={(e) => upd(l.key, { name: e.target.value })} aria-label={`Name of ${l.name}`} />{l.kind === 'new' && <input value={l.description} maxLength={300} placeholder="Description (optional)" onChange={(e) => upd(l.key, { description: e.target.value })} aria-label={`Description of ${l.name}`} style={{ marginTop: 4, fontSize: '.85rem' }} />}</td>
             <td><input value={l.price} inputMode="decimal" onChange={(e) => upd(l.key, { price: e.target.value })} aria-label={`Price of ${l.name}`} aria-invalid={l.keep && !valid(l)} />{l.kind === 'update' && l.was !== undefined && <div className="muted" style={{ fontSize: '.75rem' }}>was {money(l.was)}</div>}</td>
             <td><select value={l.foodType} onChange={(e) => upd(l.key, { foodType: e.target.value })} aria-label={`Type of ${l.name}`}><option value="VEG">Veg</option><option value="NON_VEG">Non-veg</option><option value="EGG">Egg</option><option value="NA">Not set</option></select></td></tr>)}</tbody></table></div>
         {bad > 0 && <p role="alert" className="alert">{bad} {bad === 1 ? 'line has' : 'lines have'} a missing name or a price that is not a number. Fix or untick {bad === 1 ? 'it' : 'them'}.</p>}

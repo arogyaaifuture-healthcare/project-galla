@@ -63,6 +63,9 @@ describe('Production tab', () => {
   })
 })
 
+/** The Photo to stock card on this tab also reads its own status and the unit list; those are not spreadsheet imports. */
+const imports = (c: Call) => c.path.startsWith('/inventory/import/')
+
 describe('Import tab', () => {
   it('checks first and shows row problems', async () => {
     const calls: Call[] = []
@@ -71,7 +74,7 @@ describe('Import tab', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Use an example' }))
     await userEvent.click(screen.getByRole('button', { name: 'Check only' }))
     expect(await screen.findByText(/Row 3: Eggs/)).toBeInTheDocument()
-    expect(calls[0]).toEqual({ path: '/inventory/import/items', method: 'POST', body: { csv: SAMPLE.items, dryRun: true } })
+    expect(calls.filter(imports)[0]).toEqual({ path: '/inventory/import/items', method: 'POST', body: { csv: SAMPLE.items, dryRun: true } })
   })
   it('imports opening stock for the outlet', async () => {
     const calls: Call[] = []
@@ -81,7 +84,7 @@ describe('Import tab', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Use an example' }))
     await userEvent.click(screen.getByRole('button', { name: 'Import' }))
     expect(await screen.findByText(/Done: 2 row/)).toBeInTheDocument()
-    expect(calls[0].path).toBe('/inventory/import/opening?outletId=o1')
+    expect(calls.filter(imports)[0].path).toBe('/inventory/import/opening?outletId=o1')
   })
 })
 

@@ -15,8 +15,9 @@
   .shell:not(:has(.pos2)) .manager-menu-content { height: auto; overflow: visible; }
 }
 
-/* Touch screens (tablets): 16px text stops the browser zooming in on a field, and larger fields are easier to hit. */
-@media (pointer: coarse) {
+/* Touch screens (tablets, and laptops that also have a touch screen): 16px text stops the browser zooming in on a field, and larger fields are easier to hit. */
+@media (pointer: coarse), (any-pointer: coarse) {
+  .sh-content input[type="checkbox"], .sh-content input[type="radio"] { width: 24px; height: 24px; }
   .sh-content input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   .sh-content select,
   .sh-content textarea { font-size: 16px; min-height: 44px; }

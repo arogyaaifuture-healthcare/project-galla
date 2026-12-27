@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api, ApiError } from '../../lib/api'
+import PhotoToStock from './PhotoToStock'
 
 type Result = { dryRun: boolean; rows: number; created: number; errors: { row: number; message: string }[] }
 type What = 'items' | 'opening' | 'recipes'
@@ -18,7 +19,7 @@ const HELP: Record<What, string> = {
 }
 
 /** Bring stock items, opening stock or recipes in from a spreadsheet (CSV). "Check only" shows every problem without saving anything. */
-export default function ImportTab({ outlet }: { outlet: string }) {
+export default function ImportTab({ outlet, onChanged }: { outlet: string; onChanged?: () => void }) {
   const [what, setWhat] = useState<What>('items'); const [csv, setCsv] = useState(''); const [res, setRes] = useState<Result | null>(null)
   const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState(false)
   const path = `/inventory/import/${what}${what === 'items' ? '' : `?outletId=${outlet}`}`
@@ -29,6 +30,7 @@ export default function ImportTab({ outlet }: { outlet: string }) {
   async function pick(f: File | undefined) { if (f) { setCsv(await f.text()); setRes(null) } }
   return (
     <div className="stack" aria-label="Import from a spreadsheet">
+      <PhotoToStock outletId={outlet} onDone={() => onChanged?.()} />
       <nav className="row wrap" aria-label="What to import">{(Object.keys(TITLE) as What[]).map((k) => <button key={k} className={`btn${what === k ? ' primary' : ''}`} aria-pressed={what === k} onClick={() => { setWhat(k); setRes(null); setErr(null) }}>{TITLE[k]}</button>)}</nav>
       <p className="muted">{HELP[what]} Save your spreadsheet as CSV. Nothing is saved if any row has a problem.</p>
       <div className="row wrap"><label>Choose a CSV file<input type="file" accept=".csv,text/csv" onChange={(e) => void pick(e.target.files?.[0])} /></label><button className="btn" type="button" onClick={() => { setCsv(SAMPLE[what]); setRes(null) }}>Use an example</button></div>

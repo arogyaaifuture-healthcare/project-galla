@@ -10625,6 +10625,41 @@
         },
         "type" : "object"
       },
+      "StockDraft" : {
+        "properties" : {
+          "lineCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StockDraftLine"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "StockDraftLine" : {
+        "properties" : {
+          "check" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "StockImportError" : {
         "properties" : {
           "message" : {
@@ -10671,6 +10706,22 @@
             "type" : "integer"
           }
         },
+        "type" : "object"
+      },
+      "StockReadIn" : {
+        "properties" : {
+          "imageBase64" : {
+            "maxLength" : 4000000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "mediaType" : {
+            "minLength" : 1,
+            "pattern" : "image/(jpeg|png|webp)",
+            "type" : "string"
+          }
+        },
+        "required" : [ "imageBase64", "mediaType" ],
         "type" : "object"
       },
       "StockRow" : {
@@ -16045,7 +16096,7 @@
     "/api/v1/insights/status" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER.",
-        "operationId" : "status_9",
+        "operationId" : "status_10",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -17436,6 +17487,59 @@
         },
         "summary" : "Opening",
         "tags" : [ "Stock" ]
+      }
+    },
+    "/api/v1/inventory/photo-import" : {
+      "post" : {
+        "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
+        "operationId" : "read_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockReadIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockDraft"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Read",
+        "tags" : [ "Ask Galla" ]
+      }
+    },
+    "/api/v1/inventory/photo-import/status" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
+        "operationId" : "status_9",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "type" : "boolean"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Status",
+        "tags" : [ "Ask Galla" ]
       }
     },
     "/api/v1/inventory/prep-items" : {

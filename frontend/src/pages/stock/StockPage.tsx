@@ -77,7 +77,7 @@ export default function StockPage() {
       {tab === 'low' && outlet && <LowStockAlert outlet={outlet} />}
       {tab === 'transfers' && outlet && <TransfersTab outlet={outlet} stock={rows} />}
       {tab === 'prep' && outlet && <ProductionTab outlet={outlet} stock={rows} />}
-      {tab === 'import' && outlet && <ImportTab outlet={outlet} />}
+      {tab === 'import' && outlet && <ImportTab outlet={outlet} onChanged={() => void reload()} />}
       {tab === 'recipes' && outlet && <RecipesTab outlet={outlet} stock={rows} units={units} />}
       {tab === 'buying' && outlet && <PurchasesTab outlet={outlet} stock={rows} vendors={vendors.filter((v) => v.active)} />}
       {tab === 'counts' && outlet && <CountsTab outlet={outlet} cats={cats} />}

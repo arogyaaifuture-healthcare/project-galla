@@ -7,7 +7,6 @@ import InfoDialog, { type Open, type Tab } from './InfoDialog'
 import ReviewCarousel from './ReviewCarousel'
 import { OVERVIEW, STEPS, STEP_CUE } from './landingContent'
 import { usePublicReviews } from './usePublicReviews'
-import { detectDemoLanguage } from './useDemoLanguage'
 import { armSound, cue, setSoundOn, soundOn, type Cue } from './sound'
 import './landing.css'
 
@@ -31,7 +30,6 @@ export default function Landing({ children, onAccountClose }: { children: (mode:
   const [say, setSay] = useState(0)
   const flip = () => { const v = !sound; setSoundOn(v); setSound(v); if (v) cue('order') }
   useEffect(() => armSound(), [])
-  useEffect(() => { void detectDemoLanguage() }, [])
   useEffect(() => { const t = window.setInterval(() => setSay((n) => (n + 1) % SAY.length), 3600); return () => window.clearInterval(t) }, [])
   // sections fade and rise as they scroll into view; with no IntersectionObserver (or reduced motion) everything just shows
   useEffect(() => {

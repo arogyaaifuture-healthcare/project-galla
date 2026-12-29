@@ -3473,6 +3473,25 @@
         },
         "type" : "object"
       },
+      "ExpiryView" : {
+        "properties" : {
+          "expired" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lots" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Lot"
+            },
+            "type" : "array"
+          },
+          "soon" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "ExplainIn" : {
         "properties" : {
           "explanation" : {
@@ -5096,6 +5115,69 @@
           }
         },
         "required" : [ "email", "password" ],
+        "type" : "object"
+      },
+      "Lot" : {
+        "properties" : {
+          "daysLeft" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "expiresOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "stockItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LotIn" : {
+        "properties" : {
+          "expiresOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "note" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "outletId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "quantity" : {
+            "minimum" : 0.0001,
+            "type" : "number"
+          },
+          "stockItemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "expiresOn", "outletId", "quantity", "stockItemId" ],
         "type" : "object"
       },
       "LowMarginDish" : {
@@ -13785,7 +13867,7 @@
       },
       "post" : {
         "description" : "**Roles:** OWNER, MANAGER, ACCOUNTANT.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
-        "operationId" : "add_2",
+        "operationId" : "add_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -14529,7 +14611,7 @@
     "/api/v1/coupons" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER.",
-        "operationId" : "list_11",
+        "operationId" : "list_12",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -14723,7 +14805,7 @@
     "/api/v1/customers" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.",
-        "operationId" : "list_10",
+        "operationId" : "list_11",
         "parameters" : [ {
           "in" : "query",
           "name" : "q",
@@ -15006,7 +15088,7 @@
     "/api/v1/day-closing/close" : {
       "post" : {
         "description" : "**Roles:** OWNER, MANAGER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
-        "operationId" : "close_2",
+        "operationId" : "close_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -15201,7 +15283,7 @@
     "/api/v1/deliveries" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.",
-        "operationId" : "list_14",
+        "operationId" : "list_15",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -15446,7 +15528,7 @@
     "/api/v1/devices" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER.",
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -17092,6 +17174,95 @@
           }
         },
         "summary" : "Submit",
+        "tags" : [ "Stock" ]
+      }
+    },
+    "/api/v1/inventory/expiry" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
+        "operationId" : "list_9",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExpiryView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List",
+        "tags" : [ "Stock" ]
+      },
+      "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
+        "operationId" : "add_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LotIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Lot"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Add",
+        "tags" : [ "Stock" ]
+      }
+    },
+    "/api/v1/inventory/expiry/{id}/close" : {
+      "post" : {
+        "description" : "**Roles:** OWNER, MANAGER, INVENTORY.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
+        "operationId" : "close_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CloseIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Close",
         "tags" : [ "Stock" ]
       }
     },
@@ -19586,7 +19757,7 @@
     "/api/v1/menu/photos" : {
       "get" : {
         "description" : "**Roles:** any signed-in user of the restaurant.",
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -26049,7 +26220,7 @@
     "/api/v1/starter-menus" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER.",
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "responses" : {
           "200" : {
             "content" : {

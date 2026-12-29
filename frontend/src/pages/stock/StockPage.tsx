@@ -8,6 +8,7 @@ import ReportsTab from './ReportsTab'
 import TransfersTab from './TransfersTab'
 import ProductionTab from './ProductionTab'
 import ImportTab from './ImportTab'
+import ExpiryTab from './ExpiryTab'
 import LowStockAlert from './LowStockAlert'
 import { Pager, usePaged } from '../../components/ui/Pager'
 
@@ -35,7 +36,7 @@ export function qty(n: string | number, unit: string): string {
 
 export default function StockPage() {
   const [outlet, setOutlet] = useState<string | null>(null)
-  const [tab, setTab] = useState<'stock' | 'low' | 'recipes' | 'buying' | 'counts' | 'reports' | 'vendors' | 'records' | 'transfers' | 'prep' | 'import'>('stock')
+  const [tab, setTab] = useState<'stock' | 'low' | 'recipes' | 'buying' | 'counts' | 'reports' | 'vendors' | 'records' | 'transfers' | 'prep' | 'import' | 'expiry'>('stock')
   const [rows, setRows] = useState<Row[]>([]); const [sum, setSum] = useState<Summary | null>(null); const [cats, setCats] = useState<Cat[]>([]); const [vendors, setVendors] = useState<Vendor[]>([]); const [units, setUnits] = useState<Unit[]>([]); const [adjs, setAdjs] = useState<Adj[]>([])
   const [q, setQ] = useState(''); const [error, setError] = useState<string | null>(null); const [note, setNote] = useState<string | null>(null); const [busy, setBusy] = useState(false)
   const [adding, setAdding] = useState(false); const [act, setAct] = useState<{ mode: Mode; row: Row } | null>(null); const [hist, setHist] = useState<{ row: Row; list: Mv[] } | null>(null)
@@ -61,7 +62,7 @@ export default function StockPage() {
       <div className="row between"><h2>Stock</h2><button className="btn primary" onClick={() => { setAdding(true); setNote(null) }}>Add stock item</button></div>
       {sum && <p className="muted">{sum.items} items · stock worth {rupees(sum.value)} · {sum.lowStock} running low{sum.negative > 0 ? ` · ${sum.negative} below zero` : ''}</p>}
       {error && <div role="alert" className="alert">{error}</div>}{note && <p role="status" className="ok">{note}</p>}
-      <nav className="row wrap" aria-label="Stock sections">{([['stock', 'All stock'], ['low', `Running low${sum ? ` (${sum.lowStock})` : ''}`], ['recipes', 'Recipes'], ['buying', 'Buying'], ['counts', 'Counts'], ['reports', 'Reports'], ['transfers', 'Transfers'], ['prep', 'Prep and production'], ['import', 'Import'], ['vendors', 'Vendors'], ['records', 'Wastage and adjustments']] as const).map(([id, l]) =>
+      <nav className="row wrap" aria-label="Stock sections">{([['stock', 'All stock'], ['low', `Running low${sum ? ` (${sum.lowStock})` : ''}`], ['recipes', 'Recipes'], ['buying', 'Buying'], ['counts', 'Counts'], ['reports', 'Reports'], ['transfers', 'Transfers'], ['prep', 'Prep and production'], ['expiry', 'Expiry dates'], ['import', 'Import'], ['vendors', 'Vendors'], ['records', 'Wastage and adjustments']] as const).map(([id, l]) =>
         <button key={id} className={'btn' + (tab === id ? ' primary' : '')} aria-pressed={tab === id} onClick={() => setTab(id)}>{l}</button>)}</nav>
 
       {(tab === 'stock' || tab === 'low') && (<>
@@ -77,6 +78,7 @@ export default function StockPage() {
       {tab === 'low' && outlet && <LowStockAlert outlet={outlet} />}
       {tab === 'transfers' && outlet && <TransfersTab outlet={outlet} stock={rows} />}
       {tab === 'prep' && outlet && <ProductionTab outlet={outlet} stock={rows} />}
+      {tab === 'expiry' && outlet && <ExpiryTab outlet={outlet} items={rows.map((r) => ({ id: r.id, name: r.name }))} />}
       {tab === 'import' && outlet && <ImportTab outlet={outlet} onChanged={() => void reload()} />}
       {tab === 'recipes' && outlet && <RecipesTab outlet={outlet} stock={rows} units={units} />}
       {tab === 'buying' && outlet && <PurchasesTab outlet={outlet} stock={rows} vendors={vendors.filter((v) => v.active)} />}

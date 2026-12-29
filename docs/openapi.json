@@ -5169,7 +5169,7 @@
             "type" : "string"
           },
           "quantity" : {
-            "minimum" : 0.0001,
+            "minimum" : 1.0E-4,
             "type" : "number"
           },
           "stockItemId" : {

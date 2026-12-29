@@ -97,6 +97,19 @@ class JdbcAlertsRepository implements AlertsRepository {
                'Your own-link order from ' || left(w.customer_name, 30) || ' (' || lower(w.order_type) || ', about ' || o.currency_symbol || w.estimate || ') has been waiting more than 5 minutes. Open Online orders to accept or turn it down.'
         FROM own_site_orders w JOIN outlets o ON o.id=w.outlet_id JOIN owner_alert_settings s ON s.tenant_id=w.tenant_id AND s.outlet_id=w.outlet_id
         WHERE w.status='PENDING' AND s.alerts_enabled AND w.created_at + interval '5 minutes' >= :s AND w.created_at + interval '5 minutes' <= now()
+        UNION ALL
+        SELECT v.tenant_id, v.outlet_id, 'REPEAT_VOID', 'rvoid:' || v.voided_by || ':' || to_char(v.hr, 'YYYYMMDDHH24'),
+               coalesce(u.full_name,'Someone') || ' voided ' || v.n || ' bills within one hour. Open Reports to see them.'
+        FROM (SELECT b.tenant_id, b.outlet_id, b.voided_by, date_trunc('hour', b.voided_at) AS hr, count(*) AS n, max(b.voided_at) AS last_at
+              FROM bills b WHERE b.status='VOID' AND b.voided_at >= :s - interval '1 hour' AND b.voided_by IS NOT NULL
+              GROUP BY b.tenant_id, b.outlet_id, b.voided_by, date_trunc('hour', b.voided_at) HAVING count(*) >= 3) v
+        JOIN owner_alert_settings s ON s.tenant_id=v.tenant_id AND s.outlet_id=v.outlet_id LEFT JOIN users u ON u.id=v.voided_by
+        WHERE s.alerts_enabled AND s.void_enabled AND v.last_at >= :s
+        UNION ALL
+        SELECT w.tenant_id, w.outlet_id, 'ONLINE_WAIT', 'onlinewait:' || w.id,
+               'A ' || w.provider || ' order has been waiting more than 3 minutes. Open Online orders to accept or turn it down.'
+        FROM external_orders w JOIN owner_alert_settings s ON s.tenant_id=w.tenant_id AND s.outlet_id=w.outlet_id
+        WHERE w.status IN ('RECEIVED','NEEDS_MAPPING','MAPPED') AND s.alerts_enabled AND w.received_at + interval '3 minutes' >= :s AND w.received_at + interval '3 minutes' <= now() AND w.accept_by > now()
         ) x ORDER BY 1, 3, 4""";
     return db.sql(sql).param("s", ts(since)).query((r, n) -> new Event(r.getObject("tenant_id", UUID.class), r.getObject("outlet_id", UUID.class), r.getString("kind"), r.getString("key"), r.getString("summary"))).list();
   }

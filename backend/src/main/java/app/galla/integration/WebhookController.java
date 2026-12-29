@@ -20,12 +20,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController @RequestMapping("/api/v1/webhooks/orders")
 public class WebhookController {
   static final int MAX_BYTES = 256 * 1024;
-  private final WebhookService svc;
-  public WebhookController(WebhookService svc) { this.svc = svc; }
+  private final WebhookService svc; private final WebhookRateLimit limit;
+  public WebhookController(WebhookService svc, WebhookRateLimit limit) { this.svc = svc; this.limit = limit; }
 
   /** Allowed whatever the subscription says: the caller is a platform, not a signed-in user, and an order that arrives must not be lost. Accepting it still needs an active subscription. */
   @app.galla.subscription.AllowedWhenInactive @PostMapping("/{provider}/{accountId}")
   Map<String, String> receive(@PathVariable String provider, @PathVariable UUID accountId, HttpServletRequest req) throws IOException {
+    limit.check(accountId.toString());
     if (req.getContentLengthLong() > MAX_BYTES) throw tooLarge();
     var bytes = req.getInputStream().readNBytes(MAX_BYTES + 1);
     if (bytes.length > MAX_BYTES) throw tooLarge();

@@ -759,7 +759,7 @@ export interface paths {
          *
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
-        post: operations["add_2"];
+        post: operations["add_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1181,7 +1181,7 @@ export interface paths {
          * List
          * @description **Roles:** OWNER, MANAGER.
          */
-        get: operations["list_11"];
+        get: operations["list_12"];
         put?: never;
         /**
          * Create
@@ -1275,7 +1275,7 @@ export interface paths {
          * List
          * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
          */
-        get: operations["list_10"];
+        get: operations["list_11"];
         put?: never;
         /**
          * Create
@@ -1417,7 +1417,7 @@ export interface paths {
          *
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
-        post: operations["close_2"];
+        post: operations["close_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1539,7 +1539,7 @@ export interface paths {
          * List
          * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
          */
-        get: operations["list_14"];
+        get: operations["list_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1687,7 +1687,7 @@ export interface paths {
          * List
          * @description **Roles:** OWNER, MANAGER.
          */
-        get: operations["list_9"];
+        get: operations["list_10"];
         put?: never;
         /**
          * Create
@@ -2612,6 +2612,54 @@ export interface paths {
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
         post: operations["submit_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/expiry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List
+         * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
+         */
+        get: operations["list_9"];
+        put?: never;
+        /**
+         * Add
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
+        post: operations["add_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/expiry/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close
+         * @description **Roles:** OWNER, MANAGER, INVENTORY.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
+        post: operations["close_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3929,7 +3977,7 @@ export interface paths {
          * List
          * @description **Roles:** any signed-in user of the restaurant.
          */
-        get: operations["list_13"];
+        get: operations["list_14"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7303,7 +7351,7 @@ export interface paths {
          * List
          * @description **Roles:** OWNER, MANAGER.
          */
-        get: operations["list_12"];
+        get: operations["list_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9318,6 +9366,13 @@ export interface components {
             voidReason?: string;
             voided?: boolean;
         };
+        ExpiryView: {
+            /** Format: int32 */
+            expired?: number;
+            lots?: components["schemas"]["Lot"][];
+            /** Format: int32 */
+            soon?: number;
+        };
         ExplainIn: {
             explanation: string;
         };
@@ -9886,6 +9941,31 @@ export interface components {
         LoginRequest: {
             email: string;
             password: string;
+        };
+        Lot: {
+            /** Format: int32 */
+            daysLeft?: number;
+            /** Format: date */
+            expiresOn?: string;
+            /** Format: uuid */
+            id?: string;
+            itemName?: string;
+            note?: string;
+            quantity?: number;
+            status?: string;
+            /** Format: uuid */
+            stockItemId?: string;
+            unit?: string;
+        };
+        LotIn: {
+            /** Format: date */
+            expiresOn: string;
+            note?: string;
+            /** Format: uuid */
+            outletId: string;
+            quantity: number;
+            /** Format: uuid */
+            stockItemId: string;
         };
         LowMarginDish: {
             cost?: number;
@@ -13329,7 +13409,7 @@ export interface operations {
             };
         };
     };
-    add_2: {
+    add_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -13826,7 +13906,7 @@ export interface operations {
             };
         };
     };
-    list_11: {
+    list_12: {
         parameters: {
             query?: {
                 outletId?: string;
@@ -13968,7 +14048,7 @@ export interface operations {
             };
         };
     };
-    list_10: {
+    list_11: {
         parameters: {
             query?: {
                 q?: string;
@@ -14163,7 +14243,7 @@ export interface operations {
             };
         };
     };
-    close_2: {
+    close_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -14302,7 +14382,7 @@ export interface operations {
             };
         };
     };
-    list_14: {
+    list_15: {
         parameters: {
             query: {
                 outletId: string;
@@ -14471,7 +14551,7 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query: {
                 outletId: string;
@@ -15674,6 +15754,76 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["CountView"];
                 };
+            };
+        };
+    };
+    list_9: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpiryView"];
+                };
+            };
+        };
+    };
+    add_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LotIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Lot"];
+                };
+            };
+        };
+    };
+    close_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -17404,7 +17554,7 @@ export interface operations {
             };
         };
     };
-    list_13: {
+    list_14: {
         parameters: {
             query: {
                 outletId: string;
@@ -21973,7 +22123,7 @@ export interface operations {
             };
         };
     };
-    list_12: {
+    list_13: {
         parameters: {
             query?: never;
             header?: never;

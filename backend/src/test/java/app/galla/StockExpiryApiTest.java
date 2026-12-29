@@ -30,6 +30,6 @@ class StockExpiryApiTest extends TenantApiBase {
     var a = register();
     post(a, "/api/v1/inventory/expiry", Map.of("outletId", a.outlet(), "stockItemId", UUID.randomUUID(), "quantity", 1, "expiresOn", "2027-01-01")).andExpect(status().isNotFound());
     var milk = item(a, "Curd");
-    post(a, "/api/v1/inventory/expiry", Map.of("outletId", a.outlet(), "stockItemId", milk, "quantity", 0, "expiresOn", "2027-01-01")).andExpect(status().isBadRequest());
+    post(a, "/api/v1/inventory/expiry", Map.of("outletId", a.outlet(), "stockItemId", milk, "quantity", 0, "expiresOn", "2027-01-01")).andExpect(status().isUnprocessableEntity());
   }
 }

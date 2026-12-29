@@ -101,7 +101,7 @@ class JdbcAlertsRepository implements AlertsRepository {
         SELECT v.tenant_id, v.outlet_id, 'REPEAT_VOID', 'rvoid:' || v.voided_by || ':' || to_char(v.hr, 'YYYYMMDDHH24'),
                coalesce(u.full_name,'Someone') || ' voided ' || v.n || ' bills within one hour. Open Reports to see them.'
         FROM (SELECT b.tenant_id, b.outlet_id, b.voided_by, date_trunc('hour', b.voided_at) AS hr, count(*) AS n, max(b.voided_at) AS last_at
-              FROM bills b WHERE b.status='VOID' AND b.voided_at >= :s - interval '1 hour' AND b.voided_by IS NOT NULL
+              FROM bills b WHERE b.status='VOID' AND b.voided_at >= CAST(:s AS timestamptz) - interval '1 hour' AND b.voided_by IS NOT NULL
               GROUP BY b.tenant_id, b.outlet_id, b.voided_by, date_trunc('hour', b.voided_at) HAVING count(*) >= 3) v
         JOIN owner_alert_settings s ON s.tenant_id=v.tenant_id AND s.outlet_id=v.outlet_id LEFT JOIN users u ON u.id=v.voided_by
         WHERE s.alerts_enabled AND s.void_enabled AND v.last_at >= :s

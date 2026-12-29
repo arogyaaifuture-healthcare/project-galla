@@ -93,6 +93,21 @@ class AuthMenuApiTest extends IntegrationBase {
     mvc.perform(post("/api/v1/menu/categories").header("Authorization", auth(a)).contentType(MediaType.APPLICATION_JSON)
         .content(json(Map.of("outletId", a.outlet(), "name", "Starters")))).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CATEGORY_EXISTS"));
   }
+  @Test void aRemovedDishLeavesTheMenuAndAnEmptyRemovedCategoryFreesItsName() throws Exception {
+    var a = register("rm@x.io"); var cat = category(a, "Desserts");
+    var item = mvc.perform(post("/api/v1/menu/items").header("Authorization", auth(a)).contentType(MediaType.APPLICATION_JSON)
+        .content(json(Map.of("outletId", a.outlet(), "categoryId", cat, "name", "Kheer", "basePrice", "60")))).andReturn();
+    var id = body(item).get("id").asText(); long version = body(item).get("version").asLong();
+    mvc.perform(patch("/api/v1/menu/categories/" + cat).header("Authorization", auth(a)).contentType(MediaType.APPLICATION_JSON)
+        .content(json(Map.of("active", false)))).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CATEGORY_NOT_EMPTY"));
+    mvc.perform(patch("/api/v1/menu/items/" + id).header("Authorization", auth(a)).contentType(MediaType.APPLICATION_JSON)
+        .content(json(Map.of("active", false, "version", version)))).andExpect(status().isOk());
+    mvc.perform(get("/api/v1/menu/items").param("outletId", a.outlet().toString()).header("Authorization", auth(a)))
+        .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+    mvc.perform(patch("/api/v1/menu/categories/" + cat).header("Authorization", auth(a)).contentType(MediaType.APPLICATION_JSON)
+        .content(json(Map.of("active", false)))).andExpect(status().isOk());
+    category(a, "Desserts");
+  }
   @Test void otherTenantsDataIs404() throws Exception {
     var a = register("ta@x.io"); var b = register("tb@x.io"); var cat = category(a, "Mains");
     var item = mvc.perform(post("/api/v1/menu/items").header("Authorization", auth(a)).contentType(MediaType.APPLICATION_JSON)

@@ -52,5 +52,6 @@ class JdbcMenuRepository implements MenuRepository {
         WHERE id=:id AND tenant_id=:t AND version=:v RETURNING """ + " " + ITEM_COLS)
         .param("n", name).param("p", price).param("av", available).param("ac", active).param("hsn", hsn).param("id", id).param("t", t).param("v", version).query(ITEM).optional();
   }
+  @Override public int activeItemCount(UUID t, UUID c) { return db.sql("SELECT count(*) FROM menu_items WHERE category_id=:c AND tenant_id=:t AND active").param("c", c).param("t", t).query(Integer.class).single(); }
   @Override public boolean itemExists(UUID t, UUID id) { return db.sql("SELECT 1 FROM menu_items WHERE id=:id AND tenant_id=:t").param("id", id).param("t", t).query().listOfRows().size() == 1; }
 }

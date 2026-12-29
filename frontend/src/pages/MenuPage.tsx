@@ -30,7 +30,7 @@ export default function MenuPage({ session }: { session: Session }) {
       const [cats, items] = await Promise.all([api<Category[]>(`/menu/categories?outletId=${o.id}`), api<Item[]>(`/menu/items?outletId=${o.id}`)])
       const refs = await api<{ itemId: string; version: number }[]>(`/menu/photos?outletId=${o.id}`).catch(() => [])
       setPics(Object.fromEntries((Array.isArray(refs) ? refs : []).map((r) => [r.itemId, assetUrl(`/api/v1/public/menu-photos/${r.itemId}?v=${r.version}`)])))
-      setSt({ kind: 'ready', outlet: o, cats, items })
+      setSt({ kind: 'ready', outlet: o, cats: cats.filter((c) => c.active), items })
     } catch (e) { setSt({ kind: 'error', message: e instanceof ApiError ? e.message : 'Something went wrong.' }) }
   }, [])
   useEffect(() => { void load() }, [load])
@@ -55,6 +55,20 @@ export default function MenuPage({ session }: { session: Session }) {
       const u = await api<Item>(`/menu/items/${i.id}`, { method: 'PATCH', body: JSON.stringify({ ...body, version: i.version }) })
       setSt((cur) => (cur.kind === 'ready' ? { ...cur, items: cur.items.map((x) => (x.id === u.id ? u : x)) } : cur)); setMsg(null); return true
     } catch (err) { setMsg(errText(err, 'Could not save the item.')); return false }
+  }
+  /** Takes a dish off the menu. It is hidden, not erased, so old bills and reports keep showing it. */
+  async function removeItem(item: Item) {
+    if (!window.confirm(`Remove "${item.name}" from the menu? Old bills will still show it.`)) return
+    if (await patchItem(item, { active: false })) setSt((cur) => (cur.kind === 'ready' ? { ...cur, items: cur.items.filter((x) => x.id !== item.id) } : cur))
+  }
+  async function removeCategory(c: Category) {
+    if (st.kind !== 'ready') return
+    if (!window.confirm(`Remove the category "${c.name}"?`)) return
+    try {
+      await api(`/menu/categories/${c.id}`, { method: 'PATCH', body: JSON.stringify({ active: false }) })
+      if (selectedCategory === c.id) setSelectedCategory('all')
+      setMsg(null); await load()
+    } catch (err) { setMsg(errText(err, 'Could not remove the category.')) }
   }
   async function setPhoto(item: Item, file: File | undefined) {
     if (!file) return
@@ -123,6 +137,7 @@ export default function MenuPage({ session }: { session: Session }) {
                     <span aria-hidden="true">{foodIcon(category.name)}</span><span>{category.name}</span><small>{st.items.filter((item) => item.categoryId === category.id).length}</small>
                   </button>
                   {canEdit && <span className="manager-category-move">
+                    <button className="btn small" aria-label={`Remove category ${category.name}`} title={st.items.some((item) => item.categoryId === category.id) ? 'Remove the dishes in it first' : 'Remove this category'} disabled={st.items.some((item) => item.categoryId === category.id)} onClick={() => void removeCategory(category)}>✕</button>
                     <button className="btn small" aria-label={`Move ${category.name} up`} disabled={index === 0} onClick={() => void move(index, -1)}>↑</button>
                     <button className="btn small" aria-label={`Move ${category.name} down`} disabled={index === st.cats.length - 1} onClick={() => void move(index, 1)}>↓</button>
                   </span>}
@@ -149,6 +164,7 @@ export default function MenuPage({ session }: { session: Session }) {
                         <div className="manager-menu-card-actions">
                           {canEdit && <label className="check"><input type="checkbox" aria-label={`Available: ${item.name}`} checked={item.available} onChange={(e) => void patchItem(item, { available: e.target.checked })} /> Available</label>}
                           {canEdit && <button className="btn small" aria-label={`Edit ${item.name}`} onClick={() => setEditing(item.id)}>Edit</button>}
+                          {canEdit && <button className="btn small" aria-label={`Remove ${item.name}`} onClick={() => void removeItem(item)}>Remove</button>}
                           {canEdit && <label className="btn small" aria-label={`${pics[item.id] ? 'Change' : 'Add'} picture of ${item.name}`}>{picBusy === item.id ? 'Saving…' : pics[item.id] ? 'Change picture' : 'Add picture'}<input type="file" accept="image/*" hidden disabled={picBusy === item.id} onChange={(e) => { void setPhoto(item, e.target.files?.[0]); e.target.value = '' }} /></label>}
                           {canEdit && pics[item.id] && <button className="btn small" aria-label={`Remove picture of ${item.name}`} disabled={picBusy === item.id} onClick={() => void removePhoto(item)}>Remove picture</button>}
                         </div>

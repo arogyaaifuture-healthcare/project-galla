@@ -3,7 +3,7 @@
  *  - FEATURES: add a `video` (a .mp4/.webm path such as '/videos/billing.mp4', or a YouTube link) and the pop-up shows a player.
  *  - REVIEWS: the reviews below are SAMPLES (each is marked `sample: true` and shows a "Sample review" tag) so the design can be seen. Replace them with real reviews (with the customer's permission, optionally a `video`); real ones carry no tag.
  *  - Plan prices are not here: the Pricing pop-up shows the plans and prices the Galla team sets under Platform → Plans. With none priced, it tells visitors to call.
- *  - DEMO_VIDEOS: the "Watch Demo" videos in /public/demo (Hindi and English). The pop-up picks the language from the visitor's place or browser, and the visitor can switch.
+ *  - DEMO_VIDEOS: the "Watch Demo" videos in /public/demo (Hindi and English). The visitor chooses the language (it is not guessed from their place), and can switch.
  */
 export type Feature = {
   id: string; icon: string; art?: string; title: string; tagline: string; text: string

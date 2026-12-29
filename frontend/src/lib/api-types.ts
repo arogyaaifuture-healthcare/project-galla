@@ -6218,26 +6218,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/public/demo-language": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Demo language
-         * @description **Public:** no sign-in needed.
-         */
-        get: operations["demoLanguage"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/public/menu-photos/{id}": {
         parameters: {
             query?: never;
@@ -9219,9 +9199,6 @@ export interface components {
             status?: string;
             timeline?: components["schemas"]["DeliveryEvent"][];
             trackingToken?: string;
-        };
-        DemoLanguageView: {
-            language?: string;
         };
         Detail: {
             messages?: components["schemas"]["Message"][];
@@ -20575,30 +20552,6 @@ export interface operations {
                     "*/*": {
                         [key: string]: unknown;
                     };
-                };
-            };
-        };
-    };
-    demoLanguage: {
-        parameters: {
-            query?: never;
-            header?: {
-                "CF-IPCountry"?: string;
-                "CF-Region"?: string;
-                "CF-Region-Code"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DemoLanguageView"];
                 };
             };
         };

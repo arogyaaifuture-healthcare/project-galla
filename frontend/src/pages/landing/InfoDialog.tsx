@@ -3,7 +3,7 @@ import Ico from './Ico'
 import ReviewCarousel from './ReviewCarousel'
 import VideoBox from './VideoBox'
 import { CONTACT } from '../../lib/contact'
-import { DEMO_VIDEOS, FEATURES, START, STEPS } from './landingContent'
+import { DEMO_VIDEOS, FEATURES, START, STEPS, type DemoLang } from './landingContent'
 import PricingPlans from './PricingPlans'
 import { usePublicPlans } from './usePublicPlans'
 import { usePublicReviews } from './usePublicReviews'
@@ -14,16 +14,25 @@ export type Open = { tab: Tab; feature?: string; play?: boolean }
 const TABS: [Tab, string, string][] = [['features', 'Features', 'star'], ['how', 'How it works', 'play'], ['pricing', 'Pricing', 'tag'], ['reviews', 'Reviews', 'users'], ['contact', 'Contact us', 'mail']]
 const FOCUSABLE = 'a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'
 
-/** The demo video, in Hindi or English. It starts in the language that suits the visitor, and a switch lets them change it. */
+/** The demo video, in Hindi or English. The visitor picks the language first (never guessed from their place), and can switch later. */
 function DemoVideo({ play }: { play: boolean }) {
   const [lang, choose] = useDemoLanguage()
+  const [picked, setPicked] = useState(false)
+  const pick = (l: DemoLang) => { setPicked(true); choose(l) }
+  if (!lang) return (
+    <div className="demo-box">
+      <p className="muted" style={{ textAlign: 'center', margin: '8px 0' }}>Watch the demo in · डेमो किस भाषा में देखें</p>
+      <div className="demo-lang" role="group" aria-label="Video language">
+        {(['hi', 'en'] as const).map((l) => <button key={l} type="button" lang={l} onClick={() => pick(l)}>{DEMO_VIDEOS[l].label}</button>)}
+      </div>
+    </div>)
   const v = DEMO_VIDEOS[lang]
   return (
     <div className="demo-box">
       <div className="demo-lang" role="group" aria-label="Video language">
-        {(['hi', 'en'] as const).map((l) => <button key={l} type="button" className={l === lang ? 'on' : ''} aria-pressed={l === lang} lang={l} onClick={() => choose(l)}>{DEMO_VIDEOS[l].label}</button>)}
+        {(['hi', 'en'] as const).map((l) => <button key={l} type="button" className={l === lang ? 'on' : ''} aria-pressed={l === lang} lang={l} onClick={() => pick(l)}>{DEMO_VIDEOS[l].label}</button>)}
       </div>
-      <VideoBox key={lang} src={v.src} poster={v.poster} title={v.title} autoPlay={play} />
+      <VideoBox key={lang} src={v.src} poster={v.poster} title={v.title} autoPlay={play || picked} />
     </div>)
 }
 

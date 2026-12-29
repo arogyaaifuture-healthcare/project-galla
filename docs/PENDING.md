@@ -303,3 +303,7 @@ Tabs added: **Health check, Day book, Profit & loss, Cash & bank, Expenses, Mone
 - Honest limits: backend verified by CI only. Expiry batches are a written list: they do not change the stock count and there is no expiry email yet. The red/amber status is worked out in the outlet's time zone. Alerts follow the existing owner-alert switches (void alerts on = repeated-void on).
 - Already existed (older lines above are out of date): the nav badge for waiting online orders, the price-change report and the variance report (Stock → Reports).
 - Still not built: day-not-closed alert, captain app, self-order kiosk, staff attendance, wallet/gift cards, customer messages, time-of-day menus, user-selectable Hindi staff screens, on-screen number pad, multi-outlet switcher, real Zomato/Swiggy adapter (blocked), performance work beyond PERFORMANCE.md (nothing measured on the live server).
+
+## Scale audit (2026-12-29): see docs/SCALE.md
+- V046 adds 43 indexes (child lookups by parent id and time indexes for the minute-by-minute jobs). Measured locally: 69 ms to 0.03 ms for one lookup on 1.5 million rows. Nothing was measured on the live server.
+- Needs you: set `GALLA_ACCESS_CACHE_SECONDS=5`, raise `DB_POOL`, and move to a bigger server before real volume; 10,000 restaurants is thousands of requests a second.

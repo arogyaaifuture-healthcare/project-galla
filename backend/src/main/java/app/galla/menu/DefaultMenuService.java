@@ -32,6 +32,8 @@ class DefaultMenuService implements MenuService {
     } catch (DuplicateKeyException e) { throw categoryExists(); }
   }
   @Override @Transactional public CategoryView updateCategory(UUID t, UUID user, UUID id, CategoryPatch p) {
+    if (Boolean.FALSE.equals(p.active()) && repo.activeItemCount(t, id) > 0)
+      throw new ApiException(org.springframework.http.HttpStatus.CONFLICT, "CATEGORY_NOT_EMPTY", "Remove or move the dishes in this category first.");
     try {
       var c = repo.updateCategory(t, id, p.name() == null ? null : p.name().trim(), p.sortOrder(), p.active()).orElseThrow(() -> ApiException.notFound("Category"));
       audit.record(AuditEvent.tenantUser(t, user, "MENU_CATEGORY_UPDATED", "menu_category", id, Map.of("name", c.name(), "active", c.active())));

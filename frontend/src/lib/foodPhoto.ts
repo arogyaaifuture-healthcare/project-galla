@@ -1,3 +1,5 @@
+import { dishPhoto } from './dishPhotos'
+
 const PHOTO = {
   biryani: '/foods/biryani.jpg',
   burger: '/foods/burger.jpg',
@@ -19,6 +21,8 @@ const PHOTO = {
  * so anything not recognised returns null and the card shows the dish's own icon instead; the owner can upload a real picture.
  */
 export function foodPhoto(name: string, category = ''): string | null {
+  const own = dishPhoto(name)
+  if (own) return own
   const item = name.toLowerCase()
   const group = category.toLowerCase()
   if (/\b(dal|daal|dhal)\b/.test(item)) return PHOTO.referenceDal

@@ -21,4 +21,10 @@ describe('foodPhoto', () => {
     expect(foodPhoto('Paratha')).toBe('/foods/reference-paratha.jpg')
     expect(foodPhoto('Jeera Rice', 'Breads & Rice')).toBe('/foods/biryani.jpg')
   })
+
+  it('shows no picture rather than a wrong one when the dish is not recognised', () => {
+    expect(foodPhoto('Masala Dosa', 'Starters')).toBeNull()
+    expect(foodPhoto('Gulab Jamun', 'Starters')).toBeNull()
+    expect(foodPhoto('Chef Special', 'Mains')).toBeNull()
+  })
 })

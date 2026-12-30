@@ -177,8 +177,11 @@
 .manager-menu-card-info strong { overflow-wrap: anywhere; }
 .manager-menu-card-info > span { color: #c2410c; font-weight: 750; }
 .manager-menu-card-info em { font-size: .78rem; }
-.manager-menu-card-actions { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-.manager-menu-card-actions .check { display: flex; align-items: center; gap: 5px; font-size: .76rem; }
+.manager-menu-card-actions { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 6px; }
+.manager-menu-card-actions .check { display: flex; flex: 1 0 100%; align-items: center; gap: 6px; font-size: .82rem; }
+.manager-menu-card-actions .btn { flex: 0 1 auto; min-height: 36px; white-space: nowrap; cursor: pointer; }
+.manager-menu-card-actions .btn[aria-label^="Remove"] { border-color: #e3a8a0; color: #b42318; }
+.manager-menu-card-actions label.btn { display: inline-flex; align-items: center; justify-content: center; }
 .manager-menu-grid.list { grid-template-columns: minmax(0,1fr); }
 .manager-menu-grid.list .manager-menu-card { display: grid; grid-template-columns: 90px minmax(0,1fr) auto; align-items: center; gap: 10px; }
 .manager-menu-grid.list .manager-menu-card-photo { height: 74px; }
@@ -634,3 +637,8 @@
 .sh-content:has(.modal, .ui-overlay) { z-index: 100; }
 .sh-content .modal > .panel, .sh-content .modal > form { max-width: 440px; width: 100%; max-height: 90vh; overflow: auto; background: var(--surface); }
 @media (max-width: 640px) { .sh-content .modal { padding: 8px; align-items: end; } .sh-content .modal > .panel, .sh-content .modal > form { max-height: 92vh; } }
+/* The hidden label of the menu search box must stay hidden even when no other page stylesheet has loaded yet. */
+.manager-menu-search .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.manager-menu-heading .p2-view-switch { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid #f0e2d9; border-radius: 999px; background: #fff; box-shadow: 0 2px 6px #0000000c; }
+.manager-menu-heading .p2-view-switch button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 5px 11px; border: 0; border-radius: 999px; background: transparent; color: #645a54; font-size: .8rem; font-weight: 700; }
+.manager-menu-heading .p2-view-switch button.on { background: linear-gradient(135deg,#f97316,#e8590c); color: #fff; box-shadow: 0 3px 8px #e8590c45; }

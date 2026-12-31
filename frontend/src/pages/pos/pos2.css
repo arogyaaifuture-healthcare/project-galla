@@ -568,3 +568,31 @@
   .pos2 .p2-menu-toolbar .p2-view-switch { width: auto; }
   .pos2 .p2-menu-toolbar .btn.small { white-space: nowrap; }
 }
+
+/* Record Payment screen */
+.pay-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.pay-head h2{margin:0;font-size:1.35rem}.pay-head p{margin:2px 0 0}
+.pay-head-bill{display:grid;grid-template-columns:auto auto;gap:2px 12px;text-align:right;align-items:baseline}
+.pay-head-bill span{color:var(--text-muted);font-size:.8rem}.pay-head-bill strong{font-size:.95rem}.pay-head-bill h3{margin:0;font-size:1.4rem;color:#c2410c}
+.pay-body{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.pay-main{display:grid;gap:14px;min-width:0}
+.pay-summary{border:1px solid var(--border);border-radius:14px;padding:14px;display:grid;gap:8px;background:var(--surface-2,#faf7f5)}
+.pay-summary h4{margin:0}.pay-summary dl{margin:0;display:grid;gap:6px}.pay-summary dl div{display:flex;justify-content:space-between;gap:8px}.pay-summary dd{margin:0;font-weight:600}
+.pay-summary-total{border-top:1px solid var(--border);padding-top:8px;font-size:1.15rem;font-weight:700}
+.pay-items{max-height:180px;overflow:auto;display:grid;gap:4px;font-size:.85rem}.pay-items li{display:flex;justify-content:space-between;gap:8px}
+.pay-still{margin:0;color:var(--text-muted)}.pay-still strong{color:var(--text)}
+.pay-amount{display:grid;gap:4px;border:1px solid var(--border);border-radius:14px;padding:12px}.pay-amount input{font-size:1.8rem;font-weight:700;border:0;padding:4px 0;outline:none;background:transparent;width:100%}
+.pay-methods{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px}
+.pay-methods button{display:grid;justify-items:center;gap:4px;padding:14px 8px;border-radius:14px;font-weight:600}
+.pay-methods button.on{border-color:#ea580c;background:#fff7ed;color:#c2410c;box-shadow:0 0 0 2px #fdba74}
+.pay-ico{font-size:1.5rem}
+.tipbox{border:1px solid var(--border);border-radius:14px;padding:12px}
+.tipbox .btn.on{border-color:#ea580c;background:#fff7ed;color:#c2410c}
+.tipbox>.muted{background:#eff6ff;color:#1d4ed8;border-radius:10px;padding:8px 10px;margin:0}
+.pay-actions{gap:8px}.pay-actions .btn{min-height:42px}
+.pay-actions .pay-void{border-color:#dc2626;color:#dc2626;background:#fff}
+.pay-actions .pay-close{background:#ea580c;border-color:#ea580c;color:#fff}
+@media (max-width:860px){.pay-body{grid-template-columns:1fr}.pay-head-bill{text-align:left}}
+
+/* The printed bill preview never grows wider than the paper */
+.print-sheet{box-sizing:border-box}.print-sheet dd{white-space:nowrap}.print-sheet dt{min-width:0;overflow-wrap:anywhere}.print-sheet .grand{font-size:1.1rem;gap:8px}

@@ -10,7 +10,7 @@ public final class HtmlRenderer {
     sb.append("<!doctype html><html><head><meta charset=\"utf-8\"><title>").append(esc(doc.type())).append("</title><style>")
       .append("@page{size:").append(paperMm).append("mm auto;margin:0}html,body{margin:0;background:#fff;color:#000}")
       .append("body{font:12px/1.25 'Courier New',monospace;width:").append(doc.columns()).append("ch;padding:2mm}")
-      .append(".l{white-space:pre;min-height:1.25em}.c{text-align:center}.r{text-align:right}.b{font-weight:bold}.big{font-size:1.6em;line-height:1.1}.rule{border-top:1px dashed #000;margin:1mm 0}")
+      .append(".l{white-space:pre;min-height:1.25em}.c{text-align:center}.r{text-align:right}.b{font-weight:bold}.big{font-weight:bold;line-height:1.7}.rule{border-top:1px dashed #000;margin:1mm 0}")
       .append("</style></head><body>");
     for (Block blk : doc.blocks()) {
       switch (blk) {

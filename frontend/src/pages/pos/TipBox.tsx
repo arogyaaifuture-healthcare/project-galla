@@ -6,7 +6,7 @@ export default function TipBox({ base, tip, onTip, staff, onStaff, staffList }: 
   const pct = (p: number) => String(Math.round((Number(base || 0) * p) / 100))
   const valid = tip === '' || /^\d{1,10}(\.\d{1,2})?$/.test(tip)
   return (
-    <fieldset className="stack" aria-label="Tip">
+    <fieldset className="stack tipbox" aria-label="Tip">
       <legend>Tip (optional)</legend>
       <div className="row wrap">
         <button type="button" className={tip === '' ? 'btn on' : 'btn'} aria-pressed={tip === ''} onClick={() => onTip('')}>No tip</button>

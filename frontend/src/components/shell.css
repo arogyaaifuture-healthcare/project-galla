@@ -642,3 +642,4 @@
 .manager-menu-heading .p2-view-switch { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid #f0e2d9; border-radius: 999px; background: #fff; box-shadow: 0 2px 6px #0000000c; }
 .manager-menu-heading .p2-view-switch button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 5px 11px; border: 0; border-radius: 999px; background: transparent; color: #645a54; font-size: .8rem; font-weight: 700; }
 .manager-menu-heading .p2-view-switch button.on { background: linear-gradient(135deg,#f97316,#e8590c); color: #fff; box-shadow: 0 3px 8px #e8590c45; }
+.manager-category-row[draggable="true"] { cursor: grab; } .manager-category-row.dragging { opacity: .45; }

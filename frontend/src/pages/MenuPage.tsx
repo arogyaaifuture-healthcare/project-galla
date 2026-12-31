@@ -15,6 +15,7 @@ export default function MenuPage({ session }: { session: Session }) {
   const [st, setSt] = useState<State>({ kind: 'loading' })
   const [msg, setMsg] = useState<string | null>(null)
   const [q, setQ] = useState(''); const [editing, setEditing] = useState<string | null>(null)
+  const [dragId, setDragId] = useState<string | null>(null)
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [page, setPage] = useState(1)
@@ -93,10 +94,23 @@ export default function MenuPage({ session }: { session: Session }) {
     if (st.kind !== 'ready') return
     const order = [...st.cats]; const j = index + dir; if (j < 0 || j >= order.length) return
     ;[order[index], order[j]] = [order[j], order[index]]
+    await saveOrder(order)
+  }
+  async function saveOrder(order: Category[]) {
+    if (st.kind !== 'ready') return
     try {
       const updated = await Promise.all(order.map((c, n) => (c.sortOrder === n ? Promise.resolve(c) : api<Category>(`/menu/categories/${c.id}`, { method: 'PATCH', body: JSON.stringify({ sortOrder: n }) }))))
       setSt({ ...st, cats: updated }); setMsg(null)
     } catch (err) { setMsg(errText(err, 'Could not reorder the categories.')); await load() }
+  }
+  /** Drag and drop: the dragged category takes the place of the one it is dropped on. */
+  async function dropCategory(targetId: string) {
+    const from = dragId; setDragId(null)
+    if (st.kind !== 'ready' || !from || from === targetId) return
+    const order = [...st.cats]; const a = order.findIndex((c) => c.id === from); const b = order.findIndex((c) => c.id === targetId)
+    if (a < 0 || b < 0) return
+    order.splice(b, 0, order.splice(a, 1)[0])
+    await saveOrder(order)
   }
   const needle = q.trim().toLowerCase()
   const filteredItems = useMemo(() => st.kind !== 'ready' ? [] : st.items.filter((item) =>
@@ -132,7 +146,9 @@ export default function MenuPage({ session }: { session: Session }) {
               <h3><span aria-hidden="true">▦</span> Categories</h3>
               <button className={selectedCategory === 'all' ? 'manager-category on' : 'manager-category'} aria-pressed={selectedCategory === 'all'} onClick={() => { setSelectedCategory('all'); setPage(1) }}><span aria-hidden="true">🍽️</span> All items <small>{st.items.length}</small></button>
               {st.cats.map((category, index) => (
-                <div className="manager-category-row" key={category.id}>
+                <div className={'manager-category-row' + (dragId === category.id ? ' dragging' : '')} key={category.id} draggable={canEdit} title={canEdit ? 'Drag to change the order' : undefined}
+                  onDragStart={(e) => { if (!canEdit) return; setDragId(category.id); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', category.id) }}
+                  onDragOver={(e) => { if (dragId) e.preventDefault() }} onDrop={(e) => { e.preventDefault(); void dropCategory(category.id) }} onDragEnd={() => setDragId(null)}>
                   <button className={selectedCategory === category.id ? 'manager-category on' : 'manager-category'} aria-pressed={selectedCategory === category.id} onClick={() => { setSelectedCategory(category.id); setPage(1) }}>
                     <span aria-hidden="true">{foodIcon(category.name)}</span><span>{category.name}</span><small>{st.items.filter((item) => item.categoryId === category.id).length}</small>
                   </button>

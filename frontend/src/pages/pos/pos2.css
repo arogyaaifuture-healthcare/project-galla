@@ -596,3 +596,6 @@
 
 /* The printed bill preview never grows wider than the paper */
 .print-sheet{box-sizing:border-box}.print-sheet dd{white-space:nowrap}.print-sheet dt{min-width:0;overflow-wrap:anywhere}.print-sheet .grand{font-size:1.1rem;gap:8px}
+.panel.pay-screen{width:100%;max-width:1100px;margin:0 auto;box-sizing:border-box}
+.pay-main .row.wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.pay-main .row.wrap>.btn{width:auto}

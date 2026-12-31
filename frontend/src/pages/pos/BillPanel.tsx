@@ -9,6 +9,7 @@ import RefundDialog from './RefundDialog'
 import CreditNoteSheet, { type CreditNote } from './CreditNoteSheet'
 import UpiPanel from './UpiPanel'
 import TipBox from './TipBox'
+import { IcCash, IcCard, IcUpi, IcWallet, IcPrinter, IcCopy, IcBan, IcCheck, IcBack, IcReceipt, IcRupee, IcDoc, IcUtensils, IcInfo, IcPencil, IcWhatsApp } from './PayIcons'
 import ShareBillCard from './ShareBillCard'
 import BillSheet, { type BillOutlet } from './BillSheet'
 import type { Bill, BillInput, BillPreview, OrderDetail } from './types'
@@ -148,13 +149,13 @@ export default function BillPanel({ order, outletId, restaurant, outletInfo, rol
 }
 
 function PaymentStep({ bill, outletId, restaurant, outletInfo, role, onChanged, onBack, onClose }: { bill: Bill; outletId: string; restaurant: string; outletInfo?: BillOutlet; role: string; onChanged: () => Promise<void>; onBack: () => void; onClose: () => void }) {
-  const [method, setMethod] = useState<'CASH' | 'CARD' | 'UPI' | 'ON_ACCOUNT' | 'LOYALTY'>('CASH')
+  const [method, setMethod] = useState<'CASH' | 'CARD' | 'UPI' | 'OTHER' | 'ON_ACCOUNT' | 'LOYALTY'>('CASH')
   const [customer, setCustomer] = useState<Customer | null>(null); const [picking, setPicking] = useState(false); const [prog, setProg] = useState<Loyalty | null>(null)
   const onCredit = method === 'ON_ACCOUNT' || method === 'LOYALTY'
   const [amount, setAmount] = useState(bill.remaining); const [tendered, setTendered] = useState('')
   const [ref, setRef] = useState(''); const [people, setPeople] = useState(2); const [showSplit, setShowSplit] = useState(false)
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false)
-  const noNet = useNoInternet()
+  const noNet = useNoInternet(); const [showItems, setShowItems] = useState(false); const [waOpen, setWaOpen] = useState(false)
   const [tip, setTip] = useState(''); const [tipStaff, setTipStaff] = useState(''); const [tipsOn, setTipsOn] = useState(false); const [staffList, setStaffList] = useState<TipStaff[]>([])
   useEffect(() => {
     let live = true
@@ -194,6 +195,7 @@ function PaymentStep({ bill, outletId, restaurant, outletInfo, role, onChanged, 
   const tipN = !onCredit && Number(tip) > 0 ? Number(tip) : 0
   const paise = (v: number) => Math.round(v * 100)   // whole paise, so 100.1 + 0.2 never looks bigger than 100.3
   const change = method === 'CASH' && tendered && paise(Number(tendered)) >= paise(Number(amount || 0)) + paise(tipN) ? ((paise(Number(tendered)) - paise(Number(amount || 0)) - paise(tipN)) / 100).toFixed(2) : null
+  const itemCount = bill.lines.filter((l) => l.type === 'ITEM').reduce((n, l) => n + (Number(l.quantity) || 0), 0)
   const shares = showSplit ? equalShares(bill.grandTotal, people) : []
 
   async function pay() {
@@ -214,30 +216,38 @@ function PaymentStep({ bill, outletId, restaurant, outletInfo, role, onChanged, 
   }
 
   return (
-    <section className="panel stack" aria-label="Payment">
-      <h3>{bill.billNumber} · {rupees(bill.grandTotal)}</h3>
+    <section className="panel stack pay-screen" aria-label="Payment">
+      <div className="pay-head">
+        <div className="pay-title"><span className="pay-title-ico" aria-hidden="true"><IcRupee size={28} /></span><div><h2>Record Payment</h2><p className="muted">Add payment for this bill and complete the transaction.</p></div></div>
+        <div className="pay-head-bill"><span className="pay-bill-ico" aria-hidden="true"><IcReceipt size={44} /></span><div><div className="pay-bill-no"><span>Bill No.</span><strong>{bill.billNumber}</strong></div><div className="pay-bill-tot"><span>Total Amount</span><h3>{rupees(bill.grandTotal)}</h3></div></div></div>
+      </div>
       {error && <div role="alert" className="alert">{error}</div>}
       {taken.length > 0 && <ul className="plain">{taken.map((p) => <li key={p.id}>{p.method} {rupees(p.amount)}{p.tipAmount && Number(p.tipAmount) > 0 ? ` + tip ${rupees(p.tipAmount)}` : ''}{p.changeAmount && Number(p.changeAmount) > 0 ? ` (change ${rupees(p.changeAmount)})` : ''}</li>)}</ul>}
       {notes.length > 0 && <ul className="plain">{notes.map((n) => <li key={n.id}>Refund {n.number} · {rupees(n.grandTotal)} <button className="btn" type="button" onClick={() => { setDup(true); setShown(n) }}>View</button></li>)}</ul>}
       {refunding && <RefundDialog billId={bill.id} outletId={outletId} role={role} onCancel={() => setRefunding(false)} onDone={(n) => { setRefunding(false); setDup(false); setShown(n); loadNotes() }} />}
       {shown && <div className="modal" role="dialog" aria-modal="true" aria-label="Credit note"><div className="stack"><CreditNoteSheet note={shown} restaurant={restaurant} duplicate={dup} /><div className="row no-print"><button className="btn primary" onClick={() => window.print()}>Print</button><button className="btn" onClick={() => setShown(null)}>Close</button></div></div></div>}
+      <div className="pay-body">
+<div className="pay-main">
       {paid ? <div role="status" className="ok">{bill.complimentary ? 'Complimentary bill: nothing to pay.' : 'Paid in full. Thank you!'}</div> : (<>
-        <p>Still to pay: <strong>{rupees(bill.remaining)}</strong></p>
+        <div className="pay-card pay-card-amount">
+          <h4><span className="pay-h-ico o" aria-hidden="true"><IcRupee size={20} /></span>Payment Amount</h4>
+          {method !== 'UPI' && <label className="pay-amount">Amount<span className="pay-rs" aria-hidden="true">₹</span><input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" /><span className="pay-pencil" aria-hidden="true"><IcPencil size={24} /></span></label>}
+          <p className="pay-still">Still to pay: <strong>{rupees(bill.remaining)}</strong></p>
+        </div>
         {!noNet && (
-          <div className="stack" aria-label="Customer">
+          <div className="stack pay-customer" aria-label="Customer">
             {customer ? <p>Customer: <strong>{customer.name}</strong> · {customer.phone}{Number(customer.balance) > 0 ? ` · owes ${rupees(customer.balance)}` : ''}{customer.points > 0 ? ` · ${customer.points} points` : ''} <button type="button" className="btn" disabled={busy} onClick={() => setPicking(true)}>Change</button> <button type="button" className="btn" disabled={busy} onClick={() => void setGuestOnOrder(null)}>Remove</button></p>
               : !picking && <div><button type="button" className="btn" onClick={() => setPicking(true)}>Add customer</button></div>}
             {picking && <CustomerPicker onPick={(c) => void setGuestOnOrder(c)} onCancel={() => setPicking(false)} />}
           </div>)}
-        <div className="seg" role="group" aria-label="Payment method">
-          {(['CASH' as const, 'CARD' as const, 'UPI' as const, ...(customer && !noNet ? ['ON_ACCOUNT' as const] : []), ...(customer && !noNet && prog?.enabled ? ['LOYALTY' as const] : [])]).map((m) => <button key={m} type="button" className={method === m ? 'on' : ''} aria-pressed={method === m} onClick={() => { setMethod(m); setTip(''); setTipStaff(''); setTendered('') }}>{m === 'CASH' ? 'Cash' : m === 'CARD' ? 'Card' : m === 'UPI' ? 'UPI' : m === 'ON_ACCOUNT' ? 'On account' : 'Points'}</button>)}
-        </div>
+        <div className="pay-card pay-card-method"><h4><span className="pay-h-ico d" aria-hidden="true"><IcCard size={20} /></span>Payment Method</h4><div className="seg pay-methods" role="group" aria-label="Payment method">
+          {(['CASH' as const, 'CARD' as const, 'UPI' as const, 'OTHER' as const, ...(customer && !noNet ? ['ON_ACCOUNT' as const] : []), ...(customer && !noNet && prog?.enabled ? ['LOYALTY' as const] : [])]).map((m) => <button key={m} type="button" className={method === m ? 'on' : ''} aria-pressed={method === m} onClick={() => { setMethod(m); setTip(''); setTipStaff(''); setTendered('') }}><span className="pay-ico" aria-hidden="true">{m === 'CASH' ? <IcCash size={34} /> : m === 'CARD' ? <IcCard size={34} /> : m === 'UPI' ? <IcUpi size={34} /> : <IcWallet size={34} />}</span>{m === 'CASH' ? 'Cash' : m === 'CARD' ? 'Card' : m === 'UPI' ? 'UPI' : m === 'OTHER' ? 'Other' : m === 'ON_ACCOUNT' ? 'On account' : 'Points'}{method === m && <span className="pay-tick" aria-hidden="true"><IcCheck size={14} /></span>}</button>)}
+        </div></div>
         {method === 'ON_ACCOUNT' && customer && <p className="muted">Adds to {customer.name}'s account. Credit left: {rupees(customer.creditAvailable)}.</p>}
         {method === 'LOYALTY' && customer && prog && <p className="muted">{customer.name} has {customer.points} points; each is worth {rupees(prog.rupeesPerPoint)}. At least {prog.minRedeemPoints} points at a time, and points can pay at most {+prog.maxRedeemPercent}% of the bill. <button type="button" className="btn" onClick={() => { const cap = Math.floor((Number(bill.grandTotal) * Number(prog.maxRedeemPercent)) / 100 / Number(prog.rupeesPerPoint)); const pts = Math.min(customer.points, cap, Math.floor(Number(bill.remaining) / Number(prog.rupeesPerPoint))); setAmount((pts * Number(prog.rupeesPerPoint)).toFixed(2)) }}>Use as many as allowed</button></p>}
         {method === 'UPI' ? <UpiPanel billId={bill.id} outletId={outletId} remaining={bill.remaining} onDone={onChanged} tip={tip} tipStaff={tipStaff} tipSlot={tipsOn ? <TipBox base={bill.remaining} tip={tip} onTip={setTip} staff={tipStaff} onStaff={setTipStaff} staffList={staffList} /> : null} /> : (<>
-        <div className="row wrap">
-          <label>Amount<input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" /></label>
-          {method === 'CASH' ? <label>Cash given<input value={tendered} onChange={(e) => setTendered(e.target.value)} inputMode="decimal" /></label> : onCredit ? null : <label>Card slip / reference<input value={ref} onChange={(e) => setRef(e.target.value)} maxLength={60} /></label>}
+        <div className="row wrap pay-extra">
+          {method === 'CASH' ? <label>Cash given<input value={tendered} onChange={(e) => setTendered(e.target.value)} inputMode="decimal" /></label> : onCredit ? null : <label>{method === 'OTHER' ? 'Reference (optional)' : 'Card slip / reference'}<input value={ref} onChange={(e) => setRef(e.target.value)} maxLength={60} /></label>}
         </div>
         {tipsOn && !onCredit && <TipBox base={amount || bill.remaining} tip={tip} onTip={setTip} staff={tipStaff} onStaff={setTipStaff} staffList={staffList} />}
         {change && <p role="status">Change to return: <strong>{rupees(change)}</strong></p>}
@@ -251,9 +261,22 @@ function PaymentStep({ bill, outletId, restaurant, outletInfo, role, onChanged, 
             <p className="muted">Tap a share, then record that person's payment. The last person gets the extra paise.</p></div>)}
         </>)}
       </>)}
+</div>
+      <aside className="pay-summary" aria-label="Bill summary">
+        <h4><span className="pay-h-ico d" aria-hidden="true"><IcDoc size={20} /></span>Bill Summary</h4>
+        <dl>
+          <div className="pay-items-row"><dt><IcUtensils size={20} /><span>Items</span></dt><dd><button type="button" className="pay-items-btn" aria-expanded={showItems} aria-label={`Items ${itemCount} (tap to ${showItems ? 'hide' : 'see'} all items)`} onClick={() => setShowItems((v) => !v)}>{itemCount} <span aria-hidden="true">{showItems ? '▴' : '▾'}</span></button></dd></div>
+          {showItems && <ul className="plain pay-items" aria-label="Items on this bill">{bill.lines.filter((l) => l.type === 'ITEM').map((l) => <li key={l.lineNo}><span>{l.quantity} × {l.name}</span><span>{rupees(l.gross)}</span></li>)}</ul>}
+          <div><dt>Bill Amount</dt><dd>{rupees(bill.grandTotal)}</dd></div>
+          <div><dt>Tip</dt><dd>{rupees(tipN.toFixed(2))}</dd></div>
+          <div className="pay-summary-total"><dt>Total to Pay</dt><dd>{rupees((paise(Number(bill.remaining)) / 100 + tipN).toFixed(2))}</dd></div>
+        </dl>
+        <p className="pay-note"><span aria-hidden="true"><IcInfo size={24} /></span>Total includes all items and tip (if any).</p>
+      </aside>
+</div>
       {printMsg && <p role="status" className="muted">{printMsg}</p>}
-      <div className="row"><button className="btn" onClick={() => window.print()}>Print bill</button><button className="btn" disabled={busy} onClick={() => void sendPrint(false)}>Send to printer</button><button className="btn" disabled={busy} onClick={() => void sendPrint(true)}>Reprint (duplicate)</button>{!paid && <button className="btn" onClick={onBack}>Back</button>}<button className="btn" onClick={onClose}>{paid ? 'Done' : 'Close'}</button>{canRefund && <button className="btn" disabled={busy || noNet} title={noNet ? NEEDS_INTERNET_HINT : undefined} onClick={() => setRefunding(true)}>Refund</button>}{canVoid && <button className="btn" disabled={busy || noNet} title={noNet ? NEEDS_INTERNET_HINT : undefined} onClick={voidBill}>Void bill</button>}</div>
-      <ShareBillCard bill={bill} restaurant={restaurant} />
+      <div className="row wrap pay-actions"><div className="pay-actions-l"><button className="btn" onClick={() => window.print()}><IcPrinter size={20} />Print bill</button><button className="btn" disabled={busy} onClick={() => void sendPrint(false)}><IcPrinter size={20} />Send to printer</button><button className="btn" disabled={busy} onClick={() => void sendPrint(true)}><IcCopy size={20} />Reprint (duplicate)</button>{bill.status !== 'VOID' && <button className="btn" type="button" onClick={() => setWaOpen(true)}><IcWhatsApp size={20} />Send to WhatsApp</button>}</div><div className="pay-actions-r">{!paid && <button className="btn" onClick={onBack}><IcBack size={20} />Back</button>}<button className="btn pay-close" onClick={onClose}><IcCheck size={20} />{paid ? 'Done' : 'Close'}</button>{canRefund && <button className="btn" disabled={busy || noNet} title={noNet ? NEEDS_INTERNET_HINT : undefined} onClick={() => setRefunding(true)}>Refund</button>}{canVoid && <button className="btn pay-void" disabled={busy || noNet} title={noNet ? NEEDS_INTERNET_HINT : undefined} onClick={voidBill}><IcBan size={20} />Void bill</button>}</div></div>
+      {waOpen && <div className="modal no-print" role="dialog" aria-modal="true" aria-label="WhatsApp"><div className="pay-wa-box"><ShareBillCard bill={bill} restaurant={restaurant} /><div className="row"><button className="btn" type="button" onClick={() => setWaOpen(false)}>Close WhatsApp</button></div></div></div>}
       <BillSheet bill={bill} restaurant={restaurant} outlet={outletInfo} />
     </section>
   )

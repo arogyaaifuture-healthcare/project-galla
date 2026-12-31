@@ -130,7 +130,9 @@ export default function PosPage({
   const [kitchenLoading, setKitchenLoading] = useState(true);
   const [topItemsPage, setTopItemsPage] = useState(0);
   const [tablePage, setTablePage] = useState(0);
-  const loose = orders.filter((o) => o.orderType !== "DINE_IN");
+  // A takeaway/delivery order with nothing added yet is not an order: it stays off the list until the first item goes in.
+  const isEmptyLoose = (o: OrderSummary) => o.orderType !== "DINE_IN" && o.status === "OPEN" && o.itemCount === 0;
+  const loose = orders.filter((o) => o.orderType !== "DINE_IN" && !isEmptyLoose(o));
   const orderPageCount = Math.max(1, Math.ceil(loose.length / ORDERS_PER_PAGE));
   const currentOrderPage = Math.min(orderPage, orderPageCount - 1);
   const visibleLooseOrders = loose.slice(
@@ -328,6 +330,10 @@ export default function PosPage({
 
   async function start(body: Record<string, unknown>) {
     if (!outlet) return;
+    if (body.orderType === "TAKEAWAY" || body.orderType === "DELIVERY") {
+      const empty = orders.find((o) => o.orderType === body.orderType && isEmptyLoose(o));
+      if (empty) { setOpen(empty.id); return; }   // clicking again must not pile up blank orders
+    }
     setError(null);
     orderCreationStarted();
     let createdId: string | undefined;

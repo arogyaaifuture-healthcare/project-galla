@@ -19,7 +19,7 @@ export default function ItemPicker({ item, groups, onAdd, onCancel }: { item: Po
     <div className="modal" role="dialog" aria-modal="true" aria-labelledby="pick-title">
       <div className="panel stack">
         <h3 id="pick-title">{item.name}</h3>
-        {item.variants.length > 0 && <fieldset className="stack"><legend>Size</legend>{item.variants.map((v) => <label key={v.id} className="row"><input type="radio" name="variant" checked={variant === v.id} onChange={() => setVariant(v.id)} />{v.name}<span className="grow" />{rupees(v.price)}</label>)}</fieldset>}
+        {item.variants.length > 0 && <fieldset className="stack"><legend>Size</legend>{item.variants.map((v) => <label key={v.id} className={'row size-option' + (variant === v.id ? ' on' : '')}><input type="radio" name="variant" checked={variant === v.id} onChange={() => setVariant(v.id)} /><strong>{v.name}</strong><span className="grow" />{rupees(v.price)}</label>)}</fieldset>}
         {mine.map((g) => <fieldset key={g.id} className="stack"><legend>{g.name}{g.minSelect > 0 ? ' (required)' : ''}</legend>
           {g.modifiers.filter((m) => m.active).map((m) => <label key={m.id} className="row"><input type={g.maxSelect === 1 ? 'radio' : 'checkbox'} name={g.id} checked={mods.has(m.id)} onChange={() => toggle(g, m.id)} />{m.name}<span className="grow" />{Number(m.price) > 0 ? '+' + rupees(m.price) : ''}</label>)}</fieldset>)}
         <div className="row wrap"><label>Quantity<input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" /></label><label>Note for the kitchen<input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={200} /></label></div>

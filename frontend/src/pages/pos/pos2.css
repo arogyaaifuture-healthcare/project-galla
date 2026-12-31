@@ -546,3 +546,7 @@
   .pos2 .p2-menu-toolbar .p2-view-switch button { min-height: 28px; padding: 3px 9px; font-size: .74rem; }
   .pos2 .p2-hero { height: 52px; min-height: 0; }
 }
+.p2-cat[draggable="true"] { cursor: grab; }
+.p2-cat.dragging { opacity: .45; }
+.size-option { padding: 10px 12px; min-height: 44px; border: 1px solid #f0e2d9; border-radius: 10px; background: #fff; cursor: pointer; font-size: 1rem; }
+.size-option.on { border-color: #e8590c; background: #fff1e6; box-shadow: 0 0 0 2px #ffd7bd; }

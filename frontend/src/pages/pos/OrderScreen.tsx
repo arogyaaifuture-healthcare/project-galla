@@ -57,6 +57,19 @@ const MENU_PAGE_SIZE = 9
 export default function OrderScreen({ orderId, outletId, restaurant, outletInfo, role, tables, onBack }: { orderId: string; outletId: string; restaurant: string; outletInfo?: import('./BillSheet').BillOutlet; role: string; tables: Table[]; onBack: () => void }) {
   const [order, setOrder] = useState<OrderDetail | null>(null)
   const [cat, setCat] = useState<PosCatalog | null>(null)
+  const [dragCat, setDragCat] = useState<string | null>(null)
+  const canReorder = role === 'OWNER' || role === 'MANAGER'
+  /** Drag a category onto another to put it there. The order is saved for the whole menu, so every counter sees it. */
+  const dropCategory = async (targetId: string) => {
+    const from = dragCat; setDragCat(null)
+    if (!cat || !from || from === targetId) return
+    const order = [...cat.categories]; const a = order.findIndex((c) => c.id === from); const b = order.findIndex((c) => c.id === targetId)
+    if (a < 0 || b < 0) return
+    order.splice(b, 0, order.splice(a, 1)[0])
+    setCat({ ...cat, categories: order })
+    try { await Promise.all(order.map((c, n) => api('/menu/categories/' + c.id, { method: 'PATCH', body: JSON.stringify({ sortOrder: n }) }))) }
+    catch (e) { setError(msg(e)); setCat(cat) }
+  }
   const [category, setCategory] = useState<string>('all'); const [q, setQ] = useState(''); const [filter, setFilter] = useState<Filter>('popular')
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [menuPage, setMenuPage] = useState(1)
@@ -170,7 +183,7 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
             <button className={'p2-cat all' + (category === 'all' ? ' on' : '')} aria-pressed={category === 'all'} onClick={() => { setCategory('all'); setMenuPage(1) }}><span className="p2-cat-icon" aria-hidden="true"><img src="/foods/category-indian.jpg" alt="" /></span><span>All Items</span></button>
             {cat?.categories.map((c) => {
               const photo = categoryPhoto(c.name)
-              return <button key={c.id} className={'p2-cat' + (category === c.id ? ' on' : '') + (later.has(c.id) ? ' later' : '')} aria-pressed={category === c.id} title={later.has(c.id) ? 'Served ' + later.get(c.id) : undefined} onClick={() => { setCategory(c.id); setMenuPage(1) }}><span className="p2-cat-icon" aria-hidden="true">{photo ? <img src={photo} alt="" /> : categoryIcon(c.name)}</span><span>{c.name}{later.has(c.id) && <small className="p2-cat-later">Not served now</small>}</span></button>
+              return <button key={c.id} draggable={canReorder} onDragStart={(e) => { setDragCat(c.id); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', c.id) }} onDragOver={(e) => { if (dragCat) e.preventDefault() }} onDrop={(e) => { e.preventDefault(); void dropCategory(c.id) }} onDragEnd={() => setDragCat(null)} className={(dragCat === c.id ? 'dragging ' : '') + 'p2-cat' + (category === c.id ? ' on' : '') + (later.has(c.id) ? ' later' : '')} aria-pressed={category === c.id} title={later.has(c.id) ? 'Served ' + later.get(c.id) : undefined} onClick={() => { setCategory(c.id); setMenuPage(1) }}><span className="p2-cat-icon" aria-hidden="true">{photo ? <img src={photo} alt="" /> : categoryIcon(c.name)}</span><span>{c.name}{later.has(c.id) && <small className="p2-cat-later">Not served now</small>}</span></button>
             })}
           </div>
         </nav>

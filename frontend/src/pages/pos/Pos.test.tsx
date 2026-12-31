@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PosPage from './PosPage'
@@ -436,6 +436,20 @@ describe('PosPage', () => {
     expect(poha).toBeDisabled(); expect(poha).toHaveTextContent('Served Morning 07:00–11:30')
     await userEvent.click(poha)
     expect(calls.some((c) => c.path === '/orders/ord1/items')).toBe(false)
+  })
+
+  it('lets an owner drag a category to a new place and saves the order; a cashier cannot drag', async () => {
+    const two = { ...catalog, categories: [{ id: 'c1', name: 'Breads' }, { id: 'c2', name: 'Drinks' }] }
+    const calls = server([...floor, [/^POST \/orders$/, () => json(order(), 201)], [/^GET \/orders\/ord1$/, () => json(order())], [/^GET \/catalog\/pos/, () => json(two)], [/^PATCH \/menu\/categories\//, () => json({})]])
+    render(<PosPage role="OWNER" restaurant="Spice Hub" />)
+    await userEvent.click(await screen.findByRole('button', { name: /Table T1, Free/ }))
+    const drinks = await screen.findByRole('button', { name: /^Drinks/ }); const breads = screen.getByRole('button', { name: /^Breads/ })
+    expect(drinks).toHaveAttribute('draggable', 'true')
+    const dt = { setData: vi.fn(), effectAllowed: '' }
+    fireEvent.dragStart(drinks, { dataTransfer: dt }); fireEvent.dragOver(breads, { dataTransfer: dt }); fireEvent.drop(breads, { dataTransfer: dt })
+    await waitFor(() => expect(calls.filter((c) => c.path.startsWith('/menu/categories/')).length).toBe(2))
+    const bodies = Object.fromEntries(calls.filter((c) => c.path.startsWith('/menu/categories/')).map((c) => [c.path.split('/').pop(), c.body]))
+    expect(bodies).toEqual({ c2: { sortOrder: 0 }, c1: { sortOrder: 1 } })
   })
 
   it('does not play the kitchen confirmation when sending fails', async () => {

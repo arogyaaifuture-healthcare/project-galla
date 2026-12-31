@@ -529,3 +529,20 @@
 .p2-cat .p2-cat-later { display: block; font-size: .68rem; font-weight: 700; color: #9c3d12; }
 .p2-cat.on .p2-cat-later { color: #fff; }
 .p2-later-tag { color: #9c3d12; font-style: normal; font-weight: 700; }
+
+/* Compact top area on tablets and laptops: the dishes get the room (owner request). Phones keep their own layout above. */
+@media (min-width: 761px) {
+  .pos2 .p2-menu-toolbar { min-height: 34px; gap: 8px; }
+  .pos2 .p2-toolbar-title { min-width: 0; gap: 8px; }
+  .pos2 .p2-toolbar-title h2 { font-size: .98rem; }
+  .pos2 .p2-toolbar-title span:not(.p2-menu-title-icon) { display: none; }
+  .pos2 .p2-menu-title-icon { width: 28px; height: 28px; }
+  .pos2 .p2-menu-title-icon svg { width: 28px; height: 28px; }
+  .pos2 .p2-menu-toolbar .p2-search { height: 34px; padding: 0 12px; box-shadow: none; }
+  .pos2 .p2-menu-toolbar .p2-search>svg { width: 18px; height: 18px; flex-basis: 18px; }
+  .pos2 .p2-menu-toolbar .p2-search input { font-size: .85rem; }
+  .pos2 .p2-menu-toolbar .btn.small { min-height: 32px; padding: 4px 10px; font-size: .74rem; }
+  .pos2 .p2-menu-toolbar .p2-view-switch { padding: 2px; }
+  .pos2 .p2-menu-toolbar .p2-view-switch button { min-height: 28px; padding: 3px 9px; font-size: .74rem; }
+  .pos2 .p2-hero { height: 52px; min-height: 0; }
+}

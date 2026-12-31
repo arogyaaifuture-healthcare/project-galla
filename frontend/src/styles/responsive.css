@@ -43,3 +43,15 @@
   .shell .menu-tools-groups { height: auto; overflow: visible; grid-template-rows: auto auto auto; }
   .shell .menu-tools-import { grid-template-rows: auto; overflow: visible; }
 }
+
+/* Menu management: smaller heading and banner on tablets and laptops so the dishes get the room. */
+@media (min-width: 761px) {
+  .manager-menu-heading .workspace-eyebrow, .manager-menu-heading .manager-menu-title p:not(.workspace-eyebrow) { display: none; }
+  .manager-menu-heading .manager-menu-title h2 { font-size: 1.05rem; }
+  .manager-menu-heading .manager-menu-mark { width: 30px; height: 30px; font-size: 1.1rem; }
+  .manager-menu-heading .manager-menu-search { height: 38px; }
+  .manager-menu-heading .p2-view-switch { height: 38px; flex-basis: auto; width: auto; }
+  .manager-menu-heading .p2-view-switch button { min-height: 28px; padding: 3px 10px; font-size: .78rem; }
+  .manager-menu-hero { min-height: 0; height: 56px; padding: 0; }
+  .manager-menu-hero img { height: 100%; object-fit: cover; }
+}

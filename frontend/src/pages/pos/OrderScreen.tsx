@@ -52,6 +52,8 @@ const categoryPhoto = (name: string) => {
 type Filter = 'popular' | 'veg' | 'nonveg' | 'egg' | 'az'
 const READY = 'Ready — pick up'
 const MENU_PAGE_SIZE = 9
+/** Grid view shows fewer, larger cards so each dish is easy to read and tap. */
+const GRID_PAGE_SIZE = 6
 
 /** S2 order screen: categories on the left, the menu in the middle, "Your Order" on the right. Draft lines are editable; sent lines are locked (cancel needs a reason, and a manager PIN for non-managers). */
 export default function OrderScreen({ orderId, outletId, restaurant, outletInfo, role, tables, onBack }: { orderId: string; outletId: string; restaurant: string; outletInfo?: import('./BillSheet').BillOutlet; role: string; tables: Table[]; onBack: () => void }) {
@@ -97,9 +99,10 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
     if (filter === 'az') return [...list].sort((a, b) => a.name.localeCompare(b.name))
     return list
   }, [cat, category, q, filter, later])
-  const pageCount = Math.max(1, Math.ceil(items.length / MENU_PAGE_SIZE))
+  const pageSize = viewMode === 'grid' ? GRID_PAGE_SIZE : MENU_PAGE_SIZE
+  const pageCount = Math.max(1, Math.ceil(items.length / pageSize))
   const currentPage = Math.min(menuPage, pageCount)
-  const visibleItems = items.slice((currentPage - 1) * MENU_PAGE_SIZE, currentPage * MENU_PAGE_SIZE)
+  const visibleItems = items.slice((currentPage - 1) * pageSize, currentPage * pageSize)
 
   async function act<T>(fn: () => Promise<T>): Promise<T | undefined> {
     setBusy(true); setError(null)
@@ -156,6 +159,11 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
 
   const chip = (f: Filter, text: string, icon: string) => <button key={f} className={'p2-chip' + (filter === f ? ' on' : '')} aria-pressed={filter === f} onClick={() => { setFilter(f); setMenuPage(1) }}>{f === 'popular' ? <StarIcon /> : <span aria-hidden="true">{icon}</span>}{text}</button>
 
+  /** Leaving a screen where nothing was ordered cancels the empty order, so opening "New takeaway" and coming back leaves no entry behind. */
+  const leave = async () => {
+    if (o.status === 'OPEN' && active.length === 0 && !busy && !noNet) { try { await post('/cancel', { reason: 'Nothing was ordered' }) } catch { /* it stays open; the cashier can cancel it by hand */ } }
+    onBack()
+  }
   return (
     <>
     {o.orderType === 'DELIVERY' && !closed && <DeliveryBar orderId={o.id} outletId={outletId} />}
@@ -205,7 +213,7 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
                 <span className="p2-card-foot"><span className="p2-card-text"><strong>{dot(i.foodType)}{i.name}</strong><span className="p2-price">{i.variants.length ? 'from ' + rupees(Math.min(...i.variants.map((v) => Number(v.price))).toFixed(2)) : rupees(i.basePrice)}</span>{!i.available && <em>Not available</em>}{i.available && later.has(i.categoryId ?? '') && <em className="p2-later-tag">Served {later.get(i.categoryId ?? '')}</em>}{i.available && !later.has(i.categoryId ?? '') && (() => { const r = runningRuleFor(i, cat?.priceRules, o.orderType, o.tableId, tables.find((x) => x.id === o.tableId)?.areaId); return r ? <em className="p2-rule-tag">{r.scopeType === 'VARIANT' ? r.name : `${r.name} · ${effect(r)}`}</em> : null })()}</span><span className="p2-plus" aria-hidden="true"><PlusIcon /></span></span>
               </button>))}
             </div>)}
-          <Pagination page={currentPage} pageSize={MENU_PAGE_SIZE} totalItems={items.length} label="Menu items" onPageChange={setMenuPage} />
+          <Pagination page={currentPage} pageSize={pageSize} totalItems={items.length} label="Menu items" onPageChange={setMenuPage} />
         </section>
 
         <aside className="p2-order" aria-label="Order">
@@ -247,7 +255,7 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
               {lines.length > 0 && <button className="p2-clear" disabled={busy || drafts.length === 0} onClick={() => void clearDrafts(drafts.map((d) => d.id))}><TrashIcon />Clear Order</button>}
               {drafts.length > 0 && <button className={'p2-send' + (canBill ? '' : ' solo')} disabled={busy || o.status !== 'OPEN'} onClick={send}>Send to kitchen ({drafts.length})</button>}
               {canBill && lines.length > 0 && <button className="p2-pay" disabled={busy || o.itemCount === 0} onClick={() => setBilling(true)}><CardIcon />Proceed to Pay<ArrowIcon /></button>}
-              <div className="p2-foot-links"><button className="p2-link" onClick={onBack}>← Tables</button>{o.status === 'OPEN' && <button className="p2-link" disabled={busy || noNet} title={noNet ? NEEDS_INTERNET_HINT : undefined} onClick={cancelOrder}>Cancel order</button>}</div>
+              <div className="p2-foot-links"><button className="p2-link" onClick={() => void leave()}>← Tables</button>{o.status === 'OPEN' && <button className="p2-link" disabled={busy || noNet} title={noNet ? NEEDS_INTERNET_HINT : undefined} onClick={cancelOrder}>Cancel order</button>}</div>
             </>}
             {closed && <><p role="status" className="ok">This order is {o.status.toLowerCase()}.</p><button className="p2-link" onClick={onBack}>← Tables</button></>}
           </div>

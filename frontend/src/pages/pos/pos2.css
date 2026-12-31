@@ -546,3 +546,25 @@
   .pos2 .p2-menu-toolbar .p2-view-switch button { min-height: 28px; padding: 3px 9px; font-size: .74rem; }
   .pos2 .p2-hero { height: 52px; min-height: 0; }
 }
+.p2-cat[draggable="true"] { cursor: grab; }
+.p2-cat.dragging { opacity: .45; }
+.size-option { padding: 10px 12px; min-height: 44px; border: 1px solid #f0e2d9; border-radius: 10px; background: #fff; cursor: pointer; font-size: 1rem; }
+.size-option.on { border-color: #e8590c; background: #fff1e6; box-shadow: 0 0 0 2px #ffd7bd; }
+
+/* Grid view: 6 large cards that fill the area (3 across, 2 down) instead of small cards with empty space between the rows. */
+@media (min-width: 761px) {
+  .pos2 .p2-grid:not(.list) { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(150px, 1fr); gap: 14px; }
+  .pos2 .p2-grid:not(.list) .p2-card { display: flex; flex-direction: column; gap: 8px; padding: 10px; min-height: 0; }
+  .pos2 .p2-grid:not(.list) .p2-plate { flex: 1 1 auto; height: auto; min-height: 90px; }
+  .pos2 .p2-grid:not(.list) .p2-card-text strong { font-size: 1.08rem; line-height: 1.2; }
+  .pos2 .p2-grid:not(.list) .p2-price { font-size: 1.05rem; }
+  .pos2 .p2-grid:not(.list) .p2-plus { width: 44px; height: 44px; flex: 0 0 44px; }
+}
+@media (min-width: 761px) {
+  /* Title, search, Customer display and the Grid/List switch share one row (the extra button used to push the switch onto a second row). */
+  .pos2 .p2-menu-toolbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-rows: auto; align-items: center; }
+  .pos2 .p2-menu-toolbar > * { grid-row: 1; grid-column: auto; }
+  .pos2 .p2-menu-toolbar .p2-search { max-width: none; width: auto; }
+  .pos2 .p2-menu-toolbar .p2-view-switch { width: auto; }
+  .pos2 .p2-menu-toolbar .btn.small { white-space: nowrap; }
+}

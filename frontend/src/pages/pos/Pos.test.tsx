@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PosPage from './PosPage'
@@ -389,11 +389,11 @@ describe('PosPage', () => {
     ])
     render(<PosPage role="CASHIER" restaurant="Spice Hub" />)
     await userEvent.click(await screen.findByRole('button', { name: /Table T1, Free/ }))
-    await screen.findByRole('button', { name: /Item 9/ })
-    expect(screen.queryByRole('button', { name: /Item 10/ })).not.toBeInTheDocument()
+    await screen.findByRole('button', { name: /Item 6/ })
+    expect(screen.queryByRole('button', { name: /Item 7/ })).not.toBeInTheDocument()   // grid view shows 6 large cards a page
     await userEvent.click(screen.getByRole('button', { name: 'Next page' }))
-    expect(await screen.findByRole('button', { name: /Item 10/ })).toBeInTheDocument()
-    expect(screen.getByText('Showing 10–10 of 10')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Item 7/ })).toBeInTheDocument()
+    expect(screen.getByText('Showing 7–10 of 10')).toBeInTheDocument()
   })
 
   it('opens a free table, adds an item, sends it to the kitchen with an idempotency key', async () => {
@@ -436,6 +436,29 @@ describe('PosPage', () => {
     expect(poha).toBeDisabled(); expect(poha).toHaveTextContent('Served Morning 07:00–11:30')
     await userEvent.click(poha)
     expect(calls.some((c) => c.path === '/orders/ord1/items')).toBe(false)
+  })
+
+  it('lets an owner drag a category to a new place and saves the order; a cashier cannot drag', async () => {
+    const two = { ...catalog, categories: [{ id: 'c1', name: 'Breads' }, { id: 'c2', name: 'Drinks' }] }
+    const calls = server([...floor, [/^POST \/orders$/, () => json(order(), 201)], [/^GET \/orders\/ord1$/, () => json(order())], [/^GET \/catalog\/pos/, () => json(two)], [/^PATCH \/menu\/categories\//, () => json({})]])
+    render(<PosPage role="OWNER" restaurant="Spice Hub" />)
+    await userEvent.click(await screen.findByRole('button', { name: /Table T1, Free/ }))
+    const drinks = await screen.findByRole('button', { name: /^Drinks/ }); const breads = screen.getByRole('button', { name: /^Breads/ })
+    expect(drinks).toHaveAttribute('draggable', 'true')
+    const dt = { setData: vi.fn(), effectAllowed: '' }
+    fireEvent.dragStart(drinks, { dataTransfer: dt }); fireEvent.dragOver(breads, { dataTransfer: dt }); fireEvent.drop(breads, { dataTransfer: dt })
+    await waitFor(() => expect(calls.filter((c) => c.path.startsWith('/menu/categories/')).length).toBe(2))
+    const bodies = Object.fromEntries(calls.filter((c) => c.path.startsWith('/menu/categories/')).map((c) => [c.path.split('/').pop(), c.body]))
+    expect(bodies).toEqual({ c2: { sortOrder: 0 }, c1: { sortOrder: 1 } })
+  })
+
+  it('cancels an empty takeaway order when the cashier leaves it, but keeps one that has items', async () => {
+    const calls = server([...floor, [/^POST \/orders$/, () => json(order({ orderType: 'TAKEAWAY', tableId: null }), 201)], [/^GET \/orders\/ord1$/, () => json(order({ orderType: 'TAKEAWAY', tableId: null }))], [/^POST \/orders\/ord1\/cancel$/, () => json(order({ status: 'CANCELLED' }))], [/^GET \/catalog\/pos/, () => json(catalog)]])
+    render(<PosPage role="CASHIER" restaurant="Spice Hub" />)
+    await userEvent.click(await screen.findByRole('button', { name: /New takeaway/ }))
+    await userEvent.click(await screen.findByRole('button', { name: '← Tables' }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/orders/ord1/cancel')).toBe(true))
+    expect((calls.find((c) => c.path === '/orders/ord1/cancel')?.body as { reason: string }).reason).toBe('Nothing was ordered')
   })
 
   it('does not play the kitchen confirmation when sending fails', async () => {

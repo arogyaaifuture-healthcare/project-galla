@@ -195,6 +195,7 @@ await click(owner.getByRole('button', { name: 'Done' })); await click(owner.getB
 await owner.getByRole('button', { name: /Table T1, Free/ }).waitFor()
 if (clicks > 12) errors.push(`pos: a dine-in order took ${clicks} clicks (limit 12)`)
 step(`dine-in order from table to paid bill in ${clicks} clicks, table is free again`)
+owner.on('dialog', async (d) => { await d.accept('Entered the wrong table') })      // cancelling an order still asks for a reason in a browser box
 await click(owner.getByRole('button', { name: /Table T1, Free/ })); await click(owner.getByRole('button', { name: /Paneer Tikka/ }).first())
 await owner.getByRole('button', { name: 'Proceed to Pay' }).click(); await owner.getByRole('button', { name: 'UPI', exact: true }).click(); await owner.getByRole('button', { name: 'Continue with UPI' }).click(); await expectText(owner, 'B-')
 await owner.getByRole('button', { name: 'Void bill' }).click(); await owner.getByLabel(/Why is this bill being voided/).fill('Entered the wrong table'); await owner.getByRole('button', { name: 'Void this bill' }).click(); await expectText(owner, 'Still to pay')

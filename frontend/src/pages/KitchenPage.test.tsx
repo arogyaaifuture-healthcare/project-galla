@@ -192,3 +192,28 @@ describe('KitchenPage S24 extras', () => {
     expect((await screen.findAllByText(/Paneer Tikka/)).length).toBeGreaterThan(0)
   })
 })
+
+describe('KitchenPage new look', () => {
+  const mock = () => vi.spyOn(lib, 'api').mockImplementation((p: string) => Promise.resolve((p === '/outlets' ? [{ id: 'o1' }] : board([card(), card({ kotId: 'k2', kotNo: 8, orderNo: 13, orderType: 'TAKEAWAY', tableName: null, items: [{ id: 'i2', status: 'PREPARING', name: 'Butter Naan', quantity: '1', modifiers: [] }] })])) as never))
+  it('shows the banner counts and the Kitchen Status panel', async () => {
+    mock(); render(<KitchenPage />)
+    await screen.findByLabelText('KOT 7')
+    const tiles = within(screen.getByLabelText('Kitchen summary'))
+    expect(tiles.getByText('Takeaway').nextSibling).toHaveTextContent('1')
+    expect(tiles.getByText('All Orders').nextSibling).toHaveTextContent('2')
+    expect(within(screen.getByLabelText('Kitchen status')).getByText('Total Orders')).toBeInTheDocument()
+  })
+  it('searches tickets by order number or dish and can be cleared with View All Orders', async () => {
+    mock(); render(<KitchenPage />)
+    await screen.findByLabelText('KOT 7')
+    fireEvent.change(screen.getByLabelText('Search orders'), { target: { value: 'naan' } })
+    expect(screen.queryByLabelText('KOT 7')).toBeNull(); expect(screen.getByLabelText('KOT 8')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /View All Orders/ }))
+    expect(screen.getByLabelText('KOT 7')).toBeInTheDocument()
+  })
+  it('prints a ticket from the card footer', async () => {
+    mock(); render(<KitchenPage />)
+    const k = await screen.findByLabelText('KOT 7')
+    expect(within(k).getByRole('button', { name: /Print ticket/ })).toBeInTheDocument()
+  })
+})

@@ -11,6 +11,8 @@ const LIVE_QUIET_MS = 45000   // live answers arrive at least every ~20 s, so th
 type LiveBoard = { hash: string; changed: boolean; board?: Board | null }
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Could not load the kitchen board.')
 const TYPES = [['ALL', 'All orders'], ['DINE_IN', 'Dine-in'], ['TAKEAWAY', 'Takeaway'], ['DELIVERY', 'Delivery']] as const
+const matches = (c: Card, q: string) => { const t = q.trim().toLowerCase(); return !t || `${c.orderNo} ${c.kotNo} ${where(c)} ${c.items.map((i) => i.name).join(' ')}`.toLowerCase().includes(t) }
+const TYPE_ICON: Record<string, string> = { DINE_IN: '🍽', TAKEAWAY: '🛍', DELIVERY: '🛵' }
 const pref = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d } catch { return d } }
 const setPref = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* private mode */ } }
 
@@ -30,6 +32,8 @@ export default function KitchenPage({ canAct = false }: { canAct?: boolean }) {
   const [soundOn, setSoundOn] = useState(() => pref('galla_kds_sound', '1') === '1')
   const [audioOk, setAudioOk] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
+  const [q, setQ] = useState('')
+  const [feed, setFeed] = useState<string | null>(null)
   async function move(call: () => Promise<unknown>) {
     setActionError(null)
     try { await call(); if (outlet) await load(outlet) } catch (e) { if (alive.current) setActionError(msg(e)); if (outlet) await load(outlet) }
@@ -79,7 +83,9 @@ export default function KitchenPage({ canAct = false }: { canAct?: boolean }) {
 
   const shown = useMemo(() => (board?.stations ?? [])
     .filter((st) => picked.length === 0 || picked.includes(st.id ?? 'none'))
-    .map((st) => ({ ...st, cards: arrange(st.cards.filter((c) => type === 'ALL' || c.orderType === type)) })), [board, picked, type])
+    .map((st) => ({ ...st, cards: arrange(st.cards.filter((c) => (type === 'ALL' || c.orderType === type) && matches(c, q))) })), [board, picked, type, q])
+  const everyCard = useMemo(() => (board?.stations ?? []).filter((st) => picked.length === 0 || picked.includes(st.id ?? 'none')).flatMap((st) => st.cards), [board, picked])
+  const typeCount = (t: string) => everyCard.filter((c) => c.orderType === t).length
   const stations = shown
   const flat = useMemo(() => shown.flatMap((st) => st.cards), [shown])
   const tally = useMemo(() => { const t = { NEW: 0, PREPARING: 0, READY: 0, SERVED: 0 }; for (const c of flat) for (const i of c.items) t[i.status]++; return t }, [flat])
@@ -95,9 +101,15 @@ export default function KitchenPage({ canAct = false }: { canAct?: boolean }) {
     if (!board) return
     const now = new Map<string, string>(); for (const st of board.stations) for (const c of st.cards) now.set(c.kotId, c.level)
     const before = seen.current; seen.current = now
-    if (!before || !soundOn) return
+    if (!before) return
     let fresh = false, late = false
     now.forEach((lvl, id) => { if (!before.has(id)) fresh = true; else if (lvl === 'LATE' && before.get(id) !== 'LATE') late = true })
+    if (late || fresh) {
+      const c = board.stations.flatMap((st) => st.cards).find((x) => (late ? x.level === 'LATE' && before.get(x.kotId) !== 'LATE' : !before.has(x.kotId)))
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (c) setFeed(late ? `Order #${c.orderNo} (${where(c)}) is running late` : `New ticket KOT #${c.kotNo} for order #${c.orderNo} (${where(c)})`)
+    }
+    if (!soundOn) return
     if (late) chime('late'); else if (fresh) chime('new')
   }, [board, soundOn])
   // Keys: arrows select a ticket, B or Space bumps it, R recalls it. Ignored while typing or pressing a button.
@@ -130,14 +142,13 @@ export default function KitchenPage({ canAct = false }: { canAct?: boolean }) {
   })
 
   const ticket = (c: Card) => (
-    <article key={c.kotId} ref={(el) => { if (el) els.current.set(c.kotId, el); else els.current.delete(c.kotId) }} className={'kot-card ' + (isDone(c) ? 'done' : c.level.toLowerCase()) + (isDone(c) ? ' finished' : '') + (selected === c.kotId ? ' selected' : '')} aria-label={`KOT ${c.kotNo}`} data-selected={selected === c.kotId} onClick={() => setSelected(c.kotId)}>
+    <article key={c.kotId} ref={(el) => { if (el) els.current.set(c.kotId, el); else els.current.delete(c.kotId) }} className={'kot-card t-' + c.orderType.toLowerCase() + ' ' + (isDone(c) ? 'done' : c.level.toLowerCase()) + (isDone(c) ? ' finished' : '') + (selected === c.kotId ? ' selected' : '')} aria-label={`KOT ${c.kotNo}`} data-selected={selected === c.kotId} onClick={() => setSelected(c.kotId)}>
                 <header className="kot-header">
-                  <strong className="kot-title">KOT #{c.kotNo} · {where(c)}</strong>
+                  <strong className="kot-title"><span className="kot-ico" aria-hidden="true">{TYPE_ICON[c.orderType] ?? '🍽'}</span>KOT #{c.kotNo} · {where(c)}</strong>
                   <span className={`kot-age ${isDone(c) ? 'done' : c.level.toLowerCase()}`}><span aria-hidden="true">{levelIcon[isDone(c) ? 'DONE' : c.level]} </span>{isDone(c) || c.level === 'DONE' ? 'Done' : `${c.ageMinutes} min${levelText[c.level]}`}</span>
                 </header>
                 <div className="kot-meta">
                   <span className="kot-order">Order <strong>#{c.orderNo}</strong></span>
-                  <button className="kot-print" onClick={() => void printKot(c.kotId)}>Print ticket</button>
                 </div>
                 <ul className="kitchen-items">{c.items.map((i) => (
                   <li key={i.id} className={'kitem ' + i.status.toLowerCase()}>
@@ -153,6 +164,7 @@ export default function KitchenPage({ canAct = false }: { canAct?: boolean }) {
                     </div>
                   </li>))}</ul>
                 <div className="kot-foot">
+                  <button className="btn kot-print" onClick={() => void printKot(c.kotId)}><span aria-hidden="true">🖨 </span>Print ticket</button>
                   {canAct && c.items.some((i) => i.status !== 'SERVED') && <button className="btn primary bump-ticket" onClick={() => void bump(c)}>Bump ticket</button>}
                   {canAct && recallTargets(c).length > 0 && <button className="btn recall-ticket" onClick={() => void recallCard(c)}>Recall ticket</button>}
                 </div>
@@ -161,16 +173,24 @@ export default function KitchenPage({ canAct = false }: { canAct?: boolean }) {
   const needTap = soundOn && !audioOk && !soundRunning()
   return (
     <section className="panel stack kitchen-board" aria-label="Kitchen">
-      <header className="kb-head">
-        <span className="kb-hat" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round"><path d="M14 22a7 7 0 0 1 2.5-13.4A8.5 8.5 0 0 1 24 4a8.5 8.5 0 0 1 7.5 4.6A7 7 0 0 1 34 22v14H14z" /><path d="M14 30h20" /></svg></span>
-        <div><h2 className="kitchen-title">Kitchen</h2><p className="muted">Oldest order first. Finished orders move to Completed.</p></div>
-        <ul className="kb-stats" aria-label="Kitchen summary"><li className="new"><strong>{tally.NEW}</strong>Waiting</li><li className="prep"><strong>{tally.PREPARING}</strong>Cooking</li><li className="ready"><strong>{tally.READY}</strong>To serve</li></ul>
+      <header className="kb-hero">
+        <div className="kb-hero-text"><h2 className="kitchen-title">Kitchen Orders</h2><p>Prepare. Serve. Delight.</p><small>Oldest order first. Finished orders move to Completed.</small></div>
+        <ul className="kb-tiles" aria-label="Kitchen summary">
+          <li><span aria-hidden="true">🎫</span><small>Tickets</small><strong>{everyCard.filter((c) => !isDone(c)).length}</strong></li>
+          <li><span aria-hidden="true">🛎</span><small>Expo</small><strong>{expoOrders((board?.stations ?? []).filter((st) => picked.length === 0 || picked.includes(st.id ?? 'none'))).filter((o) => !o.served).length}</strong></li>
+          <li><span aria-hidden="true">🍴</span><small>All Orders</small><strong>{everyCard.length}</strong></li>
+          <li><span aria-hidden="true">🪑</span><small>Dine-in</small><strong>{typeCount('DINE_IN')}</strong></li>
+          <li><span aria-hidden="true">🛍</span><small>Takeaway</small><strong>{typeCount('TAKEAWAY')}</strong></li>
+          <li><span aria-hidden="true">🛵</span><small>Delivery</small><strong>{typeCount('DELIVERY')}</strong></li>
+        </ul>
       </header>
-      <div className="kb-bar">
-        <div className="kb-tabs" role="group" aria-label="View"><button aria-pressed={view === 'tickets'} className={view === 'tickets' ? 'on' : ''} onClick={() => setView('tickets')}>Tickets</button><button aria-pressed={view === 'expo'} className={view === 'expo' ? 'on' : ''} onClick={() => setView('expo')}>Expo</button></div>
-        <div className="kb-chips" role="group" aria-label="Order type">{TYPES.map(([k, l]) => <button key={k} aria-pressed={type === k} className={type === k ? 'on' : ''} onClick={() => pickType(k)}>{l}</button>)}</div>
+      <div className="kb-bar kb-pillbar">
+        <div className="kb-chips kb-type" role="group" aria-label="Order type">{TYPES.map(([k, l]) => <button key={k} aria-pressed={type === k} className={(type === k ? 'on ' : '') + 'p-' + k.toLowerCase()} onClick={() => pickType(k)}>{l}<span className="kb-n" aria-hidden="true"> ({k === 'ALL' ? everyCard.length : typeCount(k)})</span></button>)}</div>
+        <div className="kb-tabs kb-view" role="group" aria-label="View"><button aria-pressed={view === 'tickets'} className={view === 'tickets' ? 'on' : ''} onClick={() => setView('tickets')}>Tickets<span className="kb-n" aria-hidden="true"> ({everyCard.filter((c) => !isDone(c)).length})</span></button><button aria-pressed={view === 'expo'} className={view === 'expo' ? 'on' : ''} onClick={() => setView('expo')}>Expo<span className="kb-n" aria-hidden="true"> ({expo.filter((o) => !o.served).length})</span></button></div>
         <button className={'kb-sound' + (soundOn ? ' on' : '')} aria-pressed={soundOn} onClick={toggleSound}>{soundOn ? '🔔 Sound on' : '🔕 Sound off'}</button>
         {needTap && <button className="kb-sound tap" onClick={() => setAudioOk(enableSound())}>Tap to enable sound</button>}
+        <label className="kb-search"><span aria-hidden="true">🔍</span><input aria-label="Search orders" placeholder="Search order…" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <button type="button" className="kb-refresh" aria-label="Refresh" title="Refresh" onClick={() => { if (outlet) void load(outlet) }}>↻</button>
       </div>
       {board && board.stations.length > 1 && (
         <div className="kb-chips" role="group" aria-label="Stations">
@@ -180,26 +200,39 @@ export default function KitchenPage({ canAct = false }: { canAct?: boolean }) {
       {actionError && <div role="alert" className="alert">{actionError}</div>}
       {!board && !error && <p role="status" className="kitchen-loading">Loading kitchen tickets…</p>}
       {board && board.stations.length === 0 && <p className="muted">Nothing to cook right now. New orders appear here as soon as they are sent to the kitchen.</p>}
+      <div className="kb-layout"><div className="kb-main">
       {board && board.stations.length > 0 && view === 'tickets' && make.length > 0 && (
         <details className="kb-make" open><summary>To make now <span>{make.reduce((n, m) => n + m.qty, 0)} items</span></summary>
           <ul>{make.map((m) => <li key={m.name}><strong>{m.qty} ×</strong> {m.name}</li>)}</ul></details>)}
       {board && board.stations.length > 0 && view === 'expo' && <ExpoView orders={expo} canAct={canAct} onServeAll={(o) => void serveAll(o)} />}
       {board && board.stations.length > 0 && view === 'tickets' && (
-        <div className="kitchen-cols">{stations.map((s) => (
+        <div className="kitchen-cols kb-stations">{stations.map((s) => (
           <section key={s.id ?? 'none'} className="kitchen-col" aria-label={`Station ${s.name}`}>
             <header className="kitchen-station-head">
               <h3>{s.name}</h3>
               <span className="kitchen-count">{s.cards.filter((c) => !isDone(c)).length} ticket{s.cards.filter((c) => !isDone(c)).length === 1 ? '' : 's'}</span>
             </header>
             {s.cards.filter((c) => !isDone(c)).length === 0 && <p className="kitchen-empty muted">{s.cards.length === 0 ? 'No tickets waiting at this station.' : 'All caught up. Finished tickets are under Completed.'}</p>}
-            {s.cards.filter((c) => !isDone(c)).map((c) => ticket(c))}
+            <div className="kb-grid">{s.cards.filter((c) => !isDone(c)).map((c) => ticket(c))}</div>
             {s.cards.some(isDone) && (
               <details className="kitchen-completed">
                 <summary>Completed · {s.cards.filter(isDone).length}<span className="muted"> (shown for 15 minutes after serving)</span></summary>
-                {s.cards.filter(isDone).map((c) => ticket(c))}
+                <div className="kb-grid">{s.cards.filter(isDone).map((c) => ticket(c))}</div>
               </details>)}
           </section>))}</div>)}
+      </div>
+        <aside className="kb-side" aria-label="Kitchen status">
+          <div className="kb-status">
+            <h3>📊 Kitchen Status</h3>
+            <div className="kb-ring" role="img" aria-label={`${flat.length} total orders`}><span aria-hidden="true">🍳</span><strong>{flat.length}</strong><small>Total Orders</small></div>
+            <ul><li className="new"><i />Waiting<b>{tally.NEW}</b></li><li className="prep"><i />Cooking<b>{tally.PREPARING}</b></li><li className="ready"><i />To serve<b>{tally.READY}</b></li><li className="served"><i />Completed<b>{tally.SERVED}</b></li></ul>
+            <small className="muted">Counts are dishes across the tickets shown.</small>
+          </div>
+          <div className="kb-track"><span aria-hidden="true">🍴</span><strong>Keep the kitchen on track!</strong></div>
+        </aside>
+      </div>
       {board && board.stations.length > 0 && view === 'tickets' && canAct && <p className="muted kb-keys">Keys: arrows select a ticket · B or Space bumps it · R recalls it</p>}
+      <div className="kb-live" role="status" aria-label="Live updates"><span aria-hidden="true">🔔</span><strong>Live Updates:</strong><span className="kb-live-msg"><i aria-hidden="true" />{feed ?? 'Waiting for new orders…'}</span><button type="button" className="btn kb-all" onClick={() => { setView('tickets'); pickType('ALL'); setQ('') }}>View All Orders →</button></div>
       {printNote && <p role="status" className="muted">{printNote}</p>}
       {updated && <p className="muted">Updated {updated.toLocaleTimeString()} · updates live, or every {REFRESH_MS / 1000} seconds if the live link drops</p>}
     </section>)

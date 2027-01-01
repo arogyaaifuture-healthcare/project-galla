@@ -309,3 +309,19 @@ fieldset { border: 1px solid var(--border); border-radius: var(--radius); paddin
 .pos-dashboard-attention .attention-orders { margin: 0 0 12px; padding: 10px 14px; gap: 4px; border-radius: 14px; box-shadow: none; }
 .pos-dashboard-attention .attention-orders h3, .pos-dashboard-attention .attention-orders h2 { margin: 0; font-size: .95rem; }
 .pos-dashboard-attention .attention-orders ul { margin: 0; padding-left: 18px; }
+
+/* Takeaway/delivery screen: bigger Menu banner and title, slimmer search, tidier list view */
+@media (min-width: 761px) {
+  html .pos2 .p2-hero { height: clamp(96px, 15vh, 128px); min-height: 0; }
+  html .pos2 .p2-hero img { object-position: center 42%; }
+  html .pos2 .p2-toolbar-title h2 { font-size: 1.45rem; }
+  html .pos2 .p2-toolbar-title span:not(.p2-menu-title-icon) { display: block; font-size: .8rem; }
+  html .pos2 .p2-menu-title-icon, html .pos2 .p2-menu-title-icon svg { width: 40px; height: 40px; }
+  html .pos2 .p2-menu-toolbar .p2-search { width: min(100%, 300px); justify-self: end; }
+}
+html .pos2 .p2-grid.list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; }
+html .pos2 .p2-grid.list .p2-card { grid-template-columns: 92px minmax(0, 1fr); padding: 8px; }
+html .pos2 .p2-grid.list .p2-plate { height: 72px; }
+html .pos2 .p2-grid.list .p2-card-text { gap: 4px; }
+html .pos2 .p2-grid.list .p2-card-text strong { font-size: .98rem; line-height: 1.25; }
+html .pos2 .p2-grid.list .p2-price { font-size: 1rem; }

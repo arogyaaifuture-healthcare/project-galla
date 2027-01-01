@@ -30,9 +30,12 @@ export function billMessage(m: BillMessageInput): string {
   ].join('\n')
 }
 
-/** wa.me wants digits only; the text is URL-encoded. Without a phone it opens WhatsApp's own "choose a chat" screen. */
+/** Phones and tablets use wa.me (it opens the WhatsApp app). Computers go straight to WhatsApp Web, so a cashier who is already
+ *  logged in skips WhatsApp's "open app or continue to web" page. Digits only; the text is URL-encoded. Without a phone it opens the "choose a chat" screen. */
 export function waMeUrl(phoneE164: string | null | undefined, text: string): string {
   const digits = (phoneE164 ?? '').replace(/\D/g, '')
+  const desktop = typeof navigator !== 'undefined' && !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')
+  if (desktop && digits) return `https://web.whatsapp.com/send?phone=${digits}&text=${encodeURIComponent(text)}`
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
 }
 

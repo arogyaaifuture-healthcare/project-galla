@@ -86,6 +86,9 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
 
   const load = useCallback(() => api<OrderDetail>('/orders/' + orderId).then(setOrder).catch((e) => setError(msg(e))), [orderId])
   useEffect(() => { load() }, [load])
+  // After a takeaway/delivery is paid and the payment screen is closed, leave the finished order instead of showing it again.
+  const [leaveWhenPaid, setLeaveWhenPaid] = useState(false)
+  useEffect(() => { if (leaveWhenPaid && order && order.order.status === 'PAID' && order.order.orderType !== 'DINE_IN') onBack() }, [leaveWhenPaid, order, onBack])
   useEffect(() => { api<PosCatalog>('/catalog/pos?outletId=' + outletId).then(setCat).catch((e) => setError(msg(e))) }, [outletId])
 
   const mostOrdered = useMemo(() => { const top = [...(cat?.items ?? [])].sort((a, b) => (b.soldRecently ?? 0) - (a.soldRecently ?? 0))[0]; return top && (top.soldRecently ?? 0) > 0 ? top.id : null }, [cat])
@@ -155,7 +158,7 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
   const label = o.tableName ? 'Table ' + o.tableName : o.orderType === 'TAKEAWAY' ? 'Takeaway' : 'Delivery'
   const activeCategoryName = cat?.categories.find((c) => c.id === category)?.name ?? 'All items'
 
-  if (billing) return <BillPanel order={order} outletId={outletId} restaurant={restaurant} outletInfo={outletInfo} role={role} onClose={() => { setBilling(false); void load() }} onChanged={() => void load()} />
+  if (billing) return <BillPanel order={order} outletId={outletId} restaurant={restaurant} outletInfo={outletInfo} role={role} onClose={() => { setBilling(false); setLeaveWhenPaid(true); void load() }} onChanged={() => void load()} />
 
   const chip = (f: Filter, text: string, icon: string) => <button key={f} className={'p2-chip' + (filter === f ? ' on' : '')} aria-pressed={filter === f} onClick={() => { setFilter(f); setMenuPage(1) }}>{f === 'popular' ? <StarIcon /> : <span aria-hidden="true">{icon}</span>}{text}</button>
 

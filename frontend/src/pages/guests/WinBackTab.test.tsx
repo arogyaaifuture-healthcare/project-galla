@@ -13,7 +13,7 @@ describe('WinBackTab', () => {
     render(<WinBackTab />)
     const a = await screen.findByRole('link', { name: 'WhatsApp Ravi Kumar' })
     const href = a.getAttribute('href') ?? ''
-    expect(href).toContain('https://wa.me/919876500001'); expect(decodeURIComponent(href)).toContain('Hi Ravi, we miss you')
+    expect(href).toContain('https://web.whatsapp.com/send?phone=919876500001'); expect(decodeURIComponent(href)).toContain('Hi Ravi, we miss you')
     await vi.waitFor(() => expect(decodeURIComponent(screen.getByRole('link', { name: 'WhatsApp Ravi Kumar' }).getAttribute('href') ?? '')).toContain('/order/spice'))
     expect(screen.getByText(/does not send anything for you/)).toBeInTheDocument()
   })

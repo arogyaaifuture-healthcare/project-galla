@@ -175,7 +175,7 @@ export default function PosPage({
     hourlyBars[0],
   );
   const openOrdersNeedingAttention = orders
-    .filter((order) => order.status === "OPEN")
+    .filter((order) => order.status === "OPEN" && !isEmptyLoose(order))
     .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
     .slice(0, 3);
   const kitchenAlerts = (kitchenBoard?.stations ?? [])
@@ -372,7 +372,7 @@ export default function PosPage({
   const looseBillPendingOrders = loose.filter(
     (o) => o.status === "BILLED",
   ).length;
-  const openOrders = orders.filter((o) => o.status === "OPEN").length;
+  const openOrders = orders.filter((o) => o.status === "OPEN" && !isEmptyLoose(o)).length;
   const freeTables = tables.filter((t) => t.status === "FREE").length;
   const occupiedTables = tables.filter((t) => t.status === "OCCUPIED").length;
   const billPendingTables = tables.filter(

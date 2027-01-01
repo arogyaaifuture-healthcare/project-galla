@@ -15,6 +15,7 @@ describe('TrackPanel', () => {
     expect(screen.getByText('15 min')).toBeInTheDocument()
     expect(screen.getByText('Out for Delivery').closest('li')).toHaveClass('on')
     expect(screen.getByRole('link', { name: /Call Rider/ })).toHaveAttribute('href', 'tel:9800000000')
+    expect(screen.getByRole('link', { name: /Chat/ }).getAttribute('href')).toContain('919800000000')
     expect(screen.getByText(/km/)).toBeInTheDocument()
   })
 })

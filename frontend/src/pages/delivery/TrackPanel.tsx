@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../lib/api'
+import { waMeUrl } from '../../lib/whatsapp'
 import LiveMap from './LiveMap'
 import { mapsLink, STATUS_LABEL, trackLink, type Delivery } from './types'
 
@@ -28,6 +29,8 @@ export default function TrackPanel({ d, riderPhone }: { d: Delivery; riderPhone:
     const link = trackLink(d.trackingToken)
     try { if (navigator.share) { await navigator.share({ title: `Order #${d.orderNo}`, url: link }); return } await navigator.clipboard.writeText(link); setShared('Tracking link copied') } catch { window.prompt('Copy this tracking link', link) }
   }
+  const chatTo = riderPhone ? (() => { const x = riderPhone.replace(/\D/g, ''); return x.length === 10 ? '91' + x : x })() : null
+  const chatUrl = chatTo ? waMeUrl(chatTo, `Hi ${d.riderName ?? ''}, about order #${d.orderNo} for ${d.customerName} (${d.addressText}).`.replace('Hi ,', 'Hi,')) : null
   return (
     <div className="dl-track" aria-label={`Tracking order ${d.orderNo}`}>
       <div className="dl-track-head"><h3>Track Order <span>#{d.orderNo}</span></h3>{watching && p?.location && !stale && <span className="dl-live">● Live</span>}</div>
@@ -52,6 +55,7 @@ export default function TrackPanel({ d, riderPhone }: { d: Delivery; riderPhone:
       {shared && <p role="status" className="ok">{shared}</p>}
       <div className="dl-track-btns">
         {riderPhone ? <a className="btn" href={`tel:${riderPhone}`}>📞 Call Rider</a> : <button type="button" className="btn" disabled>📞 Call Rider</button>}
+        {chatUrl ? <a className="btn" href={chatUrl} target="_blank" rel="noreferrer">💬 Chat</a> : <button type="button" className="btn" disabled title="No rider yet">💬 Chat</button>}
         <button type="button" className="btn primary" onClick={() => void share()}>➤ Share Location</button>
       </div>
     </div>

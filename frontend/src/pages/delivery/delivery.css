@@ -69,3 +69,4 @@
 .dl-dialog form.panel>.row{display:contents}.dl-dialog form.panel>.row>label{flex:none;min-width:0}.dl-dialog form.panel>*{min-width:0}
 .dl-dialog form.panel>p,.dl-dialog form.panel>[role=alert]{grid-column:1 / -1;margin:0}
 .dl-dialog form.panel>.row:last-child{display:flex;gap:10px;grid-column:1 / -1}
+.dl-track-btns{grid-template-columns:repeat(3,minmax(0,1fr))}.dl-track-btns .btn{padding:0 8px;font-size:.9rem;white-space:nowrap}

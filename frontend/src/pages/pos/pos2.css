@@ -698,3 +698,18 @@ fieldset.prep-card legend{font-weight:700;font-size:1.05rem;padding:0 6px}
 .pay-methods{grid-template-columns:repeat(auto-fit,minmax(62px,1fr))}.pay-methods button{font-size:.95rem}
 .pay-go .btn.primary,.pay-go .btn.primary:hover{background:var(--pay-od) !important;background-image:none !important;border-color:var(--pay-od);color:#fff}
 .pay-summary>.row .btn.primary{background-image:none !important}
+/* merged screen: discount panel, split lines, guest fields */
+.prep-more{border:1px solid var(--border);border-radius:16px;padding:12px 16px;background:#fff}
+.prep-more>summary{cursor:pointer;font-weight:700;color:var(--pay-od)}
+.prep-more-body{display:grid;gap:12px;margin-top:12px}
+.prep-more .row.wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+.prep-more label{display:grid;gap:4px}.prep-more label.row{display:flex;align-items:center;gap:8px}
+.prep-more input,.prep-more select{width:100%;box-sizing:border-box}.prep-more input[type=checkbox]{width:auto}
+.prep-more .stack[aria-label="Coupon"] .row.wrap{grid-template-columns:minmax(0,1fr) auto}
+.prep-lines .pay-items{max-height:240px}
+.prep-lines .pay-items li{display:block}
+.prep-lines label.row{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0}.prep-lines label.row input{width:auto;flex:none}.prep-lines .grow{flex:1}
+.pay-guest{border:1px dashed var(--pay-line);border-radius:14px;padding:10px 14px;background:#fffaf5;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pay-guest label{display:grid;gap:4px;min-width:0}.pay-guest input{width:100%;box-sizing:border-box}
+@media (max-width:600px){.pay-guest{grid-template-columns:1fr}}
+.pay-summary dl>.prep-lines{display:block}

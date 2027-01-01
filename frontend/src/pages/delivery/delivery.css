@@ -1,0 +1,36 @@
+.dl-page{display:grid;gap:14px}
+.dl-hero{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:#fde8d8;border-radius:18px;padding:14px 22px}
+.dl-hero-art{width:140px;height:96px;flex:none}
+.dl-hero-text{flex:1;min-width:200px}.dl-hero-text h2{margin:0;font-size:1.8rem}.dl-hero-text p{margin:4px 0 0;font-size:1.05rem;color:#3f3f46}
+.dl-stats{display:flex;background:#fff8f3;border:1px solid #f3d8c4;border-radius:16px;padding:10px 6px}
+.dl-stats>div{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:4px 18px;border-left:1px solid #ecd9c9}.dl-stats>div:first-child{border-left:0}
+.dl-dot{grid-row:1 / span 2;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;color:#fff;font-size:1rem}.dl-dot.o{background:#f97316}.dl-dot.b{background:#3b82f6}.dl-dot.g{background:#16a34a}
+.dl-stats small{font-size:.92rem}.dl-stats small.blue{color:#1d4ed8}.dl-stats strong{font-size:1.6rem;line-height:1}
+.dl-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.dl-pills{display:flex;gap:10px;flex-wrap:wrap;flex:1}
+.dl-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid #e5e7eb;background:#fff;border-radius:999px;padding:10px 18px;font-weight:600;cursor:pointer;color:#1f2937}
+.dl-pill.on{background:#f97316;border-color:#f97316;color:#fff}.dl-pill.add{border-style:dashed;border-color:#f97316;color:#c2410c;background:#fff7ed}
+.dl-search{display:flex;align-items:center;gap:8px;border:1px solid #e5e7eb;background:#fff;border-radius:999px;padding:0 16px;min-width:200px;flex:0 1 250px}.dl-search input{border:0;outline:0;flex:1;min-height:42px;background:transparent}
+.dl-refresh{width:44px;height:44px;border-radius:50%;border:1px solid #e5e7eb;background:#fff;font-size:1.3rem;cursor:pointer}
+.dl-list{display:grid;gap:10px;margin:0;padding:0}
+.dl-row{display:grid;grid-template-columns:minmax(90px,.7fr) minmax(0,2fr) minmax(90px,.8fr) minmax(150px,1fr) auto;align-items:center;gap:0;background:#fff;border:1px solid #f0e4da;border-radius:16px;padding:10px 14px;box-shadow:0 2px 8px #0000000a}
+.dl-c{display:grid;gap:4px;padding:4px 16px;border-left:1px solid #eee;min-width:0}.dl-c.dl-no{border-left:0;padding-left:4px}
+.dl-c strong{font-size:1.05rem}.dl-c span{color:#52525b;overflow-wrap:anywhere}
+.dl-badge{display:grid;gap:2px;border-radius:14px;padding:10px 14px;margin:0 12px}.dl-badge small{opacity:.85}
+.dl-badge.pending{background:#ffe6d2;color:#c2410c}.dl-badge.progress{background:#e3edff;color:#1d4ed8}.dl-badge.done{background:#dcfce7;color:#15803d}.dl-badge.other{background:#f4f4f5;color:#52525b}
+.dl-acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;border-left:1px solid #eee;padding-left:14px}
+.dl-acts .btn{border-radius:12px;min-height:44px;padding:0 16px;font-weight:600;white-space:nowrap}
+.dl-acts .btn.primary{background:#f97316;border-color:#f97316;color:#fff;background-image:none}
+.dl-empty,.dl-foot{text-align:center}.dl-foot{font-weight:600}
+.dl-overlay{position:fixed;inset:0;background:#0006;display:grid;place-items:center;padding:16px;z-index:400}
+.dl-dialog{background:#fff;border-radius:18px;width:min(480px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 50px #0004}.dl-dialog.wide{width:min(860px,100%)}
+.dl-dialog-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #eee;position:sticky;top:0;background:#fff;z-index:1}.dl-dialog-head h3{margin:0}
+.dl-x{border:0;background:#f4f4f5;border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:1rem}
+.dl-dialog-body{padding:16px 18px}
+.dl-track .rider-map{width:100%;height:340px;border:0;border-radius:12px}
+@media (max-width:980px){.dl-row{grid-template-columns:1fr 1fr;gap:10px}.dl-c{border-left:0;padding:2px 4px}.dl-badge{margin:0}.dl-acts{grid-column:1 / -1;border-left:0;padding-left:0;justify-content:flex-start}.dl-stats{width:100%}}
+
+.dl-menu{position:relative;display:inline-block}
+.dl-menu-list{position:absolute;top:calc(100% + 6px);left:0;z-index:30;min-width:200px;margin:0;padding:6px;list-style:none;background:#fff;border:1px solid #e5e7eb;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.14)}
+.dl-menu-list button{width:100%;text-align:left;border:0;background:transparent;padding:10px 12px;border-radius:10px;font-weight:600;cursor:pointer;color:#1f2937}
+.dl-menu-list button:hover,.dl-menu-list button:focus-visible{background:#fff7ed;color:#c2410c}

@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../lib/api'
-import RiderMap from '../../components/RiderMap'
+import LiveMap from './LiveMap'
 import { mapsLink, STATUS_LABEL, type Delivery } from './types'
 
 type Place = { location: { latitude: number; longitude: number; at: string } | null; riderName: string | null; riderHasLogin?: boolean }
+const km = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => { const r = Math.PI / 180; const x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lng - a.lng) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)) }
 const ago = (iso: string) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 1 ? 'just now' : `${m} min ago` }
 
 /** Track Order pop-up: the rider's last shared position on a map, refreshed every 10 seconds while it is open. */
 export default function TrackModal({ d }: { d: Delivery }) {
   const [p, setP] = useState<Place | null>(null); const [failed, setFailed] = useState(false)
+  const dest = d.destLat != null && d.destLng != null ? { lat: Number(d.destLat), lng: Number(d.destLng) } : null
   const partner = d.riderType === 'PARTNER'
   useEffect(() => {
     if (partner) return
@@ -29,7 +31,8 @@ export default function TrackModal({ d }: { d: Delivery }) {
       {p && !p.location && p.riderHasLogin !== false && <p className="muted">No location yet. Ask {p.riderName ?? 'the rider'} to sign in on their own phone, open My deliveries and tap Start sharing location. The page must stay open.</p>}
       {p?.location && <>
         <p>{p.riderName ?? 'Rider'} was last seen <strong>{ago(p.location.at)}</strong>{stale && <span className="tag warn"> may be out of date</span>}. Updates every 10 seconds.</p>
-        <RiderMap lat={p.location.latitude} lng={p.location.longitude} title="Rider position" /></>}
+        {dest && <p className="muted">About <strong>{km({ lat: p.location.latitude, lng: p.location.longitude }, dest).toFixed(1)} km</strong> from the customer (straight line).</p>}
+        <LiveMap rider={{ lat: p.location.latitude, lng: p.location.longitude }} dest={dest} /></>}
       <div className="row wrap">
         <a className="btn" href={`tel:${d.customerPhone}`}>Call customer</a>
         <a className="btn" href={mapsLink(d.destLat, d.destLng, d.addressText)} target="_blank" rel="noreferrer">Open destination in Maps</a>

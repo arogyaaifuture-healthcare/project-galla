@@ -49,7 +49,7 @@ describe('ShareBillCard', () => {
     expect(calls.filter((c) => c.includes('/share-link'))[0]).toContain('"consentConfirmed":true')
     expect(calls.filter((c) => c.includes('/share-link'))[0]).toContain('Customer agrees to receive this bill on WhatsApp from Spice.')
     const url = String(open.mock.calls[0][0])
-    expect(url.startsWith('https://wa.me/919876543210?text=')).toBe(true)
+    expect(url.startsWith('https://web.whatsapp.com/send?phone=919876543210&text=')).toBe(true)
     expect(decodeURIComponent(url)).toContain('/b/tok123')
     expect(await screen.findByTestId('qr')).toHaveTextContent('/b/tok123')
   })

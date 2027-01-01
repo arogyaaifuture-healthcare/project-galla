@@ -2,11 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { billMessage, billTokenFromPath, consentSentence, publicBillUrl, waMeUrl } from './whatsapp'
 
 describe('whatsapp helpers', () => {
-  it('wa.me keeps only digits of the phone and encodes the text', () => {
+  const ua = (v: string) => Object.defineProperty(navigator, 'userAgent', { value: v, configurable: true })
+  it('on a computer it opens WhatsApp Web directly, so the "open app or continue" page is skipped', () => {
+    ua('Mozilla/5.0 (Macintosh; Intel Mac OS X) Chrome/120')
+    expect(waMeUrl('+91 98765-43210', 'Hi & thanks')).toBe('https://web.whatsapp.com/send?phone=919876543210&text=Hi%20%26%20thanks')
+  })
+  it('wa.me keeps only digits of the phone and encodes the text (phones and tablets)', () => {
+    ua('Mozilla/5.0 (Linux; Android 14; Pixel) Mobile Safari/537.36')
     const u = waMeUrl('+91 98765-43210', 'Hi & thanks: 100%')
     expect(u).toBe('https://wa.me/919876543210?text=Hi%20%26%20thanks%3A%20100%25')
   })
-  it('without a phone it opens the chat chooser', () => { expect(waMeUrl(null, 'x')).toBe('https://wa.me/?text=x') })
+  it('without a phone it opens the chat chooser', () => { ua('Mozilla/5.0 (iPhone) Mobile'); expect(waMeUrl(null, 'x')).toBe('https://wa.me/?text=x') })
   it('builds the message and link', () => {
     const link = publicBillUrl('https://galla.org.in', 'tok_1')
     expect(link).toBe('https://galla.org.in/b/tok_1')

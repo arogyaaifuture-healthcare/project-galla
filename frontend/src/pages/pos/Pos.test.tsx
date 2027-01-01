@@ -156,6 +156,23 @@ describe('BillPanel preview', () => {
 })
 
 describe('PosPage', () => {
+  it('does not list a blank takeaway and reuses it instead of creating another one', async () => {
+    const blank = { id: 'empty1', orderNo: 9, orderType: 'TAKEAWAY', tableId: null, tableName: null, status: 'OPEN', subtotal: '0.00', itemCount: 0, createdAt: new Date().toISOString() }
+    const calls = server([
+      [/^GET \/orders\?.*status=OPEN$/, () => json([blank])], [/^GET \/orders\?.*status=BILLED$/, () => json([])],
+      ...floor,
+      [/^POST \/orders$/, () => json(order(), 201)],
+      [/^GET \/orders\/empty1$/, () => json(order({ id: 'empty1', orderType: 'TAKEAWAY', tableId: null, tableName: null }))],
+      [/^GET \/catalog\/pos/, () => json(catalog)],
+    ])
+    render(<PosPage role="OWNER" restaurant="Spice Hub" />)
+    await screen.findByRole('button', { name: 'New takeaway' })
+    expect(screen.queryByText(/#9/)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'New takeaway' }))
+    await waitFor(() => expect(calls.some((c) => c.path === '/orders/empty1')).toBe(true))
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/orders')).toBe(false)
+  })
+
   it('shows the owner dashboard summary and starts takeaway and delivery orders', async () => {
     const calls = server([
       [/^GET \/reports\/daily-sales/, () => json({

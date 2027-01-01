@@ -34,7 +34,7 @@ describe('DeliveryBar', () => {
       return json({}, 404)
     })
     render(<DeliveryBar orderId="o1" outletId="out1" />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Add delivery address' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Add delivery' }))
     await userEvent.type(screen.getByLabelText('Customer name'), 'Karan'); await userEvent.type(screen.getByLabelText('Phone'), '9811122233'); await userEvent.type(screen.getByLabelText('Address'), '12 MG Road')
     await userEvent.type(screen.getByLabelText(/map pin/i), '12.99, 77.59')
     await userEvent.click(screen.getByRole('button', { name: 'Save address' }))
@@ -44,7 +44,7 @@ describe('DeliveryBar', () => {
   it('refuses a pin it cannot read', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('', { status: 200 }))
     render(<DeliveryBar orderId="o1" outletId="out1" />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Add delivery address' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Add delivery' }))
     await userEvent.type(screen.getByLabelText('Customer name'), 'K'); await userEvent.type(screen.getByLabelText('Phone'), '9811122233'); await userEvent.type(screen.getByLabelText('Address'), 'x'); await userEvent.type(screen.getByLabelText(/map pin/i), 'somewhere')
     await userEvent.click(screen.getByRole('button', { name: 'Save address' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not be read/)

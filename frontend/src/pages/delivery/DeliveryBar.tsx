@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import Overlay from './Overlay'
 import PlaceSearch from '../../components/PlaceSearch'
 import { api, ApiError } from '../../lib/api'
 import { rupees } from '../../lib/format'
@@ -34,23 +35,24 @@ export default function DeliveryBar({ orderId, outletId }: { orderId: string; ou
     } catch (er) { setError(msg(er)) } finally { setBusy(false) }
   }
   if (!loaded) return null
+  const sum = d ? `${d.customerName}${d.distanceKm ? ` · ${d.distanceKm} km` : ''}${quote ? ` · charge about ${rupees(quote.charge)}` : ''}` : ''
   return (
-    <section className="panel stack" aria-label="Delivery address" style={{ marginBottom: 8 }}>
-      {error && <div role="alert" className="alert">{error}</div>}
-      {!editing && (d ? (
-        <div className="row wrap between">
-          <span><strong>Deliver to {d.customerName}</strong> · {d.customerPhone}<br />{d.addressText}{d.distanceKm ? ` · ${d.distanceKm} km` : ''}{quote ? ` · charge about ${rupees(quote.charge)} (${quote.reason})` : ''}{d.chargeOverride ? ` · set by a manager: ${rupees(d.chargeOverride)}` : ''}</span>
-          <button type="button" className="btn" onClick={edit}>Change</button>
-        </div>) : <div className="row between"><span>Where should this order be delivered?</span><button type="button" className="btn primary" onClick={edit}>Add delivery address</button></div>)}
-      {!editing && note && <p className="muted" role="status">{note}</p>}
+    <>
+      <button type="button" className="btn small dl-add" onClick={edit} title={d ? `${d.addressText}${quote ? ` (${quote.reason})` : ''}` : 'Where should this order be delivered?'}>{d ? 'Change delivery' : 'Add delivery'}</button>
+      {d && <span className="dl-add-sum muted" role="status">📍 {sum}{d.chargeOverride != null ? ' (set by manager)' : ''}</span>}
+      {!d && error && !editing && <span role="alert" className="alert">{error}</span>}
       {editing && (
-        <form className="stack" onSubmit={save}>
-          <div className="row wrap"><label>Customer name<input value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} /></label><label>Phone<input value={phone} onChange={(e) => setPhone(e.target.value)} required inputMode="tel" /></label></div>
-          <label>Address<input value={address} onChange={(e) => setAddress(e.target.value)} required maxLength={300} placeholder="House, street, landmark" /></label>
-          <PlaceSearch label="Find the address on the map" onPick={(p, n) => { setPin(p); if (!address.trim()) setAddress(n) }} />
-          <label>Map pin (optional)<input value={pin} onChange={(e) => setPin(e.target.value)} placeholder="Paste a Google Maps link or latitude, longitude" /></label>
-          <div className="row"><button className="btn primary" disabled={busy || !name.trim() || !phone.trim() || !address.trim()}>{busy ? 'Saving…' : 'Save address'}</button><button type="button" className="btn" onClick={() => setEditing(false)}>Cancel</button></div>
-        </form>)}
-    </section>
+        <Overlay title="Delivery address" onClose={() => setEditing(false)}>
+          <form className="stack" onSubmit={save}>
+            {error && <div role="alert" className="alert">{error}</div>}
+            <div className="row wrap"><label>Customer name<input value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} /></label><label>Phone<input value={phone} onChange={(e) => setPhone(e.target.value)} required inputMode="tel" /></label></div>
+            <label>Address<input value={address} onChange={(e) => setAddress(e.target.value)} required maxLength={300} placeholder="House, street, landmark" /></label>
+            <PlaceSearch label="Find the address on the map" onPick={(p, n) => { setPin(p); if (!address.trim()) setAddress(n) }} />
+            <label>Map pin (optional)<input value={pin} onChange={(e) => setPin(e.target.value)} placeholder="Paste a Google Maps link or latitude, longitude" /></label>
+            {note && <p className="muted" role="status">{note}</p>}
+            <div className="row"><button className="btn primary" disabled={busy || !name.trim() || !phone.trim() || !address.trim()}>{busy ? 'Saving…' : 'Save address'}</button><button type="button" className="btn" onClick={() => setEditing(false)}>Cancel</button></div>
+          </form>
+        </Overlay>)}
+    </>
   )
 }

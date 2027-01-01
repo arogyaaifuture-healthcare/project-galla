@@ -34,6 +34,14 @@ export default function BoardTab({ outletId, canOverride, boss, isOwner }: { out
   const [rows, setRows] = useState<Delivery[]>([]); const [riders, setRiders] = useState<Rider[]>([]); const [extra, setExtra] = useState<Record<string, Extra>>({})
   const [filter, setFilter] = useState<Filter>('all'); const [q, setQ] = useState(''); const [error, setError] = useState<string | null>(null); const [copied, setCopied] = useState<string | null>(null)
   const [dialog, setDialog] = useState<{ kind: 'view' | 'status' | 'track'; id: string } | { kind: 'riders' | 'charges' } | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false); const menuRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!menuOpen) return
+    const off = (e: MouseEvent) => { if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false) }
+    document.addEventListener('mousedown', off); document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', esc) }
+  }, [menuOpen])
   const [note, setNote] = useState<string | null>(null); const asked = useRef(new Set<string>())
   const load = useCallback(async () => {
     try {
@@ -95,8 +103,17 @@ export default function BoardTab({ outletId, canOverride, boss, isOwner }: { out
       <div className="dl-bar">
         <div className="dl-pills" role="group" aria-label="Show">
           {tabs.map(([id, label, ico]) => <button key={id} type="button" className={'dl-pill' + (filter === id ? ' on' : '')} aria-pressed={filter === id} onClick={() => setFilter(id)}><span aria-hidden="true">{ico}</span>{label} ({counts[id]})</button>)}
-          {boss && <button type="button" className="dl-pill add" onClick={() => setDialog({ kind: 'riders' })}><span aria-hidden="true">＋</span>Riders</button>}
-          {boss && <button type="button" className="dl-pill add" onClick={() => setDialog({ kind: 'charges' })}><span aria-hidden="true">₹</span>Delivery charges</button>}
+          {boss && (
+            <div className="dl-menu" ref={menuRef}>
+              <button type="button" className="dl-pill add" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(o => !o)}><span aria-hidden="true">⚙</span>Riders &amp; charges<span aria-hidden="true">▾</span></button>
+              {menuOpen && (
+                <ul className="dl-menu-list" role="menu">
+                  <li role="none"><button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setDialog({ kind: 'riders' }) }}>🛵 Riders</button></li>
+                  <li role="none"><button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setDialog({ kind: 'charges' }) }}>₹ Delivery charges</button></li>
+                </ul>
+              )}
+            </div>
+          )}
         </div>
         <label className="dl-search"><span aria-hidden="true">🔍</span><input aria-label="Search deliveries" placeholder="Search by order no. or customer…" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         <button type="button" className="dl-refresh" aria-label="Refresh" title="Refresh" onClick={() => void load()}>↻</button>

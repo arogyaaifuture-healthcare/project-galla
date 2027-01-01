@@ -28,7 +28,7 @@ describe('coupon on the bill', () => {
     const sent: Sent[] = []
     mock(sent, { '/bills/preview': (b) => (b?.couponCode ? { ...preview, discountTotal: '10.00', grandTotal: '31.50', couponCode: 'DIWALI' } : preview), '/bills': () => [] })
     panel()
-    await screen.findByLabelText('Bill totals')
+    await screen.findByText(/Still to pay/)
     await userEvent.type(screen.getByLabelText('Coupon code'), 'diwali')
     await userEvent.click(screen.getByRole('button', { name: 'Apply coupon' }))
     expect(await screen.findByText(/Coupon DIWALI applied/)).toHaveTextContent('₹10.00')
@@ -44,11 +44,11 @@ describe('coupon on the bill', () => {
     const sent: Sent[] = []
     mock(sent, { '/bills/preview': (b) => { if (b?.couponCode) throw new lib.ApiError(422, 'COUPON_EXPIRED', 'This coupon has expired'); return preview }, '/bills': () => [] })
     panel()
-    await screen.findByLabelText('Bill totals')
+    await screen.findByText(/Still to pay/)
     await userEvent.type(screen.getByLabelText('Coupon code'), 'OLD')
     await userEvent.click(screen.getByRole('button', { name: 'Apply coupon' }))
     expect(await screen.findByText('This coupon has expired')).toBeInTheDocument()
-    await screen.findByLabelText('Bill totals')
+    await screen.findByText(/Still to pay/)
     expect(screen.getByRole('button', { name: 'Apply coupon' })).toBeEnabled()
     expect(previews(sent).at(-1)!.body).not.toHaveProperty('couponCode')
   })
@@ -60,7 +60,7 @@ describe('complimentary bill', () => {
     mock(sent, { '/reason-codes': () => [{ id: 'r1', code: 'STAFF_MEAL', label: 'Staff meal', active: true }, { id: 'r2', code: 'OLD', label: 'Old', active: false }],
       '/bills/preview': (b) => (b?.complimentary ? { ...preview, grandTotal: '0.00', discountTotal: '40.00', taxTotal: '0.00', complimentary: true, ncTaxLiability: '2.00' } : preview), '/bills': () => [] })
     panel('CASHIER')
-    await screen.findByLabelText('Bill totals')
+    await screen.findByText(/Still to pay/)
     await userEvent.click(screen.getByLabelText(/This bill is free/))
     expect(screen.getByText(/manager's PIN is needed/)).toBeInTheDocument()
     expect(previews(sent).some((p) => p.body?.complimentary)).toBe(false)          // waits for a reason
@@ -81,11 +81,11 @@ describe('complimentary bill', () => {
     mock(sent, { '/reason-codes': () => [{ id: 'r1', code: 'STAFF_MEAL', label: 'Staff meal', active: true }], '/bills/preview': () => ({ ...preview, grandTotal: '0.00', complimentary: true }),
       '/orders/ord9/bills': (b) => { if (b === undefined) return []; throw new lib.ApiError(403, 'OVERRIDE_REQUIRED', 'A manager must approve') } })
     panel('CASHIER')
-    await screen.findByLabelText('Bill totals')
+    await screen.findByText(/Still to pay/)
     await userEvent.click(screen.getByLabelText(/This bill is free/))
     await userEvent.selectOptions(await screen.findByLabelText('Why is it free?'), 'STAFF_MEAL')
     await screen.findByText('Complimentary: nothing to pay.')
-    await userEvent.click(screen.getByRole('button', { name: 'Generate bill' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save free bill' }))
     expect(await screen.findByText(/Giving a bill away needs a manager/)).toBeInTheDocument()
   })
 })

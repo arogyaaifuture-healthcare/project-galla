@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../lib/api'
-import { REVIEWS, type Review } from './landingContent'
+import type { Review } from './landingContent'
 
 type Public = { restaurant: string; rating: number; message: string }
 
-/** The reviews for the home page: real ones that restaurants allowed and the Galla team approved. Until there is at least one, the labelled sample reviews stay so the section is not empty. */
+/** The reviews for the home page: real ones that restaurants allowed and the Galla team approved. Until there is at least one, the page shows a plain invitation instead (no made-up reviews). */
 export function usePublicReviews(): Review[] {
   const [real, setReal] = useState<Review[]>([])
   useEffect(() => {
@@ -14,5 +14,5 @@ export function usePublicReviews(): Review[] {
     }).catch(() => undefined)
     return () => { live = false }
   }, [])
-  return real.length > 0 ? real : REVIEWS
+  return real
 }

@@ -1,7 +1,7 @@
 /**
  * Everything the home page and its pop-ups say, in one place. Edit this file to change the words, add a video or add a real review:
  *  - FEATURES: add a `video` (a .mp4/.webm path such as '/videos/billing.mp4', or a YouTube link) and the pop-up shows a player.
- *  - REVIEWS: the reviews below are SAMPLES (each is marked `sample: true` and shows a "Sample review" tag) so the design can be seen. Replace them with real reviews (with the customer's permission, optionally a `video`); real ones carry no tag.
+ *  - Reviews are not here: the page shows only reviews that restaurants allowed and the Galla team approved (Platform → Feedback).
  *  - Plan prices are not here: the Pricing pop-up shows the plans and prices the Galla team sets under Platform → Plans. With none priced, it tells visitors to call.
  *  - DEMO_VIDEOS: the "Watch Demo" videos in /public/demo (Hindi and English). The visitor chooses the language (it is not guessed from their place), and can switch.
  */
@@ -16,15 +16,6 @@ export const DEMO_VIDEOS: Record<DemoLang, { src: string; poster: string; label:
   hi: { src: '/demo/galla-demo-hi.mp4', poster: '/demo/galla-demo-hi.jpg', label: 'हिंदी', title: 'गल्ला डेमो (हिंदी)' },
   en: { src: '/demo/galla-demo-en.mp4', poster: '/demo/galla-demo-en.jpg', label: 'English', title: 'Galla demo (English)' },
 }
-export const REVIEWS: Review[] = [
-  { name: 'Aarav Mehta', role: 'Owner, sample cafe', quote: 'Orders reach the kitchen the moment we tap them. Our counter finally feels calm even at the lunch rush.', stars: 5, sample: true },
-  { name: 'Priya Nair', role: 'Manager, sample family restaurant', quote: 'Splitting a table bill used to take minutes. Now it is a few taps and the guest pays by UPI right there.', stars: 5, sample: true },
-  { name: 'Rohan Kapoor', role: 'Owner, sample quick-service outlet', quote: 'The day-end report tells me what sold and what is cash, so closing the shop takes minutes, not an hour.', stars: 5, sample: true },
-  { name: 'Sneha Iyer', role: 'Owner, sample bakery', quote: 'Stock alerts saved us twice this month. We reorder before the shelf is empty.', stars: 4, sample: true },
-  { name: 'Imran Qureshi', role: 'Partner, sample biryani house', quote: 'Our staff learned it in one shift. The kitchen board means no more shouting orders across the room.', stars: 5, sample: true },
-  { name: 'Kavita Rao', role: 'Owner, sample tiffin kitchen', quote: 'Guests get a clean bill on WhatsApp and I get a clear record. Simple, and it just works.', stars: 5, sample: true },
-]
-
 export const STEPS = [
   { id: 'billing', image: '/landing/step-order.jpg', title: 'Take Order', text: 'Quick and easy ordering from any device.', long: 'Pick the table, takeaway or delivery, tap the items, sizes and add-ons, and send. It works the same on a phone, a tablet and the counter computer.' },
   { id: 'kitchen', image: '/landing/step-kitchen.jpg', title: 'Kitchen Sync', text: 'Orders reach the kitchen instantly.', long: 'Each ticket lands on the right station the moment it is sent. Cooks mark items preparing and ready, and the floor sees it at once.' },

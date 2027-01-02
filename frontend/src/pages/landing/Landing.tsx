@@ -66,8 +66,8 @@ export default function Landing({ children, onAccountClose }: { children: (mode:
           <section className="land-hero" aria-label="Galla restaurant billing">
             <div className="land-copy">
               <p className="eyebrow">Restaurant Billing, Made for India 🇮🇳</p>
-              <h1 className="land-title">From the first order to the <span className="grad">last smile.</span></h1>
-              <p className="land-sub">Galla turns a busy counter into a calm one: orders reach the kitchen, bills are right the first time, and guests pay in seconds.</p>
+              <h1 className="land-title">Galla: <span className="grad">Restaurant POS &amp; KOT</span> Billing Software for India</h1>
+              <p className="land-sub">GST billing, KOT kitchen tickets and table QR ordering for restaurants, cafes, cloud kitchens and dhabas. Orders reach the kitchen, bills are right the first time, and guests pay in seconds.</p>
               <ul className="chips" aria-label="Highlights"><li><Ico name="bolt" size={26} /><span>30-day<br />Free Trial</span></li><li><Ico name="shield" size={26} /><span>No Card<br />Needed</span></li><li><Ico name="rocket" size={26} /><span>UPI Ready</span></li></ul>
               <div className="land-hero-actions"><button type="button" className="land-button big" onClick={() => setAccount('register')}>Get Started Free →</button><button type="button" className="land-demo" aria-haspopup="dialog" onClick={() => show('how', undefined, true)}><span className="play"><Ico name="play" size={18} /></span>Watch Demo</button></div>
             </div>
@@ -84,7 +84,7 @@ export default function Landing({ children, onAccountClose }: { children: (mode:
           </article>))}</div>
       </section>
       <section className="land-overview" aria-label="What Galla covers">
-        <div className="ov-intro"><img className="ov-plate" src="/landing/plate.jpg" alt="" aria-hidden="true" /><h2>Everything a restaurant counter <span>needs</span></h2><p>A complete restaurant management system for today’s fast-paced business.</p><button type="button" className="land-button" aria-haspopup="dialog" onClick={() => show('features')}>Explore All Features →</button></div>
+        <div className="ov-intro"><img className="ov-plate" src="/landing/plate.jpg" alt="" aria-hidden="true" /><h2>Everything a restaurant counter <span>needs</span></h2><p>GST billing, KOT, stock and reports for restaurants, cafes, cloud kitchens and dhabas.</p><button type="button" className="land-button" aria-haspopup="dialog" onClick={() => show('features')}>Explore All Features →</button></div>
         <div className="overview-grid" role="list" aria-label="Galla highlights">
           {OVERVIEW.map(([id, text, icon]) => <button key={id} type="button" role="listitem" data-cue={id} aria-haspopup="dialog" {...hear(id as Cue)} onClick={() => show('features', id === 'more' ? undefined : id)}><img src={icon} alt="" aria-hidden="true" />{text}</button>)}
         </div>
@@ -93,6 +93,11 @@ export default function Landing({ children, onAccountClose }: { children: (mode:
             ? <><ReviewCarousel reviews={reviews} compact /><button type="button" className="note-link" onClick={() => show('reviews')}>All reviews →</button></>
             : <><span className="note-mark" aria-hidden="true">❝</span><h3>Made for busy restaurants.</h3><p>From the first order to the last bill, Galla helps your team keep service moving.</p><button type="button" className="note-link" onClick={() => setAccount('register')}>Try it free for 30 days →</button></>}
         </div>
+      </section>
+      <section className="land-hindi" lang="hi" aria-label="हिंदी में जानकारी">
+        <h2>रेस्टोरेंट, कैफ़े और ढाबे के लिए जीएसटी बिलिंग सॉफ्टवेयर</h2>
+        <p>गल्ला एक आसान रेस्टोरेंट बिलिंग और KOT सॉफ्टवेयर है। जीएसटी बिलिंग, किचन में ऑर्डर (KOT), टेबल पर क्यूआर ऑर्डर, स्टॉक और अकाउंट्स, सब एक ही जगह। रेस्टोरेंट, कैफ़े, क्लाउड किचन और ढाबे के लिए बना है। पहले 30 दिन मुफ़्त, कार्ड की ज़रूरत नहीं।</p>
+        <p><a href={CONTACT.phoneHref}>{CONTACT.phoneDisplay}</a> · <a href={CONTACT.emailHref}>{CONTACT.email}</a></p>
       </section>
       <footer className="land-foot">
         <div className="foot-brand"><a className="land-brand" href="#home" aria-label="Galla home"><img src="/landing/logo-chef.jpg" alt="" width="70" height="72" /><span><b>Galla</b><small>Restaurant POS</small></span></a><p>Smart. Simple. Powerful.</p></div>

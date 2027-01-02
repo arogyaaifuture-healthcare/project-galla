@@ -131,7 +131,7 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Profile and account information' }))
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     await act(async () => finishChange(new Response(JSON.stringify({ accessToken: 'new-token', expiresInSeconds: 900, user }), { status: 200 })))
-    expect(await screen.findByRole('heading', { name: /last smile/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /Restaurant POS & KOT Billing Software/ })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Change password' })).toBeNull()
   })
 })

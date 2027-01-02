@@ -450,7 +450,7 @@ export default function PosPage({
           >
             <span>Today's sales</span>
             <strong>
-              {dailySalesLoading
+              {dailySalesLoading && !dailySales
                 ? "…"
                 : dailySales
                   ? rupees(dailySales.sales.grandTotal)
@@ -679,7 +679,7 @@ export default function PosPage({
                   ★
                 </span>
               </div>
-              {dailySalesLoading ? (
+              {dailySalesLoading && !dailySales ? (
                 <p role="status" className="muted">
                   Loading sales insights…
                 </p>

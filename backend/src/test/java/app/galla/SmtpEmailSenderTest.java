@@ -45,7 +45,8 @@ class SmtpEmailSenderTest {
     assertEquals(2, smtp.getReceivedMessages().length);
   }
   @Test void theNewAdminAndAccountNoticesRender() {
-    var v = Map.of("restaurant", "Spice Hub", "url", "https://app.galla.test", "invoice", "GL-INV-000009", "amount", "500.00", "utr", "UTR123", "submittedAt", "now", "number", "GL-TKT-000001", "subject", "Printer", "priority", "HIGH", "category", "BUG", "event", "new", "reason", "Unpaid", "decidedAt", "now");
+    var v = new java.util.HashMap<String, String>(Map.of("restaurant", "Spice Hub", "url", "https://app.galla.test", "invoice", "GL-INV-000009", "amount", "500.00", "utr", "UTR123", "submittedAt", "now", "number", "GL-TKT-000001", "subject", "Printer", "priority", "HIGH", "category", "BUG"));
+    v.putAll(Map.of("event", "new", "reason", "Unpaid", "decidedAt", "now"));
     var claim = EmailTemplates.render("PAYMENT_CLAIM_ADMIN_ALERT", v);
     for (String x : new String[] {"Restaurant: Spice Hub", "Invoice: GL-INV-000009", "Amount: ₹500.00", "UPI reference (UTR): UTR123"}) assertTrue(claim.body().contains(x), x);
     assertTrue(EmailTemplates.render("TICKET_ADMIN_ALERT", v).subject().startsWith("New support ticket GL-TKT-000001"));

@@ -45,4 +45,14 @@ public final class DeliveryDtos {
   public record RiderPlace(TrackPoint location, String riderName, boolean riderHasLogin) {}
   public record TrackPoint(BigDecimal latitude, BigDecimal longitude, Instant at) {}
   public record TrackView(String status, List<DeliveryEvent> timeline, String outletName, String outletPhone, String riderFirstName, BigDecimal destLat, BigDecimal destLng, TrackPoint riderLocation, Integer etaMinutes, boolean arriving) {}
+
+  // ---- rider offers and the rider's own page
+  public record RiderOfferSettings(boolean enabled, int seconds) {}
+  public record RiderOfferSettingsIn(@NotNull Boolean enabled, @NotNull @Min(15) @Max(300) Integer seconds) {}
+  /** A delivery offered to this rider: they accept or decline before secondsLeft runs out. The customer's phone is kept back until they accept. */
+  public record RiderOfferView(UUID deliveryId, int orderNo, String customerName, String addressText, String distanceKm, String cashToCollect, Instant expiresAt, int secondsLeft) {}
+  /** For the staff board: which rider a ready delivery is waiting on. */
+  public record OpenOfferView(UUID deliveryId, UUID riderId, String riderName, Instant expiresAt) {}
+  public record OfferAnswerOut(boolean ok) {}
+  public record RiderSummary(String name, String status, int deliveredToday, int failedToday, int activeNow, int deliveredTotal, String avgMinutesToday, String rating, int ratingCount) {}
 }

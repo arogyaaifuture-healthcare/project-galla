@@ -30,4 +30,16 @@ public interface DeliveryService {
   RiderPlace riderPlace(UUID tenant, UUID delivery);
   RiderLocationOut location(UUID tenant, UUID user, RiderLocationIn in);
   TrackView track(String token);
+
+  // ---- rider offers (ask a free rider first; they accept or decline)
+  RiderOfferSettings offerSettings(UUID tenant, UUID outlet);
+  RiderOfferSettings saveOfferSettings(UUID tenant, UUID user, UUID outlet, RiderOfferSettingsIn in);
+  List<OpenOfferView> openOffers(UUID tenant, UUID outlet);
+  List<RiderOfferView> riderOffers(UUID tenant, UUID user);
+  DeliveryView acceptOffer(UUID tenant, UUID user, UUID delivery);
+  OfferAnswerOut declineOffer(UUID tenant, UUID user, UUID delivery);
+  /** Called by the timer: an offer nobody answered in time goes to the next free rider. */
+  void expireOffer(UUID tenant, UUID delivery);
+  List<DeliveryRepository.ExpiredOffer> dueOffers(int limit);
+  RiderSummary riderSummary(UUID tenant, UUID user);
 }

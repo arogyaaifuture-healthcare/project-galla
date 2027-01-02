@@ -36,4 +36,8 @@ class DeliveryController {
   @RequiresActiveSubscription @PreAuthorize(DESK) @PostMapping("/deliveries/{id}/assign") DeliveryView assign(@PathVariable UUID id, @Valid @RequestBody DeliveryAssignIn in) { return svc.assign(t(), u(), id, in.riderId()); }
   @RequiresActiveSubscription @PreAuthorize(DESK) @PostMapping("/deliveries/{id}/status") DeliveryView status(@PathVariable UUID id, @Valid @RequestBody DeliveryStatusIn in) { return svc.status(t(), u(), id, in.to(), in.note()); }
   @RequiresActiveSubscription @PreAuthorize(BOSS) @PostMapping("/deliveries/{id}/charge-override") DeliveryView override(@PathVariable UUID id, @Valid @RequestBody DeliveryOverrideIn in) { return svc.overrideCharge(t(), u(), id, in); }
+
+  @PreAuthorize(BOSS) @GetMapping("/outlets/{id}/rider-offers") RiderOfferSettings offerSettings(@PathVariable UUID id) { return svc.offerSettings(t(), id); }
+  @RequiresActiveSubscription @PreAuthorize("hasRole('OWNER')") @PutMapping("/outlets/{id}/rider-offers") RiderOfferSettings saveOfferSettings(@PathVariable UUID id, @Valid @RequestBody RiderOfferSettingsIn in) { return svc.saveOfferSettings(t(), u(), id, in); }
+  @PreAuthorize(TAKERS) @GetMapping("/delivery-offers") List<OpenOfferView> openOffers(@RequestParam UUID outletId) { return svc.openOffers(t(), outletId); }
 }

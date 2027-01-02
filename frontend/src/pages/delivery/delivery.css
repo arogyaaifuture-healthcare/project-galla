@@ -70,3 +70,13 @@
 .dl-dialog form.panel>p,.dl-dialog form.panel>[role=alert]{grid-column:1 / -1;margin:0}
 .dl-dialog form.panel>.row:last-child{display:flex;gap:10px;grid-column:1 / -1}
 .dl-track-btns{grid-template-columns:repeat(3,minmax(0,1fr))}.dl-track-btns .btn{padding:0 8px;font-size:.9rem;white-space:nowrap}
+
+.rd-offers{display:grid;gap:10px}.rd-offer{display:grid;gap:8px;padding:14px 16px;border-radius:16px;background:#fff3e8;border:2px solid #f97316;animation:rd-pulse 1.6s ease-in-out infinite}
+.rd-count{background:#f97316;color:#fff;border-radius:999px;padding:2px 12px;font-weight:700;min-width:48px;text-align:center}
+.rd-offer .btn{min-height:48px;flex:1 1 140px;font-weight:700}.rd-offer .btn.primary{background:#16a34a;border-color:#16a34a;color:#fff;background-image:none}
+.rd-sound{justify-self:start}
+.rd-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.rd-stats div{display:grid;gap:2px;padding:12px 14px;border-radius:14px;background:#fff8f3;border:1px solid #f3d8c4}
+.rd-stats strong{font-size:1.5rem}.rd-stats em{font-size:.8rem;color:#71717a;font-style:normal}
+.rd-h{margin:8px 0 0}
+@keyframes rd-pulse{0%,100%{box-shadow:0 0 0 0 #f9731655}50%{box-shadow:0 0 0 8px #f9731600}}
+@media (prefers-reduced-motion:reduce){.rd-offer{animation:none}}

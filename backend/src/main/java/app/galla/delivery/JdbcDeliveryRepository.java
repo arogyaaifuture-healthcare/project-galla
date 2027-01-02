@@ -137,4 +137,68 @@ class JdbcDeliveryRepository implements DeliveryRepository {
         .query((r, n) -> new TrackRow(r.getObject(1, UUID.class), r.getString(2), ts(r, "updated_at"), r.getString(4), r.getString(5), r.getString(6), r.getBigDecimal(7), r.getBigDecimal(8), (Integer) r.getObject(9), r.getBoolean(10))).optional();
   }
   @Override public int deleteLocationsBefore(Instant cutoff) { return db.sql("DELETE FROM rider_locations WHERE recorded_at < :c").param("c", Timestamp.from(cutoff)).update(); }
+
+  // ---- rider offers
+  @Override public Optional<RiderOfferSettings> offerSettings(UUID t, UUID o) {
+    return db.sql("SELECT rider_offers_enabled, rider_offer_seconds FROM outlets WHERE id=:o AND tenant_id=:t").param("o", o).param("t", t).query((r, n) -> new RiderOfferSettings(r.getBoolean(1), r.getInt(2))).optional();
+  }
+  @Override public void saveOfferSettings(UUID t, UUID o, boolean enabled, int seconds) {
+    db.sql("UPDATE outlets SET rider_offers_enabled=:e, rider_offer_seconds=:s, updated_at=now() WHERE id=:o AND tenant_id=:t").param("e", enabled).param("s", seconds).param("o", o).param("t", t).update();
+  }
+  private static OfferRow offer(java.sql.ResultSet r, int n) throws java.sql.SQLException { return new OfferRow(r.getObject(1, UUID.class), r.getObject(2, UUID.class), r.getObject(3, UUID.class), ts(r, "expires_at")); }
+  private static final String OFFER = "SELECT id, delivery_id, rider_id, expires_at FROM delivery_offers WHERE outcome='OFFERED' AND ";
+  @Override public Optional<OfferRow> openOfferOf(UUID d) { return db.sql(OFFER + "delivery_id=:d").param("d", d).query(JdbcDeliveryRepository::offer).optional(); }
+  @Override public Optional<OfferRow> openOfferFor(UUID d, UUID rider) { return db.sql(OFFER + "delivery_id=:d AND rider_id=:r").param("d", d).param("r", rider).query(JdbcDeliveryRepository::offer).optional(); }
+  @Override public Optional<UUID> nextRiderToOffer(UUID t, UUID o, UUID d) {
+    return db.sql("""
+        SELECT r.id FROM riders r
+        WHERE r.tenant_id=:t AND r.outlet_id=:o AND r.active AND r.status='AVAILABLE' AND r.user_id IS NOT NULL AND r.rider_type='OWN'
+          AND NOT EXISTS (SELECT 1 FROM delivery_offers f WHERE f.delivery_id=:d AND f.rider_id=r.id)
+          AND NOT EXISTS (SELECT 1 FROM delivery_offers f WHERE f.rider_id=r.id AND f.outcome='OFFERED')
+        ORDER BY coalesce((SELECT max(x.assigned_at) FROM deliveries x WHERE x.rider_id=r.id), TIMESTAMPTZ 'epoch'), r.name LIMIT 1""")
+        .param("t", t).param("o", o).param("d", d).query(UUID.class).optional();
+  }
+  @Override public void insertOffer(UUID t, UUID o, UUID d, UUID rider, Instant now, Instant expires) {
+    db.sql("INSERT INTO delivery_offers(id,tenant_id,outlet_id,delivery_id,rider_id,offered_at,expires_at) VALUES (gen_random_uuid(),:t,:o,:d,:r,:now,:ex)")
+        .param("t", t).param("o", o).param("d", d).param("r", rider).param("now", Timestamp.from(now)).param("ex", Timestamp.from(expires)).update();
+  }
+  @Override public void closeOffer(UUID id, String outcome, Instant at) { db.sql("UPDATE delivery_offers SET outcome=:oc, answered_at=:at WHERE id=:i AND outcome='OFFERED'").param("oc", outcome).param("at", Timestamp.from(at)).param("i", id).update(); }
+  @Override public int closeOpenOffers(UUID d, String outcome, Instant at) { return db.sql("UPDATE delivery_offers SET outcome=:oc, answered_at=:at WHERE delivery_id=:d AND outcome='OFFERED'").param("oc", outcome).param("at", Timestamp.from(at)).param("d", d).update(); }
+  @Override public List<ExpiredOffer> expiredOffers(Instant now, int limit) {
+    return db.sql("SELECT tenant_id, delivery_id FROM delivery_offers WHERE outcome='OFFERED' AND expires_at <= :now ORDER BY expires_at LIMIT :l").param("now", Timestamp.from(now)).param("l", limit)
+        .query((r, n) -> new ExpiredOffer(r.getObject(1, UUID.class), r.getObject(2, UUID.class))).list();
+  }
+  @Override public List<RiderOfferView> offersOfRider(UUID t, UUID rider, Instant now) {
+    return db.sql("""
+        SELECT d.id, o.order_no, d.customer_name, d.address_text, d.distance_km, f.expires_at,
+          coalesce((SELECT sum(b.grand_total - b.amount_paid) FROM bills b WHERE b.order_id=d.order_id AND b.status <> 'VOID'),0)
+        FROM delivery_offers f JOIN deliveries d ON d.id=f.delivery_id JOIN orders o ON o.id=d.order_id
+        WHERE f.tenant_id=:t AND f.rider_id=:r AND f.outcome='OFFERED' AND f.expires_at > :now AND d.status='READY'
+          AND EXISTS (SELECT 1 FROM riders rr WHERE rr.id=f.rider_id AND rr.active AND rr.status='AVAILABLE') ORDER BY f.offered_at""").param("t", t).param("r", rider).param("now", Timestamp.from(now))
+        .query((r, n) -> { var ex = ts(r, "expires_at"); return new RiderOfferView(r.getObject(1, UUID.class), r.getInt(2), r.getString(3), r.getString(4), plain(r.getBigDecimal(5)), r.getBigDecimal(7).toPlainString(), ex, (int) Math.max(0, java.time.Duration.between(now, ex).getSeconds())); }).list();
+  }
+  @Override public List<OpenOfferView> openOffers(UUID t, UUID o) {
+    return db.sql("SELECT f.delivery_id, f.rider_id, r.name, f.expires_at FROM delivery_offers f JOIN riders r ON r.id=f.rider_id WHERE f.tenant_id=:t AND f.outlet_id=:o AND f.outcome='OFFERED'").param("t", t).param("o", o)
+        .query((r, n) -> new OpenOfferView(r.getObject(1, UUID.class), r.getObject(2, UUID.class), r.getString(3), ts(r, "expires_at"))).list();
+  }
+  @Override public Instant dayStart(UUID o, Instant now) {
+    var z = db.sql("SELECT timezone, day_start_hour FROM outlets WHERE id=:o").param("o", o).query((r, n) -> new Object[] {r.getString(1), r.getInt(2)}).optional().orElse(new Object[] {"Asia/Kolkata", 4});
+    var zone = java.time.ZoneId.of((String) z[0]); int hour = (Integer) z[1];
+    return app.galla.common.BusinessDate.of(now, zone, hour).atStartOfDay(zone).plusHours(hour).toInstant();
+  }
+  @Override public RiderSummary summary(UUID t, RiderRow rider, Instant from) {
+    var f = Timestamp.from(from);
+    var c = db.sql("""
+        SELECT count(*) FILTER (WHERE status='DELIVERED' AND delivered_at >= :f), count(*) FILTER (WHERE status='FAILED' AND updated_at >= :f),
+          count(*) FILTER (WHERE status IN ('ASSIGNED','PICKED_UP')), count(*) FILTER (WHERE status='DELIVERED'),
+          avg(extract(epoch FROM (delivered_at - picked_up_at)) / 60) FILTER (WHERE status='DELIVERED' AND delivered_at >= :f AND picked_up_at IS NOT NULL)
+        FROM deliveries WHERE tenant_id=:t AND rider_id=:r""").param("f", f).param("t", t).param("r", rider.id())
+        .query((r, n) -> new Object[] {r.getInt(1), r.getInt(2), r.getInt(3), r.getInt(4), r.getBigDecimal(5)}).single();
+    var g = db.sql("""
+        SELECT avg(f.rating), count(*) FROM customer_feedback f JOIN bills b ON b.id=f.bill_id JOIN deliveries d ON d.order_id=b.order_id
+        WHERE d.tenant_id=:t AND d.rider_id=:r AND d.status='DELIVERED'""").param("t", t).param("r", rider.id()).query((r, n) -> new Object[] {r.getBigDecimal(1), r.getInt(2)}).single();
+    var avg = (BigDecimal) c[4]; var rating = (BigDecimal) g[0];
+    return new RiderSummary(rider.name(), rider.status(), (Integer) c[0], (Integer) c[1], (Integer) c[2], (Integer) c[3], avg == null ? null : avg.setScale(0, java.math.RoundingMode.HALF_UP).toPlainString(),
+        rating == null ? null : rating.setScale(1, java.math.RoundingMode.HALF_UP).toPlainString(), (Integer) g[1]);
+  }
 }

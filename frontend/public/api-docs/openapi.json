@@ -6060,6 +6060,14 @@
         },
         "type" : "object"
       },
+      "OfferAnswerOut" : {
+        "properties" : {
+          "ok" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "OfflineSettings" : {
         "properties" : {
           "offlineEnabled" : {
@@ -6210,6 +6218,26 @@
             "type" : "string"
           },
           "quantity" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "OpenOfferView" : {
+        "properties" : {
+          "deliveryId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "riderId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "riderName" : {
             "type" : "string"
           }
         },
@@ -9824,6 +9852,66 @@
         },
         "type" : "object"
       },
+      "RiderOfferSettings" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "seconds" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "RiderOfferSettingsIn" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "seconds" : {
+            "format" : "int32",
+            "maximum" : 300,
+            "minimum" : 15,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "enabled", "seconds" ],
+        "type" : "object"
+      },
+      "RiderOfferView" : {
+        "properties" : {
+          "addressText" : {
+            "type" : "string"
+          },
+          "cashToCollect" : {
+            "type" : "string"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "deliveryId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "distanceKm" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "orderNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "secondsLeft" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "RiderPlace" : {
         "properties" : {
           "location" : {
@@ -9869,6 +9957,43 @@
           }
         },
         "required" : [ "latitude", "longitude", "recordedAt" ],
+        "type" : "object"
+      },
+      "RiderSummary" : {
+        "properties" : {
+          "activeNow" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "avgMinutesToday" : {
+            "type" : "string"
+          },
+          "deliveredToday" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "deliveredTotal" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "failedToday" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "rating" : {
+            "type" : "string"
+          },
+          "ratingCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "RiderView" : {
@@ -15525,6 +15650,38 @@
         "tags" : [ "Delivery and riders" ]
       }
     },
+    "/api/v1/delivery-offers" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.",
+        "operationId" : "openOffers",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "outletId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/OpenOfferView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Open offers",
+        "tags" : [ "Delivery and riders" ]
+      }
+    },
     "/api/v1/devices" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER.",
@@ -16052,7 +16209,7 @@
     "/api/v1/guest-orders/{id}/accept" : {
       "post" : {
         "description" : "**Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
-        "operationId" : "accept_2",
+        "operationId" : "accept_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -16489,7 +16646,7 @@
     "/api/v1/integrations/orders/{id}/accept" : {
       "post" : {
         "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
-        "operationId" : "accept_1",
+        "operationId" : "accept_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -18359,7 +18516,7 @@
     "/api/v1/inventory/summary" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
-        "operationId" : "summary",
+        "operationId" : "summary_1",
         "parameters" : [ {
           "in" : "query",
           "name" : "outletId",
@@ -21119,6 +21276,72 @@
         "tags" : [ "Offline" ]
       }
     },
+    "/api/v1/outlets/{id}/rider-offers" : {
+      "get" : {
+        "description" : "**Roles:** OWNER, MANAGER.",
+        "operationId" : "offerSettings",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RiderOfferSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Offer settings",
+        "tags" : [ "Delivery and riders" ]
+      },
+      "put" : {
+        "description" : "**Roles:** OWNER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
+        "operationId" : "saveOfferSettings",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RiderOfferSettingsIn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RiderOfferSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Save offer settings",
+        "tags" : [ "Delivery and riders" ]
+      }
+    },
     "/api/v1/outlets/{outletId}/inventory-settings" : {
       "get" : {
         "description" : "**Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.",
@@ -21495,7 +21718,7 @@
     "/api/v1/own-orders/{id}/accept" : {
       "post" : {
         "description" : "**Roles:** OWNER, MANAGER, CASHIER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
-        "operationId" : "accept",
+        "operationId" : "accept_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -25912,6 +26135,107 @@
           }
         },
         "summary" : "Location",
+        "tags" : [ "Delivery and riders" ]
+      }
+    },
+    "/api/v1/rider/offers" : {
+      "get" : {
+        "description" : "**Roles:** RIDER.",
+        "operationId" : "offers",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RiderOfferView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Offers",
+        "tags" : [ "Delivery and riders" ]
+      }
+    },
+    "/api/v1/rider/offers/{id}/accept" : {
+      "post" : {
+        "description" : "**Roles:** RIDER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
+        "operationId" : "accept",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveryView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Accept",
+        "tags" : [ "Delivery and riders" ]
+      }
+    },
+    "/api/v1/rider/offers/{id}/decline" : {
+      "post" : {
+        "description" : "**Roles:** RIDER.\n\n**Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).",
+        "operationId" : "decline",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfferAnswerOut"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Decline",
+        "tags" : [ "Delivery and riders" ]
+      }
+    },
+    "/api/v1/rider/summary" : {
+      "get" : {
+        "description" : "**Roles:** RIDER.",
+        "operationId" : "summary",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RiderSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Summary",
         "tags" : [ "Delivery and riders" ]
       }
     },

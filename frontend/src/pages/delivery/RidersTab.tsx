@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { Table } from '../../components/ui/Table'
+import OfferSettingsCard from './OfferSettings'
 import type { Rider } from './types'
 
 const msg = (e: unknown) => (e instanceof ApiError ? (e.details.length ? e.details.map((d) => d.message).join(' ') : e.message) : 'Something went wrong. Please try again.')
 type Member = { id: string; name: string; role: string }
 const BLANK = { name: '', phone: '', vehicle: '', riderType: 'OWN' as 'OWN' | 'PARTNER', partnerName: '', userId: '' }
 
-export default function RidersTab({ outletId }: { outletId: string }) {
+export default function RidersTab({ outletId, canEditOffers = false }: { outletId: string; canEditOffers?: boolean }) {
   const [rows, setRows] = useState<Rider[]>([]); const [logins, setLogins] = useState<Member[]>([]); const [f, setF] = useState(BLANK); const [editing, setEditing] = useState<string | null>(null); const [open, setOpen] = useState(false)
   const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false)
   const load = useCallback(async () => { try { setRows(await api<Rider[]>('/riders?outletId=' + outletId)); setError(null) } catch (e) { setError(msg(e)) } }, [outletId])
@@ -22,6 +23,7 @@ export default function RidersTab({ outletId }: { outletId: string }) {
   return (
     <section className="stack" aria-label="Riders">
       {error && <div role="alert" className="alert">{error}</div>}
+      <OfferSettingsCard outletId={outletId} canEdit={canEditOffers} />
       <div><button className="btn primary" type="button" onClick={() => { setF(BLANK); setEditing(null); setOpen(true) }}>Add rider</button></div>
       {open && (
         <form className="panel stack" onSubmit={save} aria-label="Rider form">

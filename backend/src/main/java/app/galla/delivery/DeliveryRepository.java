@@ -54,4 +54,22 @@ public interface DeliveryRepository {
   Optional<TrackRow> byToken(String token);
   record TrackRow(UUID id, String status, Instant updatedAt, String outletName, String outletPhone, String riderName, BigDecimal destLat, BigDecimal destLng, Integer eta, boolean arriving) {}
   int deleteLocationsBefore(Instant cutoff);
+
+  // ---- rider offers
+  record OfferRow(UUID id, UUID deliveryId, UUID riderId, Instant expiresAt) {}
+  record ExpiredOffer(UUID tenantId, UUID deliveryId) {}
+  Optional<RiderOfferSettings> offerSettings(UUID tenant, UUID outlet);
+  void saveOfferSettings(UUID tenant, UUID outlet, boolean enabled, int seconds);
+  Optional<OfferRow> openOfferOf(UUID delivery);
+  Optional<OfferRow> openOfferFor(UUID delivery, UUID rider);
+  /** The free rider who has waited longest for a job and has not yet been asked about this delivery; empty when nobody fits. */
+  Optional<UUID> nextRiderToOffer(UUID tenant, UUID outlet, UUID delivery);
+  void insertOffer(UUID tenant, UUID outlet, UUID delivery, UUID rider, Instant now, Instant expires);
+  void closeOffer(UUID offer, String outcome, Instant at);
+  int closeOpenOffers(UUID delivery, String outcome, Instant at);
+  List<ExpiredOffer> expiredOffers(Instant now, int limit);
+  List<RiderOfferView> offersOfRider(UUID tenant, UUID rider, Instant now);
+  List<OpenOfferView> openOffers(UUID tenant, UUID outlet);
+  Instant dayStart(UUID outlet, Instant now);
+  RiderSummary summary(UUID tenant, RiderRow rider, Instant dayStart);
 }

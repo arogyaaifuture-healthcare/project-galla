@@ -7,7 +7,7 @@ const readAuto = () => { try { return localStorage.getItem(KEY) !== 'off' } catc
 const msg = (e: unknown) => (e instanceof ApiError ? (e.details.length ? e.details.map((d) => d.message).join(' ') : e.message) : 'Something went wrong. Please try again.')
 
 /** Every way staff can move a delivery along (same rules as before): start, ready, assign a rider, picked up, delivered, failed, cancel. */
-export default function StatusActions({ d, riders, onDone }: { d: Delivery; riders: Rider[]; onDone: () => Promise<void> | void }) {
+export default function StatusActions({ d, riders, outletId, onDone }: { d: Delivery; riders: Rider[]; outletId?: string; onDone: () => Promise<void> | void }) {
   const [pick, setPick] = useState(''); const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null)
   const [auto, setAuto] = useState(readAuto)
   const free = riders.filter((r) => r.active && r.status === 'AVAILABLE')
@@ -19,7 +19,9 @@ export default function StatusActions({ d, riders, onDone }: { d: Delivery; ride
     setBusy(true); setError(null)
     try {
       await api(`/deliveries/${d.id}/status`, { method: 'POST', body: JSON.stringify({ to: 'READY' }) })
-      if (auto && free[0]) { try { await api(`/deliveries/${d.id}/assign`, { method: 'POST', body: JSON.stringify({ riderId: free[0].id }) }) } catch { /* stays Ready so it can be assigned by hand */ } }
+      // with "ask the rider first" on, the server has already offered it to a rider: do not also hand it over from here
+      const asked = outletId ? await api<{ deliveryId: string }[]>('/delivery-offers?outletId=' + outletId).then((l) => Array.isArray(l) && l.some((o) => o.deliveryId === d.id)).catch(() => false) : false
+      if (auto && free[0] && !asked) { try { await api(`/deliveries/${d.id}/assign`, { method: 'POST', body: JSON.stringify({ riderId: free[0].id }) }) } catch { /* stays Ready so it can be assigned by hand */ } }
       await onDone()
     } catch (e) { setError(msg(e)) } finally { setBusy(false) }
   }

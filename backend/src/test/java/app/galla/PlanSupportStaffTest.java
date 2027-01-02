@@ -122,6 +122,18 @@ class PlanSupportStaffTest extends IntegrationBase {
     call("/api/v1/subscription/plan", a.auth(), Map.of("planId", pro), 404);
   }
 
+  @Test void aPlanTheAdminCreatedCanBeDeletedUnlessBuiltInOrInUse() throws Exception {
+    String adm = admin(); String mine = newPlan(adm, "T_SIVA", "700", 5, Map.of(), 201); String busy = newPlan(adm, "T_BUSY", "800", 5, Map.of(), 201); var a = register();
+    String std = jdbc.queryForObject("select id::text from plans where code='STANDARD'", String.class);
+    mvc.perform(delete("/api/v1/platform/plans/" + std).header("Authorization", adm)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PLAN_PROTECTED"));
+    jdbc.update("update subscriptions set plan_id=?::uuid where tenant_id=?", busy, a.tenant());
+    mvc.perform(delete("/api/v1/platform/plans/" + busy).header("Authorization", adm)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PLAN_IN_USE"));
+    mvc.perform(delete("/api/v1/platform/plans/" + UUID.randomUUID()).header("Authorization", adm)).andExpect(status().isNotFound());
+    mvc.perform(delete("/api/v1/platform/plans/" + mine).header("Authorization", adm)).andExpect(status().isOk());
+    mvc.perform(get("/api/v1/platform/plans").header("Authorization", adm)).andExpect(jsonPath("$[?(@.code=='T_SIVA')]").doesNotExist()).andExpect(jsonPath("$[?(@.code=='STANDARD')]").exists());
+    mvc.perform(delete("/api/v1/platform/plans/" + mine).header("Authorization", adm)).andExpect(status().isNotFound());
+  }
+
   // ---------- support access
   @Test void supportCanSeeARestaurantOnlyWhileTheOwnerAllowsItAndEveryLookIsLogged() throws Exception {
     var a = register(); String adm = admin();

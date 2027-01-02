@@ -5466,7 +5466,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete plan
+         * @description **Roles:** SUPER_ADMIN.
+         */
+        delete: operations["deletePlan"];
         options?: never;
         head?: never;
         /**
@@ -19803,6 +19807,26 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["Plan"];
                 };
+            };
+        };
+    };
+    deletePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

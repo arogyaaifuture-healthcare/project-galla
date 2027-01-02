@@ -137,6 +137,15 @@ public class PlatformBillingService {
     audit.record(AuditEvent.platformUser(null, adminId, "PLAN_UPDATED", "plan", id, Map.of("monthly", p.priceMonthly().toPlainString(), "quarterly", p.priceQuarterly().toPlainString(), "yearly", p.priceYearly().toPlainString()), null));
     return p;
   }
+  /** Deletes a plan the super admin created. The built-in STANDARD plan, a plan any restaurant is on, and the last active plan stay. */
+  @Transactional public void deletePlan(UUID adminId, UUID id) {
+    var p = plans.findById(id).orElseThrow(() -> ApiException.notFound("Plan"));
+    if (p.code().equalsIgnoreCase("STANDARD")) throw ApiException.conflict("PLAN_PROTECTED", "The Standard plan is built in and cannot be deleted. You can edit its prices.");
+    if (plans.inUse(id)) throw ApiException.conflict("PLAN_IN_USE", "Restaurants are using this plan. Move them to another plan first, or switch the plan off so no new restaurant can choose it.");
+    if (p.active() && plans.activePlans().stream().noneMatch(x -> !x.id().equals(id))) throw ApiException.conflict("PLAN_LAST_ACTIVE", "This is the only active plan. Keep at least one active plan.");
+    if (!plans.delete(id)) throw ApiException.notFound("Plan");
+    audit.record(AuditEvent.platformUser(null, adminId, "PLAN_DELETED", "plan", id, Map.of("code", p.code()), null));
+  }
   private static final Set<String> ROLES = Set.of("OWNER", "MANAGER", "CASHIER", "CAPTAIN", "KITCHEN", "RIDER", "INVENTORY", "ACCOUNTANT");
   private static void validateLimits(Map<String, Integer> roleLimits, Map<String, Boolean> features) {
     if (roleLimits != null) for (var e : roleLimits.entrySet())

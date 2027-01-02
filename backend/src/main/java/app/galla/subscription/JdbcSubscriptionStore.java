@@ -55,6 +55,8 @@ class JdbcSubscriptionStore implements PlanRepository, SubscriptionRepository, I
       VALUES (:c,:n,'INR',:m,:q,:y,:t,:o,:u,CAST(:r AS jsonb),CAST(:f AS jsonb),(SELECT coalesce(max(sort_order),0)+10 FROM plans)) RETURNING *""")
       .param("c", code).param("n", name).param("m", m).param("q", q).param("y", y).param("t", trial).param("o", outlets).param("u", users).param("r", rl).param("f", ft).query(PLAN).single();
   }
+  @Override public boolean inUse(UUID id) { return Boolean.TRUE.equals(db.sql("SELECT EXISTS (SELECT 1 FROM subscriptions WHERE plan_id=:id OR pending_plan_id=:id)").param("id", id).query(Boolean.class).single()); }
+  @Override public boolean delete(UUID id) { return db.sql("DELETE FROM plans WHERE id=:id").param("id", id).update() > 0; }
   @Override public Optional<Plan> update(UUID id, String name, BigDecimal m, BigDecimal q, BigDecimal y, Integer trial, Integer users, Integer outlets, Boolean active, java.util.Map<String, Integer> roleLimits, java.util.Map<String, Boolean> features) {
     return db.sql("""
       UPDATE plans SET name=coalesce(:n,name), price_monthly=coalesce(:m,price_monthly), price_quarterly=coalesce(:q,price_quarterly), price_yearly=coalesce(:y,price_yearly), trial_days=coalesce(:t,trial_days),

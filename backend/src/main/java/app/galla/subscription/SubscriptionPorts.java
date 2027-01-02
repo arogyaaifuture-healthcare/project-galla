@@ -17,6 +17,10 @@ public final class SubscriptionPorts {
     List<Plan> allPlans();
     List<Plan> activePlans();
     Plan create(String code, String name, BigDecimal monthly, BigDecimal quarterly, BigDecimal yearly, int trialDays, int maxUsers, int maxOutlets, java.util.Map<String, Integer> roleLimits, java.util.Map<String, Boolean> features);
+    /** True when any restaurant is on this plan, or has it queued as its next plan. */
+    boolean inUse(UUID id);
+    /** Removes the plan row; false when it no longer exists. */
+    boolean delete(UUID id);
     Optional<Plan> update(UUID id, String name, BigDecimal monthly, BigDecimal quarterly, BigDecimal yearly, Integer trialDays, Integer maxUsers, Integer maxOutlets, Boolean active, java.util.Map<String, Integer> roleLimits, java.util.Map<String, Boolean> features);
   }
   public interface SubscriptionRepository {

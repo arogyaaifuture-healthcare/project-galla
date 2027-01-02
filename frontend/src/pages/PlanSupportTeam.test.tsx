@@ -96,6 +96,26 @@ describe('platform console: roles, plans, support and team', () => {
     await waitFor(() => expect(posted[0]).toMatchObject({ code: 'PRO', name: 'Pro', priceMonthly: '1500', priceYearly: '15000', maxUsers: 10 }))
     expect(await screen.findByText('Pro added.')).toBeInTheDocument()
   })
+  it('deletes a plan the admin made, but not the built-in one', async () => {
+    const calls: string[] = []
+    const plan = (id: string, code: string, name: string) => ({ id, code, name, priceMonthly: '500.00', priceQuarterly: '0.00', priceYearly: '5000.00', trialDays: 30, maxUsers: 10, maxOutlets: 1, active: true })
+    let rows = [plan('p1', 'STANDARD', 'Standard'), plan('p2', 'SIVA', 'Siva Dhaba')]
+    vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (u, init) => {
+      if (init?.method === 'DELETE') { calls.push(String(u)); rows = rows.filter((r) => !String(u).endsWith(r.id)); return new Response(null, { status: 200 }) }
+      return ok(String(u).endsWith('/platform/plans') ? rows : [])
+    })
+    render(<PlatformConsole onLogout={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Plans' }))
+    expect(await screen.findByRole('form', { name: 'Edit plan Siva Dhaba' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete plan Standard' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Delete plan Siva Dhaba' }))   // says no
+    expect(calls).toEqual([])
+    await userEvent.click(screen.getByRole('button', { name: 'Delete plan Siva Dhaba' }))   // says yes
+    await waitFor(() => expect(calls).toEqual(['/api/v1/platform/plans/p2']))
+    expect(await screen.findByText('Siva Dhaba deleted.')).toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'Edit plan Siva Dhaba' })).toBeNull()
+  })
   it('adds and disables a team member', async () => {
     const calls: string[] = []; const rows = [{ id: 'r', email: 'root@galla.test', name: 'Root', role: 'SUPER_ADMIN', status: 'ACTIVE', twoFactor: true }, { id: 's', email: 's@galla.test', name: 'Sam', role: 'SUPPORT', status: 'ACTIVE', twoFactor: false }]
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (u, init) => { calls.push((init?.method ?? 'GET') + ' ' + String(u)); return String(u).endsWith('/platform/users') && !init?.method ? ok(rows) : ok(init?.method ? { id: 'z' } : []) })

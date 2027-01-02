@@ -197,3 +197,4 @@ label{display:grid;gap:6px;font-size:.9rem;color:var(--muted)}input,select{backg
   .orders-chevron,
   .orders-loading::before { animation: none; transition: none; }
 }
+.btn.danger{color:var(--danger-text);border-color:var(--danger-text)}

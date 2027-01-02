@@ -12,7 +12,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 class NotifyConfig {
   /** Real delivery whenever an SMTP server is configured (SPRING_MAIL_HOST, SPRING_MAIL_USERNAME, SPRING_MAIL_PASSWORD, ...). */
   @Bean @ConditionalOnProperty("spring.mail.host")
-  EmailSender smtpEmailSender(JavaMailSender mail, @Value("${galla.mail.from}") String from) { return new SmtpEmailSender(mail, from); }
+  EmailSender smtpEmailSender(JavaMailSender mail, @Value("${galla.mail.from}") String from, @Value("${galla.mail.reply-to:support@galla.org.in}") String replyTo) { return new SmtpEmailSender(mail, from, replyTo); }
 
   /** Without SMTP settings nothing leaves the machine: the message is only logged, and the outbox row is still marked sent. Never use in production. */
   @Bean @ConditionalOnMissingBean(EmailSender.class)

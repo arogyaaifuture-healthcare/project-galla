@@ -37,6 +37,23 @@ class SmtpEmailSenderTest {
     var impl = new JavaMailSenderImpl(); impl.setHost("127.0.0.1"); impl.setPort(1);   // nothing listens here
     assertThrows(org.springframework.mail.MailException.class, () -> new SmtpEmailSender(impl, "a@b.test").send("x@y.test", "s", "b"));
   }
+  @Test void repliesGoToTheSupportAddressWhileTheMailComesFromNoReply() throws Exception {
+    var impl = new JavaMailSenderImpl(); impl.setHost("127.0.0.1"); impl.setPort(smtp.getSmtp().getPort()); impl.setDefaultEncoding("UTF-8");
+    var s = new SmtpEmailSender(impl, "Galla <no-reply@galla.test>", "support@galla.test");
+    s.send("a@x.test", "plain", "body"); s.sendRich("b@x.test", "rich", "text", "<p>html</p>");
+    for (var m : smtp.getReceivedMessages()) { assertTrue(m.getFrom()[0].toString().contains("no-reply@galla.test")); assertEquals("support@galla.test", m.getReplyTo()[0].toString()); }
+    assertEquals(2, smtp.getReceivedMessages().length);
+  }
+  @Test void theNewAdminAndAccountNoticesRender() {
+    var v = Map.of("restaurant", "Spice Hub", "url", "https://app.galla.test", "invoice", "GL-INV-000009", "amount", "500.00", "utr", "UTR123", "submittedAt", "now", "number", "GL-TKT-000001", "subject", "Printer", "priority", "HIGH", "category", "BUG", "event", "new", "reason", "Unpaid", "decidedAt", "now");
+    var claim = EmailTemplates.render("PAYMENT_CLAIM_ADMIN_ALERT", v);
+    for (String x : new String[] {"Restaurant: Spice Hub", "Invoice: GL-INV-000009", "Amount: ₹500.00", "UPI reference (UTR): UTR123"}) assertTrue(claim.body().contains(x), x);
+    assertTrue(EmailTemplates.render("TICKET_ADMIN_ALERT", v).subject().startsWith("New support ticket GL-TKT-000001"));
+    assertTrue(EmailTemplates.render("TICKET_ADMIN_ALERT", Map.of("restaurant", "R", "url", "u", "event", "reply", "number", "N1")).subject().startsWith("New reply on ticket N1"));
+    assertTrue(EmailTemplates.render("TICKET_REPLIED", v).body().contains("GL-TKT-000001"));
+    assertTrue(EmailTemplates.render("RESTAURANT_SUSPENDED", v).body().contains("Reason: Unpaid"));
+    assertEquals("Your Galla account is active again", EmailTemplates.render("RESTAURANT_REACTIVATED", v).subject());
+  }
   @Test void everyTemplateRendersWithItsVariables() {
     var v = Map.of("restaurant", "R", "days", "1", "date", "d", "url", "u", "amount", "1.00", "invoice", "i", "utr", "U", "reason", "r");
     for (String c : new String[] {"TRIAL_ENDING", "TRIAL_ENDED", "RENEWAL_DUE", "PLAN_ENDED", "PAYMENT_CONFIRMED", "PAYMENT_REJECTED"}) { var r = EmailTemplates.render(c, v); assertFalse(r.subject().isBlank(), c); assertFalse(r.body().contains("null"), c); }

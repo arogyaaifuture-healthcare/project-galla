@@ -40,6 +40,10 @@ class DefaultNotificationService implements NotificationService {
     return n;
   }
 
+  @Override public java.util.List<OutboxRepository.LogRow> mailLog(int limit) { return outbox.recent(Math.max(1, Math.min(limit, 500))); }
+  @Override public Map<String, Integer> mailCounts() { return outbox.statusCounts(); }
+  @Override public boolean retryMail(UUID id) { return outbox.retryFailed(id); }
+
   @Override public int dispatchDue() {
     int sent = 0;
     for (var item : outbox.claimDueEmails(50)) {

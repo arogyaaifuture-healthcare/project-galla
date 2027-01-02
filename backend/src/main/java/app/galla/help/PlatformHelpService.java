@@ -23,7 +23,8 @@ public class PlatformHelpService {
   public record FeedbackOverview(Double average30d, int count30d, Map<String, Integer> byCategory, List<FeedbackRow> recent) {}
 
   private final HelpRepository help; private final AuditLog audit; private final Clock clock;
-  PlatformHelpService(HelpRepository help, AuditLog audit, Clock clock) { this.help = help; this.audit = audit; this.clock = clock; }
+  private final app.galla.notify.NotificationService notifications;
+  PlatformHelpService(HelpRepository help, AuditLog audit, Clock clock, app.galla.notify.NotificationService notifications) { this.notifications = notifications; this.help = help; this.audit = audit; this.clock = clock; }
 
   @Transactional(readOnly = true) public List<Ticket> inbox(String status, String priority, UUID tenantId, UUID assignee) {
     return help.inbox(blank(status), blank(priority), tenantId, assignee, 200);
@@ -40,6 +41,7 @@ public class PlatformHelpService {
     if (status != null) help.setStatus(id, status);
     else if (!internal && ("OPEN".equals(t.status()) || "IN_PROGRESS".equals(t.status()))) help.setStatus(id, "WAITING_CUSTOMER");
     audit.record(AuditEvent.platformUser(t.tenantId(), adminId, internal ? "TICKET_NOTE_ADDED" : "TICKET_REPLIED", "support_ticket", id, Map.of("number", t.number()), null));
+    if (!internal) notifications.emailOwners(t.tenantId(), "TICKET_REPLIED", Map.of("number", t.number(), "subject", t.subject()), "ticket-replied:" + id + ":" + clock.millis());
   }
   @Transactional public void setStatus(UUID adminId, UUID id, String status) {
     if (!STATUSES.contains(status)) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_FAILED", "Unknown status");

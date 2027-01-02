@@ -116,6 +116,38 @@ class NotificationTest extends IntegrationBase {
     jdbc.update("update notification_outbox set next_attempt_at=now() where tenant_id=?", a.tenant());
     assertEquals(1, notifications.dispatchDue()); assertEquals("SENT", jdbc.queryForObject("select status from notification_outbox where tenant_id=?", String.class, a.tenant()));
   }
+  String adminToken() throws Exception { return "Bearer " + body(mvc.perform(post("/api/v1/platform/auth/login").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("email", "root@galla.test", "password", "super-admin-pass-1")))).andExpect(status().isOk()).andReturn()).get("accessToken").asText(); }
+
+  @Test void theSuperAdminIsToldAboutAPaymentToConfirmAndTheOwnerAboutASuspension() throws Exception {
+    var a = register(); var admin = adminToken();
+    jdbc.update("update subscriptions set trial_ends_at = now() - interval '10 days' where tenant_id=?", a.tenant());
+    String inv = body(mvc.perform(post("/api/v1/subscription/invoices").header("Authorization", a.auth()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("cycle", "MONTHLY")))).andExpect(status().isOk()).andReturn()).get("id").asText();
+    mvc.perform(post("/api/v1/subscription/invoices/" + inv + "/claim").header("Authorization", a.auth()).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("utr", "ALERT" + N.incrementAndGet() + "REF77")))).andExpect(status().isCreated());
+    assertEquals(1, jdbc.queryForObject("select count(*) from notification_outbox where tenant_id=? and template_code='PAYMENT_CLAIM_ADMIN_ALERT' and recipient='root@galla.test'", Integer.class, a.tenant()));
+    mvc.perform(post("/api/v1/platform/tenants/" + a.tenant() + "/suspend").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("reason", "Unpaid dues")))).andExpect(status().isOk());
+    mvc.perform(post("/api/v1/platform/tenants/" + a.tenant() + "/reactivate").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("reason", "Paid")))).andExpect(status().isOk());
+    assertEquals(1, count(a, "RESTAURANT_SUSPENDED")); assertEquals(1, count(a, "RESTAURANT_REACTIVATED"));
+    notifications.dispatchDue();
+    assertTrue(rec.sent.stream().anyMatch(m -> m.to().equals(a.email()) && m.subject().equals("Your Galla account has been paused") && m.body().contains("Unpaid dues")));
+  }
+
+  @Test void theEmailLogShowsWhatWasSentAndAFailedMailCanBeSentAgain() throws Exception {
+    var a = register(); var admin = adminToken();
+    notifications.emailOwners(a.tenant(), "TRIAL_ENDED", Map.of("date", "1 Jan 2027"), "log-test:" + a.tenant());
+    rec.fail = true; notifications.dispatchDue();
+    jdbc.update("update notification_outbox set status='FAILED', last_error='smtp down' where tenant_id=? and template_code='TRIAL_ENDED'", a.tenant());
+    var log = body(mvc.perform(get("/api/v1/platform/mail-log").header("Authorization", admin)).andExpect(status().isOk()).andReturn());
+    assertTrue(log.at("/counts/FAILED").asInt() >= 1);
+    String id = null; for (var row : log.get("rows")) if (row.get("template").asText().equals("TRIAL_ENDED") && row.get("recipient").asText().equals(a.email())) id = row.get("id").asText();
+    assertNotNull(id);
+    mvc.perform(get("/api/v1/platform/mail-log")).andExpect(status().is4xxClientError());
+    rec.fail = false;
+    mvc.perform(post("/api/v1/platform/mail-log/" + id + "/retry").header("Authorization", admin)).andExpect(status().isOk());
+    mvc.perform(post("/api/v1/platform/mail-log/" + id + "/retry").header("Authorization", admin)).andExpect(status().isConflict());
+    notifications.dispatchDue();
+    assertEquals("SENT", jdbc.queryForObject("select status from notification_outbox where id=?::uuid", String.class, id));
+  }
+
   @Test void paymentDecisionsEmailTheOwner() throws Exception {
     var a = register(); var admin = "Bearer " + body(mvc.perform(post("/api/v1/platform/auth/login").contentType(MediaType.APPLICATION_JSON).content(json(Map.of("email", "root@galla.test", "password", "super-admin-pass-1")))).andExpect(status().isOk()).andReturn()).get("accessToken").asText();
     jdbc.update("update subscriptions set trial_ends_at = now() - interval '10 days' where tenant_id=?", a.tenant());

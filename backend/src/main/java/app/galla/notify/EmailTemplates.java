@@ -142,6 +142,20 @@ public final class EmailTemplates {
       case "PAYMENT_ACCOUNT_CHANGED" -> new Text("A UPI account on your Galla changed",
           hi + v(vars, "change") + ".\n\n" + line("Account", v(vars, "label")) + line("UPI ID", v(vars, "upiId")) + line("Payee name", v(vars, "payee")) + line("When", v(vars, "decidedAt"))
               + "\nGuests pay this UPI ID, so make sure the change was made by you or someone you trust. If it was not, open Settings → Payment accounts and fix it now, and change your password." + foot);
+      case "PAYMENT_CLAIM_ADMIN_ALERT" -> new Text("Payment waiting to be confirmed: " + name,
+          "A restaurant says it has paid by UPI. Check your bank or UPI statement for the reference number, then confirm or reject it.\n\n"
+              + line("Restaurant", name) + line("Invoice", v(vars, "invoice")) + line("Amount", v(vars, "amount").isEmpty() ? "" : "₹" + v(vars, "amount")) + line("UPI reference (UTR)", v(vars, "utr")) + line("Sent on", v(vars, "submittedAt"))
+              + "\nOpen the platform console, go to Payments: " + url + "\n\n— Galla");
+      case "TICKET_ADMIN_ALERT" -> new Text((v(vars, "event").equals("reply") ? "New reply on ticket " : "New support ticket ") + v(vars, "number") + " — " + name,
+          "A restaurant needs help.\n\n" + line("Restaurant", name) + line("Ticket", v(vars, "number")) + line("Subject", v(vars, "subject")) + line("Priority", v(vars, "priority")) + line("Category", v(vars, "category"))
+              + "\nOpen the platform console, go to Tickets: " + url + "\n\n— Galla");
+      case "TICKET_REPLIED" -> new Text("Galla support replied: " + v(vars, "subject"),
+          hi + "The Galla support team has replied to your ticket " + v(vars, "number") + " (" + v(vars, "subject") + ").\n\nOpen Galla, go to Help, and read the reply there. Please do not reply to this email; answer inside the ticket so nothing gets lost." + foot);
+      case "RESTAURANT_SUSPENDED" -> new Text("Your Galla account has been paused",
+          hi + "The Galla team has paused your account, so billing is switched off for now. Your data is safe and nothing has been deleted.\n\n" + line("Reason", v(vars, "reason")) + line("Paused on", v(vars, "decidedAt"))
+              + "\nIf you think this is a mistake, or want it switched on again, call +91 92582 26632 or write to support@galla.org.in." + foot);
+      case "RESTAURANT_REACTIVATED" -> new Text("Your Galla account is active again",
+          hi + "The Galla team has switched your account back on. You can sign in and bill as usual.\n\n" + line("Note", v(vars, "reason")) + line("Switched on", v(vars, "decidedAt")) + foot);
       default -> throw new IllegalArgumentException("Unknown email template " + code);
     };
   }

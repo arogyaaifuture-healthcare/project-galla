@@ -7,7 +7,7 @@ const doc = new DOMParser().parseFromString(html, 'text/html')
 describe('search engine basics in index.html (what a crawler reads before the app runs)', () => {
   it('has a descriptive title and meta description of a good length', () => {
     const title = doc.title
-    expect(title).toMatch(/Galla/); expect(title).toMatch(/restaurant billing/i)
+    expect(title).toMatch(/Galla/); expect(title).toMatch(/restaurant pos/i); expect(title).toMatch(/KOT/); expect(title).toMatch(/free trial/i)
     expect(title.length).toBeLessThanOrEqual(65)
     const d = doc.querySelector('meta[name=description]')?.getAttribute('content') ?? ''
     expect(d.length).toBeGreaterThan(70); expect(d.length).toBeLessThanOrEqual(160)
@@ -28,6 +28,12 @@ describe('search engine basics in index.html (what a crawler reads before the ap
     expect(types).toEqual(expect.arrayContaining(['Organization', 'SoftwareApplication', 'WebSite']))
     expect(JSON.stringify(j)).toContain('support@galla.org.in'); expect(JSON.stringify(j)).toContain('+91-92582-26632')
     expect(JSON.stringify(j)).not.toMatch(/aggregateRating|review/i)
+    const app = (j['@graph'] as { '@type': string; offers?: { price: string; priceCurrency: string } }[]).find((x) => x['@type'] === 'SoftwareApplication')
+    expect(app?.offers).toMatchObject({ price: '0', priceCurrency: 'INR' })
+  })
+  it('puts the words people search for, in English and Hindi, where a crawler can read them', () => {
+    const text = doc.querySelector('#root')?.textContent ?? ''
+    for (const w of ['KOT', 'GST', 'cafes', 'cloud kitchens', 'dhabas', 'Pricing', 'जीएसटी बिलिंग', 'रेस्टोरेंट', 'कैफ़े', 'ढाबे']) expect(text).toContain(w)
   })
   it('ships robots.txt and a sitemap that point at each other', () => {
     expect(readFileSync('public/robots.txt', 'utf8')).toContain('Sitemap: https://galla.org.in/sitemap.xml')

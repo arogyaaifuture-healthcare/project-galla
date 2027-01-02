@@ -8,7 +8,7 @@ import Login from '../../ui/Login'
 describe('Landing', () => {
   it('shows the story and opens the supplied account form only on request', async () => {
     render(<Landing>{() => <form aria-label="Sign in"><button>Go</button></form>}</Landing>)
-    expect(screen.getByRole('heading', { name: /last smile/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /Restaurant POS & KOT Billing Software/ })).toBeInTheDocument()
     expect(screen.getAllByRole('img', { name: 'Galla' }).length).toBeGreaterThan(0)
     expect(screen.queryByRole('form', { name: 'Sign in' })).toBeNull()
     await userEvent.click(screen.getAllByRole('button', { name: /Sign in →/ })[0])
@@ -37,16 +37,17 @@ describe('Landing', () => {
     await user.click(within(dlg).getByRole('tab', { name: /Pricing/ }))
     expect(within(dlg).getByText('Free trial')).toBeInTheDocument()
     await user.click(within(dlg).getByRole('tab', { name: /Reviews/ }))
-    expect(within(dlg).getAllByText('Sample review').length).toBeGreaterThan(0)
-    await user.click(within(dlg).getByRole('button', { name: 'Next review' }))
-    expect(within(dlg).getByText('Priya Nair')).toBeInTheDocument()
+    expect(within(dlg).getByText(/Reviews from our first restaurants/)).toBeInTheDocument()
+    expect(within(dlg).queryByText('Sample review')).toBeNull()
     await user.click(within(dlg).getByRole('tab', { name: /Contact/ }))
     expect(within(dlg).getByRole('link', { name: /Chat on WhatsApp|WhatsApp/ })).toBeInTheDocument()
   })
-  it('is honest about offline billing and tags the placeholder reviews as samples', async () => {
+  it('is honest about offline billing and shows no made-up reviews', async () => {
     const user = userEvent.setup()
     render(<Landing>{() => <span />}</Landing>)
-    expect(screen.getByRole('group', { name: 'Customer reviews' })).toHaveTextContent('Sample review')
+    expect(screen.queryByText('Sample review')).toBeNull(); expect(screen.queryByText('Aarav Mehta')).toBeNull()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Galla: Restaurant POS & KOT Billing Software for India')
+    expect(screen.getByRole('heading', { name: /जीएसटी बिलिंग सॉफ्टवेयर/ })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Explore All Features/ }))
     await user.click(screen.getByRole('button', { name: 'Works offline' }))
     expect(screen.getByText(/switched on per counter/)).toBeInTheDocument()

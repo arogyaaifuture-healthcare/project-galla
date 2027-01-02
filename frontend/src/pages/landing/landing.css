@@ -32,7 +32,7 @@
 .land-hero{position:relative;z-index:2;padding:calc(var(--u)*1.3) calc(var(--u)*2) 0 calc(var(--u)*6.9)}
 .land-copy{max-width:calc(var(--u)*37)}
 .eyebrow{display:inline-block;margin:0 0 calc(var(--u)*.9);padding:calc(var(--u)*.35) calc(var(--u)*.9);border:1px solid #fff9;border-radius:10px;background:#ffeccfd9;box-shadow:0 3px 10px #b65b2230;color:#4a2210;font-weight:700;font-size:clamp(.72rem,calc(var(--u)*.95),.98rem)}
-.land-title{font-size:clamp(2rem,calc(var(--u)*2.95),3.3rem);line-height:1.02;letter-spacing:-.03em;font-weight:800;color:#2b1408;margin-bottom:calc(var(--u)*.9);max-width:calc(var(--u)*34)}
+.land-title{font-size:clamp(1.8rem,calc(var(--u)*2.5),2.9rem);line-height:1.02;letter-spacing:-.03em;font-weight:800;color:#2b1408;margin-bottom:calc(var(--u)*.9);max-width:calc(var(--u)*34)}
 .grad{position:relative;color:#f35a0a;white-space:nowrap}
 .grad::before{content:"";position:absolute;left:100%;top:62%;width:calc(var(--u)*5);height:3px;margin-left:calc(var(--u)*.6);border-radius:3px;background:linear-gradient(90deg,#ff8a1f,transparent);transform:rotate(-9deg)}
 .grad::after{content:"✦";position:absolute;right:calc(var(--u)*-8.4);top:-.15em;font-size:.55em;color:#ffa42c;text-shadow:calc(var(--u)*.9) calc(var(--u)*1.1) 0 #ffa42c88}
@@ -180,7 +180,7 @@
 .feat-layout{grid-template-columns:minmax(0,1fr)}.feat-rail{grid-auto-flow:column;grid-auto-columns:max-content;max-height:none;overflow-x:auto;overflow-y:hidden}
 }
 @media(max-width:700px){
-.land-title{font-size:clamp(2rem,9vw,3rem)}.land-sub{font-size:1rem}.chips li{font-size:.8rem}
+.land-title{font-size:clamp(1.6rem,7.6vw,2.6rem)}.land-sub{font-size:1rem}.chips li{font-size:.8rem}
 .land-top-actions{width:100%;justify-content:space-between}
 .land-steps{grid-template-columns:1fr;gap:26px}.land-steps .step::after{display:none!important}
 .overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -279,3 +279,5 @@
 .cycle .ribbon{position:absolute;top:-11px;right:16px;padding:4px 12px;border-radius:999px;background:linear-gradient(#ffb23f,#f08a00);color:#3a1a0e;font-size:.78rem;font-weight:800;box-shadow:0 4px 10px #00000040}
 @media(hover:none){.cycle:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){.cycle{transition:none}.cycle:hover{transform:none}}
+
+.land-hindi{max-width:1100px;margin:0 auto;padding:10px clamp(18px,5vw,60px) 34px;color:var(--text)}.land-hindi h2{font-size:clamp(1.2rem,2.4vw,1.7rem);margin-bottom:8px}.land-hindi p{line-height:1.7;color:var(--muted)}.land-hindi a{color:var(--gold);font-weight:700}

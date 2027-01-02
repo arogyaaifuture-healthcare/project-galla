@@ -9,8 +9,8 @@ export function enableSound(): boolean {
   } catch { return false }
 }
 export const soundRunning = () => ctx?.state === 'running'
-const SEQ = { new: [[880, 0], [1175, 0.16]], late: [[392, 0], [330, 0.2], [392, 0.4], [330, 0.6]] } as const
-export function chime(kind: 'new' | 'late') {
+const SEQ = { new: [[880, 0], [1175, 0.16]], late: [[392, 0], [330, 0.2], [392, 0.4], [330, 0.6]], offer: [[988, 0], [1319, 0.18], [988, 0.5], [1319, 0.68]] } as const
+export function chime(kind: 'new' | 'late' | 'offer') {
   if (!ctx || ctx.state !== 'running') return
   const t0 = ctx.currentTime
   for (const [f, at] of SEQ[kind]) {

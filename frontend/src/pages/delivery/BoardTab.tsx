@@ -9,7 +9,7 @@ import StatusActions from './StatusActions'
 import TrackPanel from './TrackPanel'
 import RidersTab from './RidersTab'
 import ChargesTab from './ChargesTab'
-import { STATUS_LABEL, trackLink, type Delivery, type Rider } from './types'
+import { STATUS_LABEL, trackLink, type Delivery, type OpenOffer, type Rider } from './types'
 
 const msg = (e: unknown) => (e instanceof ApiError ? (e.details.length ? e.details.map((d) => d.message).join(' ') : e.message) : 'Something went wrong. Please try again.')
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
@@ -18,11 +18,11 @@ const groupOf = (s: string): Group => (['PLACED', 'PREPARING', 'READY'].includes
 type Extra = { items: number; total: string; billId: string | null }
 type Filter = 'all' | 'pending' | 'progress' | 'done'
 
-function badge(d: Delivery): { title: string; sub: string | null; tone: string } {
+function badge(d: Delivery, offer?: OpenOffer): { title: string; sub: string | null; tone: string } {
   switch (d.status) {
     case 'PLACED': return { title: 'Pending', sub: 'Waiting to start', tone: 'pending' }
     case 'PREPARING': return { title: 'Pending', sub: 'Preparing…', tone: 'pending' }
-    case 'READY': return { title: 'Pending', sub: 'Ready for pickup', tone: 'pending' }
+    case 'READY': return { title: 'Pending', sub: offer ? `Asking ${offer.riderName}…` : 'Ready for pickup', tone: 'pending' }
     case 'ASSIGNED': return { title: 'Rider assigned', sub: d.riderName, tone: 'progress' }
     case 'PICKED_UP': return { title: 'Out for Delivery', sub: d.etaMinutes != null ? `ETA: ${d.etaMinutes} min` : null, tone: 'progress' }
     case 'DELIVERED': { const t = d.timeline.find((x) => x.status === 'DELIVERED'); return { title: 'Delivered', sub: t ? time(t.at) : null, tone: 'done' } }
@@ -31,7 +31,7 @@ function badge(d: Delivery): { title: string; sub: string | null; tone: string }
 }
 
 export default function BoardTab({ outletId, canOverride, boss, isOwner }: { outletId: string; canOverride: boolean; boss: boolean; isOwner: boolean }) {
-  const [rows, setRows] = useState<Delivery[]>([]); const [riders, setRiders] = useState<Rider[]>([]); const [extra, setExtra] = useState<Record<string, Extra>>({})
+  const [offers, setOffers] = useState<OpenOffer[]>([]); const [rows, setRows] = useState<Delivery[]>([]); const [riders, setRiders] = useState<Rider[]>([]); const [extra, setExtra] = useState<Record<string, Extra>>({})
   const [filter, setFilter] = useState<Filter>('all'); const [q, setQ] = useState(''); const [error, setError] = useState<string | null>(null); const [copied, setCopied] = useState<string | null>(null)
   const [dialog, setDialog] = useState<{ kind: 'view' | 'status'; id: string } | { kind: 'riders' | 'charges' } | null>(null)
   const [menuOpen, setMenuOpen] = useState(false); const menuRef = useRef<HTMLDivElement>(null)
@@ -53,9 +53,9 @@ export default function BoardTab({ outletId, canOverride, boss, isOwner }: { out
   const [note, setNote] = useState<string | null>(null); const asked = useRef(new Map<string, string>())
   const load = useCallback(async () => {
     try {
-      const [a, r, rd] = await Promise.all([api<Delivery[]>(`/deliveries?outletId=${outletId}&scope=active`), api<Delivery[]>(`/deliveries?outletId=${outletId}&scope=recent`), api<Rider[]>('/riders?outletId=' + outletId)])
+      const [a, r, rd, of] = await Promise.all([api<Delivery[]>(`/deliveries?outletId=${outletId}&scope=active`), api<Delivery[]>(`/deliveries?outletId=${outletId}&scope=recent`), api<Rider[]>('/riders?outletId=' + outletId), api<OpenOffer[]>('/delivery-offers?outletId=' + outletId).catch(() => [] as OpenOffer[])])
       const seen = new Set<string>(); const all = [...a, ...r].filter((x) => (seen.has(x.id) ? false : (seen.add(x.id), true)))
-      setRows(all.sort((x, y) => Date.parse(y.createdAt) - Date.parse(x.createdAt))); setRiders(rd); setError(null)
+      setRows(all.sort((x, y) => Date.parse(y.createdAt) - Date.parse(x.createdAt))); setRiders(rd); setOffers(Array.isArray(of) ? of : []); setError(null)
     } catch (e) { setError(msg(e)) }
   }, [outletId])
   useEffect(() => { void load(); return pollEvery(() => void load(), 15000) }, [load])
@@ -103,6 +103,7 @@ export default function BoardTab({ outletId, canOverride, boss, isOwner }: { out
           </div>
   )
   const tabs: [Filter, string, string][] = [['all', 'All Orders', '🛵'], ['pending', 'Pending', '⏳'], ['progress', 'In Progress', '🛵'], ['done', 'Delivered', '✔']]
+  const offerOf = (id: string) => offers.find((o) => o.deliveryId === id)
   const picked = shown.find((d) => d.id === sel) ?? rows.find((d) => d.id === sel) ?? shown.find((d) => groupOf(d.status) === 'progress') ?? null
   const pickRow = (d: Delivery) => { setSel(d.id); setRowMenu(null); panelRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' }) }
   const riderPhone = (d: Delivery) => riders.find((r) => r.id === d.riderId)?.phone ?? null
@@ -141,7 +142,7 @@ export default function BoardTab({ outletId, canOverride, boss, isOwner }: { out
         <div className="dl-left">
           {shown.length === 0 ? <p className="muted dl-empty">{rows.length === 0 ? 'No deliveries on now. Add an address to a delivery order in Billing and it appears here.' : 'No deliveries match.'}</p> : (
             <ul className="plain dl-list">{shown.map((d) => {
-              const b = badge(d); const x = extra[d.orderId]; const g = groupOf(d.status); const on = picked?.id === d.id
+              const b = badge(d, offerOf(d.id)); const x = extra[d.orderId]; const g = groupOf(d.status); const on = picked?.id === d.id
               return (
                 <li key={d.id} className={'dl-row' + (on ? ' sel' : '')} aria-label={`Delivery order ${d.orderNo}`} onClick={() => pickRow(d)}>
                   <div className="dl-c dl-no"><strong>#{d.orderNo}</strong><span>🕒 {time(d.createdAt)}</span></div>
@@ -173,8 +174,8 @@ export default function BoardTab({ outletId, canOverride, boss, isOwner }: { out
         <Overlay title={`Order #${cur.orderNo}`} onClose={() => setDialog(null)}>
           {detailsOf(cur)}
         </Overlay>)}
-      {dialog?.kind === 'status' && cur && <Overlay title={`Update status · #${cur.orderNo}`} onClose={() => setDialog(null)}><p className="muted">{badge(cur).title}{badge(cur).sub ? ' · ' + badge(cur).sub : ''}</p><StatusActions d={cur} riders={riders} onDone={async () => { await load() }} /><hr />{detailsOf(cur)}</Overlay>}
-      {dialog?.kind === 'riders' && boss && <Overlay title="Riders" wide onClose={() => { setDialog(null); void load() }}><RidersTab outletId={outletId} /></Overlay>}
+      {dialog?.kind === 'status' && cur && <Overlay title={`Update status · #${cur.orderNo}`} onClose={() => setDialog(null)}><p className="muted">{badge(cur, offerOf(cur.id)).title}{badge(cur, offerOf(cur.id)).sub ? ' · ' + badge(cur, offerOf(cur.id)).sub : ''}</p><StatusActions d={cur} riders={riders} outletId={outletId} onDone={async () => { await load() }} /><hr />{detailsOf(cur)}</Overlay>}
+      {dialog?.kind === 'riders' && boss && <Overlay title="Riders" wide onClose={() => { setDialog(null); void load() }}><RidersTab outletId={outletId} canEditOffers={isOwner} /></Overlay>}
       {dialog?.kind === 'charges' && boss && <Overlay title="Delivery charges" wide onClose={() => setDialog(null)}><ChargesTab outletId={outletId} canEdit={isOwner} /></Overlay>}
     </section>
   )

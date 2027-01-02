@@ -143,7 +143,9 @@ class DefaultDeliveryService implements DeliveryService {
     if (!r.outletId().equals(d.outletId())) throw bad("RIDER_OTHER_OUTLET", "This rider belongs to another outlet");
     if (!r.active() || !"AVAILABLE".equals(r.status())) throw ApiException.conflict("RIDER_NOT_AVAILABLE", r.name() + " is not available right now");
     repo.setRiderStatus(riderId, "BUSY");
-    repo.move(id, "READY", "ASSIGNED", u, null, clock.instant(), riderId, true, false, false);
+    var now = clock.instant();
+    repo.closeOpenOffers(id, "CANCELLED", now);   // someone on the desk chose: stop asking the rider
+    repo.move(id, "READY", "ASSIGNED", u, null, now, riderId, true, false, false);
     audit.record(AuditEvent.tenantUser(t, u, "DELIVERY_ASSIGNED", "delivery", id, Map.of("rider", r.name())));
     return full(t, id);
   }
@@ -160,6 +162,8 @@ class DefaultDeliveryService implements DeliveryService {
     boolean unassign = "ASSIGNED".equals(d.status()) && "READY".equals(to);
     var riderAfter = unassign ? null : d.riderId();
     repo.move(id, d.status(), to, user, why, clock.instant(), riderAfter, false, "PICKED_UP".equals(to), "DELIVERED".equals(to));
+    var at = clock.instant();
+    if ("READY".equals(to)) offerNext(t, d.outletId(), id); else repo.closeOpenOffers(id, "CANCELLED", at);
     if (d.riderId() != null && (unassign || TERMINAL.contains(to))) repo.lockRider(t, d.riderId()).filter(r -> "BUSY".equals(r.status())).ifPresent(r -> repo.setRiderStatus(r.id(), "AVAILABLE"));
     audit.record(AuditEvent.tenantUser(t, user, "DELIVERY_" + to, "delivery", id, Map.of("from", d.status(), "note", why == null ? "" : why)));
     return full(t, id);
@@ -214,5 +218,68 @@ class DefaultDeliveryService implements DeliveryService {
     boolean showRider = Set.of("ASSIGNED", "PICKED_UP", "DELIVERED").contains(r.status()) && r.riderName() != null;
     var point = "PICKED_UP".equals(r.status()) ? repo.latestLocation(r.id()).orElse(null) : null;
     return new TrackView(r.status(), timeline, r.outletName(), r.outletPhone(), showRider ? r.riderName().trim().split("\\s+")[0] : null, r.destLat(), r.destLng(), point, "PICKED_UP".equals(r.status()) ? r.eta() : null, "PICKED_UP".equals(r.status()) && r.arriving());
+  }
+
+  // ---- rider offers
+  /** Ask the next free rider (when the outlet has offers on). The caller holds the delivery's row lock, so two offers can never be made at once. */
+  private void offerNext(UUID t, UUID outlet, UUID delivery) {
+    var s = repo.offerSettings(t, outlet).orElse(null);
+    if (s == null || !s.enabled()) return;
+    repo.nextRiderToOffer(t, outlet, delivery).ifPresent(rider -> {
+      var now = clock.instant();
+      repo.insertOffer(t, outlet, delivery, rider, now, now.plusSeconds(s.seconds()));
+      audit.record(AuditEvent.system(t, "DELIVERY_OFFERED", "delivery", delivery, Map.of("rider", rider.toString())));
+    });
+  }
+  @Override @Transactional(readOnly = true) public RiderOfferSettings offerSettings(UUID t, UUID o) { return repo.offerSettings(t, o).orElseThrow(() -> ApiException.notFound("Outlet")); }
+  @Override @Transactional public RiderOfferSettings saveOfferSettings(UUID t, UUID u, UUID o, RiderOfferSettingsIn in) {
+    offerSettings(t, o);
+    repo.saveOfferSettings(t, o, in.enabled(), in.seconds());
+    if (!in.enabled()) repo.openOffers(t, o).forEach(x -> repo.closeOpenOffers(x.deliveryId(), "CANCELLED", clock.instant()));
+    audit.record(AuditEvent.tenantUser(t, u, "RIDER_OFFERS_SAVED", "outlet", o, Map.of("enabled", String.valueOf(in.enabled()), "seconds", String.valueOf(in.seconds()))));
+    return offerSettings(t, o);
+  }
+  @Override @Transactional(readOnly = true) public List<OpenOfferView> openOffers(UUID t, UUID o) { offerSettings(t, o); return repo.openOffers(t, o); }
+  @Override @Transactional(readOnly = true) public List<RiderOfferView> riderOffers(UUID t, UUID user) {
+    return repo.riderOfUser(t, user).map(r -> repo.offersOfRider(t, r.id(), clock.instant())).orElse(List.of());
+  }
+  private DeliveryRepository.RiderRow me(UUID t, UUID user) { return repo.riderOfUser(t, user).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "NOT_A_RIDER", "This login is not linked to a rider")); }
+  @Override @Transactional public DeliveryView acceptOffer(UUID t, UUID user, UUID id) {
+    var me = me(t, user);
+    var d = repo.lock(t, id).orElseThrow(() -> ApiException.notFound("Delivery"));
+    var offer = repo.openOfferFor(id, me.id()).orElseThrow(() -> ApiException.conflict("OFFER_GONE", "This delivery is no longer offered to you"));
+    var now = clock.instant();
+    if (!offer.expiresAt().isAfter(now)) throw ApiException.conflict("OFFER_EXPIRED", "The time ran out, so this delivery went to another rider");
+    if (!"READY".equals(d.status())) throw ApiException.conflict("ILLEGAL_TRANSITION", "This delivery is no longer waiting for a rider");
+    var r = repo.lockRider(t, me.id()).orElseThrow(() -> ApiException.notFound("Rider"));
+    if (!r.active() || !"AVAILABLE".equals(r.status())) throw ApiException.conflict("RIDER_NOT_AVAILABLE", "You are not available right now");
+    repo.setRiderStatus(r.id(), "BUSY");
+    repo.closeOffer(offer.id(), "ACCEPTED", now);
+    repo.move(id, "READY", "ASSIGNED", user, null, now, r.id(), true, false, false);
+    audit.record(AuditEvent.tenantUser(t, user, "DELIVERY_OFFER_ACCEPTED", "delivery", id, Map.of("rider", r.name())));
+    return full(t, id);
+  }
+  @Override @Transactional public OfferAnswerOut declineOffer(UUID t, UUID user, UUID id) {
+    var me = me(t, user);
+    var d = repo.lock(t, id).orElseThrow(() -> ApiException.notFound("Delivery"));
+    var offer = repo.openOfferFor(id, me.id()).orElseThrow(() -> ApiException.conflict("OFFER_GONE", "This delivery is no longer offered to you"));
+    repo.closeOffer(offer.id(), "DECLINED", clock.instant());
+    audit.record(AuditEvent.tenantUser(t, user, "DELIVERY_OFFER_DECLINED", "delivery", id, Map.of("rider", me.name())));
+    if ("READY".equals(d.status())) offerNext(t, d.outletId(), id);
+    return new OfferAnswerOut(true);
+  }
+  @Override @Transactional public void expireOffer(UUID t, UUID id) {
+    var d = repo.lock(t, id).orElse(null);
+    if (d == null) return;
+    var now = clock.instant();
+    var offer = repo.openOfferOf(id).filter(o -> !o.expiresAt().isAfter(now)).orElse(null);
+    if (offer == null) return;            // answered or replaced while we waited for the lock
+    repo.closeOffer(offer.id(), "EXPIRED", now);
+    if ("READY".equals(d.status())) offerNext(t, d.outletId(), id);
+  }
+  @Override @Transactional(readOnly = true) public List<DeliveryRepository.ExpiredOffer> dueOffers(int limit) { return repo.expiredOffers(clock.instant(), limit); }
+  @Override @Transactional(readOnly = true) public RiderSummary riderSummary(UUID t, UUID user) {
+    var me = me(t, user);
+    return repo.summary(t, me, repo.dayStart(me.outletId(), clock.instant()));
   }
 }

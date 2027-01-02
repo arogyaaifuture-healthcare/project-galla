@@ -168,4 +168,64 @@ class DeliveryApiTest extends TenantApiBase {
     post(a, base + "/status", Map.of("to", "CANCELLED")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("NOTE_REQUIRED"));
     post(a, base + "/status", Map.of("to", "CANCELLED", "note", "Guest changed mind")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
   }
+
+  UUID ready(Acct a, UUID order) throws Exception {
+    var d = delivery(a, order);
+    post(a, "/api/v1/deliveries/" + d + "/status", Map.of("to", "PREPARING")).andExpect(status().isOk());
+    post(a, "/api/v1/deliveries/" + d + "/status", Map.of("to", "READY")).andExpect(status().isOk());
+    return d;
+  }
+  int openOffers(UUID delivery) { return jdbc.queryForObject("select count(*) from delivery_offers where delivery_id=? and outcome='OFFERED'", Integer.class, delivery); }
+
+  @Test void withOffersOffAReadyDeliveryIsNotOfferedAndTheRiderPageHasItsNumbers() throws Exception {
+    var f = fixture(); var a = f.a(); settings(a, "NONE", null, null, null);
+    var login = staff(a, "RIDER");
+    post(a, "/api/v1/riders", Map.of("outletId", a.outlet(), "name", "Asha Rider", "phone", "9800011131", "riderType", "OWN", "userId", login.user())).andExpect(status().isOk());
+    get(a, "/api/v1/outlets/" + a.outlet() + "/rider-offers").andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(false)).andExpect(jsonPath("$.seconds").value(60));
+    var d = ready(a, order(f, 0.02, "1"));
+    assertEquals(0, openOffers(d));
+    get(login, "/api/v1/rider/offers").andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+    get(login, "/api/v1/rider/summary").andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Asha Rider")).andExpect(jsonPath("$.deliveredToday").value(0)).andExpect(jsonPath("$.activeNow").value(0)).andExpect(jsonPath("$.ratingCount").value(0)).andExpect(jsonPath("$.rating").doesNotExist());
+    post(login, "/api/v1/rider/offers/" + d + "/accept", Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("OFFER_GONE"));
+    put(a, "/api/v1/outlets/" + a.outlet() + "/rider-offers", Map.of("enabled", true, "seconds", 5)).andExpect(status().isUnprocessableEntity());
+  }
+
+  @Test void aReadyDeliveryIsOfferedToOneFreeRiderAtATimeAndMovesOnWhenDeclinedOrUnanswered() throws Exception {
+    var f = fixture(); var a = f.a(); settings(a, "NONE", null, null, null);
+    var ashaLogin = staff(a, "RIDER"); var balaLogin = staff(a, "RIDER");
+    var asha = id(post(a, "/api/v1/riders", Map.of("outletId", a.outlet(), "name", "Asha Rider", "phone", "9800011131", "riderType", "OWN", "userId", ashaLogin.user())).andExpect(status().isOk()));
+    var bala = id(post(a, "/api/v1/riders", Map.of("outletId", a.outlet(), "name", "Bala Rider", "phone", "9800011132", "riderType", "OWN", "userId", balaLogin.user())).andExpect(status().isOk()));
+    put(a, "/api/v1/outlets/" + a.outlet() + "/rider-offers", Map.of("enabled", true, "seconds", 60)).andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(true));
+
+    var d = ready(a, order(f, 0.02, "1"));
+    assertEquals(1, openOffers(d));
+    get(a, "/api/v1/delivery-offers?outletId=" + a.outlet()).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].riderName").value("Asha Rider"));
+    get(ashaLogin, "/api/v1/rider/offers").andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].customerName").value("Karan")).andExpect(jsonPath("$[0].customerPhone").doesNotExist());
+    get(balaLogin, "/api/v1/rider/offers").andExpect(jsonPath("$.length()").value(0));
+    post(balaLogin, "/api/v1/rider/offers/" + d + "/accept", Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("OFFER_GONE"));
+
+    post(ashaLogin, "/api/v1/rider/offers/" + d + "/decline", Map.of()).andExpect(status().isOk()).andExpect(jsonPath("$.ok").value(true));
+    get(balaLogin, "/api/v1/rider/offers").andExpect(jsonPath("$.length()").value(1));
+    get(ashaLogin, "/api/v1/rider/offers").andExpect(jsonPath("$.length()").value(0));
+    post(balaLogin, "/api/v1/rider/offers/" + d + "/accept", Map.of()).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ASSIGNED")).andExpect(jsonPath("$.riderName").value("Bala Rider"));
+    assertEquals("BUSY", jdbc.queryForObject("select status from riders where id=?", String.class, bala));
+    assertEquals(0, openOffers(d));
+    get(balaLogin, "/api/v1/rider/summary").andExpect(jsonPath("$.activeNow").value(1)).andExpect(jsonPath("$.status").value("BUSY"));
+
+    // the next delivery goes to Asha (Bala is busy); she does not answer in time, so the offer lapses and nobody else is free
+    var d2 = ready(a, order(f, 0.02, "1"));
+    assertEquals(1, openOffers(d2));
+    jdbc.update("update delivery_offers set expires_at = now() - interval '1 second' where delivery_id=?", d2);
+    get(ashaLogin, "/api/v1/rider/offers").andExpect(jsonPath("$.length()").value(0));
+    post(ashaLogin, "/api/v1/rider/offers/" + d2 + "/accept", Map.of()).andExpect(status().isConflict());   // OFFER_EXPIRED, or OFFER_GONE when the 5-second timer got there first
+
+    // the desk can still choose a rider by hand; that closes the open offer
+    post(a, "/api/v1/deliveries/" + d2 + "/assign", Map.of("riderId", asha)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ASSIGNED"));
+    assertEquals(0, openOffers(d2));
+
+    // the numbers on the rider's page
+    post(balaLogin, "/api/v1/rider/deliveries/" + d + "/status", Map.of("to", "PICKED_UP")).andExpect(status().isOk());
+    post(balaLogin, "/api/v1/rider/deliveries/" + d + "/status", Map.of("to", "DELIVERED")).andExpect(status().isOk());
+    get(balaLogin, "/api/v1/rider/summary").andExpect(jsonPath("$.deliveredToday").value(1)).andExpect(jsonPath("$.deliveredTotal").value(1)).andExpect(jsonPath("$.activeNow").value(0)).andExpect(jsonPath("$.status").value("AVAILABLE"));
+  }
 }

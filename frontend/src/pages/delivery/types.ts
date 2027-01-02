@@ -19,3 +19,8 @@ export function parseMapPoint(text: string): { lat: number; lng: number } | null
 export const trackLink = (token: string) => `${window.location.origin}/track/${token}`
 export const trackTokenFromPath = (pathname: string): string | null => { const m = /^\/track\/([A-Za-z0-9_-]{16,64})\/?$/.exec(pathname); return m ? m[1] : null }
 export const mapsLink = (lat: number | null, lng: number | null, address: string) => lat != null && lng != null ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
+
+export type RiderOffer = { deliveryId: string; orderNo: number; customerName: string; addressText: string; distanceKm: string | null; cashToCollect: string; expiresAt: string; secondsLeft: number }
+export type RiderSummary = { name: string; status: string; deliveredToday: number; failedToday: number; activeNow: number; deliveredTotal: number; avgMinutesToday: string | null; rating: string | null; ratingCount: number }
+export type OpenOffer = { deliveryId: string; riderId: string; riderName: string; expiresAt: string }
+export type OfferSettings = { enabled: boolean; seconds: number }

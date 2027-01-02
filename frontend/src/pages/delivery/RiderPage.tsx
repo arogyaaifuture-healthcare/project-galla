@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { rupees } from '../../lib/format'
-import { mapsLink, STATUS_LABEL, type RiderJob } from './types'
+import './delivery.css'
+import { chime, enableSound, soundRunning } from '../kitchen/sound'
+import { mapsLink, STATUS_LABEL, type RiderJob, type RiderOffer, type RiderSummary } from './types'
 
 const msg = (e: unknown) => (e instanceof ApiError ? (e.details.length ? e.details.map((d) => d.message).join(' ') : e.message) : 'Something went wrong. Please try again.')
 
@@ -10,9 +12,33 @@ export default function RiderPage() {
   const [jobs, setJobs] = useState<RiderJob[] | null>(null); const [error, setError] = useState<string | null>(null); const [busy, setBusy] = useState(false)
   const [sharing, setSharing] = useState(false); const [sent, setSent] = useState<{ at: number; saved: number; dropped: number } | null>(null); const [geoMsg, setGeoMsg] = useState<string | null>(null)
   const [perm, setPerm] = useState<string>('unknown')
+  const [summary, setSummary] = useState<RiderSummary | null>(null); const [offers, setOffers] = useState<RiderOffer[]>([])
+  const [tick, setTick] = useState(0); const [loadedAt, setLoadedAt] = useState(() => Date.now()); const [soundOn, setSoundOn] = useState(false); const rung = useRef('')
   const watch = useRef<number | null>(null); const lock = useRef<{ release: () => Promise<void> } | null>(null); const last = useRef(0); const jobsRef = useRef<RiderJob[]>([])
   const load = useCallback(async () => { try { const j = await api<RiderJob[]>('/rider/deliveries'); setJobs(j); jobsRef.current = j; setError(null) } catch (e) { setError(msg(e)) } }, [])
   useEffect(() => { void load(); const t = setInterval(() => void load(), 20000); return () => clearInterval(t) }, [load])
+  // offers and today's numbers are polled faster; a failure here never hides the deliveries below
+  const loadExtras = useCallback(async () => {
+    try { const [o, sm] = await Promise.all([api<RiderOffer[]>('/rider/offers'), api<RiderSummary>('/rider/summary')]); setOffers(Array.isArray(o) ? o : []); setSummary(sm && typeof sm.name === 'string' ? sm : null); setLoadedAt(Date.now()) } catch { /* try again on the next round */ }
+  }, [])
+  useEffect(() => { void loadExtras(); const t = setInterval(() => { if (document.visibilityState !== 'hidden') void loadExtras() }, 5000); return () => clearInterval(t) }, [loadExtras])
+  useEffect(() => { if (offers.length === 0) return; const t = setInterval(() => setTick((n) => n + 1), 1000); return () => clearInterval(t) }, [offers.length])
+  // ring (and buzz) for each new offer, and again every 6 seconds while one is waiting
+  useEffect(() => {
+    if (offers.length === 0) { rung.current = ''; return }
+    const ring = () => { if (soundOn) chime('offer'); try { navigator.vibrate?.([300, 150, 300]) } catch { /* not supported */ } }
+    const key = offers.map((o) => o.deliveryId).join(',')
+    if (rung.current !== key) { rung.current = key; ring() }
+    const t = setInterval(ring, 6000); return () => clearInterval(t)
+  }, [offers, soundOn])
+  const left = (o: RiderOffer) => { void tick; return Math.max(0, o.secondsLeft - Math.floor((Date.now() - loadedAt) / 1000)) }
+  async function answer(o: RiderOffer, what: 'accept' | 'decline') {
+    setBusy(true); setError(null)
+    let failed: string | null = null
+    try { await api(`/rider/offers/${o.deliveryId}/${what}`, { method: 'POST', body: '{}' }) } catch (e) { failed = msg(e) }
+    await Promise.all([load(), loadExtras()]); setBusy(false)
+    if (failed) setError(failed)
+  }
 
   const stop = useCallback(() => {
     if (watch.current != null) { navigator.geolocation.clearWatch(watch.current); watch.current = null }
@@ -51,6 +77,28 @@ export default function RiderPage() {
     <div className="workspace-page">
       <h2>My deliveries</h2>
       {error && <div role="alert" className="alert">{error}</div>}
+      {offers.length > 0 && (
+        <section className="rd-offers" aria-label="New delivery offers">
+          {offers.map((o) => { const s = left(o); return (
+            <div key={o.deliveryId} className="rd-offer" role="group" aria-label={`Offer for order ${o.orderNo}`}>
+              <div className="row between"><strong>🔔 New delivery · Order #{o.orderNo}</strong><span className="rd-count" aria-live="off">{s}s</span></div>
+              <div>{o.customerName} · {o.addressText}{o.distanceKm ? ` · ${o.distanceKm} km` : ''}</div>
+              {Number(o.cashToCollect) > 0 && <div>Collect {rupees(o.cashToCollect)} if the customer has not paid.</div>}
+              <div className="row wrap"><button className="btn primary" disabled={busy || s === 0} onClick={() => void answer(o, 'accept')}>Accept</button><button className="btn" disabled={busy} onClick={() => void answer(o, 'decline')}>Decline</button></div>
+              <small className="muted">If you do not answer in time it goes to another rider.</small>
+            </div>) })}
+        </section>)}
+      {!soundOn && <button className="btn rd-sound" onClick={() => { setSoundOn(true); enableSound() }}>🔔 Turn on the alert sound for new deliveries</button>}
+      {soundOn && !soundRunning() && <p className="muted">Tap anywhere on the page once if you do not hear the alert.</p>}
+      {summary && (
+        <section className="rd-stats" aria-label="Your day">
+          <div><small>Delivered today</small><strong>{summary.deliveredToday}</strong></div>
+          <div><small>On the way now</small><strong>{summary.activeNow}</strong></div>
+          <div><small>Avg. time today</small><strong>{summary.avgMinutesToday ? `${summary.avgMinutesToday} min` : '—'}</strong></div>
+          <div><small>Rating</small><strong>{summary.rating ? `★ ${summary.rating}` : '—'}</strong>{summary.ratingCount > 0 ? <em>{summary.ratingCount} {summary.ratingCount === 1 ? 'rating' : 'ratings'}</em> : <em>No ratings yet</em>}</div>
+          <div><small>All-time deliveries</small><strong>{summary.deliveredTotal}</strong></div>
+          {summary.failedToday > 0 && <div><small>Not delivered today</small><strong>{summary.failedToday}</strong></div>}
+        </section>)}
       <div className="panel stack">
         {sharing ? <><p role="status" className="ok">Sharing your location. Keep this screen open while delivering.{sent && sent.saved > 0 ? ` Last sent ${Math.max(0, Math.round((Date.now() - sent.at) / 1000))} s ago.` : ' Waiting for the first position…'}</p><button className="btn" onClick={stop}>Stop sharing</button></>
           : <><p>Share your location so the customer can see you coming. It works only while this page is open on the screen.</p><button className="btn primary" onClick={() => void start()}>Start sharing location</button></>}
@@ -61,6 +109,7 @@ export default function RiderPage() {
           <li>{jobs === null ? 'Checking your deliveries…' : liveJobs > 0 ? `✓ ${liveJobs} ${liveJobs === 1 ? 'delivery' : 'deliveries'} ready to share for` : '✗ No delivery is Assigned or Picked up right now. Your location is sent only for those.'}</li>
         </ul>
       </div>
+      <h3 className="rd-h">Current {liveJobs === 1 ? 'order' : 'orders'}</h3>
       {jobs === null ? <p role="status">Loading…</p> : jobs.length === 0 ? <p className="muted">No delivery is assigned to you right now.</p> : (
         <ul className="plain stack">{jobs.map((j) => (
           <li key={j.id} className="panel stack">

@@ -22,8 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 class DefaultSubscriptionService implements SubscriptionService {
   private final PlanRepository plans; private final SubscriptionRepository subs; private final InvoiceRepository invoices; private final ClaimRepository claims;
   private final PlatformSettings settings; private final AuditLog audit; private final Clock clock; private final PlanLimits limits;
+  private final app.galla.notify.NotificationService notifications;
   DefaultSubscriptionService(PlanRepository plans, SubscriptionRepository subs, InvoiceRepository invoices, ClaimRepository claims, PlatformSettings settings, AuditLog audit, Clock clock, PlanLimits limits, app.galla.notify.NotificationService notifications) {
-    this.limits = limits;
+    this.limits = limits; this.notifications = notifications;
     this.plans = plans; this.subs = subs; this.invoices = invoices; this.claims = claims; this.settings = settings; this.audit = audit; this.clock = clock;
   }
   private int intSetting(String key, int fallback) { try { return Integer.parseInt(settings.get(key, String.valueOf(fallback))); } catch (NumberFormatException e) { return fallback; } }

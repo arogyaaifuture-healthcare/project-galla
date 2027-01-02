@@ -26,8 +26,9 @@ public class HelpService {
   public record TicketDetail(Ticket ticket, List<Message> messages) {}
   public record Prompt(boolean show, String context) {}
 
+  private final app.galla.notify.NotificationService notifications;
   private final HelpRepository help; private final SubscriptionRepository subs; private final PlatformSettings counters; private final AuditLog audit; private final Clock clock;
-  HelpService(HelpRepository help, SubscriptionRepository subs, PlatformSettings counters, AuditLog audit, Clock clock) { this.help = help; this.subs = subs; this.counters = counters; this.audit = audit; this.clock = clock; }
+  HelpService(HelpRepository help, SubscriptionRepository subs, PlatformSettings counters, AuditLog audit, Clock clock, app.galla.notify.NotificationService notifications) { this.notifications = notifications; this.help = help; this.subs = subs; this.counters = counters; this.audit = audit; this.clock = clock; }
 
   @Transactional public void sendFeedback(UUID tenantId, UUID userId, int rating, String category, String message, String context, boolean showPublicly) {
     String ctx = context == null || context.isBlank() ? "MANUAL" : context;
@@ -63,6 +64,7 @@ public class HelpService {
     String number = "GL-TKT-" + String.format("%06d", counters.nextCounter("ticket"));
     var t = help.createTicket(tenantId, userId, number, subject.trim(), category, priority, description.trim(), clean);
     audit.record(AuditEvent.tenantUser(tenantId, userId, "TICKET_CREATED", "support_ticket", t.id(), Map.of("number", number)));
+    notifications.emailPlatformAdmins(tenantId, "TICKET_ADMIN_ALERT", Map.of("event", "new", "number", number, "subject", t.subject(), "priority", String.valueOf(priority), "category", String.valueOf(category)), "ticket-new:" + t.id());
     return t;
   }
 
@@ -82,6 +84,7 @@ public class HelpService {
     if ("CLOSED".equals(t.status())) throw ApiException.conflict("TICKET_CLOSED", "This ticket is closed. Raise a new one if you still need help.");
     help.addMessage(id, tenantId, "TENANT_USER", userId, body.trim(), false);
     if ("WAITING_CUSTOMER".equals(t.status()) || "RESOLVED".equals(t.status())) help.setStatus(id, "OPEN");
+    notifications.emailPlatformAdmins(tenantId, "TICKET_ADMIN_ALERT", Map.of("event", "reply", "number", t.number(), "subject", t.subject(), "priority", String.valueOf(t.priority()), "category", String.valueOf(t.category())), "ticket-reply:" + id + ":" + clock.millis());
   }
 
   @Transactional public void close(UUID tenantId, UUID userId, String role, UUID id) {

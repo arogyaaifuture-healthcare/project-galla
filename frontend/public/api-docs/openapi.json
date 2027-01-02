@@ -22659,6 +22659,49 @@
         "tags" : [ "Platform admin" ]
       }
     },
+    "/api/v1/platform/mail-log" : {
+      "get" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
+        "operationId" : "mailLog",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Mail log",
+        "tags" : [ "Platform admin" ]
+      }
+    },
+    "/api/v1/platform/mail-log/{id}/retry" : {
+      "post" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
+        "operationId" : "retryMail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Retry mail",
+        "tags" : [ "Platform admin" ]
+      }
+    },
     "/api/v1/platform/me" : {
       "get" : {
         "description" : "**Roles:** any signed-in user of the restaurant.",

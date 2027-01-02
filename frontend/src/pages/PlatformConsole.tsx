@@ -9,13 +9,14 @@ import Invoices from './platform/Invoices'
 import Tickets from './platform/Tickets'
 import Feedback from './platform/Feedback'
 import Onboard from './platform/Onboard'
+import MailLog from './platform/MailLog'
 import RestaurantDetail from './platform/RestaurantDetail'
 type Claim = { id: string; status: string; utr: string; createdAt: string; restaurant: string; invoiceNumber: string; amount: string; cycle: string }
 type Plan = { id: string; code?: string; name: string; priceMonthly: string; priceQuarterly?: string; priceYearly: string; trialDays: number; maxUsers: number; maxOutlets: number; active: boolean; features?: Record<string, boolean>; roleLimits?: Record<string, number> }
 const FEATURES: [string, string][] = [['inventory', 'Inventory'], ['delivery', 'Delivery'], ['ai_summary', 'AI summary'], ['whatsapp_bills', 'WhatsApp bills'], ['exports', 'Exports'], ['online_orders', 'Online orders'], ['gateway_payments', 'Gateway payments'], ['data_requests', 'Data requests']]
 const ROLES = ['MANAGER', 'CASHIER', 'CAPTAIN', 'KITCHEN', 'RIDER', 'INVENTORY', 'ACCOUNTANT']
 type Restaurant = { tenantId: string; tenantStatus?: string; name: string; email: string; plan: string | null; effectiveStatus?: string; trialEndsAt: string | null; periodEnd: string | null }
-type Tab = 'overview' | 'payments' | 'invoices' | 'settings' | 'plans' | 'restaurants' | 'tickets' | 'feedback' | 'support' | 'team' | 'security'
+type Tab = 'overview' | 'payments' | 'invoices' | 'settings' | 'plans' | 'restaurants' | 'tickets' | 'feedback' | 'support' | 'team' | 'emails' | 'security'
 const SUPPORT_TABS: Tab[] = ['tickets', 'feedback', 'support', 'security']
 const msg = (e: unknown) => (e instanceof ApiError ? (e.details[0]?.message ?? e.message) : 'Something went wrong.')
 
@@ -23,7 +24,7 @@ export default function PlatformConsole({ onLogout }: { onLogout: () => void }) 
   const [tab, setTab] = useState<Tab>('payments'); const [role, setRole] = useState<string | null>(null)
   const [visitedTabs, setVisitedTabs] = useState<Set<Tab>>(() => new Set(['payments']))
   useEffect(() => { api<{ role?: string }>('/platform/me').then((m) => { setRole(m?.role ?? null); if (m?.role === 'SUPPORT') setTab('tickets') }).catch(() => undefined) }, [])
-  const tabs = (['overview', 'payments', 'invoices', 'restaurants', 'plans', 'settings', 'tickets', 'feedback', 'support', 'team', 'security'] as Tab[]).filter((t) => role !== 'SUPPORT' || SUPPORT_TABS.includes(t))
+  const tabs = (['overview', 'payments', 'invoices', 'restaurants', 'plans', 'settings', 'tickets', 'feedback', 'support', 'team', 'emails', 'security'] as Tab[]).filter((t) => role !== 'SUPPORT' || SUPPORT_TABS.includes(t))
   const selectTab = (next: Tab) => {
     setTab(next)
     setVisitedTabs((visited) => new Set(visited).add(next))
@@ -36,7 +37,7 @@ export default function PlatformConsole({ onLogout }: { onLogout: () => void }) 
       </nav>
       {visitedTabs.has('overview') && <div hidden={tab !== 'overview'}><Overview active={tab === 'overview'} /></div>}
       {visitedTabs.has('payments') && <div hidden={tab !== 'payments'}><Payments active={tab === 'payments'} /></div>}
-      {tab === 'invoices' && <Invoices />}{tab === 'tickets' && <Tickets />}{tab === 'feedback' && <Feedback />}{tab === 'settings' && <Settings />}{tab === 'plans' && <Plans />}{tab === 'restaurants' && <Restaurants />}{tab === 'support' && <Support />}{tab === 'team' && <Team />}{tab === 'security' && <Security />}
+      {tab === 'invoices' && <Invoices />}{tab === 'tickets' && <Tickets />}{tab === 'feedback' && <Feedback />}{tab === 'settings' && <Settings />}{tab === 'plans' && <Plans />}{tab === 'restaurants' && <Restaurants />}{tab === 'support' && <Support />}{tab === 'team' && <Team />}{tab === 'emails' && <MailLog />}{tab === 'security' && <Security />}
     </main>)
 }
 

@@ -137,6 +137,12 @@ public class PlatformBillingService {
     audit.record(AuditEvent.platformUser(null, adminId, "PLAN_UPDATED", "plan", id, Map.of("monthly", p.priceMonthly().toPlainString(), "quarterly", p.priceQuarterly().toPlainString(), "yearly", p.priceYearly().toPlainString()), null));
     return p;
   }
+  // ---- email log
+  public Map<String, Object> mailLog() { return Map.of("counts", notifications.mailCounts(), "rows", notifications.mailLog(200)); }
+  @Transactional public void retryMail(UUID adminId, UUID id) {
+    if (!notifications.retryMail(id)) throw ApiException.conflict("NOT_FAILED", "Only an email that failed can be sent again");
+    audit.record(AuditEvent.platformUser(null, adminId, "EMAIL_RETRIED", "notification", id, Map.of(), null));
+  }
   /** Deletes a plan the super admin created. The built-in STANDARD plan, a plan any restaurant is on, and the last active plan stay. */
   @Transactional public void deletePlan(UUID adminId, UUID id) {
     var p = plans.findById(id).orElseThrow(() -> ApiException.notFound("Plan"));
@@ -198,6 +204,7 @@ public class PlatformBillingService {
     requireReason(reason);
     if (!subs.setTenantStatus(tenantId, status)) throw ApiException.notFound("Restaurant");
     audit.record(AuditEvent.platformUser(tenantId, adminId, action, "tenant", tenantId, Map.of("status", status), reason.trim()));
+    notifications.emailOwners(tenantId, "SUSPENDED".equals(status) ? "RESTAURANT_SUSPENDED" : "RESTAURANT_REACTIVATED", Map.of("reason", reason.trim(), "decidedAt", app.galla.notify.EmailTemplates.when(clock.instant())), "tenant-status:" + tenantId + ":" + action + ":" + clock.millis());
   }
   private static void requireReason(String r) { if (r == null || r.trim().length() < 3) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "REASON_REQUIRED", "Please give a reason"); }
 

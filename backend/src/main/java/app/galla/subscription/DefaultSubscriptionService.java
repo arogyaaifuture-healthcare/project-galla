@@ -22,8 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 class DefaultSubscriptionService implements SubscriptionService {
   private final PlanRepository plans; private final SubscriptionRepository subs; private final InvoiceRepository invoices; private final ClaimRepository claims;
   private final PlatformSettings settings; private final AuditLog audit; private final Clock clock; private final PlanLimits limits;
-  DefaultSubscriptionService(PlanRepository plans, SubscriptionRepository subs, InvoiceRepository invoices, ClaimRepository claims, PlatformSettings settings, AuditLog audit, Clock clock, PlanLimits limits) {
-    this.limits = limits;
+  private final app.galla.notify.NotificationService notifications;
+  DefaultSubscriptionService(PlanRepository plans, SubscriptionRepository subs, InvoiceRepository invoices, ClaimRepository claims, PlatformSettings settings, AuditLog audit, Clock clock, PlanLimits limits, app.galla.notify.NotificationService notifications) {
+    this.limits = limits; this.notifications = notifications;
     this.plans = plans; this.subs = subs; this.invoices = invoices; this.claims = claims; this.settings = settings; this.audit = audit; this.clock = clock;
   }
   private int intSetting(String key, int fallback) { try { return Integer.parseInt(settings.get(key, String.valueOf(fallback))); } catch (NumberFormatException e) { return fallback; } }
@@ -184,6 +185,7 @@ class DefaultSubscriptionService implements SubscriptionService {
     if (claims.findPending(invoiceId).isPresent()) throw ApiException.conflict("CLAIM_PENDING", "Your payment is already waiting for confirmation");
     try {
       var c = claims.create(tenantId, invoiceId, utr.trim().toUpperCase(), userId);
+      notifications.emailPlatformAdmins(tenantId, "PAYMENT_CLAIM_ADMIN_ALERT", Map.of("invoice", inv.number(), "amount", inv.total().toPlainString(), "utr", c.utr(), "submittedAt", app.galla.notify.EmailTemplates.when(clock.instant())), "claim-alert:" + c.id());
       audit.record(AuditEvent.tenantUser(tenantId, userId, "PAYMENT_CLAIMED", "payment_claim", c.id(), Map.of("invoice", inv.number(), "utr", c.utr())));
       return new ClaimView(c.id(), c.utr(), c.status(), c.createdAt(), c.reviewNote());
     } catch (DuplicateKeyException e) { throw ApiException.conflict("UTR_ALREADY_USED", "This reference number was already submitted"); }

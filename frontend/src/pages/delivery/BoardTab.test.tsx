@@ -51,3 +51,24 @@ describe('BoardTab', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
 })
+
+describe('auto-assign', () => {
+  it('hands a ready delivery to the free rider', async () => {
+    const calls: string[] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (u, init) => {
+      const p = path(u)
+      if ((init?.method ?? 'GET') === 'POST') { calls.push(p); return json({}) }
+      if (p.startsWith('/deliveries?') && p.includes('scope=active')) return json([mk('d1', 101, 'PREPARING', 'Ravi')])
+      if (p.startsWith('/deliveries?')) return json([])
+      if (p.startsWith('/riders')) return json([{ id: 'r1', name: 'Sonu', phone: '9', vehicle: null, riderType: 'OWN', partnerName: null, userId: null, active: true, status: 'AVAILABLE' }])
+      if (/^\/orders\/o\d+$/.test(p)) return json({ order: { subtotal: '320.00' }, items: [] })
+      return json([])
+    })
+    render(<BoardTab outletId="out1" canOverride boss isOwner />)
+    await screen.findByText(/Ravi/)
+    await userEvent.click(screen.getByRole('button', { name: /More actions for order 101/ }))
+    await userEvent.click(screen.getByRole('menuitem', { name: /Update Status/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Ready' }))
+    await waitFor(() => expect(calls).toEqual(['/deliveries/d1/status', '/deliveries/d1/assign']))
+  })
+})

@@ -10,6 +10,8 @@
   .shell:not(:has(.pos2)) .sh-side { position: sticky; top: 14px; height: calc(100vh - 28px); height: calc(100dvh - 28px); }
   .shell:not(:has(.pos2)) .sh-main { height: auto; min-height: calc(100dvh - 28px); }
   .shell:not(:has(.pos2)) .sh-main > .sh-content { flex: 1 0 auto; min-height: 0; overflow-x: auto; overflow-y: visible; }
+  /* the content box is not its own scroller here (the page is), so wheel/touch scrolling must be allowed to pass on to the page */
+  .shell:not(:has(.pos2)) .sh-main > .sh-content { overscroll-behavior: auto; }
   .shell:not(:has(.pos2)) .sh-main::after { display: none; }
   .shell:not(:has(.pos2)) .manager-menu,
   .shell:not(:has(.pos2)) .manager-menu-content { height: auto; overflow: visible; }

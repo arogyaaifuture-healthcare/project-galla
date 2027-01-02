@@ -6,7 +6,7 @@ import { sendToPrinter } from '../../lib/printing'
 import { rupees } from '../../lib/format'
 import Overlay from './Overlay'
 import StatusActions from './StatusActions'
-import TrackModal from './TrackModal'
+import TrackPanel from './TrackPanel'
 import RidersTab from './RidersTab'
 import ChargesTab from './ChargesTab'
 import { STATUS_LABEL, trackLink, type Delivery, type Rider } from './types'
@@ -33,7 +33,7 @@ function badge(d: Delivery): { title: string; sub: string | null; tone: string }
 export default function BoardTab({ outletId, canOverride, boss, isOwner }: { outletId: string; canOverride: boolean; boss: boolean; isOwner: boolean }) {
   const [rows, setRows] = useState<Delivery[]>([]); const [riders, setRiders] = useState<Rider[]>([]); const [extra, setExtra] = useState<Record<string, Extra>>({})
   const [filter, setFilter] = useState<Filter>('all'); const [q, setQ] = useState(''); const [error, setError] = useState<string | null>(null); const [copied, setCopied] = useState<string | null>(null)
-  const [dialog, setDialog] = useState<{ kind: 'view' | 'status' | 'track'; id: string } | { kind: 'riders' | 'charges' } | null>(null)
+  const [dialog, setDialog] = useState<{ kind: 'view' | 'status'; id: string } | { kind: 'riders' | 'charges' } | null>(null)
   const [menuOpen, setMenuOpen] = useState(false); const menuRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!menuOpen) return
@@ -42,7 +42,15 @@ export default function BoardTab({ outletId, canOverride, boss, isOwner }: { out
     document.addEventListener('mousedown', off); document.addEventListener('keydown', esc)
     return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', esc) }
   }, [menuOpen])
-  const [note, setNote] = useState<string | null>(null); const asked = useRef(new Set<string>())
+  const [sel, setSel] = useState<string | null>(null); const [rowMenu, setRowMenu] = useState<string | null>(null); const panelRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!rowMenu) return
+    const off = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.dl-dots-wrap')) setRowMenu(null) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setRowMenu(null) }
+    document.addEventListener('mousedown', off); document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', esc) }
+  }, [rowMenu])
+  const [note, setNote] = useState<string | null>(null); const asked = useRef(new Map<string, string>())
   const load = useCallback(async () => {
     try {
       const [a, r, rd] = await Promise.all([api<Delivery[]>(`/deliveries?outletId=${outletId}&scope=active`), api<Delivery[]>(`/deliveries?outletId=${outletId}&scope=recent`), api<Rider[]>('/riders?outletId=' + outletId)])
@@ -51,11 +59,11 @@ export default function BoardTab({ outletId, canOverride, boss, isOwner }: { out
     } catch (e) { setError(msg(e)) }
   }, [outletId])
   useEffect(() => { void load(); return pollEvery(() => void load(), 15000) }, [load])
-  // item count and bill amount for each order, asked once per order
+  // item count and bill amount for each order; asked again when the delivery moves on (a bill appears after payment)
   useEffect(() => {
     rows.forEach((d) => {
-      if (asked.current.has(d.orderId)) return
-      asked.current.add(d.orderId)
+      if (asked.current.get(d.orderId) === d.status) return
+      asked.current.set(d.orderId, d.status)
       void Promise.all([api<{ items: { status: string; quantity: string }[]; order: { subtotal: string } }>('/orders/' + d.orderId), api<{ id: string; status: string; grandTotal: string }[]>(`/orders/${d.orderId}/bills`).catch(() => [])])
         .then(([o, bills]) => {
           const live = bills.filter((b) => b.status !== 'VOID')
@@ -73,7 +81,15 @@ export default function BoardTab({ outletId, canOverride, boss, isOwner }: { out
     const reason = window.prompt('Reason (at least 5 characters)'); if (!reason || reason.trim().length < 5) return
     try { await api(`/deliveries/${d.id}/charge-override`, { method: 'POST', body: JSON.stringify({ charge: c.trim() === '' ? null : c.trim(), reason: reason.trim() }) }); await load() } catch (e) { setError(msg(e)) }
   }
-  async function reprint(d: Delivery) { const b = extra[d.orderId]?.billId; if (!b) return; try { setNote(await sendToPrinter('bills', b, { duplicate: true })) } catch (e) { setError(msg(e)) } }
+  async function reprint(d: Delivery) {
+    setNote(null); setError(null)
+    try {
+      let b = extra[d.orderId]?.billId ?? null
+      if (!b) { const list = await api<{ id: string; status: string }[]>(`/orders/${d.orderId}/bills`); const live = list.filter((x) => x.status !== 'VOID'); b = live.length ? live[live.length - 1].id : null }
+      if (!b) { setError(`Order #${d.orderNo} has no bill yet, so there is nothing to print.`); return }
+      setNote(await sendToPrinter('bills', b, { duplicate: true }))
+    } catch (e) { setError(msg(e)) }
+  }
   const detailsOf = (cur: Delivery) => (
 <div className="stack">
             <p><strong>{cur.customerName}</strong> · <a href={`tel:${cur.customerPhone}`}>{cur.customerPhone}</a>{cur.partnerOrder ? ` · ${cur.partnerName ?? 'Partner'}${cur.externalRef ? ' ' + cur.externalRef : ''}` : ''}</p>
@@ -87,6 +103,9 @@ export default function BoardTab({ outletId, canOverride, boss, isOwner }: { out
           </div>
   )
   const tabs: [Filter, string, string][] = [['all', 'All Orders', '🛵'], ['pending', 'Pending', '⏳'], ['progress', 'In Progress', '🛵'], ['done', 'Delivered', '✔']]
+  const picked = shown.find((d) => d.id === sel) ?? rows.find((d) => d.id === sel) ?? shown.find((d) => groupOf(d.status) === 'progress') ?? null
+  const pickRow = (d: Delivery) => { setSel(d.id); setRowMenu(null); panelRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' }) }
+  const riderPhone = (d: Delivery) => riders.find((r) => r.id === d.riderId)?.phone ?? null
   return (
     <section className="dl-page" aria-label="Delivery board">
       <header className="dl-hero">
@@ -105,7 +124,7 @@ export default function BoardTab({ outletId, canOverride, boss, isOwner }: { out
           {tabs.map(([id, label, ico]) => <button key={id} type="button" className={'dl-pill' + (filter === id ? ' on' : '')} aria-pressed={filter === id} onClick={() => setFilter(id)}><span aria-hidden="true">{ico}</span>{label} ({counts[id]})</button>)}
           {boss && (
             <div className="dl-menu" ref={menuRef}>
-              <button type="button" className="dl-pill add" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(o => !o)}><span aria-hidden="true">⚙</span>Riders &amp; charges<span aria-hidden="true">▾</span></button>
+              <button type="button" className="dl-pill add" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}><span aria-hidden="true">⚙</span>Riders &amp; charges<span aria-hidden="true">▾</span></button>
               {menuOpen && (
                 <ul className="dl-menu-list" role="menu">
                   <li role="none"><button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setDialog({ kind: 'riders' }) }}>🛵 Riders</button></li>
@@ -118,28 +137,43 @@ export default function BoardTab({ outletId, canOverride, boss, isOwner }: { out
         <label className="dl-search"><span aria-hidden="true">🔍</span><input aria-label="Search deliveries" placeholder="Search by order no. or customer…" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         <button type="button" className="dl-refresh" aria-label="Refresh" title="Refresh" onClick={() => void load()}>↻</button>
       </div>
-      {shown.length === 0 ? <p className="muted dl-empty">{rows.length === 0 ? 'No deliveries on now. Add an address to a delivery order in Billing and it appears here.' : 'No deliveries match.'}</p> : (
-        <ul className="plain dl-list">{shown.map((d) => {
-          const b = badge(d); const x = extra[d.orderId]; const g = groupOf(d.status)
-          return (
-            <li key={d.id} className="dl-row" aria-label={`Delivery order ${d.orderNo}`}>
-              <div className="dl-c dl-no"><strong>#{d.orderNo}</strong><span>🕒 {time(d.createdAt)}</span></div>
-              <div className="dl-c dl-who"><strong>👤 {d.customerName}</strong><span>📍 {d.addressText}</span></div>
-              <div className="dl-c dl-amt"><strong>{x ? `${x.items} ${x.items === 1 ? 'Item' : 'Items'}` : '…'}</strong><span>{x ? rupees(x.total) : ''}</span></div>
-              <div className={'dl-badge ' + b.tone}><strong>{b.title}</strong>{b.sub && <small>{b.sub}</small>}</div>
-              <div className="dl-acts">
-                {g === 'progress' ? <button className="btn primary" onClick={() => setDialog({ kind: 'track', id: d.id })}>📍 Track Order</button> : <button className={'btn' + (g === 'pending' ? ' primary' : '')} onClick={() => setDialog({ kind: 'view', id: d.id })}>👁 View Details</button>}
-                {g === 'done' ? <button className="btn" disabled={!x?.billId} onClick={() => void reprint(d)}>🖨 Reprint Bill</button> : g === 'other' ? null : <button className="btn" onClick={() => setDialog({ kind: 'status', id: d.id })}>↻ Update Status</button>}
-              </div>
-            </li>)
-        })}</ul>)}
-      <p className="muted dl-foot">{shown.length > 0 ? 'No more delivery orders. New delivery orders will appear here.' : ''}</p>
+      <div className="dl-split">
+        <div className="dl-left">
+          {shown.length === 0 ? <p className="muted dl-empty">{rows.length === 0 ? 'No deliveries on now. Add an address to a delivery order in Billing and it appears here.' : 'No deliveries match.'}</p> : (
+            <ul className="plain dl-list">{shown.map((d) => {
+              const b = badge(d); const x = extra[d.orderId]; const g = groupOf(d.status); const on = picked?.id === d.id
+              return (
+                <li key={d.id} className={'dl-row' + (on ? ' sel' : '')} aria-label={`Delivery order ${d.orderNo}`} onClick={() => pickRow(d)}>
+                  <div className="dl-c dl-no"><strong>#{d.orderNo}</strong><span>🕒 {time(d.createdAt)}</span></div>
+                  <div className="dl-c dl-who"><strong>👤 {d.customerName}</strong><span>📍 {d.addressText}</span><span className="dl-amt">👜 {x ? `${x.items} ${x.items === 1 ? 'Item' : 'Items'} • ${rupees(x.total)}` : '…'}</span></div>
+                  <div className={'dl-badge ' + b.tone}><strong>{b.title}</strong>{b.sub && <small>{b.sub}</small>}</div>
+                  <div className="dl-acts" onClick={(e) => e.stopPropagation()}>
+                    {g === 'progress' ? <button className="btn primary" onClick={() => pickRow(d)}>📍 Track Order</button> : <button className="btn" onClick={() => { pickRow(d); setDialog({ kind: 'view', id: d.id }) }}>👁 View Details</button>}
+                    <div className="dl-dots-wrap">
+                      <button type="button" className="dl-dots" aria-label={`More actions for order ${d.orderNo}`} aria-haspopup="menu" aria-expanded={rowMenu === d.id} onClick={() => setRowMenu(rowMenu === d.id ? null : d.id)}>⋮</button>
+                      {rowMenu === d.id && (
+                        <ul className="dl-menu-list dl-row-menu" role="menu">
+                          {g !== 'other' && g !== 'done' && <li role="none"><button type="button" role="menuitem" onClick={() => { setRowMenu(null); setDialog({ kind: 'status', id: d.id }) }}>↻ Update Status</button></li>}
+                          {g === 'progress' && <li role="none"><button type="button" role="menuitem" onClick={() => { setRowMenu(null); setDialog({ kind: 'view', id: d.id }) }}>👁 View Details</button></li>}
+                          {g === 'done' && <li role="none"><button type="button" role="menuitem" onClick={() => { setRowMenu(null); void reprint(d) }}>🖨 Reprint Bill</button></li>}
+                          <li role="none"><button type="button" role="menuitem" onClick={() => { setRowMenu(null); void copy(d) }}>🔗 Copy tracking link</button></li>
+                          <li role="none"><a role="menuitem" href={`tel:${d.customerPhone}`} onClick={() => setRowMenu(null)}>📞 Call customer</a></li>
+                        </ul>)}
+                    </div>
+                  </div>
+                </li>)
+            })}</ul>)}
+          <p className="muted dl-foot">{shown.length > 0 ? 'No more delivery orders. New delivery orders will appear here.' : ''}</p>
+        </div>
+        <aside className="dl-right" ref={panelRef} aria-label="Track order">
+          {picked ? <TrackPanel d={picked} riderPhone={riderPhone(picked)} /> : <div className="dl-track-empty"><span aria-hidden="true">🗺️</span><p>Pick a delivery on the left to see it on the map.</p></div>}
+        </aside>
+      </div>
       {dialog?.kind === 'view' && cur && (
         <Overlay title={`Order #${cur.orderNo}`} onClose={() => setDialog(null)}>
           {detailsOf(cur)}
         </Overlay>)}
       {dialog?.kind === 'status' && cur && <Overlay title={`Update status · #${cur.orderNo}`} onClose={() => setDialog(null)}><p className="muted">{badge(cur).title}{badge(cur).sub ? ' · ' + badge(cur).sub : ''}</p><StatusActions d={cur} riders={riders} onDone={async () => { await load() }} /><hr />{detailsOf(cur)}</Overlay>}
-      {dialog?.kind === 'track' && cur && <Overlay title={`Track order #${cur.orderNo}`} wide onClose={() => setDialog(null)}><TrackModal d={cur} /></Overlay>}
       {dialog?.kind === 'riders' && boss && <Overlay title="Riders" wide onClose={() => { setDialog(null); void load() }}><RidersTab outletId={outletId} /></Overlay>}
       {dialog?.kind === 'charges' && boss && <Overlay title="Delivery charges" wide onClose={() => setDialog(null)}><ChargesTab outletId={outletId} canEdit={isOwner} /></Overlay>}
     </section>

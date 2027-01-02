@@ -169,12 +169,12 @@ export default function OrderScreen({ orderId, outletId, restaurant, outletInfo,
   }
   return (
     <>
-    {o.orderType === 'DELIVERY' && !closed && <DeliveryBar orderId={o.id} outletId={outletId} />}
     <div className="pos2">
       <header className="p2-menu-toolbar">
-        <div className="p2-toolbar-title"><span className="p2-menu-title-icon" aria-hidden="true"><ClocheIcon /></span><div><h2>Menu</h2><span>Manage your restaurant menu easily</span></div></div>
+        <div className="p2-toolbar-title"><span className="p2-menu-title-icon" aria-hidden="true"><ClocheIcon /></span><div><h2>Menu</h2>{o.orderType !== 'DELIVERY' && <span>Manage your restaurant menu easily</span>}</div></div>
         <label className="p2-search"><SearchIcon /><input aria-label="Search the menu" placeholder="Search for item..." value={q} onKeyDown={onSearchKey} onChange={(e) => { setQ(e.target.value); setMenuPage(1) }} /></label>
         <button className="btn small" onClick={openDisplayWindow} title="Open the customer display on a second screen">Customer display</button>
+        {o.orderType === 'DELIVERY' && !closed && <DeliveryBar orderId={o.id} outletId={outletId} />}
         <div className="p2-view-switch" role="group" aria-label="Menu layout">
           <button className={viewMode === 'grid' ? 'on' : ''} aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')}><GridIcon />Grid</button>
           <button className={viewMode === 'list' ? 'on' : ''} aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')}><ListIcon />List</button>

@@ -1676,6 +1676,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/delivery-offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open offers
+         * @description **Roles:** OWNER, MANAGER, CASHIER, CAPTAIN.
+         */
+        get: operations["openOffers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/devices": {
         parameters: {
             query?: never;
@@ -1987,7 +2007,7 @@ export interface paths {
          *
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
-        post: operations["accept_2"];
+        post: operations["accept_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2249,7 +2269,7 @@ export interface paths {
          *
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
-        post: operations["accept_1"];
+        post: operations["accept_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3217,7 +3237,7 @@ export interface paths {
          * Summary
          * @description **Roles:** OWNER, MANAGER, INVENTORY, ACCOUNTANT.
          */
-        get: operations["summary"];
+        get: operations["summary_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4602,6 +4622,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outlets/{id}/rider-offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Offer settings
+         * @description **Roles:** OWNER, MANAGER.
+         */
+        get: operations["offerSettings"];
+        /**
+         * Save offer settings
+         * @description **Roles:** OWNER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
+        put: operations["saveOfferSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/outlets/{outletId}/inventory-settings": {
         parameters: {
             query?: never;
@@ -4783,7 +4829,7 @@ export interface paths {
          *
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
-        post: operations["accept"];
+        post: operations["accept_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7176,6 +7222,90 @@ export interface paths {
          *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
          */
         post: operations["location"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rider/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Offers
+         * @description **Roles:** RIDER.
+         */
+        get: operations["offers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rider/offers/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept
+         * @description **Roles:** RIDER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
+        post: operations["accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rider/offers/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline
+         * @description **Roles:** RIDER.
+         *
+         *     **Subscription:** needs an active subscription (otherwise 403 SUBSCRIPTION_INACTIVE).
+         */
+        post: operations["decline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rider/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Summary
+         * @description **Roles:** RIDER.
+         */
+        get: operations["summary"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10266,6 +10396,9 @@ export interface components {
             tax?: string;
             taxable?: string;
         };
+        OfferAnswerOut: {
+            ok?: boolean;
+        };
         OfflineSettings: {
             offlineEnabled?: boolean;
             /** Format: int32 */
@@ -10317,6 +10450,15 @@ export interface components {
             amount?: string;
             name?: string;
             quantity?: string;
+        };
+        OpenOfferView: {
+            /** Format: uuid */
+            deliveryId?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: uuid */
+            riderId?: string;
+            riderName?: string;
         };
         OpeningIn: {
             /** Format: uuid */
@@ -11567,6 +11709,30 @@ export interface components {
             /** Format: int32 */
             saved?: number;
         };
+        RiderOfferSettings: {
+            enabled?: boolean;
+            /** Format: int32 */
+            seconds?: number;
+        };
+        RiderOfferSettingsIn: {
+            enabled: boolean;
+            /** Format: int32 */
+            seconds: number;
+        };
+        RiderOfferView: {
+            addressText?: string;
+            cashToCollect?: string;
+            customerName?: string;
+            /** Format: uuid */
+            deliveryId?: string;
+            distanceKm?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: int32 */
+            orderNo?: number;
+            /** Format: int32 */
+            secondsLeft?: number;
+        };
         RiderPlace: {
             location?: components["schemas"]["TrackPoint"];
             riderHasLogin?: boolean;
@@ -11580,6 +11746,22 @@ export interface components {
             /** Format: date-time */
             recordedAt: string;
             speedMps?: number;
+        };
+        RiderSummary: {
+            /** Format: int32 */
+            activeNow?: number;
+            avgMinutesToday?: string;
+            /** Format: int32 */
+            deliveredToday?: number;
+            /** Format: int32 */
+            deliveredTotal?: number;
+            /** Format: int32 */
+            failedToday?: number;
+            name?: string;
+            rating?: string;
+            /** Format: int32 */
+            ratingCount?: number;
+            status?: string;
         };
         RiderView: {
             active?: boolean;
@@ -14551,6 +14733,28 @@ export interface operations {
             };
         };
     };
+    openOffers: {
+        parameters: {
+            query: {
+                outletId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OpenOfferView"][];
+                };
+            };
+        };
+    };
     list_10: {
         parameters: {
             query: {
@@ -14944,7 +15148,7 @@ export interface operations {
             };
         };
     };
-    accept_2: {
+    accept_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -15265,7 +15469,7 @@ export interface operations {
             };
         };
     };
-    accept_1: {
+    accept_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -16522,7 +16726,7 @@ export interface operations {
             };
         };
     };
-    summary: {
+    summary_1: {
         parameters: {
             query: {
                 outletId: string;
@@ -18489,6 +18693,54 @@ export interface operations {
             };
         };
     };
+    offerSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RiderOfferSettings"];
+                };
+            };
+        };
+    };
+    saveOfferSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiderOfferSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RiderOfferSettings"];
+                };
+            };
+        };
+    };
     settings_3: {
         parameters: {
             query?: never;
@@ -18751,7 +19003,7 @@ export interface operations {
             };
         };
     };
-    accept: {
+    accept_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -21904,6 +22156,90 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RiderLocationOut"];
+                };
+            };
+        };
+    };
+    offers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RiderOfferView"][];
+                };
+            };
+        };
+    };
+    accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryView"];
+                };
+            };
+        };
+    };
+    decline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OfferAnswerOut"];
+                };
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RiderSummary"];
                 };
             };
         };

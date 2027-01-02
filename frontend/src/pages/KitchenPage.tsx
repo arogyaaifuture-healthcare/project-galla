@@ -12,6 +12,13 @@ type LiveBoard = { hash: string; changed: boolean; board?: Board | null }
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Could not load the kitchen board.')
 const TYPES = [['ALL', 'All orders'], ['DINE_IN', 'Dine-in'], ['TAKEAWAY', 'Takeaway'], ['DELIVERY', 'Delivery']] as const
 const matches = (c: Card, q: string) => { const t = q.trim().toLowerCase(); return !t || `${c.orderNo} ${c.kotNo} ${where(c)} ${c.items.map((i) => i.name).join(' ')}`.toLowerCase().includes(t) }
+/** The one big button on a ticket moves every line forward one step (this is the server's bump). Its label says what that step is. */
+const stepLabel = (c: Card) => {
+  const st = c.items.filter((i) => i.status !== 'SERVED').map((i) => i.status)
+  if (st.includes('NEW')) return 'Accept'
+  if (st.includes('PREPARING')) return 'Mark Ready'
+  return c.orderType === 'DELIVERY' ? 'Out for Delivery' : c.orderType === 'TAKEAWAY' ? 'Picked Up' : 'Mark Served'
+}
 const TYPE_ICON: Record<string, string> = { DINE_IN: '🍽', TAKEAWAY: '🛍', DELIVERY: '🛵' }
 const pref = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d } catch { return d } }
 const setPref = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* private mode */ } }
@@ -34,6 +41,8 @@ export default function KitchenPage({ canAct = false }: { canAct?: boolean }) {
   const [selected, setSelected] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [feed, setFeed] = useState<string | null>(null)
+  const [open, setOpen] = useState<Set<string>>(() => new Set())
+  const toggleOpen = (id: string) => setOpen((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n })
   async function move(call: () => Promise<unknown>) {
     setActionError(null)
     try { await call(); if (outlet) await load(outlet) } catch (e) { if (alive.current) setActionError(msg(e)); if (outlet) await load(outlet) }
@@ -158,15 +167,20 @@ export default function KitchenPage({ canAct = false }: { canAct?: boolean }) {
                     </div>
                     <div className="kitem-actions">
                       <span className={'kstatus ' + i.status.toLowerCase()}>{statusText[i.status]}</span>
+                      {open.has(c.kotId) && <>
                       {canAct && NEXT[i.status] && <button className="btn small" onClick={() => void setItem(i, NEXT[i.status]!.to)} aria-label={`${NEXT[i.status]!.label} ${i.name}`}>{NEXT[i.status]!.label}</button>}
                       {canAct && i.status === 'NEW' && <button className="btn small ready-now" onClick={() => void setItem(i, 'READY')} aria-label={`Mark ${i.name} ready`}>Ready now</button>}
                       {canAct && BACK[i.status] && <button className="link recall-action" onClick={() => void setItem(i, BACK[i.status]!)} aria-label={`Recall ${i.name}`}>Recall</button>}
+                      </>}
                     </div>
                   </li>))}</ul>
                 <div className="kot-foot">
-                  <button className="btn kot-print" onClick={() => void printKot(c.kotId)}><span aria-hidden="true">🖨 </span>Print ticket</button>
-                  {canAct && c.items.some((i) => i.status !== 'SERVED') && <button className="btn primary bump-ticket" onClick={() => void bump(c)}>Bump ticket</button>}
-                  {canAct && recallTargets(c).length > 0 && <button className="btn recall-ticket" onClick={() => void recallCard(c)}>Recall ticket</button>}
+                  <button className="btn kot-view" aria-expanded={open.has(c.kotId)} onClick={() => toggleOpen(c.kotId)}><span aria-hidden="true">👁 </span>{open.has(c.kotId) ? 'Hide Items' : 'View Items'}</button>
+                  {canAct && c.items.some((i) => i.status !== 'SERVED') && <button className="btn primary bump-ticket" aria-label={`Bump ticket: ${stepLabel(c)}`} onClick={() => void bump(c)}><span aria-hidden="true">✓ </span>{stepLabel(c)}</button>}
+                </div>
+                <div className="kot-sub">
+                  <button className="link kot-print" onClick={() => void printKot(c.kotId)}><span aria-hidden="true">🖨 </span>Print ticket</button>
+                  {canAct && recallTargets(c).length > 0 && <button className="link recall-ticket" onClick={() => void recallCard(c)}><span aria-hidden="true">↩ </span>Recall ticket</button>}
                 </div>
               </article>
   )
@@ -202,7 +216,7 @@ export default function KitchenPage({ canAct = false }: { canAct?: boolean }) {
       {board && board.stations.length === 0 && <p className="muted">Nothing to cook right now. New orders appear here as soon as they are sent to the kitchen.</p>}
       <div className="kb-layout"><div className="kb-main">
       {board && board.stations.length > 0 && view === 'tickets' && make.length > 0 && (
-        <details className="kb-make" open><summary>To make now <span>{make.reduce((n, m) => n + m.qty, 0)} items</span></summary>
+        <details className="kb-make" open><summary>To make now <span>{make.reduce((n, m) => n + m.qty, 0)} {make.reduce((n, m) => n + m.qty, 0) === 1 ? 'item' : 'items'}</span></summary>
           <ul>{make.map((m) => <li key={m.name}><strong>{m.qty} ×</strong> {m.name}</li>)}</ul></details>)}
       {board && board.stations.length > 0 && view === 'expo' && <ExpoView orders={expo} canAct={canAct} onServeAll={(o) => void serveAll(o)} />}
       {board && board.stations.length > 0 && view === 'tickets' && (

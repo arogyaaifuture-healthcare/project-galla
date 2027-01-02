@@ -137,3 +137,10 @@
 .kitchen-board .kitem .note{display:block;margin-top:2px;color:#b45309}
 .kitchen-board .kitem-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .kitchen-board .kitchen-count{background:transparent;color:#71717a;padding:0;box-shadow:none;font-weight:600}
+.kitchen-board .kot-foot .kot-view{background:#f4f4f5;border-color:#e4e4e7;color:#27272a}
+.kot-sub{display:flex;gap:16px;padding:8px 14px 0}.kot-sub .link{font-weight:600;color:#71717a;text-decoration:none;min-height:32px}.kot-sub .link:hover{color:#c2410c}
+.kitchen-board .kot-card .kot-foot .btn{flex:1 1 0}
+.kitchen-board .kot-card .kot-foot .btn{white-space:nowrap;padding:0 10px;box-shadow:none;text-shadow:none}
+.kitchen-board .kot-card .kot-foot .btn.primary{background:#f97316;border:1px solid #ea580c}
+.kitchen-board .kot-card .kot-sub .link{background:transparent;box-shadow:none;border:0;padding:4px 2px;text-decoration:none;border-radius:8px}
+.kitchen-board .kitem-actions .btn.small{box-shadow:none}

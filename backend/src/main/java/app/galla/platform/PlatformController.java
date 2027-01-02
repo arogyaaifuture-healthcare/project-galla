@@ -56,6 +56,7 @@ public class PlatformController {
   @GetMapping("/plans") @PreAuthorize(ADMIN) List<Plan> plans() { return billing.plans(); }
   @PatchMapping("/plans/{id}") @PreAuthorize(ADMIN)
   Plan patchPlan(@PathVariable UUID id, @Valid @RequestBody PlanPatch p) { return billing.updatePlan(CurrentUser.Platform.get().userId(), id, p.name(), p.priceMonthly(), p.priceQuarterly(), p.priceYearly(), p.trialDays(), p.maxUsers(), p.maxOutlets(), p.active(), p.roleLimits(), p.features()); }
+  @DeleteMapping("/plans/{id}") @PreAuthorize(ADMIN) void deletePlan(@PathVariable UUID id) { billing.deletePlan(CurrentUser.Platform.get().userId(), id); }
   @GetMapping("/tenants") @PreAuthorize(ADMIN) List<Map<String, Object>> tenants(@RequestParam(required = false) String q, @RequestParam(required = false) String status) { return billing.restaurants(q, status); }
 
   @GetMapping("/dashboard") @PreAuthorize(ADMIN) Map<String, Object> dashboard() { return billing.dashboard(); }

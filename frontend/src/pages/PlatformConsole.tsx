@@ -11,7 +11,7 @@ import Feedback from './platform/Feedback'
 import Onboard from './platform/Onboard'
 import RestaurantDetail from './platform/RestaurantDetail'
 type Claim = { id: string; status: string; utr: string; createdAt: string; restaurant: string; invoiceNumber: string; amount: string; cycle: string }
-type Plan = { id: string; name: string; priceMonthly: string; priceQuarterly?: string; priceYearly: string; trialDays: number; maxUsers: number; maxOutlets: number; active: boolean; features?: Record<string, boolean>; roleLimits?: Record<string, number> }
+type Plan = { id: string; code?: string; name: string; priceMonthly: string; priceQuarterly?: string; priceYearly: string; trialDays: number; maxUsers: number; maxOutlets: number; active: boolean; features?: Record<string, boolean>; roleLimits?: Record<string, number> }
 const FEATURES: [string, string][] = [['inventory', 'Inventory'], ['delivery', 'Delivery'], ['ai_summary', 'AI summary'], ['whatsapp_bills', 'WhatsApp bills'], ['exports', 'Exports'], ['online_orders', 'Online orders'], ['gateway_payments', 'Gateway payments'], ['data_requests', 'Data requests']]
 const ROLES = ['MANAGER', 'CASHIER', 'CAPTAIN', 'KITCHEN', 'RIDER', 'INVENTORY', 'ACCOUNTANT']
 type Restaurant = { tenantId: string; tenantStatus?: string; name: string; email: string; plan: string | null; effectiveStatus?: string; trialEndsAt: string | null; periodEnd: string | null }
@@ -94,6 +94,10 @@ function Plans() {
     try { const u = await api<Plan>(`/platform/plans/${p.id}`, { method: 'PATCH', body: JSON.stringify({ priceMonthly: f.get('m'), priceQuarterly: f.get('q'), priceYearly: f.get('y'), trialDays: Number(f.get('t')), features: Object.fromEntries(FEATURES.map(([k]) => [k, f.get('f_' + k) === 'on'])), roleLimits: Object.fromEntries(ROLES.filter((r) => String(f.get('r_' + r) ?? '').trim() !== '').map((r) => [r, Number(f.get('r_' + r))])) }) })
       setPlans((ps) => ps!.map((x) => (x.id === u.id ? u : x))); setNote(`${u.name} saved.`) } catch (err) { setNote(msg(err)) }
   }
+  async function remove(p: Plan) {
+    if (!window.confirm(`Delete the plan "${p.name}"? This cannot be undone.`)) return
+    try { await api(`/platform/plans/${p.id}`, { method: 'DELETE' }); setPlans((ps) => ps!.filter((x) => x.id !== p.id)); setNote(`${p.name} deleted.`) } catch (err) { setNote(msg(err)) }
+  }
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); const f = new FormData(e.currentTarget); const form = e.currentTarget
     const body: Schemas['PlanCreate'] & { priceQuarterly?: string } = { code: String(f.get('code')), name: String(f.get('name')), priceMonthly: String(f.get('m')), priceQuarterly: String(f.get('q') ?? ''), priceYearly: String(f.get('y')), trialDays: Number(f.get('t')), maxUsers: Number(f.get('u')), maxOutlets: Number(f.get('o')) }
@@ -111,7 +115,8 @@ function Plans() {
             <label>Trial days<input name="t" defaultValue={p.trialDays} inputMode="numeric" /></label></div>
           <fieldset><legend>Features in this plan</legend><div className="inline">{FEATURES.map(([k, label]) => <label key={k} className="check"><input type="checkbox" name={'f_' + k} defaultChecked={!!p.features?.[k]} /> {label}</label>)}</div></fieldset>
           <fieldset><legend>Most users per role (blank = no limit)</legend><div className="inline">{ROLES.map((r) => <label key={r}>{r[0] + r.slice(1).toLowerCase()}<input name={'r_' + r} inputMode="numeric" defaultValue={p.roleLimits?.[r] ?? ''} /></label>)}</div></fieldset>
-          <button className="btn primary">Save</button></form>))}
+          <div className="row wrap"><button className="btn primary">Save</button>
+            {p.code !== 'STANDARD' && <button type="button" className="btn danger" aria-label={'Delete plan ' + p.name} onClick={() => void remove(p)}>Delete plan</button>}</div></form>))}
       <form className="stack" aria-label="Add a plan" onSubmit={(e) => void create(e)}>
         <h3>Add a plan</h3>
         <label>Code (letters, numbers, _)<input name="code" required pattern="[A-Za-z0-9_]{2,30}" /></label>

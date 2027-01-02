@@ -22731,6 +22731,26 @@
       }
     },
     "/api/v1/platform/plans/{id}" : {
+      "delete" : {
+        "description" : "**Roles:** SUPER_ADMIN.",
+        "operationId" : "deletePlan",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Delete plan",
+        "tags" : [ "Platform admin" ]
+      },
       "patch" : {
         "description" : "**Roles:** SUPER_ADMIN.",
         "operationId" : "patchPlan",
